@@ -1,8 +1,8 @@
 'use strict';
-// ロケット五等サンマ 練習卓。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
+// ミオ卓（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.02';      // アプリの版。直して公開するたびに 0.01 上げる（Tally と同じ決め方。変更履歴は CHANGELOG.md）
+const APP_VER = '1.03';      // アプリの版。直して公開するたびに 0.01 上げる（Tally と同じ決め方。変更履歴は CHANGELOG.md）
 const ENGINE_VER = 'c11y';  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
   SUG_TILE: 24, SUG_FLAGS: 25, SUG_KAN: 26, SUG_PON: 27, NDECS: 28, NKANS: 29, RTYPE: 30, NWIN: 31, WINNER: 32, LOSER: 34, NEXT_DEALER: 35, NEXT_HONBA: 36,
@@ -32,6 +32,23 @@ const SPRITE = { cols: 8, pos: {} };
 // ---- 牌 ----
 const LANDQ = '(orientation: landscape) and (min-aspect-ratio: 13/10)';
 const isLand = () => matchMedia(LANDQ).matches;
+// 横向き（1.03）：いくつかの部品の置き場所を入れ替える。判定の文とオープンの見せ牌 → 上の帯（#tinfo）、ボタン → 相手の河の下の帯（#bandL・#bandR）、
+//   自分の抜き牌 → 手牌の列（#handrow）。縦向きでは元の場所に戻す。相手の顔は drawFaces が場の箱（#center）に置く
+function relayout() {
+  const land = isLand(), q = (id) => document.getElementById(id);
+  document.body.classList.toggle('land', land);
+  if (land) {
+    q('tinfo').append(q('openrow2'), q('info'));
+    q('bandL').append(q('actl'));
+    q('bandR').append(q('actr'));
+    q('handrow').append(q('mypull'));
+  } else {
+    const bot = document.querySelector('main > .bottom');
+    bot.prepend(q('openrow2'), q('info'));
+    q('actions').append(q('actl'), q('actr'));
+    document.querySelector('.zone.zb').append(q('mypull'));
+  }
+}
 function tileKind(t) { return t < 108 ? t >> 2 : 27 + ((t - 108) >> 1); }
 // 種類ごとの枚数 c（長さ27）が、面子だけ（needPair＝false）か、面子と雀頭1つ（true）に分けられるか。順子は筒子（0〜8）・索子（9〜17）だけ
 function grpOk(c, needPair) {
@@ -333,7 +350,7 @@ function startHand(resume) {
     if (ex.api_set_ndecs(G.decs.length) < 0) { G.decs = []; G.sugs = []; G.turns = []; G.kinds = []; ex.api_hand_start(G.seed[0], G.seed[1], G.dealer, G.honba, G.kyotaku, G.human); }
   }
   sel = -1; mode = null; myDrawn = -1;
-  document.querySelectorAll('.callout').forEach((x) => x.remove());
+  document.querySelectorAll('.callout, .bubble').forEach((x) => x.remove());   // 前の局の知らせ・セリフを残さない
   S = readState();
   saveLocal();
   closeSheet();
@@ -523,7 +540,7 @@ async function drawAcct() {
 // artifact 版の記録を移す：artifact 版の「この端末にある記録を全部コピー」で写した文字を貼り付けて取り込む（同じ局は入れない）
 function drawImport(box) {
   box.appendChild(el('h4', '', 'ほかの版の記録を取り込む'));
-  box.appendChild(el('p', 'small', 'Claude の中の練習卓で「この端末にある記録を全部コピー」を押し、ここに貼り付けて「取り込む」。局の記録・解析の依頼とその答え・Claude からのメモが移ります（依頼とメモは、ログインしてから）。'));
+  box.appendChild(el('p', 'small', 'Claude の中の版で「この端末にある記録を全部コピー」を押し、ここに貼り付けて「取り込む」。局の記録・解析の依頼とその答え・Claude からのメモが移ります（依頼とメモは、ログインしてから）。'));
   const ta = el('textarea', 'acin');
   ta.rows = 3; ta.setAttribute('aria-label', '取り込む記録');
   const msg = el('p', 'small', '');
@@ -699,6 +716,7 @@ function drawEdge(id, i, side) {
 function drawPullCols(id, i, side, per) {
   const pulled = sortPulled(S.players[i].pulled), box = $(id);
   box.replaceChildren();
+  box.style.setProperty('--pn', String(pulled.length));
   for (let c = 0; c * per < pulled.length; c++) {
     const col = el('div', 'pcol');
     pulled.slice(c * per, c * per + per).forEach((t) => col.appendChild(exCell(t, side)));
@@ -772,8 +790,8 @@ function draw() {
   drawEdge('edgeL', L, 'left');
   drawEdge('edgeR', R, 'right');
   const land = isLand();
-  drawPullCols('pullL', L, 'left', land ? 6 : 5);
-  drawPullCols('pullR', R, 'right', land ? 6 : 4);
+  drawPullCols('pullL', L, 'left', land ? 99 : 5);
+  drawPullCols('pullR', R, 'right', land ? 99 : 4);
   drawRiver('riverL', L, 'left');
   drawRiver('riverR', R, 'right');
   drawRiver('riverM', G.human, 'me');
@@ -1424,6 +1442,8 @@ function resWin(w) {
     mid.classList.add('art');
     mid.style.setProperty('--c', CHARS[ar].color);
     const a = el('div', 'rart');
+    const gim = charaImg(CHARS[ar], 'good');
+    if (gim) a.style.setProperty('--ar', (gim.w / gim.h).toFixed(4));
     a.innerHTML = charaSvg(ar, false, 'good');
     if ((charaImg(CHARS[ar], 'good') || {}).cut) a.classList.add('fade');   // 脚の途中までの絵は、下をぼかして切れ目を見せない
     mid.appendChild(a);
@@ -1696,6 +1716,7 @@ function openMenu() {
   $('menu').classList.add('on');
 }
 function setup() {
+  relayout();
   $('menubtn').addEventListener('click', openMenu);
   $('tolobby').addEventListener('click', () => { $('menu').classList.remove('on'); openLobby(); });
   $('mioclose').addEventListener('click', () => { $('mio').classList.remove('on'); openLobby(); });
@@ -1748,10 +1769,11 @@ function seatMood(i) {
     if ((S.rtype >= 2 || S.tezumari) && S.loser === i) return 'sad';
     return S.delta && S.delta[i] < 0 ? 'think' : '';
   }
-  return S.players[i].riichi ? 'good' : '';
+  return S.players[i].riichi ? 'riichi' : '';
 }
 function drawFaces() {
-  const tb = $('table');
+  const tb = isLand() ? $('center') : $('table');
+  if (isLand()) $('table').querySelectorAll(':scope > .ficon').forEach((x) => x.remove());
   for (const [r, pos] of [[1, 'right'], [2, 'left']]) {
     let f = tb.querySelector('.ficon.' + pos);
     if (!f) {
@@ -1787,18 +1809,19 @@ function bubble(i, text, ms) {
 // 和了のカットイン（12/11）：斜めの帯が横から入り、帯の中にキャラの上半身、反対側に「ロン／ツモ」。卓を押すと飛ばせる
 function showWinArt(r, tsumo) {
   const w = $('winart'), c = CHARS[r], base = typeof ART_IMG !== 'undefined' ? ART_IMG[c.id] : null;
-  const im = base ? charaImg(c, 'good') : null;
+  const im = base ? charaImg(c, 'cutin') : null;
   w.replaceChildren();
   w.className = 'cut';
   w.style.setProperty('--c', c.color);
   // 顔の位置（絵の幅・高さに対する割合）：顔の中心が画面の左3割、顔の上が帯の上端の少し下に来るように置く
   w.style.setProperty('--fx', im ? ((im.face[0] + im.face[2] / 2) / im.w).toFixed(3) : '0.5');
   w.style.setProperty('--fy', im ? (im.face[1] / im.h).toFixed(3) : '0.08');
-  w.style.setProperty('--ah', im ? (2.3 * (base.face[2] / base.h) / (im.face[2] / im.h)).toFixed(3) : '2.3');
+  w.style.setProperty('--ah', im ? (0.4 / (im.face[2] / im.h)).toFixed(3) : '2.3');
+  w.style.setProperty('--ar', im ? (im.w / im.h).toFixed(4) : '.6667');
   const band = el('div', 'band');
   band.appendChild(el('div', 'lines'));
   const a = el('div', 'cart');
-  a.innerHTML = charaSvg(r, false, 'good');
+  a.innerHTML = charaSvg(r, false, 'cutin');
   band.appendChild(a);
   const t = el('div', 'ctext');
   t.appendChild(el('div', 'ckind', tsumo ? 'ツモ' : 'ロン'));
@@ -1817,6 +1840,8 @@ function openProfile(r) {
   b.appendChild(el('p', 'small', c.guideLines ? '解説役です（卓には座りません）。解析の依頼の返事を話します' : `${c.seat}に座っています`));
   const box = el('div', 'prof');
   const a = el('div', 'art');
+  const pim = charaImg(c, '');
+  if (pim) a.style.setProperty('--ar', (pim.w / pim.h).toFixed(4));
   a.innerHTML = charaSvgOf(c, false);
   box.appendChild(a);
   const dl = el('dl');
@@ -2069,7 +2094,7 @@ const drillIdOf = (c) => `${c.h.sid || G.sid}-${c.h.n}-${c.K}`;
 function drillStart() {
   if (playing || ending) { flash('演出が終わってから開いてください'); return; }
   const all = drillCands();
-  if (!all.length) { flash('まだ問題がありません。練習卓で bot と違う手を打つと、ここに出ます'); return; }
+  if (!all.length) { flash('まだ問題がありません。ミオ卓で bot と違う手を打つと、ここに出ます'); return; }
   const done = drillDone();
   const ok = all.filter((c) => !(done[drillIdOf(c)] && done[drillIdOf(c)].bad));
   const fresh = ok.filter((c) => !(drillIdOf(c) in done));
@@ -2889,7 +2914,7 @@ function drawPastList() {
 }
 
 // ---- ロビーと「教えて！ミオ先生」（12/12） ----
-// ロビー：起動したときと、成績と設定の「ロビーへ」から。練習卓（ロケット5等3麻）・ミオ先生・成績と設定。ほかのルールは準備中
+// ロビー：起動したときと、成績と設定の「ロビーへ」から。ミオ卓（ロケット5等3麻）・ミオ先生・成績と設定。ほかのルールは準備中
 // ミオ先生：章の一覧 → 章（ミオのあいさつ・節・表・牌の例・この章のポイント）。中身は mio.js（MIO_BOOK）。読んだ章は、この端末に印を残す
 const MIO_KEY = 'rocket5_mio_read';
 function mioRead() { try { return JSON.parse(localStorage.getItem(MIO_KEY) || '{}') || {}; } catch (e) { return {}; } }
@@ -2982,26 +3007,43 @@ function openLobby() { drawLobby(); $('lobby').classList.add('on'); }
 function drawLobby() {
   const box = $('lobbybody');
   box.replaceChildren();
-  const hd = el('div', 'lhead');
-  hd.appendChild(el('h2', '', 'ロビー'));
-  hd.appendChild(el('p', 'small', 'あそぶルールを選んでください。'));
-  box.appendChild(hd);
-  const grid = el('div', 'lgrid');
-  const live = S && S.status > 0;
-  const tot = G.totals ? G.totals[G.human] | 0 : 0;
-  grid.appendChild(lobbyCard('練習卓', 'ロケット5等3麻', `${live ? `${G.handNo}局目のつづき` : 'はじめる'}・通算 ${signed(tot)}枚`, () => { $('lobby').classList.remove('on'); if (rv) reviewClose(false); else if (S) draw(); }, 'main'));
+  box.className = 'inner lobby2';
+  // 左：ミオの立ち絵（横向きだけ。画面の下の端にそろえる）。縦向きは、吹き出しの横に上半身
+  const art = el('div', 'lart');
+  if (typeof GUIDE !== 'undefined') art.innerHTML = charaSvgOf(GUIDE, false);
+  box.appendChild(art);
+  const main = el('div', 'lmain');
   const B = window.MIO_BOOK, n = B ? B.chapters.length : 0, rd = mioRead();
   const nr = B ? B.chapters.filter((c, i) => rd[i]).length : 0;
+  const live = S && S.status > 0;
+  const tot = G.totals ? G.totals[G.human] | 0 : 0;
+  // ミオのあいさつと案内（読んでいない章があれば、そこから）
+  const say = el('div', 'lsay');
+  say.appendChild(mioBust(''));
+  const bub = el('div', 'lbub');
+  bub.appendChild(el('b', '', 'ミオ卓へようこそ。'));
+  bub.appendChild(document.createTextNode(live ? `${G.handNo}局目のつづきから打てるよ。` : 'コンピュータ2人と、1局ずつ打てるよ。'));
+  if (n && nr < n) bub.appendChild(document.createTextNode(`「教えて！ミオ先生」は ${nr}／${n}章まで読んだね。迷った場面は、期待値で考えましょう。`));
+  else bub.appendChild(document.createTextNode('迷った場面は、期待値で考えましょう。'));
+  say.appendChild(bub);
+  main.appendChild(say);
+  const hd = el('div', 'lhead');
+  hd.appendChild(el('h2', '', 'ロビー'));
+  hd.appendChild(el('p', 'small', 'あそぶものを選んでください。'));
+  main.appendChild(hd);
+  const grid = el('div', 'lgrid');
+  grid.appendChild(lobbyCard('ミオ卓', 'ロケット5等3麻', `${live ? `${G.handNo}局目のつづき` : 'はじめる'}・通算 ${signed(tot)}枚`, () => { $('lobby').classList.remove('on'); if (rv) reviewClose(false); else if (S) draw(); }, 'main'));
   const mc = lobbyCard('教えて！ミオ先生', 'ロケット5等3麻の要点', n ? `${n}章・読んだ章 ${nr}／${n}` : '準備中', n ? () => { $('lobby').classList.remove('on'); openMio(-1); } : null, 'mio');
   mc.prepend(mioFace('sm'));
   grid.appendChild(mc);
   const nd = drillCands().length, dn = drillDone();
   const nleft = drillCands().filter((c) => !(drillIdOf(c) in dn)).length;
-  grid.appendChild(lobbyCard('あなたの局から何切る', 'bot と違う手を打った場面', nd ? `${nd}問・まだ解いていない ${nleft}問` : 'まだ問題がありません（練習卓で bot と違う手を打つと出ます）', nd ? drillStart : null, 'sub'));
+  grid.appendChild(lobbyCard('あなたの局から何切る', 'bot と違う手を打った場面', nd ? `${nd}問・まだ解いていない ${nleft}問` : 'まだ問題がありません（ミオ卓で bot と違う手を打つと出ます）', nd ? drillStart : null, 'sub'));
   grid.appendChild(lobbyCard('成績と設定', '', '解析の依頼・振り返り・相手の型', () => { $('lobby').classList.remove('on'); openMenu(); }, 'sub'));
   grid.appendChild(lobbyCard('ほかのルール', '', '準備中（ほかの3麻・四麻のルールを順に足します）', null, 'sub'));
-  box.appendChild(grid);
-  box.appendChild(el('p', 'small appver', `バージョン ${APP_VER}`));
+  main.appendChild(grid);
+  main.appendChild(el('p', 'small appver', `バージョン ${APP_VER}`));
+  box.appendChild(main);
 }
 // 牌の並びの文字（mio.js の 'tiles'）→ 牌番号の列（-1 は、かたまりの切れ目）
 function mioTiles(str) {
@@ -3178,8 +3220,8 @@ async function main() {
   openLobby();
   connectDb();
   // 和了のカットインで使う表情差分を先に読んでおく（初めての和了で絵が遅れないように）
-  setTimeout(() => { if (typeof ART_IMG !== 'undefined') ['rei_good', 'koko_good'].forEach((k) => { if (ART_IMG[k]) { const im = new Image(); im.src = ART_IMG[k].src; } }); }, 2500);
+  setTimeout(() => { if (typeof ART_IMG !== 'undefined') ['rei_good', 'koko_good', 'koko_cutin', 'rei_riichi', 'koko_riichi'].forEach((k) => { if (ART_IMG[k]) { const im = new Image(); im.src = artSrc(ART_IMG[k]); } }); }, 2500);
 }
 main();
 // 画面の向きが変わったら描き直す（抜き牌の列の折り返しが、縦と横でちがう）
-matchMedia(LANDQ).addEventListener('change', () => { if (S) draw(); });
+matchMedia(LANDQ).addEventListener('change', () => { relayout(); if (S) draw(); });

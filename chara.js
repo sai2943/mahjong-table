@@ -1,4 +1,4 @@
-// 対戦相手のキャラクター（下家・上家）と、解説役。立ち絵は、この卓のために作ったオリジナルの絵（rei.webp・koko.webp・mio.webp。下の SVG は画像がないときの予備）。
+// 対戦相手のキャラクター（下家・上家）と、解説役。立ち絵は、この卓のために作ったオリジナルの絵（rei・koko・mio の webp。12/13 に新しい絵へ差し替え。下の SVG は画像がないときの予備）。
 // 打ち方は二人とも、この卓の標準の bot と同じ（性格は見た目とセリフだけ）。
 // 12/12：下家を黒瀬 レイに替え、朝霧 ミオは解説役（卓には座らず、解析の依頼の返事を話す）にした。
 'use strict';
@@ -163,38 +163,60 @@ const ART = {
 };
 
 // 立ち絵の画像ファイル（あれば上の SVG の代わりに使う）。w・h＝画像の大きさ、face＝顔アイコンに切り出す正方形 [左, 上, 一辺]
+// 12/13（1.03）：絵を新しい18枚に差し替えた（レイ5枚・ココ6枚・ミオ7枚）。どれも腰の上までの絵で、下の端は切れている（cut）。
+//   edge＝絵の端で、髪や袖が切れている辺（L 左・R 右・T 上・B 下）。全身を出すときは、切れている辺を画面や枠の端に寄せて置く（charaSvgOf）
+//   表情：good＝和了、riichi＝リーチ中、sad＝放銃、think＝ツモられて払った（レイ・ココ）。cutin＝和了のカットイン（なければ good）。
+//   ミオ：good＝嬉しい、sad＝惜しい、think＝考え中、smug＝自信、surprise＝驚き、close＝顔のアップ（アイコンの元）。normal（解説中）は元の絵
 const ART_IMG = {
-  rei: { src: 'rei.webp', w: 768, h: 1152, face: [278, 42, 180] },
-  mio: { src: 'mio.webp', w: 768, h: 1152, face: [272, 40, 180] },
-  koko: { src: 'koko.webp', w: 768, h: 1152, face: [280, 70, 196] },
-  // ミオの表情差分（解析の返事のページ・確かめ問題で使う）。good＝嬉しい、sad＝惜しい、think＝考え中、normal＝解説中
-  mio_good: { src: 'mio_good.webp', w: 768, h: 1152, face: [302, 81, 140] },
-  mio_sad: { src: 'mio_sad.webp', w: 768, h: 1152, face: [295, 84, 139] },
-  mio_think: { src: 'mio_think.webp', w: 768, h: 1152, face: [314, 84, 137] },
-  mio_normal: { src: 'mio_normal.webp', w: 768, h: 1152, face: [280, 78, 140] },
-  // レイ・ココの表情差分（卓の顔アイコン・和了のカットイン・和了画面で使う）。good＝和了・リーチ中、sad＝放銃、think＝ツモられて払った
-  // 腰か脚の途中までの絵なので、顔の枠が元の絵より大きい（カットインは顔の大きさを元の絵にそろえて出す）
-  rei_good: { src: 'rei_good.webp', w: 768, h: 1152, face: [200, 184, 290], cut: true },
-  rei_sad: { src: 'rei_sad.webp', w: 768, h: 1152, face: [210, 349, 290] },
-  rei_think: { src: 'rei_think.webp', w: 768, h: 1152, face: [205, 69, 290] },
-  koko_good: { src: 'koko_good.webp', w: 768, h: 1152, face: [190, 289, 310], cut: true },
-  koko_sad: { src: 'koko_sad.webp', w: 768, h: 1152, face: [195, 339, 310] },
-  koko_think: { src: 'koko_think.webp', w: 768, h: 1152, face: [200, 94, 310] },
+  rei: { src: 'rei.webp', w: 683, h: 1024, face: [189, 60, 350], cut: true, edge: 'B' },
+  rei_riichi: { src: 'rei_riichi.webp', w: 683, h: 1024, face: [165, 53, 350], cut: true, edge: 'B' },
+  rei_good: { src: 'rei_good.webp', w: 683, h: 1024, face: [177, 60, 350], cut: true, edge: 'B' },
+  rei_sad: { src: 'rei_sad.webp', w: 683, h: 1024, face: [165, 67, 350], cut: true, edge: 'B' },
+  rei_think: { src: 'rei_think.webp', w: 683, h: 1024, face: [167, 60, 350], cut: true, edge: 'TB' },
+  koko: { src: 'koko.webp', w: 683, h: 1024, face: [155, 93, 350], cut: true, edge: 'B' },
+  koko_riichi: { src: 'koko_riichi.webp', w: 683, h: 1024, face: [103, 99, 500], cut: true, edge: 'LRB' },
+  koko_good: { src: 'koko_good.webp', w: 683, h: 1024, face: [167, 80, 350], cut: true, edge: 'B' },
+  koko_cutin: { src: 'koko_cutin.webp', w: 683, h: 1024, face: [155, 67, 350], cut: true, edge: 'B' },
+  koko_sad: { src: 'koko_sad.webp', w: 683, h: 1024, face: [144, 113, 350], cut: true, edge: 'TRB' },
+  koko_think: { src: 'koko_think.webp', w: 683, h: 1024, face: [177, 80, 350], cut: true, edge: 'RB' },
+  mio: { src: 'mio.webp', w: 925, h: 1024, face: [282, 100, 330], cut: true, edge: 'B' },
+  mio_good: { src: 'mio_good.webp', w: 911, h: 1024, face: [208, 122, 327], cut: true, edge: 'B' },
+  mio_sad: { src: 'mio_sad.webp', w: 933, h: 1024, face: [254, 116, 331], cut: true, edge: 'TB' },
+  mio_think: { src: 'mio_think.webp', w: 934, h: 1024, face: [270, 108, 331], cut: true, edge: 'B' },
+  mio_smug: { src: 'mio_smug.webp', w: 866, h: 1024, face: [216, 89, 319], cut: true, edge: 'TB' },
+  mio_surprise: { src: 'mio_surprise.webp', w: 772, h: 1024, face: [201, 83, 319], cut: true, edge: 'B' },
+  mio_close: { src: 'mio_close.webp', w: 640, h: 640, face: [127, 41, 408], cut: true, edge: 'LRTB' },
 };
+// 表情の絵がないときに代わりに使う表情（それもなければ元の絵）
+const MOOD_ALT = { riichi: 'good', cutin: 'good', smug: 'good', surprise: 'think' };
 
 // 立ち絵の SVG（文字列）。face＝顔のところだけ
 function charaSvg(rel, face, mood) { return charaSvgOf(CHARS[rel], face, mood); }
 // 立ち絵の SVG（キャラの定義から。解説役にも使う）
 // mood：表情差分（ART_IMG に「id_mood」があればそれを使う。なければ元の絵）。crop＝'bust' なら上半身だけ
-function charaImg(c, mood) { return c ? (mood && ART_IMG[c.id + '_' + mood]) || ART_IMG[c.id] || null : null; }
+function charaImg(c, mood) {
+  if (!c) return null;
+  for (let m = mood, n = 0; m && n < 3; m = MOOD_ALT[m], n++) if (ART_IMG[c.id + '_' + m]) return ART_IMG[c.id + '_' + m];
+  return ART_IMG[c.id] || null;
+}
+// 絵のファイル名。公開ページでは、版の印（?v=…、build_site.sh が backend.js に入れる）を付けて、差し替えた絵が古いまま出ないようにする
+function artSrc(im) { return im.src + (window.SITE_VER ? '?v=' + window.SITE_VER : ''); }
+// 全身の絵を枠に収めるとき：下の端は枠の下にそろえ、左右のどちらかが切れている絵は、その側の端に寄せる
+function artAlign(im) {
+  const e = (im && im.edge) || '';
+  return (e.includes('L') && !e.includes('R') ? 'xMin' : e.includes('R') && !e.includes('L') ? 'xMax' : 'xMid') + 'YMax meet';
+}
 function charaSvgOf(c, face, mood, crop) {
   if (!c) return '';
   const im = charaImg(c, mood);
   if (im) {
     const [fx, fy, fs] = im.face;
-    const bx = Math.max(0, Math.round(fx - fs * 0.62)), by = Math.max(0, Math.round(fy - fs * 0.18));
-    const vb = face ? `${fx} ${fy} ${fs} ${fs}` : crop === 'bust' ? `${bx} ${by} ${Math.round(fs * 2.24)} ${Math.round(fs * 2.9)}` : `0 0 ${im.w} ${im.h}`;
-    return `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${c.name}"><image href="${im.src}" width="${im.w}" height="${im.h}"/></svg>`;
+    // 上半身（bust）：顔の上の少し上から、顔の一辺の1.85倍の高さ。幅は高さの0.776倍（ミオ先生の枠と同じ形）。絵の外にはみ出さないように寄せる
+    const bh = Math.min(im.h, Math.round(fs * 1.85)), bw = Math.min(im.w, Math.round(bh * 0.776));
+    const bx = Math.max(0, Math.min(im.w - bw, Math.round(fx + fs / 2 - bw / 2))), by = Math.max(0, Math.min(im.h - bh, Math.round(fy - fs * 0.08)));
+    const vb = face ? `${fx} ${fy} ${fs} ${fs}` : crop === 'bust' ? `${bx} ${by} ${bw} ${bh}` : `0 0 ${im.w} ${im.h}`;
+    const pa = face || crop === 'bust' ? 'xMidYMid slice' : artAlign(im);
+    return `<svg viewBox="${vb}" preserveAspectRatio="${pa}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${c.name}"><image href="${artSrc(im)}" width="${im.w}" height="${im.h}"/></svg>`;
   }
   const vb = face ? '50 28 140 140' : '0 0 240 400';
   return `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${c.name}">${ART[c.id]}</svg>`;
