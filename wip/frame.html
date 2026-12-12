@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>横画面の確認用（作業中・あとで消します）</title>
+<meta name="robots" content="noindex">
+<style>
+body { margin: 0; padding: 8px; background: #555; font: 12px sans-serif; color: #fff; }
+.w { display: inline-block; vertical-align: top; margin: 0 10px 10px 0; }
+.w .l { height: 16px; line-height: 16px; white-space: nowrap; overflow: hidden; }
+iframe { display: block; border: 0; background: #000; }
+#st { white-space: pre-wrap; color: #ff9; }
+.sa { position: relative; }
+.sa i { position: absolute; background: rgba(255, 0, 80, .28); pointer-events: none; z-index: 3; }
+</style></head><body><div id="st"></div><div id="box"></div>
+<script>
+// 使い方：frame.html?src=index.html&scene=late&sizes=932x430,912x420&do=table&v=3
+//   src＝見るページ（../index.html＝公開中の版）、scene＝scenes.json の名前、do＝table|lobby|menu|mio|result|none、js＝読み込み後に中で動かす式、
+//   safe＝左,右,下（px。安全域の代わりに、その分だけ枠を小さくして、赤い帯で示す）
+const q = new URLSearchParams(location.search);
+const v = q.get('v') || '0', src = q.get('src') || 'index.html', act = q.get('do') || 'table', js = q.get('js') || '', wait = +(q.get('wait') || 0);
+const sizes = (q.get('sizes') || '932x430').split(',').map((s) => s.split('x').map(Number));
+const safe = (q.get('safe') || '0,0,0').split(',').map(Number);
+const st = document.getElementById('st'), box = document.getElementById('box');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const say = (t) => { st.textContent += t + '\n'; };
+async function run() {
+  let scenes = {};
+  try { scenes = await (await fetch('scenes.json?v=' + v)).json(); } catch (e) { say('scenes.json を読めません'); }
+  const sc = scenes[q.get('scene') || 'deal'];
+  for (const [w, h] of sizes) {
+    if (sc) localStorage.setItem('rocket5.table.v1', JSON.stringify(sc));
+    localStorage.removeItem('rocket5.table.archive.v1');
+    const d = document.createElement('div'); d.className = 'w';
+    const l = document.createElement('div'); l.className = 'l';
+    const iw = w - safe[0] - safe[1], ih = h - safe[2];
+    l.textContent = `${w}×${h}` + (safe.some((x) => x) ? `（安全域 左${safe[0]} 右${safe[1]} 下${safe[2]} → 中身 ${iw}×${ih}）` : '') + ` ${q.get('scene') || 'deal'}・${act}`;
+    const sa = document.createElement('div'); sa.className = 'sa'; sa.style.cssText = `width:${w}px;height:${h}px;background:#0f4230`;
+    const f = document.createElement('iframe'); f.width = iw; f.height = ih; f.style.marginLeft = safe[0] + 'px';
+    f.src = src + (src.includes('?') ? '&' : '?') + 'v=' + v;
+    sa.appendChild(f); d.append(l, sa); box.appendChild(d);
+    await new Promise((r) => { f.onload = r; setTimeout(r, 8000); });
+    const W = f.contentWindow;
+    W.onerror = (m, s, ln) => say(`エラー ${m} ${ln}`);
+    let ok = false;
+    for (let i = 0; i < 60 && !ok; i++) { await sleep(150); try { ok = !!W.eval('typeof S !== "undefined" && S && !playing'); } catch (e) { /* まだ */ } }
+    if (!ok) say(`${w}×${h}：読み込めませんでした`);
+    try {
+      if (act !== 'lobby') W.eval('document.getElementById("lobby").classList.remove("on")');
+      if (act === 'menu') W.eval('openMenu()');
+      if (act === 'mio') W.eval('openMio()');
+      if (act === 'result') { for (let i = 0; i < 40; i++) { await sleep(150); if (W.eval('document.getElementById("sheet").classList.contains("on")')) break; W.eval('skip = true'); } }
+      if (js) { await sleep(200); W.eval(js); }
+      // 画面からはみ出しているものを数える
+      await sleep(400 + wait);
+      const over = W.eval(`(() => { const out = []; const vw = innerWidth, vh = innerHeight; const top = [...document.querySelectorAll('.panel.on')].pop() || document.querySelector('.app');
+        top.querySelectorAll('*').forEach((e) => { const r = e.getBoundingClientRect(); if (!r.width || !r.height) return; const cs = getComputedStyle(e); if (cs.visibility === 'hidden') return;
+          if (r.right > vw + 1 || r.bottom > vh + 1 || r.left < -1 || r.top < -1) out.push((e.id ? '#' + e.id : '.' + String(e.className).split(' ').join('.')) + ' ' + [r.left, r.top, r.right, r.bottom].map(Math.round).join(',')); });
+        return [document.documentElement.scrollWidth + 'x' + document.documentElement.scrollHeight, out.length, out.slice(0, 6).join(' | ')].join(' ; '); })()`);
+      say(`${w}×${h}：${over}`);
+    } catch (e) { say(`${w}×${h}：${e}`); }
+  }
+  say('done');
+}
+run();
+</script></body></html>
