@@ -2,7 +2,8 @@
 // ロケット五等サンマ 練習卓。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const ENGINE_VER = 'c11y';
+const APP_VER = '1.01';      // アプリの版。直して公開するたびに 0.01 上げる（Tally と同じ決め方。変更履歴は CHANGELOG.md）
+const ENGINE_VER = 'c11y';  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
   SUG_TILE: 24, SUG_FLAGS: 25, SUG_KAN: 26, SUG_PON: 27, NDECS: 28, NKANS: 29, RTYPE: 30, NWIN: 31, WINNER: 32, LOSER: 34, NEXT_DEALER: 35, NEXT_HONBA: 36,
   KY_AFTER: 37, NAGASHI: 38, TEZUMARI: 39, DELTA: 40, TENPAI: 43, EVCOUNT: 46, LASTWHO: 47, SUG_PULL: 48, MANUAL: 49, PKAN: 50, PLAYER: 64, PL_SIZE: 160, P_FLAGS: 0, P_NHAND: 1, P_HAND: 2, P_NMELD: 16, P_MELD: 17,
@@ -522,7 +523,6 @@ async function drawAcct() {
 // artifact 版の記録を移す：artifact 版の「この端末にある記録を全部コピー」で写した文字を貼り付けて取り込む（同じ局は入れない）
 function drawImport(box) {
   box.appendChild(el('h4', '', 'ほかの版の記録を取り込む'));
-  if (window.SITE_VER) box.appendChild(el('p', 'small', `ページの版：${window.SITE_VER}`));
   box.appendChild(el('p', 'small', 'Claude の中の練習卓で「この端末にある記録を全部コピー」を押し、ここに貼り付けて「取り込む」。局の記録・解析の依頼とその答え・Claude からのメモが移ります（依頼とメモは、ログインしてから）。'));
   const ta = el('textarea', 'acin');
   ta.rows = 3; ta.setAttribute('aria-label', '取り込む記録');
@@ -1679,6 +1679,8 @@ function drawMenuStats() {
   note.textContent = G.note || 'まだありません。打った記録がたまると、ここに Claude からの気づきが入ります。';
 }
 function openMenu() {
+  const av = $('appver');
+  if (av) av.textContent = `バージョン ${APP_VER}（エンジン ${ENGINE_VER}）`;
   drawMenuStats();
   drawCharBtns();
   drawPastList();
@@ -2998,6 +3000,7 @@ function drawLobby() {
   grid.appendChild(lobbyCard('成績と設定', '', '解析の依頼・振り返り・相手の型', () => { $('lobby').classList.remove('on'); openMenu(); }, 'sub'));
   grid.appendChild(lobbyCard('ほかのルール', '', '準備中（ほかの3麻・四麻のルールを順に足します）', null, 'sub'));
   box.appendChild(grid);
+  box.appendChild(el('p', 'small appver', `バージョン ${APP_VER}`));
 }
 // 牌の並びの文字（mio.js の 'tiles'）→ 牌番号の列（-1 は、かたまりの切れ目）
 function mioTiles(str) {
