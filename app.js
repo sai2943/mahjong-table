@@ -456,13 +456,13 @@ async function drawAcct() {
 // artifact 版の記録を移す：artifact 版の「この端末にある記録を全部コピー」で写した文字を貼り付けて取り込む（同じ局は入れない）
 function drawImport(box) {
   box.appendChild(el('h4', '', 'ほかの版の記録を取り込む'));
-  box.appendChild(el('p', 'small', 'Claude の中の練習卓で「この端末にある記録を全部コピー」を押し、ここに貼り付けて「取り込む」。ログインしていれば、そのまま保存されます。'));
+  box.appendChild(el('p', 'small', 'Claude の中の練習卓で「この端末にある記録を全部コピー」を押し、ここに貼り付けて「取り込む」。局の記録・解析の依頼とその答え・Claude からのメモが移ります（依頼とメモは、ログインしてから）。'));
   const ta = el('textarea', 'acin');
   ta.rows = 3; ta.setAttribute('aria-label', '取り込む記録');
   const msg = el('p', 'small', '');
   const b = el('button', 'plain', '取り込む');
   b.type = 'button';
-  b.addEventListener('click', () => {
+  b.addEventListener('click', async () => {
     let v = null;
     try { v = JSON.parse(ta.value); } catch (e) { msg.textContent = '読めませんでした。コピーした文字をそのまま貼り付けてください。'; return; }
     const hs = v && Array.isArray(v.hands) ? v.hands : [];
@@ -477,7 +477,26 @@ function drawImport(box) {
     ARCH.hands.sort((a, b) => String(a.t || '').localeCompare(String(b.t || '')));
     saveArchive();
     if (db) resendDirty();
-    msg.textContent = `${hs.length}局のうち ${add}局を取り込みました（同じ局は飛ばしました）。`;
+    let txt = `${hs.length}局のうち ${add}局を取り込みました（同じ局は飛ばしました）。`;
+    const asks = v && Array.isArray(v.asks) ? v.asks.filter((a) => a && typeof a.id === 'string' && a.id) : [];
+    if (asks.length || (v && typeof v.note === 'string' && v.note)) {
+      if (!db) txt += ' 解析の依頼とメモは、ログインしてからもう一度取り込んでください。';
+      else {
+        let na = 0;
+        for (const a of asks) {
+          const body = Object.assign({}, a);
+          delete body.id;
+          try { await db.doc('requests/' + a.id).set(body); na++; } catch (e) { /* 1件失敗しても続ける */ }
+        }
+        if (typeof v.note === 'string' && v.note) {
+          try { await db.doc('notes/latest').set({ text: v.note, t: new Date().toISOString() }); G.note = v.note; } catch (e) { /* 同上 */ }
+        }
+        txt += ` 解析の依頼 ${na}件${v.note ? '・Claude からのメモ' : ''}も移しました。`;
+        await loadAsks();
+        drawMenuStats();
+      }
+    }
+    msg.textContent = txt;
     ta.value = '';
     drawSync();
   });
@@ -1629,7 +1648,7 @@ function setup() {
   $('pol1').addEventListener('change', polChange);
   $('pol2').addEventListener('change', polChange);
   $('copylog').addEventListener('click', async () => {
-    const text = JSON.stringify({ engine: ENGINE_VER, hands: ARCH.hands });
+    const text = JSON.stringify({ engine: ENGINE_VER, hands: ARCH.hands, asks: ASK, note: G.note || '' });   // asks・note は、ほかの版（GitHub Pages）へ移すため
     try { await navigator.clipboard.writeText(text); flash('記録をコピーしました'); } catch (e) { $('logtext').value = text; $('logtext').hidden = false; $('logtext').select(); }
   });
   $('reset').addEventListener('click', () => {
