@@ -186,6 +186,7 @@ function newSid() {
 }
 let writeChain = Promise.resolve();
 let ASK = [];                // 解析の依頼（db の requests）。新しい順
+let DBHANDS = [];            // 保存先（db の logs）にある局。ほかの版へ移すときの「全部コピー」に、この端末にない局も入れる
 function saveChunk() {
   if (G.chunk.length === 0) return;
   writeChunk(G.sid, G.chunkNo);
@@ -216,8 +217,10 @@ async function connectDb() {
     const snap = await db.collection('logs').get();
     clearTimeout(timer);
     let hands = 0, sum = 0;
+    DBHANDS = [];
     snap.docs.forEach((d) => {
       const v = d.data() || {};
+      (Array.isArray(v.hands) ? v.hands : []).forEach((h) => { if (h && Number.isFinite(h.n)) DBHANDS.push(Object.assign({ sid: v.sid, c: v.chunk }, h)); });
       (Array.isArray(v.hands) ? v.hands : []).forEach((h) => { if (h && Array.isArray(h.delta) && Number.isFinite(h.delta[h.hs | 0])) { hands++; sum += h.delta[h.hs | 0]; } });
     });
     G.lifetime = { hands, sum };
@@ -456,6 +459,7 @@ async function drawAcct() {
 // artifact 版の記録を移す：artifact 版の「この端末にある記録を全部コピー」で写した文字を貼り付けて取り込む（同じ局は入れない）
 function drawImport(box) {
   box.appendChild(el('h4', '', 'ほかの版の記録を取り込む'));
+  if (window.SITE_VER) box.appendChild(el('p', 'small', `ページの版：${window.SITE_VER}`));
   box.appendChild(el('p', 'small', 'Claude の中の練習卓で「この端末にある記録を全部コピー」を押し、ここに貼り付けて「取り込む」。局の記録・解析の依頼とその答え・Claude からのメモが移ります（依頼とメモは、ログインしてから）。'));
   const ta = el('textarea', 'acin');
   ta.rows = 3; ta.setAttribute('aria-label', '取り込む記録');
@@ -1648,8 +1652,12 @@ function setup() {
   $('pol1').addEventListener('change', polChange);
   $('pol2').addEventListener('change', polChange);
   $('copylog').addEventListener('click', async () => {
-    const text = JSON.stringify({ engine: ENGINE_VER, hands: ARCH.hands, asks: ASK, note: G.note || '' });   // asks・note は、ほかの版（GitHub Pages）へ移すため
-    try { await navigator.clipboard.writeText(text); flash('記録をコピーしました'); } catch (e) { $('logtext').value = text; $('logtext').hidden = false; $('logtext').select(); }
+    // 保存先の局（DBHANDS）と、この端末の局（ARCH）を合わせる。asks・note は、ほかの版（GitHub Pages）へ移すため
+    const all = ARCH.hands.slice(), seen = new Set(all.map((h) => h.sid + '/' + h.n));
+    DBHANDS.forEach((h) => { const k = h.sid + '/' + h.n; if (!seen.has(k)) { seen.add(k); all.push(h); } });
+    all.sort((a, b) => String(a.t || '').localeCompare(String(b.t || '')));
+    const text = JSON.stringify({ engine: ENGINE_VER, hands: all, asks: ASK, note: G.note || '' });
+    try { await navigator.clipboard.writeText(text); flash(`記録（${all.length}局・依頼${ASK.length}件）をコピーしました`); } catch (e) { $('logtext').value = text; $('logtext').hidden = false; $('logtext').select(); }
   });
   $('reset').addEventListener('click', () => {
     if ($('reset').dataset.armed !== '1') { $('reset').dataset.armed = '1'; $('reset').textContent = 'もう一度押すと、通算を0に戻して新しい対局を始めます'; return; }
