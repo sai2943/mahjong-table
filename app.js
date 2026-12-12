@@ -2,7 +2,7 @@
 // ロケット五等サンマ 練習卓。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.01';      // アプリの版。直して公開するたびに 0.01 上げる（Tally と同じ決め方。変更履歴は CHANGELOG.md）
+const APP_VER = '1.02';      // アプリの版。直して公開するたびに 0.01 上げる（Tally と同じ決め方。変更履歴は CHANGELOG.md）
 const ENGINE_VER = 'c11y';  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
   SUG_TILE: 24, SUG_FLAGS: 25, SUG_KAN: 26, SUG_PON: 27, NDECS: 28, NKANS: 29, RTYPE: 30, NWIN: 31, WINNER: 32, LOSER: 34, NEXT_DEALER: 35, NEXT_HONBA: 36,
@@ -2901,7 +2901,7 @@ function mioQuizSave(key, ok) { try { const r = mioQuiz(); if (!(key in r)) r[ke
 // 12/13：第一章を書き直し（読んだ印と問題の記録を消す）、最終章の前に第六章（オープンリーチ）を入れた（最終章の印を 5→6 に移す）。1回だけ
 function mioMigrate() {
   try {
-    if (+(localStorage.getItem('rocket5_mio_v') || 0) >= 2) { mioReset(3, [1]); mioReset(4, [2]); mioReset(5, [3]); return; }
+    if (+(localStorage.getItem('rocket5_mio_v') || 0) >= 2) { mioReset(3, [1]); mioReset(4, [2]); mioReset(5, [3]); mioReset(6, [4]); return; }
     const r = mioRead(), nr = {};
     Object.keys(r).forEach((k) => { const i = +k; if (i === 0) return; nr[i === 5 ? 6 : i] = r[k]; });
     localStorage.setItem(MIO_KEY, JSON.stringify(nr));
@@ -2913,6 +2913,7 @@ function mioMigrate() {
   mioReset(3, [1]);
   mioReset(4, [2]);
   mioReset(5, [3]);
+  mioReset(6, [4]);
 }
 // 書き直した章の、読んだ印と問題の記録を消す（ver＝この版の番号、chs＝章の番号の並び）。1回だけ
 function mioReset(ver, chs) {
