@@ -428,6 +428,7 @@ async function drawAcct() {
       db = null; dbState = 'none'; ASK = []; drawSync(); drawAcct(); drawAskDot();
     });
     box.appendChild(out);
+    drawImport(box);
     return;
   }
   box.appendChild(el('p', 'small', 'ログインすると、記録がネットに保存されて、ほかの端末でも続きを見られます。解析の依頼も送れます。'));
@@ -450,6 +451,37 @@ async function drawAcct() {
     if (ok) { await connectDb(); drawAcct(); } else msg.textContent = '確認のメールを送りました。メールのリンクを押してから、ここでログインしてください。';
   }));
   box.append(em, pw, bIn, bUp, msg);
+  drawImport(box);
+}
+// artifact 版の記録を移す：artifact 版の「この端末にある記録を全部コピー」で写した文字を貼り付けて取り込む（同じ局は入れない）
+function drawImport(box) {
+  box.appendChild(el('h4', '', 'ほかの版の記録を取り込む'));
+  box.appendChild(el('p', 'small', 'Claude の中の練習卓で「この端末にある記録を全部コピー」を押し、ここに貼り付けて「取り込む」。ログインしていれば、そのまま保存されます。'));
+  const ta = el('textarea', 'acin');
+  ta.rows = 3; ta.setAttribute('aria-label', '取り込む記録');
+  const msg = el('p', 'small', '');
+  const b = el('button', 'plain', '取り込む');
+  b.type = 'button';
+  b.addEventListener('click', () => {
+    let v = null;
+    try { v = JSON.parse(ta.value); } catch (e) { msg.textContent = '読めませんでした。コピーした文字をそのまま貼り付けてください。'; return; }
+    const hs = v && Array.isArray(v.hands) ? v.hands : [];
+    let add = 0;
+    hs.forEach((h) => {
+      if (!h || typeof h.sid !== 'string' || !Number.isFinite(h.c) || !Number.isFinite(h.n)) return;
+      if (ARCH.hands.some((x) => x.sid === h.sid && x.n === h.n)) return;
+      ARCH.hands.push(h);
+      ARCH.dirty[chunkKey(h.sid, h.c)] = 1;
+      add++;
+    });
+    ARCH.hands.sort((a, b) => String(a.t || '').localeCompare(String(b.t || '')));
+    saveArchive();
+    if (db) resendDirty();
+    msg.textContent = `${hs.length}局のうち ${add}局を取り込みました（同じ局は飛ばしました）。`;
+    ta.value = '';
+    drawSync();
+  });
+  box.append(ta, b, msg);
 }
 function drawTop() {
   const d = $('dora');
