@@ -32,6 +32,69 @@ const SPRITE = { cols: 8, pos: {} };
 const LANDQ = '(orientation: landscape) and (min-aspect-ratio: 13/10)';
 const isLand = () => matchMedia(LANDQ).matches;
 function tileKind(t) { return t < 108 ? t >> 2 : 27 + ((t - 108) >> 1); }
+// 種類ごとの枚数 c（長さ27）が、面子だけ（needPair＝false）か、面子と雀頭1つ（true）に分けられるか。順子は筒子（0〜8）・索子（9〜17）だけ
+function grpOk(c, needPair) {
+  let i = 0;
+  while (i < 27 && !c[i]) i++;
+  if (i === 27) return !needPair;
+  let ok = false;
+  if (needPair && c[i] >= 2) { c[i] -= 2; ok = grpOk(c, false); c[i] += 2; if (ok) return true; }
+  if (c[i] >= 3) { c[i] -= 3; ok = grpOk(c, needPair); c[i] += 3; if (ok) return true; }
+  if ((i <= 6 || (i >= 9 && i <= 15)) && c[i + 1] && c[i + 2]) {
+    c[i]--; c[i + 1]--; c[i + 2]--; ok = grpOk(c, needPair); c[i]++; c[i + 1]++; c[i + 2]++;
+    if (ok) return true;
+  }
+  return false;
+}
+// オープンリーチで見せる牌（このルールは「待ちに関係する牌を全部見せ、ほかは伏せる」）。手（牌の番号）と待ち（種類のビット）から、見せる牌の番号を返す。
+// 見せる牌 S＝残り（手−S）が面子（と雀頭）に分かれ、S に待ちの牌を足すと残りの形が全部そろう、いちばん少ない組。七対子は単騎の1枚。見つからなければ手の全部
+const OPEN_SHOW_CACHE = new Map();
+function openShow(hand, mask) {
+  const tiles = hand.filter((t) => t >= 0 && t < 108).sort((x, y) => x - y);
+  const key = tiles.join(',') + '|' + mask;
+  if (OPEN_SHOW_CACHE.has(key)) return OPEN_SHOW_CACHE.get(key);
+  const h = new Array(27).fill(0);
+  tiles.forEach((t) => { h[t >> 2]++; });
+  const W = [];
+  for (let k = 0; k < 27; k++) if ((mask >>> k) & 1) W.push(k);
+  const ks = [];
+  for (let k = 0; k < 27; k++) if (h[k]) ks.push(k);
+  const sel = new Array(27).fill(0);
+  let best = null, bestN = 99;
+  const valid = () => {
+    const H = h.map((x, k) => x - sel[k]);
+    for (const hp of [false, true]) {
+      if (!grpOk(H, hp)) continue;
+      let ok = W.length > 0;
+      for (const w of W) {
+        sel[w]++;
+        const good = sel[w] + H[w] <= 4 && grpOk(sel, !hp);
+        sel[w]--;
+        if (!good) { ok = false; break; }
+      }
+      if (ok) return true;
+    }
+    return false;
+  };
+  const rec = (i, n) => {
+    if (n >= bestN) return;
+    if (i === ks.length) { if (valid()) { bestN = n; best = sel.slice(); } return; }
+    const k = ks[i];
+    for (let m = 0; m <= h[k]; m++) { sel[k] = m; rec(i + 1, n + m); }
+    sel[k] = 0;
+  };
+  if (W.length) rec(0, 0);
+  if (!best && W.length === 1 && h[W[0]] % 2 === 1) { best = new Array(27).fill(0); best[W[0]] = 1; }   // 七対子の単騎
+  let res;
+  if (!best) res = new Set(tiles);
+  else {
+    res = new Set();
+    const need = best.slice();
+    tiles.forEach((t) => { if (need[t >> 2] > 0) { need[t >> 2]--; res.add(t); } });
+  }
+  OPEN_SHOW_CACHE.set(key, res);
+  return res;
+}
 function tileName(t) {
   if (t < 0) return 'back';
   if (t >= 108) { const k = (t - 108) >> 1, c = (t - 108) & 1; return k === 0 ? 'spring' : k === 1 ? (c === 1 ? 'summer_rocket' : 'summer') : k === 2 ? 'autumn' : 'winter'; }
@@ -610,12 +673,18 @@ function drawEdge(id, i, side) {
     });
     melds.appendChild(g);
   });
-  // 手牌：ふだんは牌の裏。オープンリーチの手と、局が終わったあとの和了った人（流局ならテンパイの人）だけ、表にする（ほかの人の手は倒さない）
+  // 手牌：ふだんは牌の裏。局が終わったあとの和了った人（流局ならテンパイの人）だけ、表にする（ほかの人の手は倒さない）
+  // オープンリーチの手は、待ちに関係する牌だけを表にして、右に寄せる（このルール。ほかの牌は伏せたまま）
   const hand = el('div', 'ehand');
   const ended = S.status === 0;
   const shown = ended && (S.wins.some((w) => w.who === i) || (S.rtype === 0 && !S.nagashi && !S.tezumari && S.tenpai && S.tenpai[i]));
-  const show = p.visible && (p.open || shown);
-  const tiles = show ? p.hand.slice().sort((x, y) => x - y) : p.hand.map(() => -1);
+  let tiles;
+  if (p.visible && shown) tiles = p.hand.slice().sort((x, y) => x - y);
+  else if (p.visible && p.open) {
+    const sh = openShow(p.hand, p.tenpai);
+    const up = p.hand.filter((t) => sh.has(t)).sort((x, y) => x - y);
+    tiles = p.hand.filter((t) => !sh.has(t)).map(() => -1).concat(up);
+  } else tiles = p.hand.map(() => -1);
   if (side === 'right') tiles.reverse();
   tiles.slice(0, 14).forEach((t) => hand.appendChild(exCell(t, side)));
   const sp = el('div', 'sp');
@@ -644,8 +713,9 @@ function drawOpenRow() {
   S.players.forEach((p, i) => {
     if (i === G.human || !p.open || !p.visible) return;
     const line = el('div', 'openline');
-    line.appendChild(el('span', 'grplabel', `${seatName(i)}の手`));
-    p.hand.slice().sort((x, y) => x - y).forEach((t) => line.appendChild(tileEl(t, 'xs')));
+    line.appendChild(el('span', 'grplabel', `${seatName(i)}の見せ牌`));
+    const sh = openShow(p.hand, p.tenpai);
+    p.hand.filter((t) => sh.has(t)).sort((x, y) => x - y).forEach((t) => line.appendChild(tileEl(t, 'xs')));
     line.appendChild(el('span', 'grplabel wait', '待ち'));
     for (let k = 0; k < 27; k++) if ((p.tenpai >>> k) & 1) line.appendChild(tileEl(k * 4, 'xs'));
     box.appendChild(line);
