@@ -2,14 +2,14 @@
 <html lang="ja"><head><meta charset="utf-8"><title>横画面の確認用（作業中・あとで消します）</title>
 <meta name="robots" content="noindex">
 <style>
-body { margin: 0; padding: 8px; background: #555; font: 12px sans-serif; color: #fff; }
+body { margin: 0; padding: 4px 8px 8px; background: #555; font: 12px sans-serif; color: #fff; }
 .w { display: inline-block; vertical-align: top; margin: 0 10px 10px 0; }
 .w .l { height: 16px; line-height: 16px; white-space: nowrap; overflow: hidden; }
 iframe { display: block; border: 0; background: #000; }
 #st { white-space: pre-wrap; color: #ff9; }
 .sa { position: relative; }
 .sa i { position: absolute; background: rgba(255, 0, 80, .28); pointer-events: none; z-index: 3; }
-</style></head><body><div id="st"></div><div id="box"></div>
+</style></head><body><div id="box" aria-hidden="true"></div><div id="st"></div>
 <script>
 // 使い方：frame.html?src=index.html&scene=late&sizes=932x430,912x420&do=table&v=3
 //   src＝見るページ（../index.html＝公開中の版）、scene＝scenes.json の名前、do＝table|lobby|menu|mio|result|none、js＝読み込み後に中で動かす式、
