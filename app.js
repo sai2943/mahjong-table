@@ -2770,7 +2770,7 @@ function mioQuizSave(key, ok) { try { const r = mioQuiz(); if (!(key in r)) r[ke
 // 12/13：第一章を書き直し（読んだ印と問題の記録を消す）、最終章の前に第六章（オープンリーチ）を入れた（最終章の印を 5→6 に移す）。1回だけ
 function mioMigrate() {
   try {
-    if (+(localStorage.getItem('rocket5_mio_v') || 0) >= 2) { mioReset(3, [1]); mioReset(4, [2]); return; }
+    if (+(localStorage.getItem('rocket5_mio_v') || 0) >= 2) { mioReset(3, [1]); mioReset(4, [2]); mioReset(5, [3]); return; }
     const r = mioRead(), nr = {};
     Object.keys(r).forEach((k) => { const i = +k; if (i === 0) return; nr[i === 5 ? 6 : i] = r[k]; });
     localStorage.setItem(MIO_KEY, JSON.stringify(nr));
@@ -2781,6 +2781,7 @@ function mioMigrate() {
   } catch (e) { /* 保存できなくても読める */ }
   mioReset(3, [1]);
   mioReset(4, [2]);
+  mioReset(5, [3]);
 }
 // 書き直した章の、読んだ印と問題の記録を消す（ver＝この版の番号、chs＝章の番号の並び）。1回だけ
 function mioReset(ver, chs) {
