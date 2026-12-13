@@ -1,7 +1,7 @@
 // 記録の保存先（Claude の artifact の外で開いたとき）。artifact の中では使わない（window.claude の保存機能が先）。
 // Supabase の表 docs（owner・coll・id・data）に、artifact の保存機能と同じ形（doc／collection）で読み書きする。
 // url と key は、ページに入れて公開してよい値（publishable key）。表は、ログインした人の行だけ読み書きできる（RLS）。
-window.SITE_VER = '1.03-202612130758';   // GitHub Pages に書き出すとき、tools/build_site.sh が版（日時）を入れる
+window.SITE_VER = '1.04-202612131024';   // GitHub Pages に書き出すとき、tools/build_site.sh が版（日時）を入れる
 window.MJ_BACKEND = { url: 'https://amcgciobmvhnmggpnuqw.supabase.co', key: 'sb_publishable_lEW-BXXu7nwZ8J3COFFJJA_AdUmSFUK' };
 
 (function () {

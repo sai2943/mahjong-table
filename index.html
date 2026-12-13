@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ミオ卓</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -37,6 +37,12 @@ button { touch-action: manipulation; }
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .app { height: 100%; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; background: var(--felt); }
+/* 1.04：viewport-fit=cover にしたので、縦向きでも安全域（ノッチ・ホームバー）の内側に置く（ふつうの Safari では 0） */
+/* 安全域（1.04）：env() を変数に通す。look.py はここを 68px にして、iPhone Air の安全域を作業場所でも再現する */
+:root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px); }
+.app { padding-top: var(--sat); padding-bottom: var(--sab); }
+.panel .inner { padding-top: calc(14px + var(--sat)); }
+.panel .foot { padding-bottom: calc(14px + var(--sab)); }
 .t { --w: 22px; display: inline-block; flex: none; width: var(--w); height: calc(var(--w) * 4 / 3); background-image: url("tiles.png");
   background-size: calc(var(--w) * 8) calc(var(--w) * 20 / 3); background-repeat: no-repeat; border-radius: 3px; vertical-align: bottom; }
 /* 牌の枠は2種類を重ねる：--frame＝金・紫の牌のしるし（内側の枠）、--ring＝選んだ牌・いちばん新しい打牌（外側の枠） */
@@ -56,6 +62,17 @@ button { touch-action: manipulation; }
 .top .total { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
 .top .seatlbl { display: none; font-size: 13px; font-weight: 700; color: #ffe9a8; white-space: nowrap; }
 #mystate2, #openrow2, .ficon .frc, #tinfo, .aband { display: none; }
+.cmid .csticks, .cwait, .cside .chip { display: none; }
+.mtabs { display: none; }
+.askfilter { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+.askfilter button { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--paper-line); background: #fff; color: var(--paper-ink); font-weight: 700; font-size: 13px; }
+.askfilter button.on { background: #1d6f62; border-color: #1d6f62; color: #fff; }
+.askday { margin: 8px 0 2px; font-size: 12px; color: #6b7a72; }
+.mtab { display: flex; flex-direction: column; gap: 10px; }   /* 縦向きでは上の帯にあるので、中央の枠には出さない */
+#infobig { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; background: rgba(8, 24, 17, .78); }
+#infobig .ibig { max-width: min(640px, 92vw); max-height: 80vh; overflow-y: auto; padding: 14px 16px; border-radius: 12px; background: #0e3225; border: 1px solid var(--felt-line); color: var(--ink); font-size: 15px; line-height: 1.6; }
+#infobig .ibig p { margin: 0 0 4px; }
+#infobig .ibclose { margin: 0; color: var(--muted); font-size: 12px; }
 .iconbtn { min-width: 48px; min-height: 36px; border: 1px solid var(--felt-line); border-radius: 8px; background: transparent; color: var(--ink); font-weight: 700; }
 
 main { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 4px 0 8px; }
@@ -533,150 +550,210 @@ body.drill .tilebtn.pick.botring::after { content: "いま・bot"; }
 .ans-foot .act { flex: 1; }
 #info .rvmio { font-size: 13px; color: #8be0d2; font-weight: 700; }
 .pastitem .newmark { color: #b3372e; font-weight: 700; }
+.pastitem .askmood { margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; color: #fff; background: #5c8a73; white-space: nowrap; }
+.pastitem .askmood.mood-good { background: #c98a12; }
+.pastitem .askmood.mood-sad { background: #4a6fa5; }
 #menubtn.dot { position: relative; }
 #menubtn.dot::after { content: ''; position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: #e0483c; }
-/* 横向き（1.03、12/13 作り直し。HANDOFF の「横画面の作り直し」の配置案のとおり）
-   上＝高さ44pxの帯：左にドラ表示と本場・供託、中に判定の文とオープンリーチの見せ牌・待ち、右に成績。通算と自分の風は場の箱に出す。
-   中＝卓を画面の幅いっぱいに。列は「相手の手｜抜き牌｜河｜中央｜河｜抜き牌｜相手の手」、高さは牌7枚ぶん（--rw の7倍）。
-     中央の列は「場の箱（3枚ぶん）＋自分の河（4枚ぶん）」、左右の列は「相手の河（6枚ぶん）＋下に1枚ぶんの帯（ボタン）」。
-   下＝手牌を1列。右に自分の副露、その右に自分の抜き牌（2段）。
-   部品の置き場所の入れ替え（#info・#openrow2 → 上の帯、#actl・#actr → 河の下の帯、#mypull → 手牌の列、相手の顔 → 場の箱）は app.js の relayout() と drawFaces()。
-   牌の大きさ：--rw ＝ min((高さ − 44 − 18px) ÷ 8.81, (幅 − 余白) ÷ 18.9)。Safari のタブで高さが 340px 前後でも同じ式で縮む */
+/* 横向き（1.04、12/13 作り直し。docs/review/1.04/ui-spec.md の §3 のとおり。上の帯は無し）
+   卓：列は「相手の手 1.05u｜抜き牌 1.07u｜河 4u｜中央の枠 6u｜河｜抜き牌｜相手の手」、段は「中央の枠（正方形＝捨て牌6枚ぶん）／自分の河 4u／手牌 1.8u」。u＝捨て牌の幅（--rw）。
+   左下の枠＝ドラ表示・成績・場面の札・おまかせなど。右下の枠＝説明の箱（判定の文・見直しの文）とリーチ・ポンなど。
+   本場・供託・オープンの待ち・自分のリーチの札は中央の枠の中。部品の置き場所の入れ替えは app.js の relayout()・drawCenter()・drawFaces()。
+   u ＝ min((高さ − 44) ÷ 11.8, (幅 − 43) ÷ 18.24, 56)。手牌の幅 ＝ min(1.35u, (幅 − 26 − 2.4u) ÷ 14.4, 72)。高さ・幅は安全域を引いたもの */
 @media (orientation: landscape) and (min-aspect-ratio: 13/10) {
   :root {
-    --TB: 44px;
-    --rw: min(64px, calc((100vh - var(--TB) - 26px) / 8.81), calc((100vw - 52px) / 18.9));
-    --rw: min(64px, calc((100dvh - var(--TB) - 26px) / 8.81), calc((100vw - 52px - env(safe-area-inset-left) - env(safe-area-inset-right)) / 18.9));
+    --TB: 0px;
+    --SW: calc(100vw - var(--sal) - var(--sar));
+    --SH: calc(100dvh - var(--sat) - var(--sab));
+    --rw: min(56px, calc((100vh - 44px) / 11.8), calc((100vw - 43px) / 18.24));
+    --rw: min(56px, calc((var(--SH) - 44px) / 11.8), calc((var(--SW) - 43px) / 18.24));
     --rh: calc(var(--rw) * 4 / 3);
-    --LW: min(calc(var(--rw) * 1.36), calc((100vw - 60px - var(--rw) * 4) / 15.2));
-    --PW: calc(var(--LW) * .48);
+    --cs: calc(var(--rw) * 6 - 1px);      /* 中央の枠の一辺＝河の6枚ぶん（牌のます目は u−1px と 1px の間） */
+    --LW: min(calc(var(--rw) * 1.35), calc((var(--SW) - 26px - var(--rw) * 2.4) / 14.4), 72px);
+    --PW: calc(var(--rw) * .8);
     --ew: calc(var(--rw) * .7); --eh: calc(var(--ew) * 4 / 3);
   }
-  /* 両端の帯（ノッチの側）が浮かないように、根の背景も卓の色に */
-  html, body { background: var(--felt); }
-  .app { max-width: none; height: 100vh; height: 100dvh; padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-  /* 卓と手牌は、縦に余りがあるとき（タブレット）は、まとめて真ん中に置く。スマホは高さで牌の大きさが決まるので、余りはほぼ出ない */
-  main { padding: 0; overflow: hidden; justify-content: safe center; gap: calc(var(--rw) * .25); }
+  /* 画面そのものは動かさない（ゴムのように引っぱれない）。背景は端まで卓の色 */
+  html, body { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none; background: var(--felt); }
+  .app { max-width: none; height: 100vh; height: 100dvh; padding: var(--sat) var(--sar) 0 var(--sal); }
+  /* 卓と手牌は、縦に余りがあるとき（タブレット）は、まとめて真ん中に置く */
+  main { padding: 0; overflow: hidden; justify-content: safe center; gap: 4px; }
   main > .bottom { display: none; }
-  /* 上の帯 */
-  .app > .top { flex: none; height: var(--TB); gap: 10px; padding: 0 8px; }
+  /* 上の帯は出さない（中身は左下の枠・中央の枠・説明の箱へ） */
+  .app > .top { display: none; }
   .top .total, .top .seatlbl { display: none; }
-  .top .dorabox .t.sm { --w: 22px; }
-  .top .sticks { flex: none; }
-  .top > .dorabox { flex: none; }   /* 判定の文が長くても、ドラ表示を縦に潰さない（1.03 の点検で直した） */
-  .top .lbl { white-space: nowrap; }
-  #tinfo { flex: 1 1 auto; min-width: 0; height: 100%; display: flex; align-items: center; gap: 10px; overflow: hidden; }
-  #tinfo #openrow2 { display: block; flex: none; max-width: 48%; }
-  #tinfo #openrow2:empty { display: none; }
-  #tinfo #openrow2 .openline { flex-wrap: nowrap; padding: 2px 6px; border-radius: 8px; background: rgba(0, 0, 0, .28); }
-  #tinfo #info { flex: 1 1 auto; min-width: 0; min-height: 0; max-height: calc(var(--TB) - 2px); overflow-y: auto; padding: 0; text-align: left; font-size: 12px; line-height: 1.25; }
-  #tinfo #info p { display: inline; margin-right: 10px; }
-  #tinfo #info .oadv { margin: 0; max-width: none; font-size: 11px; line-height: 1.25; }
-  #tinfo #info .oadv > div { display: inline; margin-right: 8px; }
-  #tinfo #info .oadv .oa1 { display: inline-flex; }
-  #tinfo #info .oadv, #tinfo #info .oadv * { word-break: normal; overflow-wrap: anywhere; }
-  #tinfo #info .rvline { flex-direction: row; flex-wrap: wrap; column-gap: 12px; font-size: 12px; }
-  #mystate2 { display: flex; flex: none; gap: 4px; }
-  #mystate2:empty { display: none; }
-  .app > .top #menubtn { flex: none; margin-left: 0; min-height: 32px; padding: 0 12px; }
+  #info { min-height: 0; padding: 0; text-align: left; font-size: 12px; line-height: 1.35; }
+  #info p { margin: 0; }
+  #info .oadv { margin: 0; max-width: none; font-size: 12px; line-height: 1.35; }
+  #info .oadv, #info .oadv * { word-break: normal; overflow-wrap: anywhere; }
+  #info .rvline { font-size: 12px; gap: 1px; }
   /* 卓：名前つきの格子（4麻にするときは、対面の段を上に足す） */
   .table { flex: none; width: auto; max-width: none; margin: 0 auto; display: grid; column-gap: 3px; row-gap: 2px;
-    grid-template-columns: calc(var(--rw) * 1.05) var(--rh) calc(var(--rh) * 3 + 5px) calc(var(--rw) * 6 + 6px) calc(var(--rh) * 3 + 5px) var(--rh) calc(var(--rw) * 1.05);
-    grid-template-rows: calc(var(--rw) * 3) calc(var(--rw) * 3) calc(var(--rw) + 4px);
-    grid-template-areas: "eL pL rL ce rR pR eR" "eL pL rL me rR pR eR" "eL bL bL me bR bR eR"; }
+    grid-template-columns: calc(var(--rw) * 1.05) calc(var(--rw) * 1.07) calc(var(--rh) * 3 + 5px) var(--cs) calc(var(--rh) * 3 + 5px) calc(var(--rw) * 1.07) calc(var(--rw) * 1.05);
+    grid-template-rows: var(--cs) calc(var(--rh) * 3 + 2px);
+    grid-template-areas: "eL pL rL ce rR pR eR" "bL bL bL me bR bR bR"; }
   .table .tgrid, .table .mid, .table .zone.za, .table .zone.zb, .table .band { display: contents; }
   #edgeL { grid-area: eL; } #edgeR { grid-area: eR; }
   #pullL { grid-area: pL; } #pullR { grid-area: pR; }
   #riverL { grid-area: rL; } #riverR { grid-area: rR; }
   #center { grid-area: ce; } #riverM { grid-area: me; }
   #bandL { grid-area: bL; } #bandR { grid-area: bR; }
-  #openrow, #mystate { display: none; }
-  /* 相手の手：伏せた牌は、鳴きがあるときは薄くして、鳴いた牌（--ew）の大きさを保つ（--enb＝伏せた牌の数、--enm＝鳴きの縦の長さ。描くときに入れる） */
+  #openrow, #mystate, #openrow2 { display: none; }
+  /* 相手の手：伏せた牌（厚み 0.42u）は、鳴きがあるときは薄くして、鳴いた牌（--ew）の大きさを保つ（--enb＝伏せた牌の数、--enm＝鳴きの縦の長さ。描くときに入れる） */
   .edge { width: 100%; height: auto; align-self: stretch; --cw: var(--ew); --ch: var(--eh);
-    --bw: min(calc(var(--rw) * .5), calc((var(--rw) * 7 - var(--enm, 0) * var(--ew) - 10px) / max(var(--enb, 14), 1))); }
+    --bw0: min(calc(var(--rw) * .42), calc((var(--cs) - var(--enm, 0) * var(--ew) - 10px) / max(var(--enb, 14), 1)));
+    --bw: max(6px, calc(var(--rw) * .3), var(--bw0));   /* 伏せた牌の厚みの下限 0.3u（鳴きが2つ・3つでも1枚ずつ数えられる） */
+    --ewx: min(var(--ew), calc((var(--cs) - 10px - var(--enb, 14) * var(--bw)) / max(var(--enm, 0), .01)));   /* 入りきらない分は、鳴いた牌の側を縮める */
+    --cw: var(--ewx); --ch: calc(var(--ewx) * 4 / 3); }
   .edge .ehand { --cw: var(--bw); --ch: calc(var(--bw) * 4 / 3); }
   .edge .rchip { display: none; }
-  /* 相手の抜き牌：河と同じ大きさで1列。7枚以上は、牌を縮めて6枚ぶんの高さに収める（--pn＝枚数。描くときに入れる） */
-  .pullcol { --pw: min(var(--rw), calc(var(--rw) * 6 / max(var(--pn, 1), 6))); --cw: var(--pw); --ch: calc(var(--pw) * 4 / 3); flex: none; display: flex; }
-  .pullcol.left, .pullcol.right { flex: none; min-width: 0; height: calc(var(--rw) * 6); }
-  #pullL { align-self: start; align-items: flex-end; }
-  #pullR { align-self: start; align-items: flex-start; }
-  .river.left, .river.right { height: calc(var(--rw) * 6); }
+  /* 相手の抜き牌：0.8u で1列。7枚より多いときは、牌を縮めて枠の高さに収める（--pn＝枚数。描くときに入れる） */
+  .pullcol { --pw: min(var(--PW), calc((var(--cs) - 8px) / max(var(--pn, 1), 7))); --cw: var(--pw); --ch: calc(var(--pw) * 4 / 3); flex: none; display: flex; }
+  .pullcol.left, .pullcol.right { flex: none; min-width: 0; height: var(--cs); }
+  #pullL { align-self: start; align-items: flex-end; justify-content: center; }
+  #pullR { align-self: start; align-items: flex-start; justify-content: center; }
+  .river.left, .river.right { height: var(--cs); }
+  /* リーチの宣言牌（向きを変えて 4/3u を取る）がある列・段は、ほかの牌を詰めて合計を 6u−1px（枠の一辺）に収める（--n＝その列の枚数） */
+  .rcol.decl .cell:not(.up) { height: calc(min(var(--rw), (var(--rw) * 6 - var(--rh) - 1px) / max(var(--n) - 1, 1)) - 1px); }
+  .rcol.decl .cell.up { height: var(--rh); }
+  .rrow.decl .cell:not(.l90) { width: calc(min(var(--rw), (var(--rw) * 6 - var(--rh) - 1px) / max(var(--n) - 1, 1)) - 1px); }
+  .rrow.decl .cell.l90 { width: var(--rh); }
+  .river.left { padding-right: 0; justify-self: end; }
+  .river.right { padding-left: 0; justify-self: start; }
   .river.me { width: 100%; align-self: start; }
-  /* 場の箱：左右に相手の顔と風・点（回さずに読める向き）、まん中に局と残り、下に自分の風・点 */
-  .center { width: 100%; height: calc(var(--rw) * 3); }
-  .cmid { top: 44%; transform: translate(-50%, -50%); }
-  .cmid b { font-size: max(13px, calc(var(--rw) * .42)); }
-  .cmid .cleft { font-size: max(12px, calc(var(--rw) * .34)); }
-  .cside.left, .cside.right, .cside.bottom { transform: none; top: auto; bottom: 4px; }
-  .cside.left { left: 6px; } .cside.right { right: 6px; left: auto; }
-  .cside.bottom { left: 50%; transform: translateX(-50%); }
-  .stick.bottom { left: 34%; right: 34%; bottom: calc(var(--rw) * .72); }
-  .stick.left { left: calc(var(--rw) * 1.45); right: auto; top: 18%; bottom: 30%; }
-  .stick.right { right: calc(var(--rw) * 1.45); left: auto; top: 18%; bottom: 30%; }
+  /* 中央の枠（正方形）：左上・右上に相手の顔と風・点（その下にオープンの待ち）、まん中に局・残り・本場・供託、下に自分の風・点・リーチの札 */
+  .center { width: var(--cs); height: var(--cs); }
+  .cmid { top: 11px; transform: translateX(-50%); }   /* 両側の顔の間、上に寄せる（下は待ちと自分の点に空ける） */
+  .cmid b { font-size: max(11px, calc(var(--rw) * .48)); }
+  .cmid .cleft { font-size: max(11px, calc(var(--rw) * .4)); }
+  /* まん中の列：両側の「顔・風・点」の列の間に収める（小さい画面では「余」「供託」が次の行へ） */
+  .cmid { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 6px; white-space: normal; text-align: center; max-width: calc(var(--cs) - 2 * (11px + max(36px, var(--rw) * 1.5)) - 2px); }
+  .cmid > * { white-space: nowrap; }
+  .cmid .csticks .sk { display: inline-block; margin: 0 2px; }
+  .cmid .csticks .sdot { display: none; }
+  .cmid .csticks { display: block; flex-basis: 100%; font-size: max(10px, calc(var(--rw) * .32)) !important; text-align: center; white-space: normal !important; font-size: max(11px, calc(var(--rw) * .32)); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .cmid .csticks b { font-size: inherit; color: var(--ink); }
   .center .ficon { top: 4px; bottom: auto; gap: 0; }
-  .center .ficon.left { left: 5px; right: auto; } .center .ficon.right { right: 5px; left: auto; }
-  .center .ficon .fc { width: max(28px, calc(var(--rw) * 1.05)); height: max(28px, calc(var(--rw) * 1.05)); }
+  .center .ficon.left { left: 11px; right: auto; } .center .ficon.right { right: 11px; left: auto; }
+  .center .ficon .fc { width: max(36px, calc(var(--rw) * 1.5)); height: max(36px, calc(var(--rw) * 1.5)); }
   .center .ficon .nm { font-size: 10px; }
   .ficon .frc:not(:empty) { display: block; margin-top: 1px; padding: 0 4px; border-radius: 4px; background: #c8372d; color: #fff; font-size: 9px; }
   body.review .ficon { top: 4px; }
-  /* セリフは顔の横、河の上に一時的に出す */
-  /* 卓は格子なので、grid-column で「その相手の側の3列」を枠にして置く（場の箱にはみ出さない。1.03 の点検で直した） */
-  .bubble.left, .bubble.right, .callout.left, .callout.right { grid-row: 1 / 3; left: 0; right: 0; width: fit-content; margin: 0 auto; }
+  .cside.left, .cside.right, .cside.bottom { transform: none; }
+  .cside.left, .cside.right { top: calc(max(36px, var(--rw) * 1.5) + 30px); bottom: auto; flex-direction: column; gap: 1px; width: max(36px, calc(var(--rw) * 1.5)); }   /* 風の下に点（顔の列の幅に収める） */
+  .cside.left { left: 11px; } .cside.right { right: 11px; left: auto; }
+  .cside.bottom { left: 50%; bottom: 5px; transform: translateX(-50%); }
+  #center.wR:not(.wL) .cside.bottom { left: 11px; transform: none; }
+  #center.wL:not(.wR) .cside.bottom { left: auto; right: 11px; transform: none; }
+  .cside .cscore { font-size: max(13px, calc(var(--rw) * .4)); }
+  .cside .chip { display: inline-block; font-size: 10px; padding: 0 5px; }
+  .cwait { position: absolute; bottom: 5px; display: flex; flex-direction: column; gap: 1px; max-width: max(68px, calc(var(--cs) * .55)); }   /* 待ちは1段だけ（2段にすると、低い画面で相手の点に重なる）。入らない分は「＋n」（app.js の fitWaits） */
+  .cwait.left { left: 11px; align-items: flex-start; } .cwait.right { right: 11px; align-items: flex-end; }
+  .cwait .grplabel { margin: 0; font-size: 10px; }
+  @media (max-height: 345px) { .cwait { bottom: 3px; } .cwait .grplabel { display: none; } .cwait .ws { padding-top: 1px; border-top: 2px solid #e0b84a; } }   /* 低い画面は「待ち」の字を出さず、牌の上の黄色い線で示す（点に重なるため） */
+  .cwait .ws { display: flex; flex-wrap: nowrap; align-items: center; gap: 1px; max-width: 100%; overflow: hidden; }
+  .cwait .wmore { flex: none; padding: 0 3px; font-size: 11px; font-weight: 800; color: #ffe9a8; white-space: nowrap; }
+  .cwait .t { --w: max(22px, calc(var(--rw) * .7)); }
+  .stick.bottom { left: 30%; right: 30%; bottom: calc(max(12px, var(--rw) * .4) + 12px); }
+  .stick.left { left: 3px; right: auto; top: 10%; bottom: 10%; width: 4px; }
+  .stick.right { right: 3px; left: auto; top: 10%; bottom: 10%; width: 4px; }
+  /* セリフと知らせは、その相手の側の列の中に出す（場の箱にはみ出さない。1.03 の点検で直した） */
+  .bubble.left, .bubble.right, .callout.left, .callout.right { grid-row: 1; left: 0; right: 0; width: fit-content; margin: 0 auto; }
   .bubble.left, .callout.left { grid-column: 1 / 4; }
   .bubble.right, .callout.right { grid-column: 5 / 8; }
   .bubble { max-width: calc(100% - 8px); font-size: 13px; }
   .bubble.left, .bubble.right { top: calc(var(--rw) * .15); }
   .callout.left, .callout.right { top: calc(var(--rw) * 1.5); max-width: calc(100% - 8px); font-size: min(24px, calc(var(--rw) * .62)); }
-  .callout.bottom { top: 58%; }
-  .callout.mid { top: 18%; }
-  /* 河の下の帯：左におまかせ・戻す・相談、右にリーチ・オープン・ポン・カン・スキップ。入りきらないときは上へ折り返す（河の上に重なる） */
-  .aband { display: flex; align-items: flex-end; min-width: 0; align-self: end; }
-  .aband.left { justify-content: flex-start; }
-  .aband.right { justify-content: flex-end; }
+  .callout.bottom { top: auto; bottom: calc(var(--rw) * 1.5); }
+  .callout.mid { top: calc(var(--cs) * .38); }
+  /* 左下の枠：1行目にドラ表示と成績（見直しのときは場面の札）、いちばん下におまかせ・戻す・相談 */
+  .aband { display: flex; flex-direction: column; min-width: 0; min-height: 0; gap: 4px; padding-top: 4px; }
+  .aband.left { align-items: flex-start; justify-content: space-between; }
+  .aband.right { align-items: stretch; justify-content: flex-end; }
+  .bl1 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; max-width: 100%; }
+  .bl1 .dorabox { display: flex; align-items: flex-end; gap: 2px; }
+  .bl1 .lbl { font-size: 11px; color: var(--muted); margin-right: 2px; align-self: center; white-space: nowrap; }
+  .bl1 #dora .t.sm { --w: max(20px, calc(var(--rw) * .7)); }
+  .bl1 #menubtn { min-height: 36px; min-width: 0; padding: 0 12px; margin-left: 4px; }
+  .rvstrip { position: static; display: block; max-width: 100%; padding: 2px 8px; border-radius: 6px; font-size: 12px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* 右下の枠：上に説明の箱（文が長いときは箱の中だけ動く）、下にボタン */
+  .ibox { position: relative; flex: 1 1 auto; min-height: 50px; overflow: hidden; border-radius: 8px; background: rgba(0, 0, 0, .2); cursor: pointer; }
+  .ibox:empty, .ibox:has(> #info:empty) { visibility: hidden; }
+  .ibox > #info { height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 4px 8px; }
+  .ibox.more::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 14px; background: linear-gradient(rgba(14, 50, 37, 0), rgba(14, 50, 37, .95)); pointer-events: none; }
   .aband #actl, .aband #actr { display: flex; gap: 5px; }
-  .aband #actl { flex-wrap: nowrap; }
-  .aband #actr { flex-wrap: wrap-reverse; justify-content: flex-end; align-content: flex-start; }
-  .aband .act { min-height: max(32px, calc(var(--rw) * .95)); min-width: 0; padding: 0 12px; border-radius: 999px; font-size: 13px; }
+  .aband #actl { flex-wrap: wrap; }
+  .aband #actr { flex: none; flex-wrap: wrap-reverse; justify-content: flex-end; align-content: flex-start; }
+  .aband .act { min-height: 36px; min-width: 0; padding: 0 12px; border-radius: 999px; font-size: 13px; }
   .aband .act.call, .aband .act.pass, .aband .act.primary { min-width: calc(var(--rw) * 1.9); font-size: 14px; }
-  .aband .act.ghost { min-height: max(30px, calc(var(--rw) * .85)); padding: 0 10px; font-size: 12px; background: rgba(0, 0, 0, .22); }
-  /* 手牌：いちばん下に1列。右に自分の副露、その右に自分の抜き牌（2段）。抜き牌2列ぶんの幅は、いつも空けておく */
-  main > #handrow { flex: none; justify-content: center; align-items: flex-end; gap: 10px; padding: 2px 6px 6px; }
-  #hand { flex: none; min-height: 0; padding-top: 10px; }
+  .aband .act.ghost { min-height: 36px; padding: 0 10px; font-size: 12px; background: rgba(0, 0, 0, .22); }
+  /* 低い画面（776×340・568×320）：下の枠に入りきらないので、補助を詰める（指示書 §5 の「まず補助のボタンを小さく」）。
+     「ドラ表示」の字を出さない・ボタンの高さ 30px・右のボタンは折り返さない・説明の箱の下限 34px */
+  @media (max-height: 360px) {
+    .bl1 .lbl { display: none; }
+    .bl1 #menubtn, .aband .act, .aband .act.ghost { min-height: 30px; padding: 0 9px; font-size: 12px; }
+    .aband .act.call, .aband .act.pass, .aband .act.primary { min-width: calc(var(--rw) * 1.6); font-size: 13px; }
+    .aband #actr { flex-wrap: nowrap; }
+    .aband .act { white-space: nowrap; }
+    .rvstrip { font-size: 11px; }
+    .ibox { min-height: 34px; }
+    .aband { gap: 3px; padding-top: 3px; }
+  }
+  /* 手牌：いちばん下。13枚を画面の真ん中に置き、ツモ牌・副露・抜き牌は右の列に左づめ */
+  main > #handrow { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr); align-items: end;   /* 右の列（ツモ牌・副露・抜き牌）が入りきらないときだけ、手牌を左へずらす */ gap: 0; padding: 0 6px max(6px, calc(var(--sab) * .5)); }
+  #hand { grid-column: 2; position: relative; flex: none; min-height: 0; padding-top: 10px; }
+  #hand > .drawn, #hand > .drawgap { position: absolute; left: calc(100% + var(--LW) * .35); bottom: 0; margin: 0; }
+  #handrow .rgt { grid-column: 3; display: flex; align-items: flex-end; gap: 8px; padding-left: calc(var(--LW) * 1.35 + 6px); min-width: 0; }
   .t.lg { --w: var(--LW); }
-  #mymeld { --cw: calc(var(--LW) * .78); --ch: calc(var(--LW) * 1.04); }
-  #mymeld .t.sm { --w: calc(var(--LW) * .78); }
-  #handrow .mypull { flex: none; display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); gap: 1px; padding: 0; align-content: end; justify-content: start;
-    min-width: calc(var(--PW) * 2 + 1px); }
+  #mymeld { --cw: var(--rw); --ch: var(--rh); flex-direction: row; }
+  #handrow .rgt > :empty { display: none; }
+  #mymeld .t.sm { --w: var(--rw); }
+  #handrow .mypull { flex: none; display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); gap: 1px; padding: 0; align-content: end; justify-content: start; min-width: 0; }
   #handrow .mypull .t.sm { --w: var(--PW); }
-  /* 結果の画面：上に「誰が・ロン／ツモ」と手牌（1列）、その下の左に祝儀・収支、右に打点の欄 */
-  #sheet.res .inner { max-width: 1000px; padding-top: 8px; padding-bottom: 14px; }
-  /* ボタンは右上に（下に置くと、打点の合計に重なる）。「ロン／ツモ」は名前のすぐ右に */
-  #sheet.res .foot { top: 0; bottom: auto; left: auto; right: 0; width: auto; max-width: 62vw; padding: 8px 10px; background: none; }
-  #sheet.res .foot > * { max-width: none; margin: 0; }
-  #sheet.res .rtop { justify-content: flex-start; gap: 14px; min-height: 44px; padding-right: min(56vw, 360px); }
-  #sheet.res .rkind { font-size: 32px; }
-  #sheet.res.one .inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-areas: "top top" "hand hand" "dora mid" "sum mid" "r2 mid" "r3 mid" "al mid" "more more"; column-gap: 12px; row-gap: 6px; align-items: start; }
+  #handrow .mypull.many .t.sm { --w: calc(var(--PW) * 3 / var(--mc, 3)); }
+  /* 結果の画面（1.04）：画面は動かさない。上の行に「誰が・ロン／ツモ」とボタン3つ（卓を見る・比較・次の局へ）、手牌、
+     左に収支・祝儀・サイコロ、右の枠に「打点／内わけ」のタブ（枠の中だけ動く）、翻数と点は枠の下に固定。並べ替えは app.js の resLand() */
+  #sheet.res.on { overflow: hidden; }
+  #sheet.res .inner { max-width: 1000px; margin: 0 auto; height: 100%; padding: 6px calc(10px + var(--sar)) calc(6px + var(--sab)) calc(10px + var(--sal)); overflow-y: auto; overscroll-behavior: contain; }
+  #sheet.res .foot:empty { display: none; }
+  #sheet.res .rtop { justify-content: flex-start; align-items: center; gap: 12px; min-height: 40px; padding: 0; }
+  #sheet.res:not(.one) .rtop { position: sticky; top: -6px; z-index: 3; background: #11503b; }
+  #sheet.res .rkind { font-size: 30px; }
+  #sheet.res .rtop .rbtns { margin-left: auto; display: flex; flex-wrap: nowrap; gap: 6px; }
+  #sheet.res .rtop .rbtns .big { flex: 0 0 auto; width: auto; min-height: 36px; padding: 0 14px; font-size: 14px; white-space: nowrap; }
+  #sheet.res.one .inner { overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: auto auto auto auto minmax(0, auto) auto minmax(0, 1fr);
+    grid-template-areas: "top top" "hand hand" "dora mid" "sum mid" "r2 mid" "r3 mid" "al mid"; column-gap: 12px; row-gap: 5px; align-items: start; }
   #sheet.res.one .rwin { display: contents; }
   #sheet.res.one .rtop { grid-area: top; }
   #sheet.res.one .rhand { grid-area: hand; flex-wrap: nowrap; }
   #sheet.res.one .rdora { grid-area: dora; }
-  #sheet.res.one .rmid { grid-area: mid; min-height: 0; }
-  #sheet.res.one .rline.r2 { grid-area: r2; }
+  #sheet.res.one .rmid { grid-area: mid; min-height: 0; align-self: stretch; }
+  #sheet.res.one .rline.r2 { grid-area: r2; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }   /* 低い画面では祝儀の欄だけ縮めて中で動かす（全体は1画面のまま） */
   #sheet.res.one .rline.r3 { grid-area: r3; }
   #sheet.res.one .rsum { grid-area: sum; }
-  #sheet.res.one .rafter { grid-area: more; }
+  #sheet.res.one .rafter { display: none; }
   #sheet.res.one .ralert { grid-area: al; }
-  #sheet.res.one .ryaku { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #sheet.res.one .ryaku { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0; }
   .rhand { --rsw: min(26px, calc((100vw - 60px) / 19)); }
+  /* 右の枠：タブ・中身（ここだけ動く）・翻数と点 */
+  #sheet.res.one .rpanel { min-height: 0; height: 100%; }
+  .rtabs { flex: none; display: flex; gap: 4px; margin-bottom: 5px; }
+  .rtabs button { min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .25); background: transparent; color: #cfe2d8; font-size: 13px; font-weight: 700; }
+  .rtabs button.on { background: var(--amber); border-color: var(--amber); color: #2a2206; }
+  .rscroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .rdet { display: none; }
+  .rpanel.det .ryaku { display: none; }
+  .rpanel.det .rdet { display: block; }
+  .rdet p.who { margin: 6px 0 2px; font-size: 12px; color: var(--muted); }
+  .rdet .rwarn { margin-top: 8px; font-size: 12px; }
+  .rpanel .rtotal { flex: none; }
   /* ココ・レイの和了：左に立ち絵の列を足す */
-  #sheet.res.one.withart .inner { grid-template-columns: minmax(100px, .42fr) minmax(0, 1fr) minmax(0, 1.1fr);
-    grid-template-areas: "art top top" "art hand hand" "art dora mid" "art sum mid" "art r2 mid" "art r3 mid" "art al mid" "more more more"; }
+  #sheet.res.one.withart .inner { grid-template-columns: minmax(90px, .38fr) minmax(0, 1fr) minmax(0, 1.1fr);
+    grid-template-areas: "art top top" "art hand hand" "art dora mid" "art sum mid" "art r2 mid" "art r3 mid" "art al mid"; }
   #sheet.res.one.withart .rmid { display: contents; }
-  #sheet.res.one.withart .rart { grid-area: art; position: relative; left: auto; bottom: auto; width: 100%; height: auto; max-height: calc(100vh - 30px); max-height: calc(100dvh - 30px); align-self: start; justify-self: center; }
-  #sheet.res.one.withart .rpanel { grid-area: mid; margin: 0; }
+  #sheet.res.one.withart .rart { grid-area: art; position: relative; left: auto; bottom: auto; width: 100%; height: auto; max-height: 100%; align-self: start; justify-self: center; }
+  #sheet.res.one.withart .rpanel { grid-area: mid; margin: 0; align-self: stretch; }
   #sheet.res.one.withart .rhand { --rsw: min(26px, calc((58vw - 40px) / 17)); }
-  #sheet.res .foot .rbtns .big { flex: 0 0 auto; width: auto; min-height: 38px; padding: 4px 14px; }
   #sheet.res .rpanel .rpts b { font-size: 40px; }
   /* カットイン：帯を太く、字は帯に収める */
   #winart.cut { --bh: min(58vh, 330px); }
@@ -798,33 +875,66 @@ body.drill .tilebtn.pick.botring::after { content: "いま・bot"; }
 #acct h4 { margin: 14px 0 4px; font-size: 14px; }
 #acct textarea.acin { min-height: 72px; padding: 8px 12px; font-size: 14px; }
 .appver { text-align: center; opacity: .7; margin-top: 12px; }
-/* 横向き（1.03）のうち、後ろで決めている部品（ロビー・ミオ先生・成績と設定）の指定。同じ強さの指定は後ろが勝つので、ここに置く */
+/* 横向き（1.04）の画面の骨組み（docs/review/1.04/ui-spec.md の §2）。画面そのものは動かさず、決めた枠（本文・カードの一覧など）だけが動く。
+   どの画面も「頭（ボタン。もとの下の帯 .foot を上に移したもの）／本体（.inner。ここだけ動く）」。ロビー・結果・成績と設定・ミオの解説は、そのうえで枠を分ける。
+   同じ強さの指定は後ろが勝つので、ここに置く */
 @media (orientation: landscape) and (min-aspect-ratio: 13/10) {
-  /* ロビー（1.03）：左にミオの立ち絵（画面の下の端にそろえる）、右に吹き出しと遊ぶものの一覧 */
-  #lobby .inner.lobby2 { max-width: none; min-height: 100%; padding: 0 16px 0 0; display: grid; grid-template-columns: min(46vw, calc(100dvh * .92)) minmax(0, 1fr); column-gap: 10px; }
-  .lobby2 .lart { position: sticky; top: 0; height: 100vh; height: 100dvh; display: flex; align-items: flex-end; justify-content: flex-start; }
-  .lobby2 .lart svg { height: min(100%, 100dvh); width: 100%; }
-  .lobby2 .lmain { padding: 12px 0 16px; display: flex; flex-direction: column; justify-content: center; gap: 10px; min-width: 0; max-width: 760px; }
-  .lobby2 .lart { display: flex; }
-  .lobby2 .lsay .mbust { display: none; }
-  /* ミオ先生・成績と設定・依頼：横に広げる。章の一覧は、章の数に頼らない並べ方（幅に応じて列が増える） */
-  #mio .inner { max-width: 1000px; }
+  .panel { overflow: hidden; }
+  .panel.on { display: flex; flex-direction: column; }
+  .panel > .foot { position: static; order: -1; flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; min-height: 44px;
+    padding: 4px calc(12px + var(--sar)) 4px calc(12px + var(--sal)); background: var(--paper); border-bottom: 1px solid var(--paper-line); }
+  .panel > .foot:empty { display: none; }
+  .panel .foot > * { max-width: none; margin: 0; }
+  .panel .foot > * + * { margin-top: 0; }
+  .panel .foot > div { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .panel .foot .act.big, .panel .foot .act { width: auto; min-width: 0; min-height: 36px; padding: 0 16px; font-size: 14px; border-radius: 999px; white-space: nowrap; }
+  .panel > .inner { flex: 1 1 auto; min-height: 0; width: 100%; max-width: none; margin: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+    padding: 10px max(calc(16px + var(--sar)), calc((100% - 820px) / 2)) calc(16px + var(--sab)) max(calc(16px + var(--sal)), calc((100% - 820px) / 2)); }
+  /* ミオの解説（1.04）：左（固定）＝見出し・ミオ・結論のカード、右（ここだけ動く）＝あなたの質問・本文・追加の質問。ボタンは頭の行 */
+  #ask.ansmode > .inner { overflow: hidden; display: flex; padding-top: 8px; padding-bottom: calc(8px + var(--sab)); }
+  #ask.ansmode .ansv { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "top right" "hero right"; column-gap: 14px; }
+  #ask.ansmode .ans-top { grid-area: top; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+  #ask.ansmode .ans-top .ans-title { font-size: 16px; }
+  #ask.ansmode .ans-top { flex-direction: row; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; min-height: 0; max-height: 44px; padding-bottom: 6px; }   /* A-02：頭は1行（44px 以下） */
+  #ask.ansmode .ans-top .ans-wl { display: none; }
+  /* T-11：和了のカットインの間は、下のボタン（結果を見る・次の局へ）を出さない */
+  body:has(#winart.on) #actl, body:has(#winart.on) #actr { visibility: hidden; }
+  #ask.ansmode .ans-hero { grid-area: hero; min-height: 0; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; align-self: start; }   /* 低い画面で結論の札が長いときは、左の枠の中で動く */
+  #ask.ansmode .ans-art { width: 96px; height: 124px; }
+  #ask.ansmode .ans-verdict { font-size: 16px; }
+  #ask.ansmode .ans-right { grid-area: right; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; }
+  /* 成績と設定（1.04）：左に固定のタブ、右の枠だけ動く。頭の行に「卓に戻る」 */
+  #menu.on { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  #menu > .foot { grid-column: 1 / 3; grid-row: 1; justify-content: space-between; }
+  #menu > .foot::before { content: "成績と設定"; font-size: 16px; font-weight: 700; }
+  #menu .mtabs { grid-column: 1; grid-row: 2; display: flex; flex-direction: column; gap: 4px; padding: 10px 6px 10px calc(10px + var(--sal)); border-right: 1px solid var(--paper-line); overflow-y: auto; }
+  #menu .mtabs button { min-height: 40px; min-width: 84px; padding: 0 14px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--paper-ink); font-weight: 700; text-align: left; }
+  #menu .mtabs button.on { background: #fff; border-color: var(--paper-line); color: #1d6f62; box-shadow: inset 3px 0 0 #1d6f62; }
+  #menu > .inner { grid-column: 2; grid-row: 2; padding-left: 16px; }
+  #menu .mtab { display: none; }
+  #menu[data-tab="st"] .mtab[data-t="st"], #menu[data-tab="ask"] .mtab[data-t="ask"], #menu[data-tab="past"] .mtab[data-t="past"], #menu[data-tab="set"] .mtab[data-t="set"], #menu[data-tab="rec"] .mtab[data-t="rec"] { display: flex; }
+  #menu .mtab[data-t="st"] > h2 { display: none; }
+  #mio > .inner { max-width: none; padding-left: max(calc(16px + var(--sal)), calc((100% - 1000px) / 2)); padding-right: max(calc(16px + var(--sar)), calc((100% - 1000px) / 2)); }
   .mchaps { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
-  #menu .inner, #ask .inner, #prof .inner { max-width: 820px; }
-  .panel .foot > * { max-width: 820px; }
-  /* 下の大きいボタンは、右下に小さく浮かせる（横向きは縦が狭いので、本文を隠さない） */
-  .panel .foot { padding: 5px calc(14px + env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) 14px; background: var(--paper); border-top: 1px solid var(--paper-line); }
-  .panel .foot > * { margin: 0 0 0 auto; }
-  .panel .foot .act.big { width: auto; min-width: 180px; min-height: 38px; padding: 0 22px; }
-  .panel .inner { padding-bottom: 62px; }
-  /* ロビーのカードは、1画面に収まるように低めに */
-  .lgrid { gap: 8px; }
-  .lcard { min-height: 70px; padding: 8px 12px; }
-  .lcard.sub { min-height: 54px; }
-  .lcard.mio { padding-left: 66px; }
-  .lcard.mio .mioface { width: 46px; height: 46px; left: 10px; }
-  .lcard.mio .ltitle { white-space: nowrap; font-size: 17px; }
-  .lobby2 .lmain { padding-bottom: 8px; }
+  /* ロビー（1.04）：左にミオの立ち絵、右の上に吹き出し（固定）、その下にカード2列（カードの枠だけ動く） */
+  #lobby { background: radial-gradient(130% 80% at 20% 0%, #23735a 0%, #12503b 50%, #0b3326 100%); }
+  #lobby > .inner.lobby2 { max-width: none; overflow: hidden; height: 100%; padding: 0 calc(14px + var(--sar)) 0 var(--sal); display: grid; grid-template-columns: min(calc((100vw - var(--sal) - var(--sar)) * .38), 82dvh) minmax(0, 1fr); column-gap: 8px; }   /* 安全域の内側の幅で割る */
+  .lobby2 .lart { display: flex; height: 100%; min-height: 0; align-items: flex-end; justify-content: flex-start; }
+  .lobby2 .lart svg { height: 100%; width: 100%; }
+  .lobby2 .lmain { min-height: 0; height: 100%; padding: 10px 0 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; max-width: 760px; }
+  .lobby2 .lsay { flex: none; }
+  .lobby2 .lsay .mbust { display: none; }
+  .lobby2 .lbub { margin-bottom: 0; font-size: 13px; line-height: 1.5; }
+  .lobby2 .lhead { display: none; }
+  .lobby2 .lscroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(10px + var(--sab)); }
+  .lgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .lcard { min-height: 64px; padding: 8px 12px; }
+  .lcard.sub { min-height: 64px; }
+  .ltitle { font-size: 16px; }
+  .lcard.mio { padding-left: 62px; }
+  .lcard.mio .mioface { width: 42px; height: 42px; left: 10px; }
+  .lcard.mio .ltitle { white-space: nowrap; font-size: 16px; }
+  .lobby2 .appver { margin-top: 8px; }
 }
 </style>
 </head>
@@ -880,19 +990,29 @@ body.drill .tilebtn.pick.botring::after { content: "いま・bot"; }
   <div class="foot" id="sheetfoot"></div>
 </div>
 
-<div class="panel" id="menu" role="dialog" aria-label="成績と設定">
+<div class="panel" id="menu" role="dialog" aria-label="成績と設定" data-tab="st">
+  <nav class="mtabs" aria-label="成績と設定の項目">
+    <button type="button" data-t="st">成績</button><button type="button" data-t="ask">解析</button><button type="button" data-t="past">見直し</button><button type="button" data-t="set">設定</button><button type="button" data-t="rec">記録</button>
+  </nav>
   <div class="inner">
+    <section class="mtab" data-t="st">
     <h2>成績と設定</h2>
     <button class="plain" id="tolobby" type="button">ロビーへ（教えて！ミオ先生・ルールを選ぶ）</button>
     <div id="stats"></div>
     <h3>Claude からのメモ</h3>
     <p id="note"></p>
+    </section>
+    <section class="mtab" data-t="ask">
     <h3>解析の依頼</h3>
     <p class="small">見直しの画面で「質問する」を押した場面と、打っている途中に「相談」で送った場面です。返事は、解説役のミオが話します（研究の合間に書きます）。返事のページの下から、その解説についてさらに質問できます。</p>
     <div class="pastlist" id="asklist"></div>
+    </section>
+    <section class="mtab" data-t="past">
     <h3>局を見直す・質問する</h3>
     <p class="small">この端末に残っている局から選ぶと、1手ずつ場面を見直せます（bot と違った手から始まり、その手の損得も出ます）。どの場面でも「質問する」で、ミオに質問を送れます。</p>
     <div class="pastlist" id="pastlist"></div>
+    </section>
+    <section class="mtab" data-t="set">
     <h3>対戦相手と解説</h3>
     <div class="charbtns" id="charbtns"></div>
     <h3>画面</h3>
@@ -909,6 +1029,8 @@ body.drill .tilebtn.pick.botring::after { content: "いま・bot"; }
       <select id="pol1"><option value="23">標準（いちばん強い bot）</option><option value="126">人に近い型（リーチを受けると2シャンテン以上はすぐ降りる。オープンは控えめ）</option><option value="22">前の標準（後付けのポンで、鳴く牌が自分の塔子につながっていてもポンする）</option><option value="21">その前の標準（テンパイで、待ちの枚数を減らしてまで翻を取ることがある）</option><option value="20">古い標準（テンパイ前に、紫の5を少し手放しやすい）</option><option value="19">古い標準（テンパイの待ちを選ぶとき、翻の高さを見ない）</option><option value="18">古い標準（オープンの基準を、役を数えないドラ類で見る）</option><option value="17">古い標準（2シャンテン以上で押すとき、リーチ者の危なさを少し重く見すぎる）</option><option value="16">古い標準（テンパイの打牌でリーチ者の危なさを見ない・フリテンでも1巡待てばリーチ）</option><option value="15">古い標準（フリテンでも即リーチ・オープンとバックが少し多い）</option><option value="14">古い標準（フリテンの待ちも選ぶ・ドラを少し残しすぎ）</option><option value="13">古い標準（テンパイでドラを残しすぎる）</option><option value="12">古い標準（1枚だけの萬子のドラも残す）</option><option value="11">古い標準（七対子の目を少し残さない）</option><option value="9">古い標準（待ちは見ない・七対子が多い）</option><option value="7">古い標準（役牌バックなし）</option><option value="8">鳴きを警戒する型（バックなし）</option><option value="0">押すだけの型（弱め）</option></select></label>
     <label class="field" for="pol2"><span>ココ（上家）</span>
       <select id="pol2"><option value="23">標準（いちばん強い bot）</option><option value="126">人に近い型（リーチを受けると2シャンテン以上はすぐ降りる。オープンは控えめ）</option><option value="22">前の標準（後付けのポンで、鳴く牌が自分の塔子につながっていてもポンする）</option><option value="21">その前の標準（テンパイで、待ちの枚数を減らしてまで翻を取ることがある）</option><option value="20">古い標準（テンパイ前に、紫の5を少し手放しやすい）</option><option value="19">古い標準（テンパイの待ちを選ぶとき、翻の高さを見ない）</option><option value="18">古い標準（オープンの基準を、役を数えないドラ類で見る）</option><option value="17">古い標準（2シャンテン以上で押すとき、リーチ者の危なさを少し重く見すぎる）</option><option value="16">古い標準（テンパイの打牌でリーチ者の危なさを見ない・フリテンでも1巡待てばリーチ）</option><option value="15">古い標準（フリテンでも即リーチ・オープンとバックが少し多い）</option><option value="14">古い標準（フリテンの待ちも選ぶ・ドラを少し残しすぎ）</option><option value="13">古い標準（テンパイでドラを残しすぎる）</option><option value="12">古い標準（1枚だけの萬子のドラも残す）</option><option value="11">古い標準（七対子の目を少し残さない）</option><option value="9">古い標準（待ちは見ない・七対子が多い）</option><option value="7">古い標準（役牌バックなし）</option><option value="8">鳴きを警戒する型（バックなし）</option><option value="0">押すだけの型（弱め）</option></select></label>
+    </section>
+    <section class="mtab" data-t="rec">
     <h3>記録</h3>
     <p id="sync">記録：接続中</p>
     <div id="acct"></div>
@@ -917,6 +1039,7 @@ body.drill .tilebtn.pick.botring::after { content: "いま・bot"; }
     <button class="plain" id="reset" type="button">新しい対局を始める（通算を0に戻す）</button>
     <claude-share></claude-share>
     <p class="small appver" id="appver"></p>
+    </section>
   </div>
   <div class="foot"><button class="act primary big" id="menuclose" type="button">卓に戻る</button></div>
 </div>
@@ -936,10 +1059,10 @@ body.drill .tilebtn.pick.botring::after { content: "いま・bot"; }
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.03-202612130758"></script>
-<script src="mio.js?v=1.03-202612130758"></script>
-<script src="engine.js?v=1.03-202612130758"></script>
-<script src="backend.js?v=1.03-202612130758"></script>
-<script src="app.js?v=1.03-202612130758"></script>
+<script src="chara.js?v=1.04-202612131024"></script>
+<script src="mio.js?v=1.04-202612131024"></script>
+<script src="engine.js?v=1.04-202612131024"></script>
+<script src="backend.js?v=1.04-202612131024"></script>
+<script src="app.js?v=1.04-202612131024"></script>
 </body>
 </html>
