@@ -2,7 +2,7 @@
 // ミオ卓（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.05';      // アプリの版。直して公開するたびに 0.01 上げる（Tally と同じ決め方。変更履歴は CHANGELOG.md）
+const APP_VER = '1.06';      // アプリの版。直して公開するたびに 0.01 上げる（Tally と同じ決め方。変更履歴は CHANGELOG.md）
 const ENGINE_VER = 'c11y';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -3405,6 +3405,7 @@ function drawMio(ci) {
   board.appendChild(bt);
   board.appendChild(mioBust(c.mood || 'normal'));
   box.appendChild(board);
+  if (MIO_BOOK.note) box.appendChild(rich('p', 'mp mnote', MIO_BOOK.note));   // 1.06：数字と結論を確かめ直している事を、章の頭に出す
   box.appendChild(mioBlock(['say', c.intro, c.mood || 'normal']));
   c.lessons.forEach((l, j) => {
     const sec = el('section', 'mles');
