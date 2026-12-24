@@ -2,7 +2,7 @@
 // ミオ卓（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.1';      // アプリの版。直して公開するたびに 0.01 上げる（Tally と同じ決め方。変更履歴は CHANGELOG.md）
+const APP_VER = '1.06.2';      // アプリの版。直して公開するたびに 0.01 上げる（Tally と同じ決め方。変更履歴は CHANGELOG.md）
 const ENGINE_VER = 'c11y';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -101,7 +101,7 @@ function grpOk(c, needPair) {
   return false;
 }
 // オープンリーチで見せる牌（このルールは「待ちに関係する牌を全部見せ、ほかは伏せる」）。手（牌の番号）と待ち（種類のビット）から、見せる牌の番号を返す。
-// 見せる牌 S＝残り（手−S）が面子（と雀頭）に分かれ、S に待ちの牌を足すと残りの形が全部そろう、いちばん少ない組。七対子は単騎の1枚。見つからなければ手の全部
+// 見せる牌 S＝残り（手−S）が面子（と雀頭）に分かれ、S に待ちの牌を足すと残りの形が全部そろう、いちばん少ない組。見つからなければ openShowAlt（七対子・国士無双・混ざった形。説明できなければ何も見せない。全部を見せて代わりにしない。A-20261219-05）
 const OPEN_SHOW_CACHE = new Map();
 function openShow(hand, mask) {
   const tiles = hand.filter((t) => t >= 0 && t < 108).sort((x, y) => x - y);
@@ -138,16 +138,79 @@ function openShow(hand, mask) {
     sel[k] = 0;
   };
   if (W.length) rec(0, 0);
-  if (!best && W.length === 1 && h[W[0]] % 2 === 1) { best = new Array(27).fill(0); best[W[0]] = 1; }   // 七対子の単騎
   let res;
-  if (!best) res = new Set(tiles);
-  else {
+  if (best) {
     res = new Set();
     const need = best.slice();
     tiles.forEach((t) => { if (need[t >> 2] > 0) { need[t >> 2]--; res.add(t); } });
-  }
+  } else res = openShowAlt(h, W, tiles);
   OPEN_SHOW_CACHE.set(key, res);
   return res;
+}
+// 一般形だけでは全部の待ちを説明できない手で、表にする牌（牌 ID の Set）。待ちを1つずつ、一般形・七対子（同じ牌4枚は2対子）・国士無双で説明する。
+// 説明できない待ちがある → 空（全部を伏せる。全部を表にして代わりにしない）。国士無双でしか説明できない待ちがある → 全部（構造上、全部の牌が要る）。
+// それ以外 → 一般形で説明できる待ちを全部説明する最小の組と、七対子でしか説明できない待ちの牌1枚の和（同じ枚数の組が複数なら pickIds で1つ）
+const YAOCHU = [0, 8, 9, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26];
+function openShowAlt(h, W, tiles) {
+  if (!W.length) return new Set();
+  const n = h.reduce((a, x) => a + x, 0), Wg = [], Wc = [];
+  let kokushi = false;
+  for (const w of W) {
+    if (h[w] >= 4) return new Set();
+    h[w]++;
+    const g = grpOk(h, true);
+    const c = n === 13 && h.every((x) => x % 2 === 0);
+    const k = n === 13 && YAOCHU.every((y) => h[y] >= 1) && YAOCHU.reduce((a, y) => a + h[y], 0) === 14;
+    h[w]--;
+    if (g) Wg.push(w); else if (c) Wc.push(w); else if (k) kokushi = true; else return new Set();
+  }
+  if (kokushi) return new Set(tiles);
+  const ids = (cnt) => { const need = cnt.slice(), r = []; tiles.forEach((t) => { if (need[t >> 2] > 0) { need[t >> 2]--; r.push(t); } }); return r; };
+  const one = new Array(27).fill(0);
+  Wc.forEach((w) => { one[w] = 1; });
+  let sets = [new Array(27).fill(0)];
+  if (Wg.length) {   // 一般形で Wg を全部説明する最小の組を、全部集める（openShow の valid・rec と同じ考え。待ちの列だけ Wg）
+    const ks = [], sel = new Array(27).fill(0);
+    for (let k = 0; k < 27; k++) if (h[k]) ks.push(k);
+    let bestN = 99;
+    sets = [];
+    const valid = () => {
+      const H = h.map((x, k) => x - sel[k]);
+      for (const hp of [false, true]) {
+        if (!grpOk(H, hp)) continue;
+        if (Wg.every((w) => { sel[w]++; const good = sel[w] + H[w] <= 4 && grpOk(sel, !hp); sel[w]--; return good; })) return true;
+      }
+      return false;
+    };
+    const rec = (i, m) => {
+      if (m > bestN) return;
+      if (i === ks.length) { if (valid()) { if (m < bestN) { bestN = m; sets = []; } sets.push(sel.slice()); } return; }
+      const k = ks[i];
+      for (let x = 0; x <= h[k]; x++) { sel[k] = x; rec(i + 1, m + x); }
+      sel[k] = 0;
+    };
+    rec(0, 0);
+  }
+  return new Set(pickIds(sets.map((s) => [...new Set(ids(s).concat(ids(one)))])));
+}
+// 候補（牌 ID の列）から1つ：枚数の少ない物、同じ枚数なら昇順にした ID の列が辞書順で最初の物
+function pickIds(cands) {
+  let best = null;
+  for (const c of cands) {
+    const L = c.slice().sort((x, y) => x - y);
+    let d = best ? L.length - best.length : -1;
+    for (let i = 0; d === 0 && i < L.length; i++) d = L[i] - best[i];
+    if (d < 0) best = L;
+  }
+  return best || [];
+}
+// オープンリーチの席で表にする牌。手が 13−3×面子 枚の時は openShow のまま。
+// 抜き・暗槓の補充の直後（14−3×面子 枚）は、エンジンの並び（並べ替える前）の末尾が補充牌なので（設計 §1・§2-4）、それを外した残りで決める。ほかの枚数の時は何も表にしない
+function openShowSeat(p) {
+  const n = p.hand.length, m = p.melds.length;
+  if (n === 13 - 3 * m) return openShow(p.hand, p.tenpai);
+  if (n === 14 - 3 * m) return openShow(p.hand.slice(0, -1), p.tenpai);
+  return new Set();
 }
 function tileName(t) {
   if (t < 0) return 'back';
@@ -742,7 +805,7 @@ function drawEdge(id, i, side) {
   let tiles;
   if (p.visible && shown) tiles = p.hand.slice().sort((x, y) => x - y);
   else if (p.visible && p.open) {
-    const sh = openShow(p.hand, p.tenpai);
+    const sh = openShowSeat(p);
     const up = p.hand.filter((t) => sh.has(t)).sort((x, y) => x - y);
     tiles = p.hand.filter((t) => !sh.has(t)).map(() => -1).concat(up);
   } else tiles = p.hand.map(() => -1);
@@ -801,7 +864,7 @@ function drawOpenRow() {
     if (i === G.human || !p.open || !p.visible) return;
     const line = el('div', 'openline');
     line.appendChild(el('span', 'grplabel', `${seatName(i)}の見せ牌`));
-    const sh = openShow(p.hand, p.tenpai);
+    const sh = openShowSeat(p);
     p.hand.filter((t) => sh.has(t)).sort((x, y) => x - y).forEach((t) => line.appendChild(tileEl(t, 'xs')));
     line.appendChild(el('span', 'grplabel wait', '待ち'));
     for (let k = 0; k < 27; k++) if ((p.tenpai >>> k) & 1) line.appendChild(tileEl(k * 4, 'xs'));
