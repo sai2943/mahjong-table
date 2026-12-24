@@ -34,6 +34,10 @@ html, body { height: 100%; margin: 0; }
 body { background: var(--felt-deep); color: var(--ink); font-family: var(--font); font-weight: 500; font-size: 13px; line-height: 1.5; -webkit-text-size-adjust: 100%; }
 button, select, textarea { font: inherit; }
 button { touch-action: manipulation; }
+/* 長押しで文字の選択と「コピー／調べる／翻訳」の吹き出しを出さない：卓（説明の全文と待ちの拡大も）・結果画面・勝ちの絵・知らせ・ロビーと、どの画面でもボタン（清秀さん 12/24）。
+   読む画面（質問と返事・教えて！ミオ先生・成績と設定・キャラクター）の文と、入力欄は選べるまま */
+.app, #sheet, #winart, #flash, #lobby, #infobig, #edgeov, button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea { -webkit-user-select: text; user-select: text; }
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .app { height: 100%; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; background: var(--felt); }
@@ -1086,10 +1090,10 @@ body.drill .tilebtn.pick.botring::after { content: "いま・bot"; }
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06-202612160730"></script>
-<script src="mio.js?v=1.06-202612160730"></script>
-<script src="engine.js?v=1.06-202612160730"></script>
-<script src="backend.js?v=1.06-202612160730"></script>
-<script src="app.js?v=1.06-202612160730"></script>
+<script src="chara.js?v=1.06.1-202612241852"></script>
+<script src="mio.js?v=1.06.1-202612241852"></script>
+<script src="engine.js?v=1.06.1-202612241852"></script>
+<script src="backend.js?v=1.06.1-202612241852"></script>
+<script src="app.js?v=1.06.1-202612241852"></script>
 </body>
 </html>

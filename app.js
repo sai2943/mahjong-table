@@ -2,7 +2,7 @@
 // ミオ卓（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06';      // アプリの版。直して公開するたびに 0.01 上げる（Tally と同じ決め方。変更履歴は CHANGELOG.md）
+const APP_VER = '1.06.1';      // アプリの版。直して公開するたびに 0.01 上げる（Tally と同じ決め方。変更履歴は CHANGELOG.md）
 const ENGINE_VER = 'c11y';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -463,6 +463,7 @@ async function endOfHand() {
   hideWinArt();
   if (seq !== endSeq) return;   // 待っている間に、次の局が始まった
   ending = false;
+  drawActions();   // 演出の間は出していない「次の局へ」を戻す（結果画面が出せない時にも、卓から次の局へ進めるように）
   if (S.status === 0) showResult();
 }
 function undo() {
@@ -1070,7 +1071,7 @@ function drawActions() {
   if (rv) { if (rv.quiz) drawDrill(); else drawReview(); return; }
   if (S.status === 0) {
     right.appendChild(btn('結果を見る', 'pass', () => { if (ending) skip = true; else showResult(); }));
-    right.appendChild(btn('次の局へ', 'call', () => { skip = true; startHand(false); }));
+    if (!ending) right.appendChild(btn('次の局へ', 'call', () => { skip = true; startHand(false); }));
     return;
   }
   if (playing) { left.appendChild(btn('早送り', 'ghost', () => { skip = true; })); return; }
@@ -2472,6 +2473,7 @@ function autoChoice(K) {
     if (others.length) body.appendChild(el('p', 'small', `ほかにも ${others.length}手あります（和了画面のいちばん上から選べます）。`));
     body.appendChild(el('p', 'small', '反省する：その場面を見直します（送りません）。質問する：場面を見ながら、ミオに質問を送ります。'));
   }, (ft) => {
+    ft.style.justifyContent = 'flex-start';   // 横の画面：自動で出る小窓のボタンを左へ（結果画面の「次の局へ」「卓を見る」の真上に重ねない）
     ft.appendChild(btn('反省する', 'primary big', () => { closeAsk(); autoOpenScene(K); }));
     ft.appendChild(btn('質問する', 'big', () => { closeAsk(); autoOpenScene(K); if (rv) openAsk(); }, !db));
     ft.appendChild(btn('あとで', 'big', closeAsk));
@@ -2618,6 +2620,7 @@ function askPanel(title, build, foot) {
   ft.replaceChildren();
   if (title) body.appendChild(el('h2', '', title));
   $('ask').classList.remove('ansmode');
+  ft.style.justifyContent = '';   // 自動の小窓の左寄せを、ほかの小窓に残さない
   build(body);
   foot(ft);
   $('ask').classList.add('on');
