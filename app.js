@@ -2,7 +2,7 @@
 // ミオ卓（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.3';      // アプリの版。直して公開するたびに 0.01 上げる（Tally と同じ決め方。変更履歴は CHANGELOG.md）
+const APP_VER = '1.06.4';      // アプリの版。直して公開するたびに 0.01 上げる（Tally と同じ決め方。変更履歴は CHANGELOG.md）
 const ENGINE_VER = 'c11y';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -58,7 +58,7 @@ function relayout() {
     let slot = bl.querySelector('.blslot'), l1 = bl.querySelector('.bl1'), ib = br.querySelector('.ibox'), rg = q('handrow').querySelector('.rgt');
     if (!slot) slot = bl.appendChild(el('div', 'blslot'));
     if (!l1) l1 = bl.appendChild(el('div', 'bl1'));
-    if (!ib) { ib = br.appendChild(el('div', 'ibox')); ib.addEventListener('click', (e) => { if (!e.target.closest('button')) infoBig(); }); q('info').addEventListener('scroll', markInfoMore); }
+    if (!ib) { ib = br.appendChild(el('div', 'ibox')); ib.addEventListener('click', (e) => { if (!e.target.closest('button')) infoBig(); }); q('info').addEventListener('scroll', markInfoMore); new MutationObserver(markInfoMore).observe(q('info'), { childList: true, subtree: true, characterData: true }); }   // 字が替わるたびに切り直す（牌を選ぶ・リーチを押す、は draw() を通らない）
     if (!rg) rg = q('handrow').appendChild(el('div', 'rgt'));
     if (newLand()) { l1.append(q('menubtn')); q('table').append(dbox); } else l1.append(dbox, q('menubtn'));   // 1.06.3（卓の2段め）：ドラ表示は中央の箱の上の段（卓の格子の ce に重ねて置く。左下の枠には置かない）
     bl.append(slot, l1, q('actl'));
@@ -1108,7 +1108,7 @@ function draw() {
       : rv.all ? `見直し中：${rv.label}（${rv.pos + 1}／${rv.list.length}手${rv.diff.has(rv.list[rv.pos]) ? '・bot と違う手' : ''}）`
       : `振り返り中：${rv.label}（bot と違った手 ${rv.pos + 1}／${rv.list.length}）`;
   } else if (strip) strip.remove();
-  if (land) requestAnimationFrame(markInfoMore);
+  requestAnimationFrame(markInfoMore);   // 縦の画面に替えた時は、横の時の切り取りを外す
 }
 // ツモ牌（14枚目）は、切るまで右端に離して置き、切ったあとで手牌に入れる（12/12 利用者「和了ったときに何をツモったか分からなくなる」「北・華を引くと手牌が左右に動く」）。
 // 自分の手番の場面はエンジンの pdrawn。相手の手を1手ずつ見せている途中（北・華を抜いて嶺上から引くところなど）は、前の場面から増えた1枚（myDrawn）。
@@ -2126,7 +2126,8 @@ function setup() {
   $('profclose').addEventListener('click', () => $('prof').classList.remove('on'));
   $('winart').addEventListener('click', () => { if (ending && Date.now() >= skipAt) skip = true; });
   // 1.05：結果の画面の出はじめ 0.4 秒は、押しても効かない（カットインを飛ばした指で「次の局へ」を押してしまわないように）
-  $('sheet').addEventListener('click', (e) => { if (Date.now() < sheetAt) { e.stopPropagation(); e.preventDefault(); } }, true);
+  // 1.06.4：守りの間の押下は、守りを 0.4 秒のばす（連打が止むまで効かない）。縦向きは「次へ」と次の枚の「次の局へ」が同じ位置なので、0.4 秒を越えた連打が受け渡しの枚を飛ばしていた
+  $('sheet').addEventListener('click', (e) => { if (Date.now() < sheetAt) { sheetAt = Date.now() + 400; e.stopPropagation(); e.preventDefault(); } }, true);
   $('hintsw').addEventListener('change', (e) => { G.hint = e.target.checked; saveLocal(); if (S && S.status !== 0 && !playing) draw(); });
   $('speed').addEventListener('change', (e) => { G.speed = Number(e.target.value); saveLocal(); });
   $('mnsw').addEventListener('change', (e) => { G.mn = e.target.checked; saveLocal(); flash('北の抜き方は、次の局から変わります'); });
@@ -3705,3 +3706,9 @@ document.addEventListener('visibilitychange', onResume);
 window.addEventListener('pageshow', onResume);
 window.addEventListener('focus', onResume);
 if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (isLand()) { window.scrollTo(0, 0); } });
+// 1.06.4：横長の卓は、画面の大きさが変わったら描き直す（相手の風と点数の段・鳴いた牌の列などは、描いた時の大きさで位置を決めているので、前の位置に残っていた）。動きの途中は次の描き直しに任せる
+let resizeRaf = 0;
+window.addEventListener('resize', () => {
+  if (resizeRaf) return;
+  resizeRaf = requestAnimationFrame(() => { resizeRaf = 0; if (newLand() && S && !playing) draw(); });
+});
