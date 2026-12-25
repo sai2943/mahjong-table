@@ -2,8 +2,8 @@
 // ミオ卓（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.19';      // アプリの版。直して公開するたびに 0.01 上げる（Tally と同じ決め方。変更履歴は CHANGELOG.md）
-const ENGINE_VER = 'c12f2';
+const APP_VER = '1.06.23';      // アプリの版。直して公開するたびに 0.01 上げる（Tally と同じ決め方。変更履歴は CHANGELOG.md）
+const ENGINE_VER = 'c12f3';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
   SUG_TILE: 24, SUG_FLAGS: 25, SUG_KAN: 26, SUG_PON: 27, NDECS: 28, NKANS: 29, RTYPE: 30, NWIN: 31, WINNER: 32, LOSER: 34, NEXT_DEALER: 35, NEXT_HONBA: 36,
@@ -1085,14 +1085,28 @@ const BAN_MAX = 56;   // 局の始まりの残り（これ以上は満月）
 let kazeTimer = 0, banEl = null;
 function kazeShow(ms) { const c = $('center'); if (!c) return; c.classList.add('kaze'); clearTimeout(kazeTimer); if (ms) kazeTimer = setTimeout(() => c.classList.remove('kaze'), ms); }
 function kazeHide() { clearTimeout(kazeTimer); const c = $('center'); if (c) c.classList.remove('kaze'); }
+// 3人の収支：盤を1回押すと出て、もう1回か3秒で消える。札は押す所を取らない（下の盤がそのまま押せる）
+let syuTimer = 0;
+function syuShow() { const c = $('center'); c.classList.add('syu'); syuDraw(c); clearTimeout(syuTimer); syuTimer = setTimeout(syuHide, 3000); }
+function syuHide() { clearTimeout(syuTimer); const c = $('center'); if (!c) return; c.classList.remove('syu'); c.querySelectorAll('.sybox').forEach((e) => e.remove()); }
+function syuDraw(c) {
+  c.querySelectorAll('.sybox').forEach((e) => e.remove());
+  const box = el('div', 'sybox'); box.setAttribute('role', 'status');
+  for (let i = 0; i < 3; i++) {
+    const v = rv ? S.delta[i] : G.totals[i] + (S.status !== 0 ? S.delta[i] : 0), t = signed(v), e = el('div', 'sy ' + ['bottom', 'right', 'left'][rel(i)] + (i === S.dealer ? ' oy' : '')), n = el('span', 'v' + (v < 0 ? ' m' : v > 0 ? ' p' : '') + (t.length > 4 ? ' nagai' : ''));
+    n.append(el('b', '', t), el('small', '', '枚')); e.append(el('span', 'k', windOf(i) + ' ' + seatName(i)), n); box.appendChild(e);
+  }
+  c.appendChild(box);
+}
 function drawBan(c) {
-  if (!c.dataset.ban) { c.dataset.ban = '1'; c.addEventListener('pointerdown', (e) => { if (newSeat() && !e.target.closest('.ficon, .cwait')) kazeShow(0); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => c.addEventListener(n, kazeHide)); }
+  if (!c.dataset.ban) { c.dataset.ban = '1'; c.addEventListener('click', (e) => { if (!newSeat() || ending || (rv && rv.set) || e.target.closest('.ficon, .cwait')) return; e.stopPropagation(); if (c.classList.contains('syu')) syuHide(); else syuShow(); }); }   // 盤を押すと3人の収支（問題集では出さない）。卓の早送りには伝えない
   const me = S.players[G.human], fu = me.furiten && S.status !== 0, k0 = JSON.stringify([S.left, S.dealer, G.human, fu, G.sid]);
   let b = banEl;
   if (!b || b.dataset.k !== k0) { b = banEl = banMake(fu); b.dataset.k = k0; }   // 変わらない盤は作り直さない
   c.prepend(b);
   { const hr = $('hand').parentNode, rs = me.riichi && S.status !== 0; if (hr) { hr.classList.toggle('jri', !!rs); hr.classList.toggle('jop', !!(rs && me.open)); } }   // 自分のリーチの札とチップは、手牌の左の決まった所
-  const key = G.sid + ':' + G.handNo; if (!rv && S.status !== 0 && c.dataset.te !== key) { c.dataset.te = key; if (!G.decs.length) kazeShow(1800); }   // 局の始まりだけ、3席の風を見せる
+  const key = G.sid + ':' + G.handNo; if (!rv && S.status !== 0 && c.dataset.te !== key) { c.dataset.te = key; syuHide(); if (!G.decs.length) kazeShow(1800); }   // 局の始まりだけ、3席の風を大きく見せる
+  if (c.classList.contains('syu')) syuDraw(c);
 }
 function banMake(fu) {
   const b = el('div', 'ban'), n = Math.max(0, S.left), r = 37.6, m = 81.5, sue = n <= 4, x = m + 2 * r * Math.min(1, n / BAN_MAX), at = (deg, q) => [m + q * Math.cos(deg * Math.PI / 180), m + q * Math.sin(deg * Math.PI / 180)];
@@ -3335,13 +3349,14 @@ function autoChoice(K) {
     ft.appendChild(btn('あとで', 'big', closeAsk));
   });
 }
-// 自動で測った損得（bot と違う手すべて）を、その局の記録に残す（rec.ae＝[[K, あなた−bot の平均, 標準誤差, 回数], …]）。logs にも送る（12/12）
+// 自動で測った損得（bot と違う手すべて）を、その局の記録に残す（rec.ae＝[[K, あなた−bot の平均, 標準誤差, 回数, 数えたエンジンの版], …]）。logs にも送る（12/12）
+// 1.06.23：版を足した。局の版（rec.e）は打った時の物で、開き直して数え直すと、数えた版と違う事がある。版の無い行は c12f2 までで数えた物（相手の伏せた手が混じる場合がある）
 function aeStore(hand, K, m, se, n) {
   const rec = ARCH.hands.find((x) => x.sid === G.sid && x.n === hand);
   if (!rec) return;
   const r1 = (x) => Math.round(x * 10) / 10;
   const ae = (rec.ae || []).filter((a) => a[0] !== K);
-  ae.push([K, r1(m), r1(se), n]);
+  ae.push([K, r1(m), r1(se), n, ENGINE_VER]);
   ae.sort((a, b) => a[0] - b[0]);
   rec.ae = ae;
   ARCH.dirty[chunkKey(rec.sid, rec.c)] = 1;
@@ -3363,7 +3378,7 @@ async function autoSend(hand, K, m, se, n, decs, sugs, kinds, turns) {
     (m < 0 ? '損になった理由を確かめてください。' : 'bot の弱みかもしれません。');
   const body = {
     sid: rec.sid || G.sid, n: rec.n, k: K, t: new Date().toISOString(), turn: turns[K] || 0,
-    mine: decs[K], bot: sugs[K], kind: kinds[K], ev: { m: r1(m), se: r1(se), n }, q, status: 'open', auto: true,
+    mine: decs[K], bot: sugs[K], kind: kinds[K], ev: { m: r1(m), se: r1(se), n, e: ENGINE_VER }, q, status: 'open', auto: true,
     rec: { n: rec.n, t: rec.t || '', seed: rec.seed, d: rec.d, h: rec.h, k: rec.k, hs: rec.hs, mn: rec.mn | 0, pol: rec.pol, decs: rec.decs, sugs: rec.sugs || [], kd: rec.kd || [], delta: rec.delta || [], e: rec.e || ENGINE_VER },
   };
   try {
@@ -3583,7 +3598,7 @@ async function sendAsk(id, rec, K, cands) {
   const body = {
     sid: rec.sid || G.sid, n: rec.n, k: K, t: new Date().toISOString(), turn: rv.turn,
     mine: rv.decs[K], bot: rv.sugs[K], kind: rv.kinds[K], cands: cands || [],
-    ev: m === null ? null : { m: Math.round(m * 100) / 100, se: se === null ? null : Math.round(se * 100) / 100, n: e.n },
+    ev: m === null ? null : { m: Math.round(m * 100) / 100, se: se === null ? null : Math.round(se * 100) / 100, n: e.n, e: ENGINE_VER },   // e＝枚数を数えたエンジンの版（rec.e は打った時の版）
     q, status: 'open',
     rec: { n: rec.n, t: rec.t || '', seed: rec.seed, d: rec.d, h: rec.h, k: rec.k, hs: rec.hs, mn: rec.mn | 0, pol: rec.pol, decs: rec.decs, sugs: rec.sugs || [], kd: rec.kd || [], delta: rec.delta || [], e: rec.e || ENGINE_VER },
   };
