@@ -34,6 +34,8 @@ html, body { height: 100%; margin: 0; }
 body { background: var(--felt-deep); color: var(--ink); font-family: var(--font); font-weight: 500; font-size: 13px; line-height: 1.5; -webkit-text-size-adjust: 100%; }
 button, select, textarea { font: inherit; }
 button { touch-action: manipulation; }
+/* ボタンでない押せる所（早送り・結果の段送りで続けて押す）も、2度押しで拡大させない。拡大が残ると、押してからの反応が遅れる端末がある */
+#table, #winart, #sheet, #sheetbody, .ibox { touch-action: manipulation; }
 /* 長押しで文字の選択と「コピー／調べる／翻訳」の吹き出しを出さない：卓（説明の全文と待ちの拡大も）・結果画面・勝ちの絵・知らせ・ロビーと、どの画面でもボタン（清秀さん 12/24）。
    読む画面（質問と返事・教えて！ミオ先生・成績と設定・キャラクター）の文と、入力欄は選べるまま */
 .app, #sheet, #winart, #flash, #lobby, #infobig, #edgeov, button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -1298,6 +1300,8 @@ html.land #handrow .rgt.meflash { border-radius: 6px; animation: meflash .9s eas
       <select id="pol1"><option value="23">標準（いちばん強い bot）</option><option value="126">人に近い型（リーチを受けると2シャンテン以上はすぐ降りる。オープンは控えめ）</option><option value="22">前の標準（後付けのポンで、鳴く牌が自分の塔子につながっていてもポンする）</option><option value="21">その前の標準（テンパイで、待ちの枚数を減らしてまで翻を取ることがある）</option><option value="20">古い標準（テンパイ前に、紫の5を少し手放しやすい）</option><option value="19">古い標準（テンパイの待ちを選ぶとき、翻の高さを見ない）</option><option value="18">古い標準（オープンの基準を、役を数えないドラ類で見る）</option><option value="17">古い標準（2シャンテン以上で押すとき、リーチ者の危なさを少し重く見すぎる）</option><option value="16">古い標準（テンパイの打牌でリーチ者の危なさを見ない・フリテンでも1巡待てばリーチ）</option><option value="15">古い標準（フリテンでも即リーチ・オープンとバックが少し多い）</option><option value="14">古い標準（フリテンの待ちも選ぶ・ドラを少し残しすぎ）</option><option value="13">古い標準（テンパイでドラを残しすぎる）</option><option value="12">古い標準（1枚だけの萬子のドラも残す）</option><option value="11">古い標準（七対子の目を少し残さない）</option><option value="9">古い標準（待ちは見ない・七対子が多い）</option><option value="7">古い標準（役牌バックなし）</option><option value="8">鳴きを警戒する型（バックなし）</option><option value="0">押すだけの型（弱め）</option></select></label>
     <label class="field" for="pol2"><span>ココ（上家）</span>
       <select id="pol2"><option value="23">標準（いちばん強い bot）</option><option value="126">人に近い型（リーチを受けると2シャンテン以上はすぐ降りる。オープンは控えめ）</option><option value="22">前の標準（後付けのポンで、鳴く牌が自分の塔子につながっていてもポンする）</option><option value="21">その前の標準（テンパイで、待ちの枚数を減らしてまで翻を取ることがある）</option><option value="20">古い標準（テンパイ前に、紫の5を少し手放しやすい）</option><option value="19">古い標準（テンパイの待ちを選ぶとき、翻の高さを見ない）</option><option value="18">古い標準（オープンの基準を、役を数えないドラ類で見る）</option><option value="17">古い標準（2シャンテン以上で押すとき、リーチ者の危なさを少し重く見すぎる）</option><option value="16">古い標準（テンパイの打牌でリーチ者の危なさを見ない・フリテンでも1巡待てばリーチ）</option><option value="15">古い標準（フリテンでも即リーチ・オープンとバックが少し多い）</option><option value="14">古い標準（フリテンの待ちも選ぶ・ドラを少し残しすぎ）</option><option value="13">古い標準（テンパイでドラを残しすぎる）</option><option value="12">古い標準（1枚だけの萬子のドラも残す）</option><option value="11">古い標準（七対子の目を少し残さない）</option><option value="9">古い標準（待ちは見ない・七対子が多い）</option><option value="7">古い標準（役牌バックなし）</option><option value="8">鳴きを警戒する型（バックなし）</option><option value="0">押すだけの型（弱め）</option></select></label>
+    <h3>端末</h3>
+    <div id="devrow"></div>
     </section>
     <section class="mtab" data-t="rec">
     <h3>記録</h3>
@@ -1328,10 +1332,10 @@ html.land #handrow .rgt.meflash { border-radius: 6px; animation: meflash .9s eas
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.9-202612252321"></script>
-<script src="mio.js?v=1.06.9-202612252321"></script>
-<script src="engine.js?v=1.06.9-202612252321"></script>
-<script src="backend.js?v=1.06.9-202612252321"></script>
-<script src="app.js?v=1.06.9-202612252321"></script>
+<script src="chara.js?v=1.06.10-202612260337"></script>
+<script src="mio.js?v=1.06.10-202612260337"></script>
+<script src="engine.js?v=1.06.10-202612260337"></script>
+<script src="backend.js?v=1.06.10-202612260337"></script>
+<script src="app.js?v=1.06.10-202612260337"></script>
 </body>
 </html>
