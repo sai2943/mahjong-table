@@ -2,7 +2,7 @@
 // ミオ卓（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.8';      // アプリの版。直して公開するたびに 0.01 上げる（Tally と同じ決め方。変更履歴は CHANGELOG.md）
+const APP_VER = '1.06.7';      // アプリの版。直して公開するたびに 0.01 上げる（Tally と同じ決め方。変更履歴は CHANGELOG.md）
 const ENGINE_VER = 'c11y';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -892,7 +892,7 @@ function drawEdge(id, i, side) {
     //   卓の中の列は鳴いた牌だけになる（その席の右手の端から）。空きの無い画面（667×375 など）は今までどおり
     const tb = vRect($('table')), hr0 = vRect($('handrow')), slack = side === 'left' ? tb.left - hr0.left : hr0.right - tb.right, hout = slack >= 12;   // Y3d：12px から（前は 18px で、iPhone Air〈912×420、安全域 68〉の空き 13px が外れていた）
     box.classList.toggle('hout', hout); box.classList.toggle('thin', hout && slack < 18);   // thin：外の空きが細い（加槓の2枚を重ねて、立てた手牌に掛けない）
-    const kk3 = hout && slack < 18 && (p.melds.length === 4 && p.melds.filter((m) => m.type === 3).length >= 2 || side === 'left' && p.melds.length === 3 && p.melds.filter((m) => m.type === 3).length === 2 && p.melds.every((m) => m.type));   // 上家の3組は、加槓2つと大明槓か暗槓の時だけ（ポンのある3組は入るので縮めない）。   // Y3e：空きの細い画面で加槓を2つ以上含む4組の時は、加槓の横に並べた2枚の縦の長さも数える（いちばん上の牌が帯の下に入った）
+    const kk3 = hout && slack < 18 && p.melds.length === 4 && p.melds.filter((m) => m.type === 3).length >= 2;   // Y3e：空きの細い画面で加槓を2つ以上含む4組の時は、加槓の横に並べた2枚の縦の長さも数える（いちばん上の牌が帯の下に入った）
     if (hout) { box.style.setProperty('--hx', slack.toFixed(1) + 'px');
       const pup0 = side === 'right' ? parseFloat(getComputedStyle(box).paddingBottom) || 0 : 0, len = tb.height - pup0 - 4, n = Math.min(14, tiles.length);
       let hp = Math.min(19, len / 14);
@@ -1301,7 +1301,6 @@ function btn(label, cls, fn, disabled) {
 function drawActions() {
   const left = $('actl'), right = $('actr'), info = $('info');
   placeBands();
-  if (document.querySelector('.bandsay')) outSoon();   // 左のボタンの数でドラ表示の位置が変わるので、出ているセリフを置き直す
   left.replaceChildren();
   right.replaceChildren();
   info.replaceChildren();
@@ -2270,46 +2269,11 @@ function drawFaces() {
     rc.textContent = p && p.riichi ? (p.open ? 'オープン' : 'リーチ') : '';
   }
 }
-// 横長の横向き：相手のセリフは、上の帯の空き（ドラ表示と局の字の間）に、その人の顔をつけて出す。牌・点数・ボタンのある所には出さない。
-//   卓の中では、立てた手牌と抜き牌で外側の空きが無くなり、セリフを置ける場所がほとんど無い（sideOut は牌を避けて、出さないを選ぶ）
-function bandSay(r, text, ms) {
-  const top = document.querySelector('.app > .top');
-  if (!top) return;
-  top.querySelectorAll('.bandsay').forEach((x) => x.remove());   // 空きは1人分。続けて話した時は、後の人のセリフにする
-  const b = el('div', 'bandsay ' + (r === 1 ? 'right' : 'left')), f = el('span', 'fc mini');
-  f.style.setProperty('--c', CHARS[r].color);
-  f.innerHTML = charaSvg(r, true, '');
-  b.append(f, el('span', 'tx'));
-  b.dataset.say = text;
-  top.appendChild(b);
-  bandSayFit(b);
-  setTimeout(() => b.remove(), ms || 1900);
-}
-// 空きに入る形を、よい順に試す：全文 → 「リーチ」を省いた短い文 → 顔なしの小さい字。どれも入らなければ出さない
-function bandSayFit(b) {
-  const top = b.parentNode, tm = $('tmid'), mid = tm && tm.firstElementChild, tx = b.querySelector('.tx');
-  if (!mid || !tm.offsetWidth) { b.remove(); return; }   // 縦の画面などに替わった
-  const x0 = tm.offsetLeft, x1 = mid.offsetLeft - 8, full = b.dataset.say, short = sayShort(full) || full;
-  b.hidden = false;
-  for (const [t, mini] of [[full, false], [short, false], [full, true], [short, true]]) {
-    b.classList.toggle('mini', mini);
-    tx.textContent = t;
-    b.style.maxWidth = Math.max(0, x1 - x0) + 'px';
-    if (b.scrollWidth > b.clientWidth || tx.scrollWidth > tx.clientWidth || b.offsetHeight > top.clientHeight - 2) continue;
-    const rg = document.createRange();   // 2行に折った時は、右の余りを詰める
-    rg.selectNodeContents(tx);
-    b.style.maxWidth = Math.min(x1 - x0, b.offsetWidth - tx.offsetWidth + Math.ceil(Math.max(...[...rg.getClientRects()].map((q) => q.width))) + 1) + 'px';
-    b.style.left = (b.classList.contains('right') ? x1 - b.offsetWidth : x0) + 'px';
-    return;
-  }
-  b.hidden = true;
-}
 function bubble(i, text, ms) {
   const r = rel(i);
   if (!r || !text) return;
   const pos = r === 1 ? 'right' : 'left';
   document.querySelectorAll('.bubble.' + pos).forEach((x) => x.remove());
-  if (newLand()) { bandSay(r, text, ms); return; }
   const b = el('div', 'bubble ' + pos, text);
   $('table').appendChild(b);
   b.dataset.say = text;
@@ -2443,7 +2407,6 @@ function outSoon() {
 // 1.06（4回目の確かめ）：知らせ・セリフが出ている間に向きや大きさが変わったら、書き込んだ位置を消して置き直す（縦にすると画面の外や卓の真ん中に出ていた）
 function reOut() {
   const tb = $('table');
-  document.querySelectorAll('.bandsay').forEach(bandSayFit);
   if (!tb) return;
   const xs = [...tb.querySelectorAll(':scope > .callout, :scope > .bubble')];
   xs.forEach((x) => {

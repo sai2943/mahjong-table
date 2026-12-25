@@ -674,7 +674,7 @@ body.drill .tilebtn.pick.botring::after { content: "いま・bot"; }
   .cwait .wmore { flex: none; padding: 1px 4px; border-radius: 4px; background: rgba(255, 233, 168, .18); font-size: 11px; font-weight: 800; color: #ffe9a8; white-space: nowrap; }
   .cwait.more { cursor: pointer; z-index: 2; }   /* 「＋n」があるときは、待ちを押すと全部出る（app.js の waitBig） */
   .cwait .t { --w: max(22px, calc(var(--rw) * .7)); }
-  .stick.bottom { left: 30%; right: 30%; bottom: 34px; }   /* 自分の風・点数・「リーチ」の段（下から 5px、高さ 26px）の上。前は段の中に入り、点数の字に重なった */
+  .stick.bottom { left: 30%; right: 30%; bottom: calc(max(12px, var(--rw) * .4) + 12px); }
   .stick.left { left: 3px; right: auto; top: 10%; bottom: 10%; width: 4px; }
   .stick.right { right: 3px; left: auto; top: 10%; bottom: 10%; width: 4px; }
   /* セリフと知らせは、その相手の側の列の中に出す（場の箱にはみ出さない。1.03 の点検で直した） */
@@ -1062,13 +1062,6 @@ html.land .top > .dorabox #dora .t.sm { --w: var(--rw); }
 html.land .top > .dorabox.dflash { animation: dflash 1.5s ease-out 1; z-index: 6; }
 @media (prefers-reduced-motion: reduce) { html.land .top > .dorabox.dflash { animation: none; } }
 html.land .top > #menubtn { margin-left: auto; }
-/* 相手のセリフ（app.js の bandSay）：帯の空きに、顔つきで短い間だけ。押す物の邪魔をしない */
-html.land .app > .top { position: relative; }
-.bandsay { display: none; }
-html.land .top > .bandsay:not([hidden]) { position: absolute; top: 50%; transform: translateY(-50%); box-sizing: border-box; width: max-content; display: flex; align-items: center; gap: 5px; padding: 2px 9px 2px 3px; border-radius: 15px; background: #fff; color: #1f2b26; font-size: 12px; font-weight: 700; line-height: 1.2; pointer-events: none; }
-html.land .top > .bandsay .fc.mini { flex: none; width: 26px; height: 26px; box-sizing: border-box; margin: 0; }
-html.land .top > .bandsay .tx { min-width: 0; word-break: keep-all; line-break: strict; text-wrap: balance; }
-html.land .top > .bandsay.mini { padding: 2px 6px; font-size: 11px; border-radius: 8px; } html.land .top > .bandsay.mini .fc { display: none; }
 html.land main > #handrow { padding-bottom: 3px; }
 html.land #bandL .bl1:empty { display: none; }
 /* T6d：対局中の割り付け。説明の箱は左下の枠いっぱい、「おまかせ」「戻す」は上の帯（ドラ表示の右。「ロビー」とは局の字をはさんで離す）、右下の枠は宣言のボタンだけ */
@@ -1327,10 +1320,10 @@ html.land #handrow .rgt.meflash { border-radius: 6px; animation: meflash .9s eas
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.8-202612252227"></script>
-<script src="mio.js?v=1.06.8-202612252227"></script>
-<script src="engine.js?v=1.06.8-202612252227"></script>
-<script src="backend.js?v=1.06.8-202612252227"></script>
-<script src="app.js?v=1.06.8-202612252227"></script>
+<script src="chara.js?v=1.06.7-202612252145"></script>
+<script src="mio.js?v=1.06.7-202612252145"></script>
+<script src="engine.js?v=1.06.7-202612252145"></script>
+<script src="backend.js?v=1.06.7-202612252145"></script>
+<script src="app.js?v=1.06.7-202612252145"></script>
 </body>
 </html>
