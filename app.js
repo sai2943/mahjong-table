@@ -2,7 +2,7 @@
 // ミオ卓（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.2';      // アプリの版。直して公開するたびに 0.01 上げる（Tally と同じ決め方。変更履歴は CHANGELOG.md）
+const APP_VER = '1.06.3';      // アプリの版。直して公開するたびに 0.01 上げる（Tally と同じ決め方。変更履歴は CHANGELOG.md）
 const ENGINE_VER = 'c11y';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -33,6 +33,18 @@ const SPRITE = { cols: 8, pos: {} };
 // ---- 牌 ----
 const LANDQ = '(orientation: landscape) and (min-aspect-ratio: 13/10)';
 const isLand = () => matchMedia(LANDQ).matches;
+// 1.06.3：横の組み方の時、html に land の印を付ける（index.html の「html.land …」の規則が使う。卓の作り直しの規則を、前からの横向きの規則より強くするため）。
+//   下の行の「向きが変わったら並べ直す」より先に登録するので、並べ直す時には印が付いている
+// 逃げ道：横長でない横向き（667×375・736×414・iPad。幅÷高さ が 1.95 以下）は、1.06.2 の卓の割り付けのまま
+const OLDLAYQ = '(max-aspect-ratio: 39/20)';
+const newLand = () => isLand() && !matchMedia(OLDLAYQ).matches;
+const syncLand = () => document.documentElement.classList.toggle('land', newLand());
+syncLand();
+matchMedia(LANDQ).addEventListener('change', syncLand);
+matchMedia(OLDLAYQ).addEventListener('change', () => { syncLand(); relayout(); if (S) draw(); });
+// 1.06.3：開発版（1.07）の卓の差分をそのまま載せるための、同じ名前の小さい部品。この版は画面を回さないので、枠はそのままの値、字はそのまま入れる
+const vRect = (e) => e.getBoundingClientRect();
+const setText = (e, t) => { e.textContent = t; };
 // 横向き（1.03）：いくつかの部品の置き場所を入れ替える。判定の文とオープンの見せ牌 → 上の帯（#tinfo）、ボタン → 相手の河の下の帯（#bandL・#bandR）、
 //   自分の抜き牌 → 手牌の列（#handrow）。縦向きでは元の場所に戻す。相手の顔は drawFaces が場の箱（#center）に置く
 // 1.04：上の帯をやめた。ドラ表示・成績 → 左下の枠（#bandL の .bl1）、判定の文 → 右下の枠の説明の箱（.ibox）、自分の副露と抜き牌 → 手牌の列の右（.rgt）。
@@ -48,7 +60,7 @@ function relayout() {
     if (!l1) l1 = bl.appendChild(el('div', 'bl1'));
     if (!ib) { ib = br.appendChild(el('div', 'ibox')); ib.addEventListener('click', (e) => { if (!e.target.closest('button')) infoBig(); }); q('info').addEventListener('scroll', markInfoMore); }
     if (!rg) rg = q('handrow').appendChild(el('div', 'rgt'));
-    l1.append(dbox, q('menubtn'));
+    if (newLand()) { l1.append(q('menubtn')); q('table').append(dbox); } else l1.append(dbox, q('menubtn'));   // 1.06.3（卓の2段め）：ドラ表示は中央の箱の上の段（卓の格子の ce に重ねて置く。左下の枠には置かない）
     bl.append(slot, l1, q('actl'));
     ib.append(q('info'));
     br.append(ib, q('actr'));
@@ -83,7 +95,24 @@ function infoBig() {
 function markInfoMore() {
   const ib = document.querySelector('.ibox'), info = $('info');
   if (!ib) return;
-  ib.classList.toggle('more', info.scrollHeight > info.clientHeight + 2 && info.scrollTop + info.clientHeight < info.scrollHeight - 2);
+  const cut = fitInfoLines(ib, info);
+  ib.classList.toggle('more', cut || (info.scrollHeight > info.clientHeight + 2 && info.scrollTop + info.clientHeight < info.scrollHeight - 2));
+}
+// 1.06.3：横向きの説明の箱は、行の途中で切らない。低い時は余白を詰め（.tight）、下の端をまたぐ行は、その行の上で切る（切ったら true）
+function fitInfoLines(ib, info) {
+  info.style.clipPath = info.style.webkitClipPath = '';
+  if (!newLand()) { ib.classList.remove('tight'); return false; }
+  ib.classList.toggle('tight', ib.clientHeight < 57);
+  const top = info.getBoundingClientRect().top, vb = top + info.clientHeight, rg = document.createRange(), tw = document.createTreeWalker(info, NodeFilter.SHOW_TEXT);
+  let y = Infinity;
+  for (let nd; (nd = tw.nextNode());) {
+    if (!nd.nodeValue.trim()) continue;
+    rg.selectNodeContents(nd);
+    for (const r of rg.getClientRects()) if (r.height > 1 && r.top > top + 2 && r.top < vb - .5 && r.bottom > vb + 1.5) y = Math.min(y, r.top);
+  }
+  if (y === Infinity) return false;
+  info.style.clipPath = info.style.webkitClipPath = `inset(0 0 ${(vb - y + 2).toFixed(1)}px 0)`;
+  return true;
 }
 function tileKind(t) { return t < 108 ? t >> 2 : 27 + ((t - 108) >> 1); }
 // 種類ごとの枚数 c（長さ27）が、面子だけ（needPair＝false）か、面子と雀頭1つ（true）に分けられるか。順子は筒子（0〜8）・索子（9〜17）だけ
@@ -692,10 +721,16 @@ function drawImport(box) {
   });
   box.append(ta, b, msg);
 }
+let doraSig = '';   // 局の番号と表示牌の枚数。変わった時だけ、ドラ表示を短く強調する
 function drawTop() {
   const d = $('dora');
   d.replaceChildren();
   if (S) S.dora.forEach((t) => d.appendChild(tileEl(t, 'sm')));
+  if (S) {   // 1.06.3（卓の2段め）：局の始まりと槓ドラが増えた時に、ドラ表示の回りに 1.5 秒だけ琥珀の枠と光を出す（大きさは変えない。広げると下の「局・残り」と横の捨て牌を隠した。index.html の .dflash）
+    const sig = G.handNo + ':' + S.dora.length, bx = d.parentElement;
+    if (sig !== doraSig && S.status !== 0 && newLand()) { bx.classList.remove('dflash'); void bx.offsetWidth; bx.classList.add('dflash'); bx.addEventListener('animationend', () => bx.classList.remove('dflash'), { once: true }); }
+    doraSig = sig;
+  }
   $('honba').textContent = S ? String(S.honba) : '0';
   $('kyotaku').textContent = S ? String(S.kyotaku) : '0';
   $('total').textContent = `通算 ${signed(G.totals[G.human] + (S && S.status !== 0 ? S.delta[G.human] : 0))}枚`;
@@ -748,6 +783,13 @@ function riverCell(x, side) {
 function drawRiver(id, i, side) {
   const box = $(id), tiles = riverTiles(i);
   box.replaceChildren();
+  if (newLand()) {   // 1.06.3（卓の作り直し）：横の配置では詰めない。相手は6枚ずつ4列（25枚めからは4列めに続ける）、自分は6枚・6枚・残り（3段めを右へ伸ばす）。宣言牌の列も詰めない
+    const rows = side === 'me' ? [tiles.slice(0, 6), tiles.slice(6, 12), tiles.slice(12)] : [tiles.slice(0, 6), tiles.slice(6, 12), tiles.slice(12, 18), tiles.slice(18)];
+    rows.forEach((row) => { if (!row.length) return; const line = el('div', side === 'me' ? 'rrow' : 'rcol'); if (side !== 'me' && row.length > 6) { line.classList.add('tight'); line.style.setProperty('--n', String(row.length + (row.some((x) => x.decl) ? 1 : 0))); }   // 25枚めから：4列めを詰めて重ねる（牌の大きさは同じ。画面の外へ出さない）
+      row.forEach((x) => line.appendChild(riverCell(x, side))); box.appendChild(line); });
+    if (side === 'me') { const r3 = rows[2], ex = Math.max(0, r3.length - 6) + (r3.length > 6 && r3.some((x) => x.decl) ? 1 / 3 : 0); $('bandR').style.setProperty('--rx', ex.toFixed(2)); }   // 3段めが右下の枠へ入る分だけ、枠の中身を右へ寄せる
+    return;
+  }
   // 6枚ずつ3列（3段）。19枚目からは、3列目に詰めて入れる
   [tiles.slice(0, 6), tiles.slice(6, 12), tiles.slice(12)].forEach((row) => {
     if (!row.length) return;
@@ -814,6 +856,21 @@ function drawEdge(id, i, side) {
   const sp = el('div', 'sp');
   if (p.riichi) sp.appendChild(el('span', 'rchip', p.open ? 'オープン' : 'リーチ'));
   if (side === 'right') { box.appendChild(melds); box.appendChild(hand); box.appendChild(sp); } else { box.appendChild(sp); box.appendChild(hand); box.appendChild(melds); }
+  if (newLand()) {   // 1.06.3（卓の作り直し）：鳴いた牌は捨て牌と同じ大きさで1列。列は下の段まで使う。3組以上は伏せた手牌の帯を出さない（オープンの手は残す）。
+    //   それでも縦に入らない時だけ、この席の鳴いた牌を縮める（--mk＝入る倍率。index.html）
+    const cells = (m) => meldSeq(m, i).reduce((a, x) => a + (x.side && x.stack === undefined ? 4 / 3 : 1), 0);   // 牌の幅 u を1とした縦の長さ
+    const noHand = p.melds.length >= 3 && !(p.visible && (p.open || shown));
+    hand.classList.toggle('gone', noHand);
+    box.classList.toggle('nohand', noHand);
+    // 鳴きに使える縦の長さ（中央の枠＋下の段）から、伏せた手牌の帯を引く。横倒しの牌は 幅−1px、立てた牌（鳴いた牌）は高さぶん、組の間は 3px
+    const u = (vRect($('center')).height + 1) / 6, nh = noHand ? 0 : Math.min(14, tiles.length), nm = p.melds.length;
+    const pup = side === 'right' ? parseFloat(getComputedStyle(box).paddingBottom) || 0 : 0;   // 下家の列は、自分の抜き牌の上の段のぶん短い（index.html の --pup）
+    const room = (u * 6 - 1) + 2 + (u * 4 + 2) - pup - 3 - (nh ? nh * (u * .36 - 1) + 4 : 0) - Math.max(0, nm - 1) * 3;   // 3px＝手牌の段との間
+    const mu = p.melds.reduce((a, m) => a + cells(m), 0), nrot = p.melds.reduce((a, m) => a + meldSeq(m, i).filter((x) => !(x.side && x.stack === undefined)).length, 0);
+    const mk = nm && u > 0 ? (room + nrot - .5) / (mu * u) : 1;
+    box.style.setProperty('--mk', mk < 1 ? (mk - .012).toFixed(4) : '1');   // 縮める時は、端数のぶん少しだけ余分に（下の手牌の段に掛けない）
+    return 0;
+  }
   // 横向きで、縦に並ぶ牌の数（伏せた牌と、鳴きの長さ）。CSS が鳴いた牌の大きさを決めるのに使う
   const units = (m) => .4 + meldSeq(m, i).reduce((a, x) => a + (x.side && x.stack === undefined ? 4 / 3 + .1 : 1), 0);
   const nb = Math.min(14, tiles.length);
@@ -845,9 +902,27 @@ function drawEdge(id, i, side) {
   box.style.setProperty('--enm', String(enm.toFixed(2)));
   return 0;
 }
+// 1.06.3（卓の作り直し）：抜き牌の置き場は固定の枠（横の配置）。ルールごとに差し替える定義。五等は2段×4枠（上段 春・夏・秋・冬、下段 北・金北・紫北・紫の夏）。[牌の名前, 抜いていない時に見せる牌, その枠に入る枚数の上限]
+const PULL_SLOTS = { rocket5: [[['spring', 108, 2], ['summer', 110, 1], ['autumn', 112, 2], ['winter', 114, 2]], [['north_red', 92, 2], ['north_gold', 94, 1], ['north_rocket', 95, 1], ['summer_rocket', 111, 1]]] };
+function pullSlots(ts) {   // 戻り値：段ごとの [見せる牌, 枚数]（枚数0＝抜いていない枠）。定義に無い牌は下の段の後ろに足す（今のルールでは起きない）
+  const def = PULL_SLOTS.rocket5, m = new Map();
+  ts.forEach((t) => { const n = tileName(t); if (!m.has(n)) m.set(n, [t, 0]); m.get(n)[1]++; });
+  const rows = def.map((row) => row.map(([n, rep]) => { const v = m.has(n) ? m.get(n) : [rep, 0]; m.delete(n); return v; }));
+  m.forEach((v) => rows[rows.length - 1].push(v));
+  return rows;
+}
+function pullBadge(n) { const b = el('span', 'pxn'); b.textContent = '×' + n; return b; }
 function drawPullCols(id, i, side, per) {
   const pulled = sortPulled(S.players[i].pulled), box = $(id);
   box.replaceChildren();
+  if (newLand()) {   // 横の配置：花の列と北の列（どちらも1列に入る）。牌は捨て牌と同じ大きさ
+    pullSlots(S.players[i].pulled).forEach((list, c) => {
+      const col = el('div', 'pcol ' + (c ? 'pn' : 'pf'));
+      list.forEach(([t, n]) => { const cell = exCell(t, side); cell.classList.add('pxc'); if (!n) { cell.classList.add('pgh'); cell.querySelector('.t').setAttribute('aria-label', tileLabel(t) + '（抜いていない枠）'); } if (n > 1) cell.appendChild(pullBadge(n)); col.appendChild(cell); });
+      box.appendChild(col);
+    });
+    return;
+  }
   box.style.setProperty('--pn', String(pulled.length));
   for (let c = 0; c * per < pulled.length; c++) {
     const col = el('div', 'pcol');
@@ -900,6 +975,7 @@ function drawCenter() {
     c.classList.add(rel(i) === 1 ? 'wR' : 'wL');   // 自分の点を、待ちと反対の側へ寄せる（小さい画面で重なるため）
   });
   if (c.querySelector('.cwait')) requestAnimationFrame(fitWaits);
+  requestAnimationFrame(fitLeft);
   // 各プレイヤーの辺に「風・点数」を、その人の正面向きに（雀魂・天鳳と同じ）
   for (let i = 0; i < 3; i++) {
     const pos = ['bottom', 'right', 'left'][rel(i)];
@@ -914,6 +990,9 @@ function drawCenter() {
     c.appendChild(g);
     if (S.players[i].riichi) c.appendChild(el('span', 'stick ' + pos));
   }
+  // 1.06.3：描いたその場でも合わせる（上の2つは次の描画の前に走るが、描き直しが描画の合わせ直しの中から呼ばれた時は1こま遅れ、
+  //   入りきらない待ちの牌が自分の札に掛かったまま出る事があった）
+  if (newLand() && c.offsetWidth) { fitLeft(); if (c.querySelector('.cwait')) fitWaits(); }
 }
 // 待ちの牌は1段だけ。入らない分は隠して「＋n」と数で出す
 function waitBig(bits) {
@@ -927,30 +1006,56 @@ function waitBig(bits) {
   o.addEventListener('click', () => o.remove());
   document.body.appendChild(o);
 }
+// 1.06.3（卓の2段め）：相手の風と点数の段は、局の番号・残り・本場供託の文のすぐ下に置く（文が2行でも3行でも重ねない）。開発版（1.07）の fitLeft のうち、この置き方の所だけ
+function fitLeft() {
+  const cl = document.querySelector('#center .cleft');
+  if (!cl || !S) return;
+  const mid = cl.parentElement;
+  if (newLand()) {   // 1.06.3（卓の2段め）：相手の風と点数の段は、局の番号・残り・本場供託の文のすぐ下（文が2行でも3行でも重ねない）
+    const c = $('center'), y = vRect(mid).bottom - vRect(c).top - c.clientTop + 2;
+    c.querySelectorAll('.cside.left, .cside.right').forEach((e) => { e.style.top = y.toFixed(1) + 'px'; });
+  }
+}
 function fitWaits() {
   document.querySelectorAll('#center .cwait .ws').forEach((ws) => {
     ws.querySelectorAll('.wmore').forEach((x) => x.remove());
     ws.parentElement.classList.remove('more');
     const ts = [...ws.children];
     ts.forEach((t) => { t.style.display = ''; });
-    const box = ws.getBoundingClientRect();
-    if (!box.width || ts.every((t) => t.getBoundingClientRect().right <= box.right + .5)) return;
+    const box = vRect(ws), me = document.querySelector('#center .cside.bottom'), mr = newLand() && me && me.offsetWidth ? vRect(me) : null;
+    const hitMe = (t) => { if (!mr) return false; const r = vRect(t); return Math.min(r.right, mr.right) - Math.max(r.left, mr.left) > .5 && Math.min(r.bottom, mr.bottom) - Math.max(r.top, mr.top) > .5; };   // 自分の風・点数の札に掛かる牌（小さい画面）
+    if (!box.width || ts.every((t) => vRect(t).right <= box.right + .5 && !hitMe(t))) return;
     const more = el('span', 'wmore', '');
     ws.appendChild(more);
-    for (let k = ts.length - 1; k >= 1; k--) {
+    for (let k = ts.length - 1; k >= 0; k--) {   // 1枚も置けない時（両方の相手がオープンで、自分の札が中央にある小さい箱）は「n種」だけ
       ts[k].style.display = 'none';
-      more.textContent = `＋${ts.length - k}`;
-      if (more.getBoundingClientRect().right <= box.right + .5) break;
+      setText(more, k ? `＋${ts.length - k}` : `${ts.length}種`);
+      if (vRect(more).right <= box.right + .5 && !ts.slice(0, k).some(hitMe) && !hitMe(more)) break;
     }
     ws.parentElement.classList.add('more');
   });
+}
+// 横の配置：自分の抜き牌は常に8枠（4列×2段）。手牌の幅（index.html の --LW）が4列ぶんを空けてあるので、重ねない。
+//   万一入りきらない時（想定していない画面）は記録だけ残す（window.__pullOver。検査が見る）
+function fitMine() {
+  if (!newLand()) return;
+  const hd = $('hand'), ts = [...hd.children].filter((c) => c.offsetWidth > 0 && !c.classList.contains('drawn') && !c.classList.contains('drawgap'));   // ツモ牌は枠の外に置く作りなので数えない
+  window.__pullOver = ts.length ? Math.round((vRect(ts[ts.length - 1]).right - vRect(hd).right) * 10) / 10 : 0;
+  // 自分の河の3段めが長い時（19枚め〜）：自分の抜き牌の上の段の手前で止まるように、7枚めからを詰めて重ねる（牌の大きさは同じ）
+  const r3 = document.querySelectorAll('#riverM .rrow')[2], pl = $('mypull').firstElementChild;
+  if (r3 && pl && r3.children.length > 6) {
+    const cs = [...r3.children]; cs.forEach((c) => { c.style.marginLeft = ''; });
+    const ov = vRect(cs[cs.length - 1]).right - (vRect(pl).left - 3);
+    if (ov > 0) { const d = ov / (cs.length - 6); cs.slice(6).forEach((c) => { c.style.marginLeft = `-${d.toFixed(2)}px`; }); }
+  }
 }
 function drawMine() {
   const me = S.players[G.human];
   const pull = $('mypull');
   pull.replaceChildren();
-  sortPulled(me.pulled).forEach((t) => pull.appendChild(tileEl(t, 'sm')));
-  pull.classList.toggle('many', me.pulled.length > 6);   // 7枚目からは、3列ぶんの幅に縮める
+  if (newLand()) { pullSlots(me.pulled).forEach((row) => row.forEach(([t, n]) => { const w = el('span', 'pxc' + (n ? '' : ' pgh')); w.appendChild(tileEl(t, 'sm')); if (!n) w.querySelector('.t').setAttribute('aria-label', tileLabel(t) + '（抜いていない枠）'); if (n > 1) w.appendChild(pullBadge(n)); pull.appendChild(w); })); }
+  else sortPulled(me.pulled).forEach((t) => pull.appendChild(tileEl(t, 'sm')));
+  pull.classList.toggle('many', !newLand() && me.pulled.length > 6);   // 7枚目からは、3列ぶんの幅に縮める（縦の配置だけ）
   pull.style.setProperty('--mc', String(Math.ceil(me.pulled.length / 2)));
   const meld = $('mymeld');
   meld.replaceChildren();
@@ -990,6 +1095,7 @@ function draw() {
   drawCenter();
   drawMine();
   drawHand();
+  fitMine();
   drawActions();
   drawFaces();
   const host = land ? $('bandL').querySelector('.blslot') || $('table') : $('table');
@@ -1043,6 +1149,7 @@ function drawHand() {
     const b = el('button', 'tilebtn' + (extra || ''));
     b.type = 'button';
     b.appendChild(tileEl(x.t, 'lg'));
+    if (S.dora.some((t) => t < 108 && doraNext(tileKind(t)) === tileKind(x.t))) b.classList.add('dora');   // 1.06.3：表示牌から決まるドラの印（右上の角の朱の三角。index.html）
     if (rv && rv.quiz && rv.quiz.ans === null && S.status === 1 && x.o) {
       // あなたの局から何切る：答える前。牌を選んで、もう一度押すと答える
       if (!x.o.can) b.classList.add('locked');
@@ -1134,7 +1241,7 @@ function drawActions() {
   if (rv) { if (rv.quiz) drawDrill(); else drawReview(); return; }
   if (S.status === 0) {
     right.appendChild(btn('結果を見る', 'pass', () => { if (ending) skip = true; else showResult(); }));
-    if (!ending) right.appendChild(btn('次の局へ', 'call', () => { skip = true; startHand(false); }));
+    if (!ending && !resMustSee()) right.appendChild(btn('次の局へ', 'call', () => { skip = true; startHand(false); }));
     return;
   }
   if (playing) { left.appendChild(btn('早送り', 'ghost', () => { skip = true; })); return; }
@@ -1606,7 +1713,12 @@ function resCard(cap, cls) {
 // 1人の和了（雀魂の並びにならう）：手牌 → ドラ・裏ドラ・抜き → 立ち絵（左）と ① 打点の札・翻・役の格・点数（右）→ ② 祝儀 → ③ サイコロ
 function resWin(w) {
   const d = w.det, p = S.players[w.who], sec = el('section', 'rwin');
-  if (S.wins.length > 1) sec.appendChild(el('h3', 'rwho2', `${seatName(w.who)}の和了`));
+  if (S.wins.length > 1) {   // 1.06.3（開発版の R2b の見出しだけ）：和了が2人以上の時、誰の和了か・何人めかを見出しの帯で示す（実機でダブロンの画面が読めなかった）
+    const k = S.wins.indexOf(w), nx = S.wins[k + 1], hd = el('h3', 'rwho2');
+    hd.appendChild(el('span', 'rwt', `ダブロン ${k + 1}人め　${seatName(w.who)}の和了`));   // 並びはエンジンの順＝放銃者からツモ順が近い人が1人め（供託を取る人）
+    if (nx) hd.appendChild(el('span', 'rwn', `次の画面：${seatName(nx.who)}の和了`));
+    sec.appendChild(hd);
+  }
   const g = el('div', 'rhand');
   const hand = p.hand.slice().sort((x, y) => x - y);
   if (w.tsumo && w.tile >= 0) { const j = hand.indexOf(w.tile); if (j >= 0) hand.splice(j, 1); }
@@ -1737,14 +1849,14 @@ function resWin(w) {
 }
 function oru2(d) { return d.from < 0 ? `${d.kMain}枚オール` : `${d.kMain}枚／${d.kSide}枚`; }
 // いちばん上の帯：だれが・どこから（左）、ロン・ツモ（右）
-function resTop() {
+function resTop(w1) {   // w1：1人ずつ見せる時の、その枚の和了（ダブロンでも見出しはその1人）
   const top = el('div', 'rtop');
   const w0 = S.wins[0];
   let kind = '流局', who = '', from = '';
   if (S.tezumari) { kind = '手詰まり'; who = `${seatName(S.loser)} → ${seatName(S.winner[0])}`; from = '役満払い'; }
   else if (S.nagashi) { kind = '流し役満'; who = seatName(S.winner[0]); }
   else if (S.rtype === 1) { kind = 'ツモ'; who = seatName(w0.who); }
-  else if (S.rtype >= 2) { kind = S.wins.length > 1 ? 'ダブロン' : 'ロン'; who = S.wins.map((w) => seatName(w.who)).join('・'); from = `${seatName(S.loser)}から`; }
+  else if (S.rtype >= 2) { kind = S.wins.length > 1 ? 'ダブロン' : 'ロン'; who = w1 ? seatName(w1.who) : S.wins.map((w) => seatName(w.who)).join('・'); from = `${seatName(S.loser)}から`; }
   else {
     const tp = [0, 1, 2].filter((i) => S.tenpai[i]).map(seatName);
     who = tp.length ? `テンパイ：${tp.join('・')}` : '全員ノーテン';
@@ -1836,29 +1948,84 @@ async function revealRes() {
   }
   if (seq === declSeq) finish();
 }
+// 1.06.3（開発版の R3c）局末の画面を分ける：和了は1人ずつ1枚（ダブロンは2枚続く）→ 最後の1枚＝チップの受け渡し＋内訳＋bot との相違点。流局は今までどおり1枚。
+//   横の配置では、和了の画面の「次へ」を左下に置く（「次の局へ」は今までどおり右上）。同じ場所を続けて押しても、最後の1枚を見ないまま次の局へ進まない
+let resPage = 0, resKey = '';
+// 受け渡しの枚を見るまで、卓の「次の局へ」を出さない（和了の枚で「卓を見る」→「次の局へ」と押すと、受け渡しを見ないまま進めた。審査 K1aR3b）。
+//   resHold＝和了の枚を描き終えた局、resSeen＝受け渡しの枚（流局は結果の1枚）を描き終えた局。結果画面が描けなかった局は resHold が付かないので、卓から進める（N1c の逃げ道）
+let resHold = '', resSeen = '';
+function resMustSee() { const k = `${G.sid}:${G.handNo}`; return resHold === k && resSeen !== k; }
+function resLast() { return !S.wins.length || resPage >= S.wins.length; }
+function resFlow() {
+  const box = el('div', 'rflow'), me = G.human, L = (me + 2) % 3, R = (me + 1) % 3;
+  const pot = [0, 1, 2].map((i) => (S.cat[i] && S.cat[i][10]) || 0), d = [0, 1, 2].map((i) => S.delta[i] - pot[i]);
+  const pos = [0, 1, 2].filter((i) => d[i] > 0), neg = [0, 1, 2].filter((i) => d[i] < 0), flows = [];
+  if (pos.length === 1) neg.forEach((n) => flows.push([n, pos[0], -d[n]])); else if (neg.length === 1) pos.forEach((q) => flows.push([neg[0], q, d[q]]));
+  const card = (i, cls) => { const c = el('div', 'rfc ' + cls + (S.wins.some((w) => w.who === i) ? ' win' : '')), r = rel(i), nm = el('div', 'nm');
+    if (r) { const f = el('span', 'fc mini'); f.style.setProperty('--c', CHARS[r].color); f.innerHTML = charaSvg(r, true, seatMood(i)); nm.appendChild(f); }
+    nm.appendChild(document.createTextNode(seatName(i))); c.appendChild(nm);
+    c.appendChild(el('div', 'v' + (S.delta[i] > 0 ? ' pos' : S.delta[i] < 0 ? ' neg' : ''), signed(S.delta[i]) + '枚')); return c; };
+  const arrow = (a, b, cls, g1, g2) => { const c = el('div', 'rfa ' + cls), fl = flows.find((x) => (x[0] === a && x[1] === b) || (x[0] === b && x[1] === a)); if (!fl) return c;
+    c.appendChild(el('span', 'rfarr', fl[0] === a ? g1 : g2)); c.appendChild(el('span', 'rfn', fl[2] + '枚')); return c; };
+  box.appendChild(card(L, 'cl')); box.appendChild(arrow(L, R, 'at', '→', '←')); box.appendChild(card(R, 'cr'));
+  box.appendChild(arrow(L, me, 'al', '↘', '↖')); box.appendChild(card(me, 'me')); box.appendChild(arrow(R, me, 'ar', '↙', '↗'));
+  const notes = [0, 1, 2].filter((i) => pot[i]).map((i) => `供託：${seatName(i)} ${signed(pot[i])}枚`);
+  box.appendChild(el('div', 'rfnote', (notes.length ? notes.join('　') + '　' : '') + '矢印は差し引きの枚数' + (notes.length ? '（供託を除く）' : '')));
+  return box;
+}
+function resDiffStat() { return AUTO.hand !== G.handNo || !AUTO.done ? '打ち比べ中…' : AUTO.neg.length ? '' : '大きく損した手は見つかりませんでした'; }
+function resDiff(nd) {
+  const box = el('div', 'rdiff');
+  box.appendChild(el('div', 'rcap', 'bot との相違点'));
+  box.appendChild(el('div', 'rdn', nd ? `bot と違う手を選んだのは ${nd}手` : 'bot と同じ手でした'));
+  const body = el('div', 'rdiffbody'); body.appendChild(el('div', 'rdst small', resDiffStat())); box.appendChild(body);
+  if (nd) box.appendChild(btn(`botと比較 ${nd}手`, 'pass', () => openReview('live')));
+  return box;
+}
+// 1.06.3（開発版の R3d）：結果画面を描く途中の例外を1か所で受ける。枚をめくった時（「次へ」）に描けないと、結果画面が空のまま残り、押せるボタンが無くなる。
+//   結果画面を閉じて卓へ戻し、卓の「次の局へ」の守りを外す（局の終わりに描けなかった時と同じ逃げ道）。例外は今までどおり投げ直す
 function showResult() {
+  try { showResult0(); }
+  catch (e) {
+    resHold = '';
+    try { $('sheet').classList.remove('on'); drawActions(); } catch (e2) { /* 逃げ道を描けなくても、元の例外を投げる */ }
+    throw e;
+  }
+}
+function showResult0() {
+  const key = `${G.sid}:${G.handNo}`;
+  if (key !== resKey) { resKey = key; resPage = 0; }
   const sh = $('sheetbody');
   sh.replaceChildren();
   resStep = 0;
-  sh.appendChild(resTop());
-  S.wins.forEach((w) => sh.appendChild(resWin(w)));
-  const sum = resSum();
-  const more = resMore();
-  if (S.wins.length) { rw(sum, ++resStep, 600); rw(more, resStep, 300); }
-  sh.appendChild(sum);
-  sh.appendChild(more);
-  const next = btn('次の局へ', 'primary big', () => startHand(false));
+  const paged = S.wins.length > 0, last = resLast(), nd = realDiffLive().length;
+  const top = resTop(paged && !last ? S.wins[resPage] : null);
+  if (paged) top.querySelector('.rwho').appendChild(el('span', 'rpg', ` ${Math.min(resPage, S.wins.length) + 1}／${S.wins.length + 1}`));
+  sh.appendChild(top);
+  if (paged && !last) sh.appendChild(resWin(S.wins[resPage]));
+  else {
+    if (paged) sh.appendChild(resFlow());
+    const sum = resSum(), more = resMore();
+    if (!paged) sh.appendChild(sum);
+    if (paged) { const d0 = more.querySelector('details.rmore'); if (d0) d0.open = true; }
+    sh.appendChild(more);
+    if (paged) { const df = resDiff(nd), d2 = more.querySelectorAll('details.rmore')[1]; if (d2) df.appendChild(d2); sh.appendChild(df); }   // ほかの人の手牌は右の列の下へ（左下は、押しても何も起きない内訳の表だけにする）
+  }
+  const turn = paged && !last, low = turn && isLand();
+  const next = turn ? btn(resPage < S.wins.length - 1 ? `${resPage + 2}人めへ ▶` : '次へ ▶', 'primary big rnext', () => { resPage++; showResult(); }) : btn('次の局へ', 'primary big', () => startHand(false));
   const peek = btn('卓を見る', 'peek big', () => { closeSheet(); draw(); });
-  const nd = realDiffLive().length;
   const row = el('div', 'rbtns');
   row.appendChild(peek);
-  if (nd) row.appendChild(btn(`botと比較 ${nd}手`, 'pass big', () => openReview('live')));
-  row.appendChild(next);
+  if (paged && last) row.appendChild(btn('◀ 和了', 'pass big', () => { resPage = S.wins.length - 1; showResult(); }));
+  if (nd && !paged) row.appendChild(btn(`botと比較 ${nd}手`, 'pass big', () => openReview('live')));
+  if (!low) row.appendChild(next);
   $('sheetfoot').replaceChildren(row);
   if (isLand()) resLand(sh, row, nd);
+  if (low) sh.appendChild(next);
   $('sheet').classList.remove('two');
   $('sheet').classList.add('res');
-  $('sheet').classList.toggle('one', S.wins.length === 1);
+  $('sheet').classList.toggle('one', paged && !last);
+  $('sheet').classList.toggle('pay', paged && last);
   $('sheet').classList.toggle('withart', !!sh.querySelector('.rmid.art'));
   $('sheet').classList.add('on');
   $('sheet').scrollTop = 0;
@@ -1866,6 +2033,7 @@ function showResult() {
   drawAutoAlert();
   fitRes();
   revealRes();
+  if (paged && !last) resHold = key; else resSeen = key;   // ここまで描けた時だけ付ける
   if (AUTO.hand !== G.handNo || (!AUTO.done && !AUTO.running)) autoEv();
 }
 // 横向き（1.04）：ボタンは上の行の右へ。和了1人のときは、右の枠を「打点／内わけ」のタブにして、内わけ（と、ほかの人の手牌）をその中に入れる
@@ -1875,12 +2043,12 @@ function resLand(sh, row, nd) {
   const cmp = [...row.children].find((b) => b.textContent.startsWith('botと比較'));
   if (cmp) cmp.textContent = `比較 ${nd}`;
   const pn = sh.querySelectorAll('.rpanel');
-  if (S.wins.length !== 1 || pn.length !== 1) return;
+  if (pn.length !== 1) return;
   const p = pn[0], cap = p.querySelector('.rcap'), ul = p.querySelector('.ryaku'), tot = p.querySelector('.rtotal');
   const tabs = el('div', 'rtabs');
   const t1 = btn('① 打点', 'on', () => { p.classList.remove('det'); t1.classList.add('on'); t2.classList.remove('on'); sc.scrollTop = 0; });
   const t2 = btn('収支の内わけ', '', () => { p.classList.add('det'); t2.classList.add('on'); t1.classList.remove('on'); sc.scrollTop = 0; });
-  t1.className = 'on'; t2.className = '';
+  t1.className = 'on'; t2.className = ''; t2.style.display = 'none';   // 1.06.3：内わけは最後の1枚へ移した
   tabs.append(t1, t2);
   if (cap) cap.replaceWith(tabs); else p.prepend(tabs);
   const sc = el('div', 'rscroll'), det = el('div', 'rdet');
@@ -2512,12 +2680,8 @@ async function autoEv() {
   AUTO.running = false;
   AUTO.done = true;
   aeFlush(hand);
-  // 大きく損した手があれば、選ぶ画面を開く（局ごとに1回。和了画面を見ているときだけ）
-  if (AUTO.neg.length && !AUTO.prompted && $('sheet').classList.contains('on') && !$('ask').classList.contains('on') && !rv) {
-    AUTO.prompted = true;
-    const worst = AUTO.neg.slice().sort((a, b) => (AUTO.res[a] ? AUTO.res[a].m : 0) - (AUTO.res[b] ? AUTO.res[b].m : 0))[0];
-    autoChoice(worst);
-  }
+  drawAutoAlert();
+  // 1.06.3（開発版の R3c）：選ぶ画面（小窓）は自動では開かない。結果画面の損の欄のボタンから開く（自動で出た小窓が、「次の局へ」を押す指に当たった。和了の局・流局の局とも）
 }
 // bot より大きく損した手：反省する（場面を見直す。送らない）か、質問する（ミオに送る）かを選ぶ
 function autoOpenScene(K) {
@@ -2584,12 +2748,14 @@ function drawAutoAlert(fresh) {
   const body = $('sheetbody');
   if (!body || !$('sheet').classList.contains('on') || AUTO.hand !== G.handNo) return;
   let box = $('autoalert');
+  if (S.wins.length && !resLast()) { if (box) box.remove(); return; }   // 和了の画面には出さない（最後の1枚の相違点の欄に出す）
+  { const st = body.querySelector('.rdst'); if (st) st.textContent = resDiffStat(); }
   if (!AUTO.neg.length) { if (box) box.remove(); return; }
   if (!box) {
     box = el('div', 'ralert');
     box.id = 'autoalert';
-    const top = body.querySelector('.rtop');
-    if (top && top.nextSibling) body.insertBefore(box, top.nextSibling); else body.prepend(box);
+    const top = body.querySelector('.rtop'), host = body.querySelector('.rdiffbody');
+    if (host) host.appendChild(box); else if (top && top.nextSibling) body.insertBefore(box, top.nextSibling); else body.prepend(box);
   }
   const links = el('div', 'ralinks');
   box.replaceChildren(el('span', 'ralab', 'bot より大きく損した手（押すと、反省か質問かを選べます）'), links);
