@@ -998,6 +998,7 @@ html.land #pullR { flex-direction: row; justify-content: flex-start; }
 html.land #handrow .mypull { display: grid; grid-auto-flow: row; grid-template-rows: none; gap: 1px; align-content: end; padding-right: 2px; height: var(--rh); min-height: 0; align-self: end; overflow: visible; grid-template-columns: repeat(4, max-content); }   /* 2段になっても段の高さは1段ぶんのまま（上へはみ出して置く）。段が高くなると卓全体が上へ動く */
 html.land #handrow .mypull .pxc { display: inline-flex; margin-right: 0; }
 html.land .pxn { right: 0; bottom: 0; padding: 0 2px; border-radius: 5px; font: 700 10px/12px system-ui, sans-serif; }   /* 枠が固定なので、札は自分の牌の内側（右下の角）に置く。隣の牌との境に掛からない */
+html.land #pullL .pxn { right: auto; bottom: auto; left: 0; top: 0; }   /* 上家の牌は回して描くので、季節の漢字が画面の右下に来る。札は反対の隅（左上）へ */
 html.land .table { --pup: max(0px, calc(var(--rh) * 2 + 4px - var(--LW) * 4 / 3)); }   /* 自分の抜き牌の上の段が、手牌の段から上へ出る分 */
 html.land .ibox { min-height: 34px; }   /* 1.06.3（載せ直しの合わせ）：手牌を 1.06.2 の大きさに保つぶん、下の行の上げ幅（--pup）が開発版より大きい。説明の箱の下限を低い画面と同じ 34px にして、箱が右下の枠から上へはみ出して下家の河に掛からないようにする（844×390 の切り欠きつきで 6px 掛かった） */
 /* 1.06.3（審査の後退 A）：説明の箱が低い時は中の余白を詰めて2行入れる。入りきらない行は行の区切りで切り（app.js の fitInfoLines）、続きの印は字をぼかさない隅の ▼ */
@@ -1201,10 +1202,10 @@ html.land #sheet.res.pay .rflow { padding: 6px 10px; } html.land #sheet.res.pay 
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.4-202612251618"></script>
-<script src="mio.js?v=1.06.4-202612251618"></script>
-<script src="engine.js?v=1.06.4-202612251618"></script>
-<script src="backend.js?v=1.06.4-202612251618"></script>
-<script src="app.js?v=1.06.4-202612251618"></script>
+<script src="chara.js?v=1.06.5-202612251727"></script>
+<script src="mio.js?v=1.06.5-202612251727"></script>
+<script src="engine.js?v=1.06.5-202612251727"></script>
+<script src="backend.js?v=1.06.5-202612251727"></script>
+<script src="app.js?v=1.06.5-202612251727"></script>
 </body>
 </html>
