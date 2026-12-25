@@ -2,7 +2,7 @@
 // ミオ卓（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.10';      // アプリの版。直して公開するたびに 0.01 上げる（Tally と同じ決め方。変更履歴は CHANGELOG.md）
+const APP_VER = '1.06.11';      // アプリの版。直して公開するたびに 0.01 上げる（Tally と同じ決め方。変更履歴は CHANGELOG.md）
 const ENGINE_VER = 'c11y';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -381,10 +381,16 @@ let ending = false, endSeq = 0;      // 局が終わって、ロン・ツモの�
 let db = null, dbState = 'wait';
 let ARCH = { hands: [], dirty: {} };       // hands＝[{sid, c, ...局の記録}]、dirty＝まだ届いていないかもしれない束（'対局ID-番号'）
 
+// いまの局が、もう記録に入ったか（対局の途中の保存 v・いまの対局 G のどちらでも見られる）。
+// 局が終わってから記録するまでの間（相手の最後の動きを見せている間）に閉じられても、開き直した時に続きから記録できるように、「局の途中」はこれで決める
+function handSaved(v) {
+  const c = Array.isArray(v.chunk) ? v.chunk[v.chunk.length - 1] : null;
+  return !!c && c.n === v.handNo && Array.isArray(c.seed) && Array.isArray(v.seed) && c.seed[0] === v.seed[0] && c.seed[1] === v.seed[1];
+}
 function saveLocal() {
   try {
     localStorage.setItem(LS_KEY, JSON.stringify({ sid: G.sid, handNo: G.handNo, dealer: G.dealer, honba: G.honba, kyotaku: G.kyotaku, totals: G.totals, pol: G.pol,
-      hint: G.hint, speed: G.speed, mn: G.mn, decl: G.decl, oadv: G.oadv, oa: G.oa, polv: G.polv, handMn: G.handMn, seed: G.seed, decs: G.decs, sugs: G.sugs, turns: G.turns, kinds: G.kinds, undo: G.undo, hinted: G.hinted, chunk: G.chunk, chunkNo: G.chunkNo, inHand: S ? S.status !== 0 : false }));
+      hint: G.hint, speed: G.speed, mn: G.mn, decl: G.decl, oadv: G.oadv, oa: G.oa, polv: G.polv, handMn: G.handMn, seed: G.seed, decs: G.decs, sugs: G.sugs, turns: G.turns, kinds: G.kinds, undo: G.undo, hinted: G.hinted, chunk: G.chunk, chunkNo: G.chunkNo, inHand: S ? !handSaved(G) : false }));
   } catch (e) { /* 保存できなくても、対局は続ける */ }
 }
 function loadLocal() {
@@ -597,6 +603,7 @@ function recordHand() {
   G.dealer = S.nextDealer; G.honba = S.nextHonba; G.kyotaku = S.kyAfter;
   if (G.chunk.length >= 20) { G.chunk = []; G.chunkNo++; }
   G.chunk.push(rec);
+  ARCH.hands = ARCH.hands.filter((h) => !(h.sid === G.sid && h.n === rec.n));   // 控えだけ書けた所で閉じられた局を、開き直して記録し直す時に、2つにしない
   ARCH.hands.push(Object.assign({ sid: G.sid, c: G.chunkNo }, rec));
   ARCH.dirty[chunkKey(G.sid, G.chunkNo)] = 1;
   saveArchive();
@@ -4064,7 +4071,7 @@ async function main() {
       if (!ARCH.hands.some((h) => h.sid === G.sid && h.n === rec.n)) { ARCH.hands.push(Object.assign({ sid: G.sid, c: G.chunkNo }, rec)); ARCH.dirty[chunkKey(G.sid, G.chunkNo)] = 1; }
     });
     saveArchive();
-    startHand(!!v.inHand && G.handNo > 0);
+    startHand(G.handNo > 0 && !handSaved(G));   // 1.06.10 までの保存は、終わって記録する前の局に「途中」の印が無いので、印でなく記録の有無で決める
   } else {
     G.sid = newSid();
     startHand(false);
