@@ -579,8 +579,7 @@ body.drill .tilebtn.pick.botring::after { content: "いま・bot"; }
     --rw: min(56px, calc((var(--SH) - 44px) / 11.8), calc((var(--SW) - 78px) / 24.667));   /* 1.06.3（卓の作り直し）：横は「相手の手と鳴き 1.333u＋6｜抜き牌2列 2.667u＋16｜河4列 5.333u＋6｜中央 6u−1｜…」と間 3px×6＝24.667u＋73px をいつも取っておく（前は 18.24u＋43px） */
     --rh: calc(var(--rw) * 4 / 3);
     --cs: calc(var(--rw) * 6 - 1px);      /* 中央の枠の一辺＝河の6枚ぶん（牌のます目は u−1px と 1px の間） */
-    --ru0: min(56px, calc((var(--SH) - 44px) / 11.8), calc((var(--SW) - 43px) / 18.24));   /* 1.06.3：1.06.2 までの u（卓を作り直す前の捨て牌の幅）。手牌の大きさだけ、これで決める */
-    --LW: min(calc(var(--ru0) * 1.35), calc((var(--SW) - 34px - var(--rw) * 4.05) / 14.4), 72px);   /* 1.06.3：手牌は 1.06.2 と同じ大きさ（卓の牌が小さくなる画面でも、手牌は小さくしない）。自分の抜き牌の8枠（4列）が入らない幅の時だけ、入るだけ小さくする（前は 1.35u、26px と 2.4） */
+    --LW: min(calc(var(--rw) * 1.6), calc((var(--SW) - 50px - var(--rw) * 4.05) / 14.4), 72px);   /* 自分の抜き牌の8枠（4列）が必ず入るだけ、手牌の幅を空ける（前は 26px と 2.4） */
     --PW: calc(var(--rw) * .8);
     --ew: calc(var(--rw) * .7); --eh: calc(var(--ew) * 4 / 3);
   }
@@ -999,7 +998,6 @@ html.land #pullR { flex-direction: row; justify-content: flex-start; }
 html.land #handrow .mypull { display: grid; grid-auto-flow: row; grid-template-rows: none; gap: 1px; align-content: end; padding-right: 2px; height: var(--rh); min-height: 0; align-self: end; overflow: visible; grid-template-columns: repeat(4, max-content); }   /* 2段になっても段の高さは1段ぶんのまま（上へはみ出して置く）。段が高くなると卓全体が上へ動く */
 html.land #handrow .mypull .pxc { display: inline-flex; margin-right: 0; }
 html.land .pxn { right: 0; bottom: 0; padding: 0 2px; border-radius: 5px; font: 700 10px/12px system-ui, sans-serif; }   /* 枠が固定なので、札は自分の牌の内側（右下の角）に置く。隣の牌との境に掛からない */
-html.land #pullL .pxn { right: auto; bottom: auto; left: 0; top: 0; }   /* 上家の牌は回して描くので、季節の漢字が画面の右下に来る。札は反対の隅（左上）へ */
 html.land .table { --pup: max(0px, calc(var(--rh) * 2 + 4px - var(--LW) * 4 / 3)); }   /* 自分の抜き牌の上の段が、手牌の段から上へ出る分 */
 html.land .ibox { min-height: 34px; }   /* 1.06.3（載せ直しの合わせ）：手牌を 1.06.2 の大きさに保つぶん、下の行の上げ幅（--pup）が開発版より大きい。説明の箱の下限を低い画面と同じ 34px にして、箱が右下の枠から上へはみ出して下家の河に掛からないようにする（844×390 の切り欠きつきで 6px 掛かった） */
 /* 1.06.3（審査の後退 A）：説明の箱が低い時は中の余白を詰めて2行入れる。入りきらない行は行の区切りで切り（app.js の fitInfoLines）、続きの印は字をぼかさない隅の ▼ */
@@ -1039,6 +1037,41 @@ html.land .table > .dorabox:has(#dora > :nth-child(6)) #dora .t.sm { --w: min(va
 @keyframes dflash { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 215, 106, 0); background-color: rgba(255, 215, 106, 0); } 12%, 34% { box-shadow: 0 0 0 2px #ffd76a, 0 0 3px 3px rgba(255, 215, 106, .7); background-color: rgba(255, 215, 106, .22); } 46% { box-shadow: 0 0 0 2px rgba(255, 215, 106, .35), 0 0 3px 3px rgba(255, 215, 106, .15); background-color: rgba(255, 215, 106, .05); } 58%, 82% { box-shadow: 0 0 0 2px #ffd76a, 0 0 3px 3px rgba(255, 215, 106, .7); background-color: rgba(255, 215, 106, .22); } }   /* 大きさは変えない（広げると「局・残り」と横の捨て牌を隠した）。枠と光は外へ 4px まで */
 html.land .table > .dorabox.dflash { animation: dflash 1.5s ease-out 1; border-radius: 4px; z-index: 6; }
 @media (prefers-reduced-motion: reduce) { html.land .table > .dorabox.dflash { animation: none; } }
+/* 1.07（卓の3段め）：横向きに上の帯を戻す。高さは「38px と 牌の高さ＋4px の大きい方」。縦は 帯＋卓 10u＋手牌 2.1333u＋間 で、牌の幅 u を解き直す（前は (SH−44px)/12.1333）。
+   縦の内訳＝帯＋2px＋卓（10u＋3px）＋4px＋手牌（2.1333u＋10px）＝ 安全域の線まで（下の余りは 2px）。前は卓を上下の真ん中に置き、手牌の下に 10.5px を残していた（本人の案：下の余白を削って上に帯）。上の .table > .dorabox の規則は、ドラ表示が帯に移ったので当たらない */
+/* 1.07（帯の2段め）：局・残り・本場・供託を帯の真ん中に1行で。中央の箱は風と点数だけ */
+#tmid { display: none; }
+html.land .top > #tmid { display: flex; flex: 1 1 auto; min-width: 0; justify-content: center; align-items: center; overflow: hidden; }
+html.land #tmid .cmid { position: static; transform: none; display: flex; flex-direction: row; flex-wrap: nowrap; align-items: baseline; column-gap: 12px; max-width: none; white-space: nowrap; }
+html.land #tmid .cmid b { font-size: 15px; }
+html.land #tmid .cmid > b:first-child { white-space: nowrap; }
+html.land #tmid .cmid .cleft { font-size: 13px; }
+html.land #tmid .cmid .csticks { display: inline; flex-basis: auto; font-size: 12px !important; }
+html.land #tmid .cmid .csticks b { font-size: 13px; }
+html.land .top > #menubtn { margin-left: 0; }
+/* T6b：下家の列は下から上へ並び、宣言牌（向きの違う牌）のある6枚の列は牌の幅の 1/3−1px だけ卓の箱の上へはみ出す（元からの作り。上家は下へ、自分は右へ出て、互いに当たらない組み合わせ）。
+   帯のすぐ下に卓を置くと、その牌が帯の下に隠れた（審査 T6）。帯と卓の間に、はみ出す分（rw/3−1px）＋0.5px の余白を取る。牌の幅の式もその分を見込む */
+html.land { --rw: min(56px, calc((var(--SH) - 20.5px) / 13.8), calc((var(--SH) - 54.5px) / 12.4667), calc((var(--SW) - 78px) / 24.667)); --TB: max(38px, calc(var(--rh) + 4px)); }
+html.land main { justify-content: flex-start; padding-top: calc(var(--rw) / 3 - .5px); }   /* 縦の余りは下（安全域の側）へ寄せる。前は上下に半分ずつ */
+html.land .app > .top { display: flex; flex: none; height: var(--TB); box-sizing: border-box; padding: 0 8px; gap: 8px; align-items: center; }
+html.land .top > .sticks, html.land .top > #tinfo, html.land .top > .total, html.land .top > .seatlbl, html.land .top > #mystate2 { display: none; }
+html.land .top > .dorabox { display: flex; align-items: center; gap: 5px; position: relative; border-radius: 4px; }
+html.land .top > .dorabox .lbl { font-size: 10px; color: #ffd76a; margin: 0; white-space: nowrap; }
+html.land .top > .dorabox #dora { display: flex; align-items: center; gap: 2px; }
+html.land .top > .dorabox #dora .t.sm { --w: var(--rw); }
+html.land .top > .dorabox.dflash { animation: dflash 1.5s ease-out 1; z-index: 6; }
+@media (prefers-reduced-motion: reduce) { html.land .top > .dorabox.dflash { animation: none; } }
+html.land .top > #menubtn { margin-left: auto; }
+html.land main > #handrow { padding-bottom: 3px; }
+html.land #bandL .bl1:empty { display: none; }
+/* T6d：対局中の割り付け。説明の箱は左下の枠いっぱい、「おまかせ」「戻す」は上の帯（ドラ表示の右。「ロビー」とは局の字をはさんで離す）、右下の枠は宣言のボタンだけ */
+html.land #bandL > .ibox { flex: 1 1 auto; align-self: stretch; min-height: 0; margin-top: max(0px, calc(var(--rw) / 3 - 7px)); }   /* 上家の捨て牌の宣言牌の段（rw/3 ほど下へ伸びる）に掛からない */
+html.land .top > #actl { order: -1; display: flex; flex: none; gap: 6px; flex-wrap: nowrap; align-items: center; }
+html.land .top:has(> #actl) > #tmid { justify-content: flex-end; padding-right: 6px; }   /* 局の字は「ロビー」の左に寄せて固定（表示牌が増えても動かない）。左から「おまかせ・戻す」「ドラ表示」 */
+html.land .top > #actl .act { min-height: 32px; min-width: 0; padding: 0 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: rgba(0, 0, 0, .22); }
+html.land body:not(.review) #bandR { padding-left: calc(var(--rw) / 3 + var(--rx, 0) * var(--rw) + min(var(--rx, 0) * 1000px, 6px)); }   /* T8：自分の河の宣言牌の段が伸びたぶんも空ける */
+/* T6c：説明の箱の最小の高さ（50px）は、右下の枠（高さ 4rw＋2px）からボタンの段を引いた残りを超えない。牌が小さい画面では箱が枠の上へはみ出し、下家の捨て牌・抜き牌の下の端に掛かった（審査 T6b） */
+html.land .aband.right .ibox { min-height: min(50px, calc(var(--rw) * 4 - 60px)); }
 html.land .cmid { top: calc(var(--rh) + 15px); left: 6px; right: 6px; transform: none; max-width: none; column-gap: 8px; }   /* 箱の幅いっぱいを使う（前は左右の顔の間。半分の幅で折れて3行になっていた） */
 html.land .cmid .csticks { flex-basis: 100%; }
 html.land .cside.left, html.land .cside.right { top: calc(var(--rh) + 15px + max(11px, var(--rw) * .48) * 1.25 + max(11px, var(--rw) * .32) * 1.3 + 4px); bottom: auto; flex-direction: row; align-items: center; gap: 2px; width: auto; }   /* 縦の位置は app.js（fitLeft）が文のすぐ下に合わせる */
@@ -1075,6 +1108,90 @@ html.land #sheet.res.pay .rtop .rwho { flex: none; white-space: nowrap; }
 html.land #sheet.res.pay .rdiff details.rmore { margin-top: auto; flex: none; max-height: 55%; overflow: auto; } html.land #sheet.res.pay .rdiff details.rmore summary { min-height: 30px; display: flex; align-items: center; }
 html.land #sheet.res.pay .inner > * { min-width: 0; } html.land #sheet.res.pay .rafter table.receipt { width: 100%; margin: 0; font-size: 12px; } html.land #sheet.res.pay .rafter table.receipt th, html.land #sheet.res.pay .rafter table.receipt td { padding: 2px 6px; }
 html.land #sheet.res.pay .rflow { padding: 6px 10px; } html.land #sheet.res.pay .rfc { padding: 3px 8px; } html.land #sheet.res.pay .rfc .v { font-size: 19px; }
+/* ---- Y2（横向き）：相手の席。手牌は卓の外の空きに立てて並べる（app.js が .hout を付ける）。卓の中の列は鳴いた牌だけ。下家の抜き牌は右手の端（画面の上）、顔はその下。
+   抜き牌の2枚めは、ずらして重ねた牌の縁と、牌の外の数字で見せる（前は牌の右下の角の「×2」で、上家の季節の字・北の字の端を隠した） ---- */
+html.land .edge.left.hout { justify-content: flex-end; }
+html.land .edge.right.hout { justify-content: flex-start; }
+html.land .edge.hout .ehand { position: absolute; display: flex; flex-direction: column; gap: 0; align-items: center; width: var(--hd); --cw: var(--hp); --ch: calc(var(--hp) * 4 / 3); }
+html.land .edge.left.hout .ehand { top: 0; left: calc(-1 * var(--hx)); align-items: flex-start; }   /* Y3e：表にした牌は伏せた列より幅が広い。外の端にそろえて内側へ伸ばす（中央ぞろえだと画面の外で切れた） */
+html.land .edge.right.hout .ehand { bottom: var(--pup, 0px); right: calc(-1 * var(--hx)); align-items: flex-end; }
+html.land .edge.hout .ehand .cell.bk { width: var(--hd); height: var(--hp); box-sizing: border-box; border-radius: 2px; border: 0; background: linear-gradient(180deg, rgba(255, 255, 255, .35) 0 1px, transparent 1px calc(100% - 1px), rgba(60, 45, 20, .5) calc(100% - 1px)), linear-gradient(90deg, #d9d3c2 0 1px, #f2eee2 1px 64%, #e08f28 64% calc(100% - 1px), #b06a1c calc(100% - 1px)); box-shadow: 2px 1px 3px rgba(0, 0, 0, .45); }   /* Y3d：上から見た立てた牌。白2：背1（前は白3：背7）。牌の境は細い線1本 */
+html.land .edge.right.hout .ehand .cell.bk { background: linear-gradient(180deg, rgba(255, 255, 255, .35) 0 1px, transparent 1px calc(100% - 1px), rgba(60, 45, 20, .5) calc(100% - 1px)), linear-gradient(270deg, #d9d3c2 0 1px, #f2eee2 1px 64%, #e08f28 64% calc(100% - 1px), #b06a1c calc(100% - 1px)); box-shadow: -2px 1px 3px rgba(0, 0, 0, .45); }
+html.land .edge.hout .ehand .cell.bk > .t { display: none; }
+html.land #pullR { align-items: flex-start; }
+html.land .center .ficon.right { top: calc(var(--rw) * 4 + 6px); }
+.pxu { display: none; }
+html.land .pxc.px2 { z-index: 1; }
+html.land .pxu { display: block; position: absolute; inset: 0; z-index: -1; border-radius: 3px; background: #efe9d8; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
+html.land #pullL .pxu { transform: translateX(6px); } html.land #pullR .pxu { transform: translateX(-6px); } html.land #mypull .pxu { transform: translateX(calc(var(--pg) - 2px)); }
+html.land #pullL .pcol { align-items: flex-start; } html.land #pullR .pcol { align-items: flex-end; }
+html.land .pxn { font-size: 0; line-height: 0; right: auto; bottom: auto; top: 50%; left: 100%; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; width: 7px; height: 11px; padding: 0; border-radius: 3px; box-shadow: none; }
+html.land .pxn::after { content: attr(data-n); font: 700 9px/11px system-ui, sans-serif; }
+html.land .pxn { margin-left: .5px; } html.land #pullR .pxn { left: auto; right: 100%; margin-left: 0; margin-right: .5px; }
+html.land #handrow .mypull { --pg: clamp(5px, calc((var(--SW) - 34px - var(--rw) * 4.05 - var(--LW) * 14.4) / 4), 7px); column-gap: var(--pg); padding-right: calc(var(--pg) - 1px); }
+html.land #mypull .pxn { width: calc(var(--pg) - 1px); }
+html.land #handrow .mypull.tightp { column-gap: 1px; padding-right: 1px; }   /* 左右に空きの無い画面：間は今までどおり、×2 のある列だけ数字のぶん空ける */
+html.land #mypull.tightp .px2 { margin-right: 5.5px; } html.land #mypull.tightp .pxn { width: 5px; } html.land #mypull.tightp .pxu { transform: translateX(3.5px); }
+html.land #mypull.tightp.tight0 .px2 { margin-right: 0; } html.land #mypull.tightp.tight0 .pxu { display: none; }
+html.land #mypull.tightp.tight0 .pxn { left: auto; right: 0; top: auto; bottom: 0; transform: none; margin: 0; width: 9px; height: 12px; border-radius: 5px; }
+/* Y3：×2 は牌の横に付いた金色の札（「×」の下に数字）。どの牌の物かが一目で分かる。重ねた縁（.pxu）は札に替えた */
+html.land .pxu { display: none; }
+html.land .pxn { flex-direction: column; height: 19px; background: #ffd76a; color: #0c2a1f; border-radius: 0 3px 3px 0; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .55); }
+html.land #pullR .pxn { border-radius: 3px 0 0 3px; }
+html.land .pxn::before { content: '×'; font: 700 8px/8px system-ui, sans-serif; }
+html.land .pxn::after { font: 800 9px/10px system-ui, sans-serif; }
+html.land #mypull.tightp.tight0 .pxn { flex-direction: row; background: #0c2a1f; color: #ffd76a; }
+html.land #mypull.tightp.tight0 .pxn::before { content: none; }
+/* Y3：相手の抜いた牌の置き場に薄い下地。鳴いた牌の列との境（1px）に細い金の線 */
+html.land .pullcol .pcol { background: rgba(0, 0, 0, .2); }
+html.land #pullL .pcol:first-child { border-radius: 0 4px 4px 0; } html.land #pullR .pcol:first-child { border-radius: 4px 0 0 4px; }
+/* Y3b：置き場を囲む枠を牌より手前に描く（8枠が埋まっても見える。押す操作は遮らない）。鳴いた牌の側は太め */
+html.land .pullcol .pcol { position: relative; }
+html.land .pullcol .pcol::after { content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none; border: solid rgba(160, 232, 205, .9); border-width: 1.5px 0; }
+html.land #pullL .pcol:last-child::after { border-left-width: 2.5px; } html.land #pullL .pcol:first-child::after { border-right-width: 1.5px; border-radius: 0 4px 4px 0; }
+html.land #pullR .pcol:last-child::after { border-right-width: 2.5px; } html.land #pullR .pcol:first-child::after { border-left-width: 1.5px; border-radius: 4px 0 0 4px; }
+/* Y3b：×2 の札は幅 5.2px。付いていない側に 2px 以上の間が必ず空く（相手：列の幅の 8px の中、自分：牌の間 7.75px の中） */
+html.land .pxn { width: 5.2px; margin-left: .25px; z-index: 5; }
+html.land #pullR .pxn { margin-left: 0; margin-right: .25px; }
+html.land .pxn::before { font: 700 7px/7px system-ui, sans-serif; } html.land .pxn::after { font: 800 9px/10px system-ui, sans-serif; letter-spacing: -.3px; }
+/* Y3c：自分の抜き牌は、どの枠も最初から札の場所を取った同じ間（×2 になっても何も動かない）。足りない画面は置き場を右へ 4px 寄せ、札を自分の牌の縁に最大 1.15px 重ねる */
+html.land #handrow .mypull { --pg: clamp(5.95px, calc((var(--SW) - 34px - var(--rw) * 4.05 - var(--LW) * 14.4 + 5.9px) / 4), 7.2px); padding-right: calc(var(--pg) - 1.9px); margin-right: -4px; }
+html.land #mypull .pxn { width: 5px; margin-left: calc(var(--pg) - 7.1px); }
+/* ツモ牌に届く画面（想定外の狭さ）だけ：間を詰め、数字を牌の内側へ戻す（tightp と tight0 を一緒に付ける） */
+html.land #mypull.tightp .px2 { margin-right: 0; }
+html.land #mypull.tightp.tight0 .pxn { width: 9px; margin: 0; z-index: 3; }
+html.land .callout.left:not(.mini), html.land .callout.right:not(.mini) { min-width: 56px; padding: 4px 10px; }
+/* Y3c：2列の時の加槓は、足した牌を鳴いた牌に重ねて（ずらしは牌の縦−横＝約8px）、組の幅を隣の組にはみ出さない幅に収める */
+html.land .edge.hout.two .epair .cell + .cell, html.land .edge.hout.thin .epair .cell + .cell { margin-left: calc((var(--rh) - var(--rw) * 2 + .5px) * var(--mk, 1)); }
+html.land .edge.hout .emelds.emx { position: absolute; margin: 0; }
+html.land .edge.left.hout .emx { bottom: 0; right: calc(var(--rh) * var(--mk, 1) - 1px); }
+html.land .edge.right.hout .emx { top: 0; left: calc(var(--rh) * var(--mk, 1) - 1px); }
+html.land .edge.left.hout.two > .emelds:not(.emx) { align-self: flex-end; margin-right: -2px; }
+html.land .edge.right.hout.two > .emelds:not(.emx) { align-self: flex-start; margin-left: -2px; }
+/* ---- Y3d：鳴いた順番。全席「その席の右手の端が1組め」（自分も右端から）。組ごとに小さい番号 ---- */
+.mno { display: none; }
+html.land #mymeld { flex-direction: row-reverse; }
+html.land .mno { position: absolute; z-index: 4; display: flex; align-items: center; justify-content: center; font: 800 9px/9px system-ui, sans-serif; color: #fff; background: #17212b; border-radius: 2px; pointer-events: none; transform: none; }
+html.land .edge .cell.up, html.land .edge .epair, html.land .edge .emeld > .cell, html.land #mymeld .cell, html.land #mymeld .mstack, html.land #mymeld .grp { position: relative; }
+/* 相手：横向きの牌を外側へ寄せ、できた空き（牌の縦−横）に番号 */
+html.land .edge .emeld > .cell.up { --gx: calc((var(--rh) - var(--rw)) * var(--mk, 1)); }
+html.land .edge.left .emeld > .cell.up { transform: translateX(calc(var(--gx) / -2)); } html.land .edge.right .emeld > .cell.up { transform: translateX(calc(var(--gx) / 2)); }
+html.land .edge .mno.side { width: calc(var(--gx) - .5px); height: 13px; top: calc(50% - 6.5px); }
+html.land .edge.left .mno.side { left: calc(100% - var(--gx) / 2 + .25px); } html.land .edge.right .mno.side { right: calc(100% - var(--gx) / 2 + .25px); }
+html.land .edge .mno.kak, html.land .edge .mno.ank { width: 9px; height: 13px; top: calc(50% - 6.5px); }
+html.land .edge.left .mno.kak { left: 0; } html.land .edge.right .mno.kak { right: 0; }
+html.land .edge.two .mno.kak, html.land .edge.thin .mno.kak { width: 7px; }
+html.land .edge .mno.ank { left: calc(50% - 4.5px); }
+/* 自分：横倒しの牌の上の空きに番号。加槓は重ねた牌で空きが無いので、縦の牌の上 */
+html.land #mymeld .mno.side { left: calc(50% - 6.5px); width: 13px; height: calc(var(--rh) - var(--rw) - .5px); bottom: 100%; }
+html.land #mymeld .mno.kak { width: 13px; height: 9px; left: calc(50% - 6.5px); bottom: calc(100% + 1px); }
+html.land #mymeld .mno.ank { left: calc(var(--rw) / 2 - 6.5px); width: 13px; height: 11px; top: calc(50% - 5.5px); }
+/* 1.06.7：知らせの置き場所（app.js の sideOut・meOut）に要る決まり（開発版 1.06 の分） */
+html.land .callout { z-index: 8; }
+html.land .bubble { word-break: keep-all; line-break: strict; text-wrap: balance; }   /* セリフは語の途中で折らない（折るのは句読点と空白の後だけ） */
+html.land .callout.mini { min-width: 0; padding: 2px 6px; border-radius: 8px; font-size: 12px; }
+@keyframes meflash { 0%, 100% { box-shadow: none; } 30% { box-shadow: 0 0 0 3px #ffe9a8, 0 0 12px 4px rgba(255, 233, 168, .8); } }
+html.land #handrow .rgt.meflash { border-radius: 6px; animation: meflash .9s ease-out; }
 /* 逃げ道：横長でない横向き（幅÷高さ が 1.95 以下）は、卓の牌と手牌の大きさも 1.06.2 の式のまま（app.js の newLand と同じ線） */
 @media (orientation: landscape) and (min-aspect-ratio: 13/10) and (max-aspect-ratio: 39/20) { :root {
   --rw: min(56px, calc((100vh - 44px) / 11.8), calc((100vw - 43px) / 18.24));
@@ -1203,10 +1320,10 @@ html.land #sheet.res.pay .rflow { padding: 6px 10px; } html.land #sheet.res.pay 
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.6-202612251904"></script>
-<script src="mio.js?v=1.06.6-202612251904"></script>
-<script src="engine.js?v=1.06.6-202612251904"></script>
-<script src="backend.js?v=1.06.6-202612251904"></script>
-<script src="app.js?v=1.06.6-202612251904"></script>
+<script src="chara.js?v=1.06.7-202612252145"></script>
+<script src="mio.js?v=1.06.7-202612252145"></script>
+<script src="engine.js?v=1.06.7-202612252145"></script>
+<script src="backend.js?v=1.06.7-202612252145"></script>
+<script src="app.js?v=1.06.7-202612252145"></script>
 </body>
 </html>
