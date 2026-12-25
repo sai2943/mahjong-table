@@ -2,12 +2,12 @@
 // ミオ卓（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.11';      // アプリの版。直して公開するたびに 0.01 上げる（Tally と同じ決め方。変更履歴は CHANGELOG.md）
-const ENGINE_VER = 'c11y';
+const APP_VER = '1.06.12';      // アプリの版。直して公開するたびに 0.01 上げる（Tally と同じ決め方。変更履歴は CHANGELOG.md）
+const ENGINE_VER = 'c12f';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
   SUG_TILE: 24, SUG_FLAGS: 25, SUG_KAN: 26, SUG_PON: 27, NDECS: 28, NKANS: 29, RTYPE: 30, NWIN: 31, WINNER: 32, LOSER: 34, NEXT_DEALER: 35, NEXT_HONBA: 36,
-  KY_AFTER: 37, NAGASHI: 38, TEZUMARI: 39, DELTA: 40, TENPAI: 43, EVCOUNT: 46, LASTWHO: 47, SUG_PULL: 48, MANUAL: 49, PKAN: 50, PLAYER: 64, PL_SIZE: 160, P_FLAGS: 0, P_NHAND: 1, P_HAND: 2, P_NMELD: 16, P_MELD: 17,
+  KY_AFTER: 37, NAGASHI: 38, TEZUMARI: 39, DELTA: 40, TENPAI: 43, EVCOUNT: 46, LASTWHO: 47, SUG_PULL: 48, MANUAL: 49, PKAN: 50, DECPOS: 51, PLAYER: 64, PL_SIZE: 160, P_FLAGS: 0, P_NHAND: 1, P_HAND: 2, P_NMELD: 16, P_MELD: 17,
   P_NPULL: 41, P_PULL: 42, P_NRIVER: 54, P_RIVER: 55, P_RFLAG: 95, P_TENPAI: 135, P_NNORTH: 136, P_NFLOWER: 137, P_NHARU: 138, OPT: 544, O_N: 0, O_SHANTEN: 1,
   O_NANKAN: 2, O_ANKAN: 3, O_NKAKAN: 7, O_KAKAN: 8, O_ANY: 12, O_OPEN_OK: 13, O_DORA: 14, O_TILE: 16, O_TSIZE: 6, WIN: 660, W_SIZE: 20, CAT: 700, DECL: 800, D_SIZE: 140, SIZE: 1080 };
 // 和了の申告の内わけ（エンジンの Decl と同じ並び）
@@ -302,13 +302,22 @@ function el(tag, cls, text) {
 }
 
 // ---- エンジン ----
-let ex = null, engBytes = null;   // engBytes＝同じエンジンを別スレッドでも起こすための元のバイト
+let ex = null, engMod = null, engBytes = null;   // engBytes＝同じエンジンを別スレッドでも起こすための元のバイト
+function engBoot(instance) { ex = instance.exports; ex.__wasm_call_ctors(); ex.api_init(); }
 async function loadEngine() {
   engBytes = Uint8Array.from(atob(window.ENGINE_B64), (c) => c.charCodeAt(0));
-  const { instance } = await WebAssembly.instantiate(engBytes, {});
-  ex = instance.exports;
-  ex.__wasm_call_ctors();
-  ex.api_init();
+  engMod = await WebAssembly.compile(engBytes);
+  engBoot(await WebAssembly.instantiate(engMod, {}));
+}
+// 1.06.12：エンジン c12 は、手牌に無い牌を切ろうとした時に、間違った牌を切って進む代わりに、その場で止まる（WebAssembly の例外）。
+// 止まったら、エンジンの中身は信用できないので起こし直して undefined を返す。呼び手が、局を始め直すか、元の局を打ち直す
+function engTry(fn) {
+  try { return fn(); } catch (e) {
+    if (!(e instanceof WebAssembly.RuntimeError)) throw e;
+    console.error('engine', e);
+    engBoot(new WebAssembly.Instance(engMod, {}));
+    return undefined;
+  }
 }
 function readState() {
   const a = new Int32Array(ex.memory.buffer, ex.api_state(), ST.SIZE);
@@ -316,7 +325,7 @@ function readState() {
     pkind: a[ST.PKIND], ptile: a[ST.PTILE], pfrom: a[ST.PFROM], pdrawn: a[ST.PDRAWN], pafter: a[ST.PAFTER], sugTile: a[ST.SUG_TILE], sugFlags: a[ST.SUG_FLAGS],
     sugKan: a[ST.SUG_KAN], sugPon: a[ST.SUG_PON], rtype: a[ST.RTYPE], nwin: a[ST.NWIN], winner: [a[ST.WINNER], a[ST.WINNER + 1]], loser: a[ST.LOSER],
     nextDealer: a[ST.NEXT_DEALER], nextHonba: a[ST.NEXT_HONBA], kyAfter: a[ST.KY_AFTER], nagashi: a[ST.NAGASHI], tezumari: a[ST.TEZUMARI],
-    delta: [a[ST.DELTA], a[ST.DELTA + 1], a[ST.DELTA + 2]], tenpai: [a[ST.TENPAI], a[ST.TENPAI + 1], a[ST.TENPAI + 2]], ev: a[ST.EVCOUNT], lastWho: a[ST.LASTWHO], sugPull: a[ST.SUG_PULL], manual: a[ST.MANUAL] === 1, pkan: a[ST.PKAN] === 1,
+    delta: [a[ST.DELTA], a[ST.DELTA + 1], a[ST.DELTA + 2]], tenpai: [a[ST.TENPAI], a[ST.TENPAI + 1], a[ST.TENPAI + 2]], ev: a[ST.EVCOUNT], lastWho: a[ST.LASTWHO], sugPull: a[ST.SUG_PULL], manual: a[ST.MANUAL] === 1, pkan: a[ST.PKAN] === 1, decpos: a[ST.DECPOS],
     players: [], opts: null, wins: [], cat: [] };
   for (let i = 0; i < a[ST.NIND]; i++) { s.dora.push(a[ST.DORA + i]); if (a[ST.URA + i] >= 0) s.ura.push(a[ST.URA + i]); }
   for (let i = 0; i < 3; i++) {
@@ -369,7 +378,7 @@ function readState() {
 const LS_KEY = 'rocket5.table.v1';
 const LS_ARCH = 'rocket5.table.archive.v1';   // 打った局の控え（この端末）。データ置き場に届かなかった分を、あとで送り直すため
 const G = {            // いまの対局
-  sid: '', handNo: 0, dealer: 0, honba: 0, kyotaku: 0, totals: [0, 0, 0], human: 0, pol: [23, 23, 23], polv: 23, hint: false, speed: 400, mn: false, handMn: 0, decl: true, oadv: true, oa: 0,
+  sid: '', handNo: 0, dealer: 0, honba: 0, kyotaku: 0, totals: [0, 0, 0], human: 0, pol: [23, 26, 26], polv: 26, handPol: null, hint: false, speed: 400, mn: false, handMn: 0, decl: true, oadv: true, oa: 0,
   seed: [0, 0], decs: [], sugs: [], turns: [], kinds: [], undo: 0, hinted: 0, chunk: [], chunkNo: 0, lifetime: null, note: '',
 };
 let S = null;          // エンジンの、いまの状態
@@ -390,7 +399,7 @@ function handSaved(v) {
 function saveLocal() {
   try {
     localStorage.setItem(LS_KEY, JSON.stringify({ sid: G.sid, handNo: G.handNo, dealer: G.dealer, honba: G.honba, kyotaku: G.kyotaku, totals: G.totals, pol: G.pol,
-      hint: G.hint, speed: G.speed, mn: G.mn, decl: G.decl, oadv: G.oadv, oa: G.oa, polv: G.polv, handMn: G.handMn, seed: G.seed, decs: G.decs, sugs: G.sugs, turns: G.turns, kinds: G.kinds, undo: G.undo, hinted: G.hinted, chunk: G.chunk, chunkNo: G.chunkNo, inHand: S ? !handSaved(G) : false }));
+      hint: G.hint, speed: G.speed, mn: G.mn, decl: G.decl, oadv: G.oadv, oa: G.oa, polv: G.polv, handPol: G.handPol, handMn: G.handMn, seed: G.seed, decs: G.decs, sugs: G.sugs, turns: G.turns, kinds: G.kinds, undo: G.undo, hinted: G.hinted, chunk: G.chunk, chunkNo: G.chunkNo, inHand: S ? !handSaved(G) : false }));
   } catch (e) { /* 保存できなくても、対局は続ける */ }
 }
 function loadLocal() {
@@ -481,16 +490,30 @@ function syncHeroPol() {
 }
 let heroPolNow = 22;   // いまエンジンに入っている、あなたの席の型（振り返りでは、その局の型）
 const humanMode = () => isHeroH(heroPolNow);
-function applyPolicies() { for (let i = 0; i < 3; i++) ex.api_set_policy(i, G.pol[i]); heroPolNow = G.pol[G.human]; }
-function startHand(resume) {
+// 局の始まりの条件（curStart）をエンジンに入れて始め、打ちかけの局なら、打った所まで打ち直す。全部の決定が読めたら true
+function beginHand(resume) {   // 打ち直した先が局の終わり（0）でもよい。その時は、開いてから記録する
+  for (let i = 0; i < 3; i++) if (!ex.api_set_policy(i, curStart.pol[i])) return false;   // この版に無い打ち方の番号
+  heroPolNow = curStart.pol[G.human];
+  ex.api_set_manual_north(G.handMn);
+  ex.api_set_open3_compat(0);
+  ex.api_hand_start(G.seed[0], G.seed[1], G.dealer, G.honba, G.kyotaku, G.human);
+  if (!resume || !G.decs.length) return true;
+  if (G.decs.length > 600) return false;
+  putDecs(G.decs);
+  return ex.api_set_ndecs(G.decs.length) >= 0 && readState().decpos === G.decs.length;
+}
+const CANCELED = '打ちかけの局を続けられなかったので、取り消して新しい局を配りました（記録と通算には入れていません）';
+function startHand(resume, tries) {
   endSeq++; ending = false;
   // 標準の bot が新しい型になったら、前の標準のままの席を、次に始める局から1回だけ替える（打ちかけの局は、前の型のまま打ち切る）。
   // 前の標準（9〜12、もっと前は 7）を選んでいた席だけを替え、自分で別の型を選んでいた席は、そのまま
   // 人に近い型も、新しい標準から作った型に替える（120・122・124→126、121・123・125→127）
-  if (!resume && G.polv !== 23) { const old = G.polv >= 9 ? G.polv : 7; G.pol = G.pol.map((x) => (x === old ? 23 : x === 120 || x === 122 || x === 124 ? 126 : x === 121 || x === 123 || x === 125 ? 127 : x)); G.polv = 23; }
-  if (!resume) syncHeroPol();
-  applyPolicies();
+  if (!resume && G.polv !== 23 && G.polv !== 26) { const old = G.polv >= 9 ? G.polv : 7; G.pol = G.pol.map((x) => (x === old ? 23 : x === 120 || x === 122 || x === 124 ? 126 : x === 121 || x === 123 || x === 125 ? 127 : x)); G.polv = 23; }
+  // 1.06.12：標準の相手を v26 へ。相手の2席のうち、前の標準（23）のままの席だけを替える。あなたの席（ヒント・おまかせ・解析の基準）は 23 のまま
+  if (!resume && G.polv !== 26) { G.pol = G.pol.map((x, i) => (i !== G.human && x === 23 ? 26 : x)); G.polv = 26; }
   if (!resume) {
+    syncHeroPol();
+    G.pol = G.pol.map((x, i) => (ex.api_set_policy(i, x) ? x : i === G.human ? 23 : 26));   // この版に無い番号（新しい版から戻した時など）は標準に
     const r = new Uint32Array(2);
     crypto.getRandomValues(r);
     G.seed = [r[0], r[1]];
@@ -498,14 +521,13 @@ function startHand(resume) {
     G.handNo++;
     G.handMn = G.mn ? 1 : 0;
   }
-  ex.api_set_manual_north(G.handMn);
-  ex.api_set_open3_compat(0);
-  curStart = { d: G.dealer, h: G.honba, k: G.kyotaku, pol: G.pol.slice(), mn: G.handMn };
-  ex.api_hand_start(G.seed[0], G.seed[1], G.dealer, G.honba, G.kyotaku, G.human);
-  if (resume && G.decs.length) {
-    const d = new Int32Array(ex.memory.buffer, ex.api_decs(), G.decs.length);
-    d.set(G.decs);
-    if (ex.api_set_ndecs(G.decs.length) < 0) { G.decs = []; G.sugs = []; G.turns = []; G.kinds = []; ex.api_hand_start(G.seed[0], G.seed[1], G.dealer, G.honba, G.kyotaku, G.human); }
+  // 打ちかけの局は、その局を始めた時の型で打ち直す（局の途中で「相手の打ち方」を替えてから開き直すと、打ちかけの局の相手の手まで替わっていた）
+  const hp = resume && Array.isArray(G.handPol) && G.handPol.length === 3 ? G.handPol : G.pol;
+  curStart = { d: G.dealer, h: G.honba, k: G.kyotaku, pol: hp.slice(), mn: G.handMn };
+  G.handPol = curStart.pol.slice();
+  if (!engTry(() => beginHand(resume))) {
+    // 打ちかけの局を、いまの版で打った所まで戻せない（または、局の始まりでエンジンが止まった）：この局は取り消して、新しい局を配る。同じ配牌をもう一度は見せない
+    if (resume || (tries | 0) < 5) { G.handNo--; startHand(false, resume ? 0 : (tries | 0) + 1); flash(resume ? CANCELED : '局を配り直しました', 6000); return; }
   }
   sel = -1; mode = null; myDrawn = -1;
   document.querySelectorAll('.callout, .bubble').forEach((x) => x.remove());   // 前の局の知らせ・セリフを残さない
@@ -524,7 +546,8 @@ function decide(code) {
   if (!S || S.status <= 0 || S.status === 9 || playing) return;
   const bot = botCode(), turn = S.players[G.human].river.length + 1, kind = S.status, prevE = S.ev, before = S;
   const oaShown = G.oadv && kind === 1 && !!S.opts && S.opts.openOk && S.opts.tiles.some((v) => v.can && v.riichi);   // オープンの判定を見ながら決めた手か（記録に印をつける）
-  const st = ex.api_decide(code);
+  const st = engTry(() => ex.api_decide(code));
+  if (st === undefined) { G.handNo--; startHand(false); flash(CANCELED, 6000); return; }
   if (st < 0) { flash('その手は選べません'); S = readState(); draw(); return; }
   G.decs.push(code); G.sugs.push(bot); G.turns.push(turn); G.kinds.push(kind);
   if (G.hint) G.hinted++;
@@ -589,7 +612,7 @@ async function endOfHand() {
 }
 function undo() {
   if (!S || G.decs.length === 0 || S.status === 0 || playing) return;
-  ex.api_undo();
+  if (engTry(() => { ex.api_undo(); return true; }) === undefined) { restoreLive(); return; }
   G.decs.pop(); G.sugs.pop(); G.turns.pop(); G.kinds.pop(); G.undo++;
   sel = -1; mode = null;
   S = readState();
@@ -598,7 +621,7 @@ function undo() {
 }
 function recordHand() {
   const rec = { n: G.handNo, t: new Date().toISOString(), seed: G.seed.slice(), d: G.dealer, h: G.honba, k: G.kyotaku, hs: G.human, pol: curStart.pol.slice(), decs: G.decs.slice(),   // 1.06.10：型は局の始まりの物（局の途中で設定を変えると、使っていない型が記録に残り、打ち直しが合わなかった）
-    sugs: G.sugs.slice(), kd: G.kinds.slice(), delta: S.delta.slice(), type: S.rtype, undo: G.undo, hinted: G.hinted, oa: G.oa, mn: G.handMn, e: ENGINE_VER, tv: trivLive().slice() };
+    fp: handFp(), sugs: G.sugs.slice(), kd: G.kinds.slice(), delta: S.delta.slice(), type: S.rtype, undo: G.undo, hinted: G.hinted, oa: G.oa, mn: G.handMn, e: ENGINE_VER, tv: trivLive().slice() };
   for (let i = 0; i < 3; i++) G.totals[i] += S.delta[i];
   G.dealer = S.nextDealer; G.honba = S.nextHonba; G.kyotaku = S.kyAfter;
   if (G.chunk.length >= 20) { G.chunk = []; G.chunkNo++; }
@@ -803,7 +826,7 @@ function riverTiles(i) {
     out.push({ t, tsumogiri: !!(f & 1), decl: !!(f & 2) || carry });
     carry = false;
   });
-  if (out.length && S.lastWho === i) out[out.length - 1].last = true;
+  if (out.length && S.lastWho === i && !pulledRon(S)) out[out.length - 1].last = true;   // 抜いた北でのロンの時は、前の打牌を和了の牌のように光らせない
   return out;
 }
 function riverCell(x, side) {
@@ -1356,7 +1379,7 @@ function drawActions() {
   o.kakan.forEach((k) => right.appendChild(btn(`カン ${KIND_JA[k]}`, 'call', () => decide(6000 + k))));
   const x = o.tiles.find((v) => v.t === sel);
   if (x && G.hint) {
-    const sh = x.shanten === 0 ? 'テンパイ' : `${x.shanten}シャンテン`;
+    const sh = shText(x);
     const any = S.players.some((p, i) => i !== G.human && p.riichi && !p.open);
     info.appendChild(el('p', 'hint', `${tileLabel(x.t)}を切ると：${sh}、受け入れ ${x.uke}枚${any ? `、放銃率 ${(x.pm / 10).toFixed(1)}%` : ''}`));
   }
@@ -1383,6 +1406,19 @@ function openAdvice(x) {
   return { ok: false, fact: `待ち${u}枚・翻数${h}`, why: '子の7〜8枚は、翻数6から' };
 }
 // 手の高さの目安（エンジンの sure_han と同じ数え方）の内わけ。表示だけに使う（合計がエンジンと合わなければ出さない）
+// エンジン c12 から：北を手で使えるのは小四喜・大四喜・国士無双だけ。ほかの形で北が残るとテンパイにならない。その3つの北待ちは、他家が抜いた北でロンできる
+const NORTH_KIND = 23;
+function shText(x) {
+  if (x.shanten !== 0) return `${x.shanten}シャンテン`;
+  const hand = S.players[S.human].hand.filter((t) => t !== x.t);
+  return !x.waits && hand.some((t) => tileKind(t) === NORTH_KIND) ? '北をこの形では使えないため、ノーテン' : 'テンパイ';
+}
+// 抜いた北でのロンか：放銃した席の最後の抜き牌が、和了の牌
+function pulledRon(st) {
+  if (!st || st.status !== 0 || st.rtype < 2 || st.loser < 0 || !st.wins.length) return false;
+  const pl = st.players[st.loser].pulled;
+  return pl.length > 0 && pl[pl.length - 1] === st.wins[0].tile && tileKind(st.wins[0].tile) === NORTH_KIND;
+}
 function doraNext(k) {
   if (k <= 8) return (k + 1) % 9;
   if (k <= 17) return 9 + ((k - 9 + 1) % 9);
@@ -1930,7 +1966,7 @@ function resTop(w1) {   // w1：1人ずつ見せる時の、その枚の和了�
   if (S.tezumari) { kind = '手詰まり'; who = `${seatName(S.loser)} → ${seatName(S.winner[0])}`; from = '役満払い'; }
   else if (S.nagashi) { kind = '流し役満'; who = seatName(S.winner[0]); }
   else if (S.rtype === 1) { kind = 'ツモ'; who = seatName(w0.who); }
-  else if (S.rtype >= 2) { kind = S.wins.length > 1 ? 'ダブロン' : 'ロン'; who = w1 ? seatName(w1.who) : S.wins.map((w) => seatName(w.who)).join('・'); from = `${seatName(S.loser)}から`; }
+  else if (S.rtype >= 2) { kind = S.wins.length > 1 ? 'ダブロン' : 'ロン'; who = w1 ? seatName(w1.who) : S.wins.map((w) => seatName(w.who)).join('・'); from = pulledRon(S) ? `${seatName(S.loser)}の抜いた北で` : `${seatName(S.loser)}から`; }
   else {
     const tp = [0, 1, 2].filter((i) => S.tenpai[i]).map(seatName);
     who = tp.length ? `テンパイ：${tp.join('・')}` : '全員ノーテン';
@@ -2643,7 +2679,7 @@ function whenOf(t) {
   return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 function loadPast(rec) {
-  for (let i = 0; i < 3; i++) ex.api_set_policy(i, rec.pol[i]);
+  for (let i = 0; i < 3; i++) if (!ex.api_set_policy(i, rec.pol[i])) throw new Error('この版に無い打ち方');   // 新しい版の記録（知らない番号だと、前の型のまま黙って進む）
   heroPolNow = rec.pol[rec.hs];
   ex.api_set_manual_north(rec.mn ? 1 : 0);
   ex.api_set_open3_compat(!rec.e || rec.e <= 'c11e' ? 1 : 0);   // c11e までの版は、3件目のオープンリーチを通していた
@@ -2664,9 +2700,24 @@ function replayOk(rec, K) {
     if (ex.api_set_ndecs(n) < 0) return false;
     const st = readState();
     if (fin ? st.status !== 0 || [0, 1, 2].some((i) => st.delta[i] !== rec.delta[i]) : st.status !== 1 && st.status !== 2) return false;
+    if (fin && Number.isInteger(rec.fp) && rec.fp !== handFp()) return false;   // 収支は同じでも、途中が違う
     return K === undefined || (Number.isInteger(K) && K >= 0 && (K < n || (K === n && !fin)));
   } catch (e) { return false; }
 }
+// 終わった局の場面の指紋：3人の手牌・鳴き・抜き牌・捨て牌（切った順と、ツモ切り・リーチの印）・ドラ表示から作る1つの数。局の記録に入れる。
+// 後でエンジンの版が変わって、収支は同じでも途中の手が違う局になった時に、打ち直しの後の指紋が合わないので分かる
+function handFp() {
+  const a = new Int32Array(ex.memory.buffer, ex.api_state(), ST.SIZE);
+  let h = 2166136261;
+  const mix = (x) => { h ^= x & 0xffff; h = Math.imul(h, 16777619); };
+  for (let i = 0; i < 3; i++) for (let j = 1; j < 135; j++) mix(a[ST.PLAYER + i * ST.PL_SIZE + j]);
+  for (let j = ST.DORA - 1; j < ST.URA; j++) mix(a[j]);
+  return h >>> 0;
+}
+// 指紋の無い古い版（c11x まで）の記録：収支が合っても、途中の相手の手が違う事がある（合成の記録で 221局中19局。c11y は 40局中0局）
+const loosePast = (rec) => !!rec && !Number.isInteger(rec.fp) && (!rec.e || rec.e < 'c11y');
+const pastLabel = (rec, t) => { const w = whenOf(t || rec.t); return `${w ? w + 'の' : ''}${rec.n}局目${loosePast(rec) ? '・古い版' : ''}`; };
+const LOOSE = '古い版の記録です。途中の相手の手が、実際と違っている事があります';
 const NO_REPLAY = 'この局は、いまの版では記録と同じに打ち直せないので、開けません（記録は残っています）';
 function restoreLive() {
   ex.api_set_open3_compat(0);
@@ -2683,7 +2734,7 @@ function openReview(src, rec, all) {
   if (playing || ending) { flash('演出が終わってから開いてください'); return; }
   const r = src === 'live'
     ? { src, decs: G.decs.slice(), sugs: G.sugs.slice(), kinds: G.kinds.slice(), hs: G.human, label: `${G.handNo}局目` }
-    : { src, rec, decs: (rec.decs || []).slice(), sugs: (rec.sugs || []).slice(), kinds: (rec.kd || []).slice(), hs: rec.hs | 0, label: `${whenOf(rec.t)}の${rec.n}局目` };
+    : { src, rec, decs: (rec.decs || []).slice(), sugs: (rec.sugs || []).slice(), kinds: (rec.kd || []).slice(), hs: rec.hs | 0, label: pastLabel(rec) };
   if (src === 'past' && !replayOk(rec)) { restoreLive(); flash(NO_REPLAY, 5000); return; }
   const diffs = src === 'live' ? realDiffLive() : realDiffRec(rec);
   r.diff = new Set(diffs);
@@ -2698,7 +2749,7 @@ function openReview(src, rec, all) {
   $('menu').classList.remove('on');
   rv = r;
   document.body.classList.add('review');
-  if (src === 'past') loadPast(rec);
+  if (src === 'past') { loadPast(rec); if (loosePast(rec)) flash(LOOSE, 5000); }
   reviewShow(r.pos);
   evRun(r);
 }
@@ -2729,25 +2780,54 @@ function reviewClose(toResult) {
   draw();
   if (toResult && S.status === 0) showResult();
 }
+// 損得は幅で書く（平均から、標準誤差の2つ分の下〜上）。0 をまたぐ時は、差は言えない
+function evRange(m, se) {
+  const f = (x) => `${x > 0.04 ? '+' : x < -0.04 ? '−' : ''}${Math.abs(x).toFixed(1)}`, lo = m - 2 * se, hi = m + 2 * se;
+  return lo < 0 && hi > 0 ? `差は言えない（${f(lo)}〜${f(hi)}枚）` : `${f(lo)}〜${f(hi)}枚`;
+}
 function evText(e) {
   if (!e || !e.n) return '計算中…';
   const m = e.sd / e.n, v = e.n > 1 ? Math.max(0, e.sq / e.n - m * m) / (e.n - 1) : 0;
-  const sgn = m > 0.05 ? '+' : m < -0.05 ? '−' : '±';
-  return `${sgn}${Math.abs(m).toFixed(1)}枚（±${Math.sqrt(v).toFixed(1)}）${e.done ? '' : '…計算中'}`;
+  return evRange(m, Math.sqrt(v)) + (e.done ? '' : '…計算中');
 }
-async function evRun(r) {
+// 打ち比べを1かたまり回して、6つの数と、内わけの48個を返す。エンジンが止まったら、開いている局を打ち直して戻し、このかたまりは数えない
+function evOne(K, a, b, seed) {
+  const o = engTry(() => Array.from(new Int32Array(ex.memory.buffer, ex.api_evcmp(K, a, b, EV_CHUNK, seed), 6)).concat(Array.from(new Int32Array(ex.memory.buffer, ex.api_evdet() + 16, 48))));
+  if (o) return o;
+  if (rv && rv.src === 'past') { loadPast(rv.rec); reviewShow(rv.pos); } else if (rv) { restoreLive(); reviewShow(rv.pos); } else restoreLive();
+  return new Array(54).fill(0);
+}
+// 振り返り・何切るの打ち比べ：別スレッドで回し、使えない時は表で回す（v26 の相手だと1かたまりが長く、表で回すと押しても動かない間ができる）。
+// body には「1かたまり回して6つの数を返す関数」を渡す。画面を閉じた時は null を返すので、body はそこでやめる
+async function evSession(r, body) {
+  const live = r.src !== 'past', rec = r.rec;
+  const st = live ? evwLiveSt() : { seed: [rec.seed[0] >>> 0, rec.seed[1] >>> 0], pol: rec.pol.slice(0, 3), mn: rec.mn ? 1 : 0, d: rec.d, h: rec.h, k: rec.k, human: rec.hs | 0, c3: !rec.e || rec.e <= 'c11e' ? 1 : 0, open: 1 };
+  let wk = await evwOpen(r.decs.filter((x) => x !== undefined), st);
+  try {
+    await body(async (K, a, b, seed) => {
+      if (r.stop || rv !== r) return null;
+      if (wk) {
+        try { const o = (await wk.ask({ t: 'ev', a: [K, a, b, EV_CHUNK, seed] })).o; return r.stop || rv !== r ? null : o; }
+        catch (e) { wk.close(); wk = null; evwFail('途中で止まった', e); if (r.stop || rv !== r) return null; }
+      }
+      const o = evOne(K, a, b, seed);
+      await sleep(0);
+      return r.stop || rv !== r ? null : o;
+    });
+  } finally { if (wk) wk.close(); }
+}
+async function evRun(r) { await evSession(r, (one) => evRunAll(r, one)); }
+async function evRunAll(r, one) {
   for (const K of r.list) {
     if (r.decs[K] === undefined || r.sugs[K] === undefined) continue;   // 相談した場面（まだ打っていない）
     if (r.all && !r.diff.has(K)) continue;                               // 全部の手を見るとき、bot と同じ手（切り順だけの違いも）は測らない
     const acc = r.ev[K] = { n: 0, sd: 0, sq: 0, done: false };
     for (let c = 0; c < EV_N / EV_CHUNK; c++) {
-      if (r.stop || rv !== r) return;
-      const p = ex.api_evcmp(K, r.decs[K], r.sugs[K], EV_CHUNK, (r.seed + K * 7919 + c * 104729) >>> 0);
-      const o = new Int32Array(ex.memory.buffer, p, 6);
+      const o = await one(K, r.decs[K], r.sugs[K], (r.seed + K * 7919 + c * 104729) >>> 0);
+      if (!o) return;
       acc.n += o[0]; acc.sd += o[3]; acc.sq += o[4];
       if (c === EV_N / EV_CHUNK - 1) acc.done = true;
-      if (rv === r) drawActions();
-      await sleep(0);
+      drawActions();
     }
   }
 }
@@ -2764,7 +2844,7 @@ function drawReview() {
     if (S.status !== 1 || code >= 3000 || !S.opts) return '';
     const x = S.opts.tiles.find((v) => v.t === code % 1000);
     if (!x) return '';
-    return `（${x.shanten === 0 ? 'テンパイ' : `${x.shanten}シャンテン`}・受け入れ${x.uke}枚${anyR ? `・放銃率${(x.pm / 10).toFixed(1)}%` : ''}）`;
+    return `（${shText(x)}・受け入れ${x.uke}枚${anyR ? `・放銃率${(x.pm / 10).toFixed(1)}%` : ''}）`;
   };
   const asked = rv.back && rv.back.k === K;
   if (rv.decs[K] === undefined) {
@@ -2837,7 +2917,7 @@ function drillStart() {
     const rec = Object.assign({}, c.h, { pol: c.h.pol.slice() });
     rec.pol[c.h.hs | 0] = curStart.pol[G.human];
     if (!replayOk(c.h)) { drillSave(drillIdOf(c), { bad: 1 }); nAll--; continue; }   // 記録どおりに打ち直せない局は、問題にしない
-    rv = { src: 'past', rec, decs: rec.decs.slice(), sugs: rec.sugs.slice(), kinds: (rec.kd || []).slice(), hs: rec.hs | 0, label: `${whenOf(rec.t)}の${rec.n}局目`, list: [c.K], pos: 0, ev: {},
+    rv = { src: 'past', rec, decs: rec.decs.slice(), sugs: rec.sugs.slice(), kinds: (rec.kd || []).slice(), hs: rec.hs | 0, label: pastLabel(rec), list: [c.K], pos: 0, ev: {},
       seed: (Date.now() & 0x3fffffff) >>> 0, quiz: { ans: null, id: drillIdOf(c), nAll, nLeft: useFresh ? fresh.length : 0 } };
     loadPast(rec);
     reviewShow(0);
@@ -2882,20 +2962,19 @@ function drillAnswer(code) {
   draw();
   drillEval(r);
 }
-async function drillEval(r) {
+async function drillEval(r) { await evSession(r, (one) => drillEvalAll(r, one)); }
+async function drillEvalAll(r, one) {
   const K = r.list[0];
   const jobs = [['old', r.decs[K], 0]];
   if (!r.quiz.sameBot && !r.quiz.sameOld) jobs.push(['now', r.quiz.ans, 5]);
   for (const [key, code, salt] of jobs) {
     const acc = r.quiz[key] = { n: 0, sd: 0, sq: 0, done: false };
     for (let c = 0; c < EV_N / EV_CHUNK; c++) {
-      if (r.stop || rv !== r) return;
-      const p = ex.api_evcmp(K, code, r.sugs[K], EV_CHUNK, (r.seed + K * 7919 + c * 104729 + salt) >>> 0);
-      const o = new Int32Array(ex.memory.buffer, p, 6);
+      const o = await one(K, code, r.sugs[K], (r.seed + K * 7919 + c * 104729 + salt) >>> 0);
+      if (!o) return;
       acc.n += o[0]; acc.sd += o[3]; acc.sq += o[4];
       if (c === EV_N / EV_CHUNK - 1) acc.done = true;
-      if (rv === r) drawActions();
-      await sleep(0);
+      drawActions();
     }
   }
 }
@@ -2944,7 +3023,7 @@ function drawDrill() {
     if (S.status !== 1 || code >= 3000 || !S.opts) return '';
     const x = S.opts.tiles.find((v) => v.t === code % 1000);
     if (!x) return '';
-    return `（${x.shanten === 0 ? 'テンパイ' : `${x.shanten}シャンテン`}・受け入れ${x.uke}枚${anyR ? `・放銃率${(x.pm / 10).toFixed(1)}%` : ''}）`;
+    return `（${shText(x)}・受け入れ${x.uke}枚${anyR ? `・放銃率${(x.pm / 10).toFixed(1)}%` : ''}）`;
   };
   info.appendChild(el('p', 'drillv', drillVerdict(q) || '損得を計算中…'));
   info.appendChild(el('p', 'rvev', `bot との差：前の手 ${evText(q.old)}${!q.sameBot && !q.sameOld ? `・いまの手 ${evText(q.now)}` : ''}`));
@@ -2965,10 +3044,13 @@ function drillClose() {
   openLobby();
 }
 // ---- bot と期待値が大きく違った手を、局の終わりに自動で測って知らせる（12/11）----
-//   測り方は振り返りと同じ。400回ずつ。差が3枚以上で、誤差の2.5倍を超えたら「大きく違う」
+//   測り方は振り返りと同じ。最大400回ずつ。差が3枚以上で、誤差の2.5倍を超えたら「大きく違う」
 //   12/12 利用者：bot より大きく損した手は、勝手に送らず「反省する／質問する」を選ぶ画面へ案内する。
 //   あなたの手が上（bot の問題）のときは案内しない（局の記録 rec.ae には残るので、bot の研究に使う）
-const AUTO_N = 400, AUTO_MIN = 3, AUTO_Z = 2.5;
+// 1.06.12：回数を、端末の速さに合わせる（相手が v26 だと1場面の計算が長い）。まず全部の場面を 100回ずつ回し、かかった時間から、
+//   1局の計算が AUTO_MS に収まる回数（100・200・300・400）を全部の場面に同じだけ決める。速い端末では今までと同じ 400回で、数字も同じ。
+//   決めるのは時間だけで、途中の損得は見ない（損得を見て止めると、差の無い手を「大きく損した」と言う割合が増えるため）
+const AUTO_N = 400, AUTO_STEP = 100, AUTO_MS = 20000, AUTO_MIN = 3, AUTO_Z = 2.5;
 let AUTO = { hand: -1, list: [], res: {}, big: [], neg: [], running: false, done: false, token: 0, prompted: false };
 // ---- 局の後の打ち比べを別スレッドで回す（1.06.10、開発版の W1 の写し）----
 // 同じエンジン（同じバイト）をもう1つ、Worker の中で起こして、いまの局を作り直し、api_evcmp だけをそこで回す。表のエンジンには触れない。
@@ -2976,9 +3058,9 @@ let AUTO = { hand: -1, list: [], res: {}, big: [], neg: [], running: false, done
 // 作れない・起こせない・途中で落ちた・返事が来ない時は、表で続ける。その画面ではもう使わない。
 const EVW_SRC = `let ex=null;onmessage=async(e)=>{const m=e.data;try{
 if(m.t==='boot'){const mod=await WebAssembly.compile(m.bytes);ex=(await WebAssembly.instantiate(mod,{})).exports;ex.__wasm_call_ctors();ex.api_init();const s=m.st;
-ex.api_set_open3_compat(0);for(let i=0;i<3;i++)ex.api_set_policy(i,s.pol[i]);ex.api_set_manual_north(s.mn);ex.api_hand_start(s.seed[0],s.seed[1],s.d,s.h,s.k,s.human);
-new Int32Array(ex.memory.buffer,ex.api_decs(),s.decs.length).set(s.decs);const r=ex.api_set_ndecs(s.decs.length);if(r!==0)throw new Error('replay '+r);postMessage({ok:1});}
-else if(m.t==='ev'){const p=ex.api_evcmp(m.a[0],m.a[1],m.a[2],m.a[3],m.a[4]);postMessage({ok:1,o:Array.from(new Int32Array(ex.memory.buffer,p,6))});}
+ex.api_set_open3_compat(s.c3|0);for(let i=0;i<3;i++)if(!ex.api_set_policy(i,s.pol[i]))throw new Error('pol');ex.api_set_manual_north(s.mn);ex.api_hand_start(s.seed[0],s.seed[1],s.d,s.h,s.k,s.human);
+new Int32Array(ex.memory.buffer,ex.api_decs(),s.decs.length).set(s.decs);const r=ex.api_set_ndecs(s.decs.length);if(s.open?r<0:r!==0)throw new Error('replay '+r);postMessage({ok:1});}
+else if(m.t==='ev'){const p=ex.api_evcmp(m.a[0],m.a[1],m.a[2],m.a[3],m.a[4]);postMessage({ok:1,o:Array.from(new Int32Array(ex.memory.buffer,p,6)).concat(Array.from(new Int32Array(ex.memory.buffer,ex.api_evdet()+16,48)))});}
 }catch(err){postMessage({ok:0,err:String(err&&err.message||err)});}};`;
 const EVW_WAIT = 15000;   // 1かたまりの返事を待つ長さ（ふつうは 0.1〜1秒）
 // 端末で動いたかの控え（この端末の中だけ。送らない）：wk・tb＝別スレッド・表で終えた局、ms・kn＝かかった時間と場面、
@@ -2995,8 +3077,11 @@ function evwBusy(on) { if (!!EVW.busy !== on) { EVW.busy = on ? 1 : 0; evwSave()
 document.addEventListener('visibilitychange', () => { evwSeen = Date.now(); evwBusy(evwLive > 0 && document.visibilityState !== 'hidden'); });
 window.addEventListener('pagehide', () => evwBusy(false));
 function evwFail(at, e) { if (!evwOff) evwOff = `${at}：${String((e && e.message) || e).slice(0, 60)}`; }
-async function evwOpen(decs) {
-  if (evwOff || rv || !engBytes || !decs.length) return null;
+// いまの局の始まりの条件（別スレッドで同じ局を作り直すため）
+const evwLiveSt = () => ({ seed: [G.seed[0], G.seed[1]], pol: curStart.pol.slice(0, 3), mn: curStart.mn | 0, d: curStart.d, h: curStart.h, k: curStart.k, human: G.human });
+async function evwOpen(decs, st) {
+  if (evwOff || !engBytes || !decs.length) return null;
+  for (let i = 0; i < 100 && evwLive > 0; i++) await sleep(40);   // 前の計算の別スレッドが閉じるのを待つ（エンジン1つで 64MB。2つ重ねない）
   let w, url;
   try {
     url = URL.createObjectURL(new Blob([EVW_SRC], { type: 'text/javascript' }));
@@ -3016,8 +3101,7 @@ async function evwOpen(decs) {
   });
   h.close = () => { if (h.dead) return; h.dead = true; evwLive--; evwBusy(evwLive > 0 && document.visibilityState !== 'hidden'); settle(false, new Error('closed')); try { w.terminate(); } catch (e) { /* 捨てるだけ */ } URL.revokeObjectURL(url); };
   evwLive++; evwBusy(document.visibilityState !== 'hidden');
-  const st = { seed: [G.seed[0], G.seed[1]], pol: curStart.pol.slice(0, 3), mn: curStart.mn | 0, d: curStart.d, h: curStart.h, k: curStart.k, human: G.human, decs };
-  try { await h.ask({ t: 'boot', bytes: engBytes, st }); } catch (e) { h.close(); evwFail('起こせない', e); return null; }
+  try { await h.ask({ t: 'boot', bytes: engBytes, st: Object.assign({ decs }, st) }); } catch (e) { h.close(); evwFail('起こせない', e); return null; }
   return h;
 }
 // 設定の「端末」の行（写真1枚で分かる形。対局の中身・名前は出さない）
@@ -3028,7 +3112,7 @@ function drawDevice() {
   const how = evwOff ? `ふつうの計算（別スレッドを使えない：${evwOff}）` : wk ? '別スレッドで動いています' : 'まだ計算していません';
   box.replaceChildren(
     el('p', 'small', `局の後の計算：${how}`),
-    el('p', 'small', `別スレッド ${wk}局・ふつう ${tb}局${kn ? `・1場面 ${(evwNum('ms') / kn / 1000).toFixed(1)}秒` : ''}・途中で画面が閉じた ${evwNum('x')}回`),
+    el('p', 'small', `別スレッド ${wk}局・ふつう ${tb}局${kn ? `・1場面 ${(evwNum('ms') / kn / 1000).toFixed(1)}秒（平均${Math.round(evwNum('nn') / kn)}回）` : ''}・途中で画面が閉じた ${evwNum('x')}回`),
     el('p', 'small', `画面 ${innerWidth}×${innerHeight}（${devicePixelRatio}倍）・余白 左${px('--sal')} 右${px('--sar')} 下${px('--sab')}・${APP_VER}・${ENGINE_VER}`));
 }
 async function autoEv() {
@@ -3041,44 +3125,78 @@ async function autoEv() {
   const sent = same ? AUTO.big.slice() : [], neg0 = same ? AUTO.neg.slice() : [], res0 = same ? AUTO.res : {};
   AUTO = { hand, list, res: Object.assign({}, res0), big: sent, neg: neg0, running: true, done: false, token, prompted: same && AUTO.prompted, decs, sugs, kinds, turns };
   const seed = (Date.now() & 0x3fffffff) >>> 0, t0 = Date.now();
-  let wk = list.length ? await evwOpen(decs) : null;   // 起こせなければ null で、前と同じく表で回す
-  try {
-  for (const K of list) {
-    const acc = { n: 0, sd: 0, sq: 0 };
-    for (let c = 0; c < AUTO_N / EV_CHUNK; c++) {
-      // 振り返りを開いた・次の局に進んだ・ほかの自動の計算が始まった、のどれかなら止める（結果の画面に戻ったら、やり直す）
-      if (AUTO.token !== token || G.handNo !== hand || rv || !S || S.status !== 0) { if (AUTO.token === token) AUTO.running = false; return; }
+  let wk = list.length && !rv ? await evwOpen(decs, evwLiveSt()) : null;   // 起こせなければ null で、前と同じく表で回す
+  const sid = G.sid, acc = {}, saved = new Set();
+  // 振り返りを開いた・次の局に進んだ・ほかの自動の計算が始まった、のどれかなら止める（結果の画面に戻ったら、やり直す）
+  const halt = () => AUTO.token !== token || G.handNo !== hand || rv || !S || S.status !== 0;
+  const run = async (K, c0, c1) => {
+    const x = acc[K] = acc[K] || { n: 0, sd: 0, sq: 0, det: new Array(48).fill(0) };
+    for (let c = c0; c < c1; c++) {
+      if (halt()) return false;
       const sd = (seed + K * 7919 + c * 104729) >>> 0;
+      let o = null;
       if (wk) {
-        let o = null;
         try { o = (await wk.ask({ t: 'ev', a: [K, decs[K], sugs[K], EV_CHUNK, sd] })).o; }
         catch (e) { wk.close(); wk = null; evwFail('途中で止まった', e); c--; continue; }   // このかたまりから表で続ける（同じ種なので数字は同じ）
-        // 返事を待つ間に、振り返り・次の局・別の自動の計算が始まっていたら、ここで止める
-        if (AUTO.token !== token || G.handNo !== hand || rv || !S || S.status !== 0) { if (AUTO.token === token) AUTO.running = false; return; }
-        acc.n += o[0]; acc.sd += o[3]; acc.sq += o[4];
-        continue;
-      }
-      const p = ex.api_evcmp(K, decs[K], sugs[K], EV_CHUNK, sd);
-      const o = new Int32Array(ex.memory.buffer, p, 6);
-      acc.n += o[0]; acc.sd += o[3]; acc.sq += o[4];
-      await sleep(0);
+      } else { o = evOne(K, decs[K], sugs[K], sd); await sleep(0); }
+      x.n += o[0]; x.sd += o[3]; x.sq += o[4];
+      for (let i = 0; i < 48; i++) x.det[i] += o[6 + i];
     }
-    const m = acc.n ? acc.sd / acc.n : 0;
-    const se = acc.n > 1 ? Math.sqrt(Math.max(0, acc.sq / acc.n - m * m) / (acc.n - 1)) : 99;
-    AUTO.res[K] = { m, se, n: acc.n };
-    aeStore(hand, K, m, se, acc.n);
-    if (Math.abs(m) >= AUTO_MIN && Math.abs(m) >= AUTO_Z * se && !AUTO.big.includes(K)) {
+    return !halt();
+  };
+  const stat = (x) => { const m = x.n ? x.sd / x.n : 0; return { m, se: x.n > 1 ? Math.sqrt(Math.max(0, x.sq / x.n - m * m) / (x.n - 1)) : 99 }; };
+  const bigDiff = (v) => Math.abs(v.m) >= AUTO_MIN && Math.abs(v.m) >= AUTO_Z * v.se;
+  const store = (K) => {
+    const x = acc[K];
+    if (!x || !x.n || saved.has(K) || G.sid !== sid) return null;
+    const { m, se } = stat(x);
+    saved.add(K);
+    aeStore(hand, K, m, se, x.n);
+    return { m, se, n: x.n, det: x.det };
+  };
+  // 途中で止める時：100回を終えた場面は、その回数の数字を記録に残す
+  const quit = () => { list.forEach((K) => { if (acc[K] && acc[K].n >= AUTO_STEP * 0.9) store(K); }); if (AUTO.token === token) AUTO.running = false; };
+  try {
+  for (const K of list) if (!await run(K, 0, AUTO_STEP / EV_CHUNK)) { quit(); return; }
+  const goal = Math.min(AUTO_N, Math.max(1, Math.floor(AUTO_MS / Math.max(1, Date.now() - t0))) * AUTO_STEP);
+  for (const K of list) {
+    if (!await run(K, AUTO_STEP / EV_CHUNK, goal / EV_CHUNK)) { quit(); return; }
+    // 回数を減らした端末でも、「大きく違う」と出た手だけは 400回まで足して、400回ぜんぶで決め直す（少ない回数で選ぶと、差を大きめに言うため）
+    const x = acc[K];
+    if (x.n < AUTO_N && bigDiff(stat(x)) && !await run(K, goal / EV_CHUNK, AUTO_N / EV_CHUNK)) { quit(); return; }
+    const v = store(K);
+    if (!v) continue;
+    const { m } = v;
+    AUTO.res[K] = v;
+    if (bigDiff(v) && !AUTO.big.includes(K)) {
       AUTO.big.push(K);
       if (m < 0) { AUTO.neg.push(K); drawAutoAlert(true); }
     }
   }
-  if (list.length) { evwAdd(wk ? 'wk' : 'tb', 1); evwAdd('ms', Date.now() - t0); evwAdd('kn', list.length); if (wk) EVW.row = 0; evwSave(); }
+  if (list.length) { evwAdd(wk ? 'wk' : 'tb', 1); evwAdd('ms', Date.now() - t0); evwAdd('kn', list.length); evwAdd('nn', list.reduce((q, K) => q + acc[K].n, 0)); if (wk) EVW.row = 0; evwSave(); }
   } finally { if (wk) wk.close(); }
   AUTO.running = false;
   AUTO.done = true;
   aeFlush(hand);
   drawAutoAlert();
   // 1.06.3（開発版の R3c）：選ぶ画面（小窓）は自動では開かない。結果画面の損の欄のボタンから開く（自動で出た小窓が、「次の局へ」を押す指に当たった。和了の局・流局の局とも）
+}
+// 差の内わけ（エンジン c12f の api_evdet）：手 a（あなた）・手 b（bot）の後を、3人とも bot が打ち切った時の、終わり方の回数とやり取りの合計。
+// 局が終わった後だけに出す。回数が少ないので、割合や「だから負けた」とは書かず、数えた回数と、差のうちの枚数だけを出す
+function drawWhy(body, r) {
+  const d = r.det;
+  if (!d || !r.n) return;
+  const A = d.slice(0, 24), B = d.slice(24), t = el('table', 'whyt');
+  const row = (...c) => { const tr = el('tr'); c.forEach((x, i) => tr.appendChild(el(i ? 'td' : 'th', '', x))); t.appendChild(tr); };
+  const dif = (ks) => { const x = ks.reduce((q, k) => q + A[k] - B[k], 0) / r.n; return `${x > 0.04 ? '+' : x < -0.04 ? '−' : ''}${Math.abs(x).toFixed(1)}枚`; };
+  body.appendChild(el('p', 'small', `この後を3人とも bot が打った時（${r.n}回ずつ）`));
+  row('', 'あなたの手', 'bot の手', '差のうち');
+  row('自分が和了', `${A[0]}回`, `${B[0]}回`, dif([8]));
+  row('自分が放銃', `${A[1]}回`, `${B[1]}回`, dif([9]));
+  row('ツモられた', `${A[2]}回`, `${B[2]}回`, dif([10]));
+  row('ほか', `${A[3] + A[4] + A[5] + A[6] + A[7]}回`, `${B[3] + B[4] + B[5] + B[6] + B[7]}回`, dif([11, 12, 13, 14, 15, 16, 17, 18]));
+  body.appendChild(t);
+  body.appendChild(el('p', 'small', '回数が少ないので、内わけは目安です。'));
 }
 // bot より大きく損した手：反省する（場面を見直す。送らない）か、質問する（ミオに送る）かを選ぶ
 function autoOpenScene(K) {
@@ -3092,7 +3210,8 @@ function autoChoice(K) {
   askPanel('bot より大きく損した手', (body) => {
     body.appendChild(el('p', '', `${G.handNo}局目・${(AUTO.turns || [])[K] || '?'}巡目`));
     body.appendChild(el('p', '', `あなた：${describe(AUTO.decs[K], kind)}　bot：${describe(AUTO.sugs[K], kind)}`));
-    body.appendChild(el('p', '', `あなたの手 −${Math.abs(r.m).toFixed(1)}枚（誤差±${r.se.toFixed(1)}・試行${r.n}回）`));
+    body.appendChild(el('p', '', `あなたの手は、bot の手より ${Math.max(0, -r.m - 2 * r.se).toFixed(1)}〜${(-r.m + 2 * r.se).toFixed(1)}枚 低い（${r.n}回ずつ試した平均）`));
+    drawWhy(body, r);
     const others = AUTO.neg.filter((k) => k !== K);
     if (others.length) body.appendChild(el('p', 'small', `ほかにも ${others.length}手あります（和了画面のいちばん上から選べます）。`));
     body.appendChild(el('p', 'small', '反省する：その場面を見直します（送りません）。質問する：場面を見ながら、ミオに質問を送ります。'));
@@ -3727,8 +3846,7 @@ function openAskScene(rec, a) {
   if (rv) { rv.stop = true; rv = null; }
   closeSheet();
   ['menu', 'lobby', 'mio'].forEach((id) => $(id).classList.remove('on'));
-  const when = whenOf(rec.t || a.t);
-  rv = { src: 'past', rec, decs: (rec.decs || []).slice(), sugs: (rec.sugs || []).slice(), kinds: (rec.kd || []).slice(), hs: rec.hs | 0, label: when ? `${when}の${rec.n}局目` : `${rec.n}局目`,
+  rv = { src: 'past', rec, decs: (rec.decs || []).slice(), sugs: (rec.sugs || []).slice(), kinds: (rec.kd || []).slice(), hs: rec.hs | 0, label: pastLabel(rec, rec.t || a.t),
     list, pos: 0, ev: {}, seed: (Date.now() & 0x3fffffff) >>> 0, back: a };
   document.body.classList.add('review');
   loadPast(rec);
@@ -4064,7 +4182,7 @@ async function main() {
   try { await loadEngine(); } catch (e) { $('info').textContent = 'エンジンを読み込めませんでした。ページを開き直してください。'; return; }
   const v = loadLocal();
   if (v) {
-    Object.assign(G, { sid: v.sid, handNo: v.handNo | 0, dealer: v.dealer | 0, honba: v.honba | 0, kyotaku: v.kyotaku | 0, totals: v.totals || [0, 0, 0], pol: v.pol || [23, 23, 23], polv: v.polv | 0,
+    Object.assign(G, { sid: v.sid, handNo: v.handNo | 0, dealer: v.dealer | 0, honba: v.honba | 0, kyotaku: v.kyotaku | 0, totals: v.totals || [0, 0, 0], pol: v.pol || [23, 23, 23], polv: v.polv | 0, handPol: v.handPol || null,
       hint: !!v.hint, speed: Number.isFinite(v.speed) ? v.speed : 400, mn: !!v.mn, decl: v.decl !== false, oadv: v.oadv !== false, oa: v.oa | 0, handMn: v.handMn ? 1 : 0, seed: v.seed || [0, 0], decs: v.decs || [], sugs: v.sugs || [], turns: v.turns || [], kinds: v.kinds || [], undo: v.undo | 0, hinted: v.hinted | 0, chunk: v.chunk || [], chunkNo: v.chunkNo | 0 });
     // 前の版で打った局が控えにまだ入っていなければ、入れておく
     G.chunk.forEach((rec) => {

@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ミオ卓</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest?v=2">
+<link rel="icon" href="icons/favicon-32.png?v=2" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
 <meta name="theme-color" content="#0f4230">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1207,6 +1207,9 @@ html.land #handrow .rgt.meflash { border-radius: 6px; animation: meflash .9s eas
   --rw: min(56px, calc((100vh - 44px) / 11.8), calc((100vw - 43px) / 18.24));
   --rw: min(56px, calc((var(--SH) - 44px) / 11.8), calc((var(--SW) - 43px) / 18.24));
   --LW: min(calc(var(--rw) * 1.35), calc((var(--SW) - 26px - var(--rw) * 2.4) / 14.4), 72px); } }
+.whyt { width: auto; border-collapse: collapse; margin: 2px 0; font-size: 13px; line-height: 1.35; }
+.whyt th, .whyt td { padding: 1px 10px 1px 0; text-align: right; font-weight: 400; white-space: nowrap; }
+.whyt th { text-align: left; }
 </style>
 </head>
 <body>
@@ -1297,9 +1300,9 @@ html.land #handrow .rgt.meflash { border-radius: 6px; animation: meflash .9s eas
     <button class="plain" id="orulesbtn" type="button">オープンリーチの基準を見る</button>
     <h3>相手の打ち方（次の局から）</h3>
     <label class="field" for="pol1"><span>レイ（下家）</span>
-      <select id="pol1"><option value="23">標準（いちばん強い bot）</option><option value="126">人に近い型（リーチを受けると2シャンテン以上はすぐ降りる。オープンは控えめ）</option><option value="22">前の標準（後付けのポンで、鳴く牌が自分の塔子につながっていてもポンする）</option><option value="21">その前の標準（テンパイで、待ちの枚数を減らしてまで翻を取ることがある）</option><option value="20">古い標準（テンパイ前に、紫の5を少し手放しやすい）</option><option value="19">古い標準（テンパイの待ちを選ぶとき、翻の高さを見ない）</option><option value="18">古い標準（オープンの基準を、役を数えないドラ類で見る）</option><option value="17">古い標準（2シャンテン以上で押すとき、リーチ者の危なさを少し重く見すぎる）</option><option value="16">古い標準（テンパイの打牌でリーチ者の危なさを見ない・フリテンでも1巡待てばリーチ）</option><option value="15">古い標準（フリテンでも即リーチ・オープンとバックが少し多い）</option><option value="14">古い標準（フリテンの待ちも選ぶ・ドラを少し残しすぎ）</option><option value="13">古い標準（テンパイでドラを残しすぎる）</option><option value="12">古い標準（1枚だけの萬子のドラも残す）</option><option value="11">古い標準（七対子の目を少し残さない）</option><option value="9">古い標準（待ちは見ない・七対子が多い）</option><option value="7">古い標準（役牌バックなし）</option><option value="8">鳴きを警戒する型（バックなし）</option><option value="0">押すだけの型（弱め）</option></select></label>
+      <select id="pol1"><option value="26">標準（いちばん強い bot）</option><option value="126">人に近い型（リーチを受けると2シャンテン以上はすぐ降りる。オープンは控えめ）</option><option value="23">前の標準（1.06.10 までの相手。2シャンテンで形を取る選びと、門前テンパイで外す・ダマにする選びをしない）</option><option value="22">前の標準（後付けのポンで、鳴く牌が自分の塔子につながっていてもポンする）</option><option value="21">その前の標準（テンパイで、待ちの枚数を減らしてまで翻を取ることがある）</option><option value="20">古い標準（テンパイ前に、紫の5を少し手放しやすい）</option><option value="19">古い標準（テンパイの待ちを選ぶとき、翻の高さを見ない）</option><option value="18">古い標準（オープンの基準を、役を数えないドラ類で見る）</option><option value="17">古い標準（2シャンテン以上で押すとき、リーチ者の危なさを少し重く見すぎる）</option><option value="16">古い標準（テンパイの打牌でリーチ者の危なさを見ない・フリテンでも1巡待てばリーチ）</option><option value="15">古い標準（フリテンでも即リーチ・オープンとバックが少し多い）</option><option value="14">古い標準（フリテンの待ちも選ぶ・ドラを少し残しすぎ）</option><option value="13">古い標準（テンパイでドラを残しすぎる）</option><option value="12">古い標準（1枚だけの萬子のドラも残す）</option><option value="11">古い標準（七対子の目を少し残さない）</option><option value="9">古い標準（待ちは見ない・七対子が多い）</option><option value="7">古い標準（役牌バックなし）</option><option value="8">鳴きを警戒する型（バックなし）</option><option value="0">押すだけの型（弱め）</option></select></label>
     <label class="field" for="pol2"><span>ココ（上家）</span>
-      <select id="pol2"><option value="23">標準（いちばん強い bot）</option><option value="126">人に近い型（リーチを受けると2シャンテン以上はすぐ降りる。オープンは控えめ）</option><option value="22">前の標準（後付けのポンで、鳴く牌が自分の塔子につながっていてもポンする）</option><option value="21">その前の標準（テンパイで、待ちの枚数を減らしてまで翻を取ることがある）</option><option value="20">古い標準（テンパイ前に、紫の5を少し手放しやすい）</option><option value="19">古い標準（テンパイの待ちを選ぶとき、翻の高さを見ない）</option><option value="18">古い標準（オープンの基準を、役を数えないドラ類で見る）</option><option value="17">古い標準（2シャンテン以上で押すとき、リーチ者の危なさを少し重く見すぎる）</option><option value="16">古い標準（テンパイの打牌でリーチ者の危なさを見ない・フリテンでも1巡待てばリーチ）</option><option value="15">古い標準（フリテンでも即リーチ・オープンとバックが少し多い）</option><option value="14">古い標準（フリテンの待ちも選ぶ・ドラを少し残しすぎ）</option><option value="13">古い標準（テンパイでドラを残しすぎる）</option><option value="12">古い標準（1枚だけの萬子のドラも残す）</option><option value="11">古い標準（七対子の目を少し残さない）</option><option value="9">古い標準（待ちは見ない・七対子が多い）</option><option value="7">古い標準（役牌バックなし）</option><option value="8">鳴きを警戒する型（バックなし）</option><option value="0">押すだけの型（弱め）</option></select></label>
+      <select id="pol2"><option value="26">標準（いちばん強い bot）</option><option value="126">人に近い型（リーチを受けると2シャンテン以上はすぐ降りる。オープンは控えめ）</option><option value="23">前の標準（1.06.10 までの相手。2シャンテンで形を取る選びと、門前テンパイで外す・ダマにする選びをしない）</option><option value="22">前の標準（後付けのポンで、鳴く牌が自分の塔子につながっていてもポンする）</option><option value="21">その前の標準（テンパイで、待ちの枚数を減らしてまで翻を取ることがある）</option><option value="20">古い標準（テンパイ前に、紫の5を少し手放しやすい）</option><option value="19">古い標準（テンパイの待ちを選ぶとき、翻の高さを見ない）</option><option value="18">古い標準（オープンの基準を、役を数えないドラ類で見る）</option><option value="17">古い標準（2シャンテン以上で押すとき、リーチ者の危なさを少し重く見すぎる）</option><option value="16">古い標準（テンパイの打牌でリーチ者の危なさを見ない・フリテンでも1巡待てばリーチ）</option><option value="15">古い標準（フリテンでも即リーチ・オープンとバックが少し多い）</option><option value="14">古い標準（フリテンの待ちも選ぶ・ドラを少し残しすぎ）</option><option value="13">古い標準（テンパイでドラを残しすぎる）</option><option value="12">古い標準（1枚だけの萬子のドラも残す）</option><option value="11">古い標準（七対子の目を少し残さない）</option><option value="9">古い標準（待ちは見ない・七対子が多い）</option><option value="7">古い標準（役牌バックなし）</option><option value="8">鳴きを警戒する型（バックなし）</option><option value="0">押すだけの型（弱め）</option></select></label>
     <h3>端末</h3>
     <div id="devrow"></div>
     </section>
@@ -1332,10 +1335,10 @@ html.land #handrow .rgt.meflash { border-radius: 6px; animation: meflash .9s eas
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.11-202612260527"></script>
-<script src="mio.js?v=1.06.11-202612260527"></script>
-<script src="engine.js?v=1.06.11-202612260527"></script>
-<script src="backend.js?v=1.06.11-202612260527"></script>
-<script src="app.js?v=1.06.11-202612260527"></script>
+<script src="chara.js?v=1.06.12-202612260538"></script>
+<script src="mio.js?v=1.06.12-202612260538"></script>
+<script src="engine.js?v=1.06.12-202612260538"></script>
+<script src="backend.js?v=1.06.12-202612260538"></script>
+<script src="app.js?v=1.06.12-202612260538"></script>
 </body>
 </html>
