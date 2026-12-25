@@ -1337,6 +1337,54 @@ html.land.pai .t.rv.last { --ring: 0 2px 5px 1px rgba(0, 0, 0, .6); z-index: 1; 
 html.land.pai #handrow:has(.tilebtn:is(.mine, .botring, .pick, .pok)) { z-index: 4; } html.land.pai .tilebtn:is(.mine, .botring):not(.pick, .pok)::after { left: 1px; right: 1px; padding: 1px 0; margin-top: -1px; border-radius: 3px; background: rgba(12, 26, 38, .9); white-space: nowrap; }
 /* 選んだ牌の下の影も牌の一部として押せる（持ち上げた9px分。前は、下の端を2度押しても切れなかった） */
 html.land.pai .tilebtn.sel::before { pointer-events: auto; left: 0; right: 0; top: 100%; height: 9px; background-size: 90% 100%; background-position: 50% 0; background-repeat: no-repeat; }
+/* ---- 中央の盤（1.07・新しい並びの時）。すすきと山霞の盤、月＝残りの山（満月から始まり、右から欠けて、無くなると隠れる）、親の辺だけ真鍮の線が灯る。点数は出さず、自分の収支だけ帯に。盤を押している間と局の始まりだけ3席の風 */
+html.land.pai .center { border-color: transparent; background: none; box-shadow: none; }
+html.land.pai .center > :is(.cside, .stick) { display: none; }
+.ban { position: absolute; inset: -1px; z-index: 0; pointer-events: none; background: url("ban_b.webp") 0 0 / 100% 100%; -webkit-user-select: none; user-select: none; }
+.ban svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ban .nokori { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-54%); display: flex; flex-direction: column; align-items: center; line-height: 1; font-weight: 800; color: #fbf4e2; font-variant-numeric: tabular-nums; text-shadow: 0 0 3px rgba(12, 22, 38, .85), 0 1px 2px rgba(12, 22, 38, .7); } .ban .nokori span { font-size: calc(var(--rw) * .36); margin-bottom: 1px; } .ban .nokori b { font-size: calc(var(--rw) * 1.07); } .ban .nokori.sue { color: #ffc04a; }
+.ban .oya { position: absolute; border-radius: 3px; }
+.ban .oya::before, .ban .oya::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.ban .bw { position: absolute; width: 17%; height: 17%; margin: -8.5% 0 0 -8.5%; display: none; align-items: center; justify-content: center; border-radius: 50%; background: #14253a; box-shadow: inset 0 0 0 1px #b08a4c; color: #f3ead6; font-size: calc(var(--rw) * .6); font-weight: 800; line-height: 1; } .ban .bw.oy { color: #ffcf7a; box-shadow: inset 0 0 0 1.5px #ffc566; }
+.center.kaze .ban .bw { display: flex; }
+.ban .fu { position: absolute; left: 6%; bottom: 5%; }
+html.land.pai #tmid .cleft { display: none; } html.land.pai #tmid .cme { white-space: nowrap; margin-left: 10px; color: var(--muted); } html.land.pai #tmid .cme b { color: #ffe9a8; } html.land.pai #tmid .cten { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -.28em; margin-right: 1px; background: url("chip_ten.webp") 0 0 / 100% 100%; }
+/* 手番の相手：顔の縁を明るく（リーチの赤い光とは別。リーチ中は赤い光を保って縁だけ） */
+html.land.pai .center .ficon.teban .fc { border-color: #fff4d6; outline: 1.5px solid rgba(255, 244, 214, .75); outline-offset: 1px; }
+/* リーチのチップ：その人の顔の下の札と1つにまとめる（リーチ＝1枚、オープン＝3枚を重ねる）。盤には置かない */
+html.land.pai .center .ficon .frc:not(:empty) { display: flex; white-space: nowrap; align-items: center; gap: 3px; margin-top: 2px; padding: 1px 6px 1px 2px; border-radius: 99px; font-size: 10.5px; line-height: 1.2; font-weight: 800; }
+html.land.pai .center .ficon .frc:not(:empty)::before { content: ''; flex: none; width: 17px; height: 17px; background: url("chip_ten.webp") 0 0 / 17px 17px no-repeat; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .55)); }
+html.land.pai .center .ficon.copen .frc:not(:empty)::before { width: 31px; background: url("chip_ten.webp") 0 0 / 17px 17px no-repeat, url("chip_ten.webp") 7px 0 / 17px 17px no-repeat, url("chip_ten.webp") 14px 0 / 17px 17px no-repeat; }
+/* 自分の札：手牌の左の決まった所 */
+html.land.pai #hand { position: relative; } html.land.pai .jri > #hand::before { content: 'リーチ'; position: absolute; right: calc(100% + 7px); bottom: calc(var(--LW) * .3); padding: 20px 6px 2px; border-radius: 8px; background: url("chip_ten.webp") 50% 2px / 17px 17px no-repeat, #c8372d; color: #fff; font-size: 10.5px; font-weight: 800; line-height: 1.2; white-space: nowrap; }
+html.land.pai .jri.jop > #hand::before { content: 'オープン'; padding: 20px 3px 2px; background: url("chip_ten.webp") calc(50% - 9px) 2px / 17px 17px no-repeat, url("chip_ten.webp") 50% 2px / 17px 17px no-repeat, url("chip_ten.webp") calc(50% + 9px) 2px / 17px 17px no-repeat, #c8372d; }
+/* オープンの待ち：顔の横（卓の内側）。盤・河・手牌に重ねない */
+html.land.pai #center .cwait { --wx: calc(var(--rw) * 3 - var(--SW) / 2 + var(--NK) + var(--rh) + 26px); --ww: calc(var(--SW) / 2 - var(--rw) * 3 - var(--NK) - var(--rh) * 4 - 30px - var(--rw) * .22); --wt: calc((var(--ww) - 3px) / 4); position: absolute; z-index: 6; width: var(--ww); max-width: none; top: auto; bottom: auto; gap: 2px; }
+html.land.pai #center .cwait.left { left: var(--wx); right: auto; align-items: flex-start; bottom: calc(var(--so0) + var(--pai4) - var(--rw) * 4 + 35px); } html.land.pai #center .cwait.right { right: var(--wx); left: auto; align-items: flex-start; top: calc(var(--rw) / -3 + var(--pai4) + var(--so0) + 9px); }
+html.land.pai #center .cwait .grplabel { display: block; margin: 0; font-size: 10.5px; font-weight: 800; line-height: 1.1; color: #ffd98a; } html.land.pai #center .cwait .ws { flex-wrap: wrap; gap: 3px 1px; padding: 0; border: 0; overflow: visible; }
+html.land.pai #center .cwait .t { --w: min(18px, var(--wt)); } html.land.pai #center .cwait.right:is(.n5, .kawa4) { top: calc(var(--rw) / -3 + var(--pai4) + var(--so0) + 2px); } html.land.pai #center .cwait.right.n5 .ws { gap: 2px 1px; } html.land.pai #center .cwait.right.n5 .t { --w: min(15.5px, var(--wt)); } html.land.pai #center .cwait.w9 .t { --w: calc((var(--ww) - 5px) / 6); } html.land.pai #center .cwait.kawa4 { --ww: calc(var(--SW) / 2 - var(--rw) * 3 - var(--NK) - var(--rh) * 5 - 32px - var(--rw) * .22); } html.land.pai #center .cwait.kawa4 .t { --w: min(13px, var(--ww)); } html.land.pai #center .cwait .wn { max-width: var(--ww); box-sizing: border-box; padding: 1px 0; text-align: center; word-break: break-all; border-radius: 5px; background: rgba(255, 233, 168, .18); color: #ffe9a8; font-size: 10px; line-height: 1.15; white-space: normal; }
+/* 親の灯り：親の席の辺だけ、真鍮の線が灯る（点滅しない） */
+.ban .oya.sita { left: 16%; right: 16%; bottom: 1%; height: 2.3%; } .ban .oya.hidari { top: 17%; bottom: 13%; left: 1%; width: 2.3%; } .ban .oya.migi { top: 17%; bottom: 13%; right: 1%; width: 2.3%; }
+.ban .oya::before { border-radius: 99px; filter: drop-shadow(0 0 5px rgba(255, 196, 96, .55)) drop-shadow(0 0 2px rgba(255, 196, 96, .55)); background: linear-gradient(90deg, transparent, #ffc65e 10%, #fff3cf 34%, #fffbea 50%, #fff3cf 66%, #ffc65e 90%, transparent); } .ban .oya:is(.hidari, .migi)::before { background: linear-gradient(transparent, #ffc65e 10%, #fff3cf 34%, #fffbea 50%, #fff3cf 66%, #ffc65e 90%, transparent); }
+.ban .oya.sita::after { inset: auto 0 0 0; height: 560%; background: radial-gradient(ellipse 50% 100% at 50% 100%, rgba(255, 190, 90, .8), transparent); } .ban .oya.hidari::after { inset: 0 auto 0 0; width: 560%; background: radial-gradient(ellipse 100% 50% at 0 50%, rgba(255, 190, 90, .8), transparent); } .ban .oya.migi::after { inset: 0 0 0 auto; width: 560%; background: radial-gradient(ellipse 100% 50% at 100% 50%, rgba(255, 190, 90, .8), transparent); }
+/* ---- ドラの印（1.07・新しい並びの時）。自分の手牌・鳴いた牌・抜いた牌のドラは、面を明るい月の色にして、輪郭を光らせる。河には付けない。面の色は図柄の下の層で替える（図柄の色を変えない）。
+   層は4つ：background-position が2つ（図柄の位置, 0 0）を繰り返すので、3つめに none を置いて、体の絵の位置を 0 0 にそろえる */
+html.land.pai :is(#hand .tilebtn.dora > .t, .dm > .t, .t.dm):not(.it):not([aria-label="伏せた牌"]) { background-image: url("pai_zu.webp"), linear-gradient(transparent var(--d0, 0), rgba(255, 244, 200, .97) var(--d0, 0), rgba(255, 250, 228, .92) 60%, rgba(255, 254, 246, .8)), none, var(--tai); background-size: calc(var(--w) * 8 * var(--zk)) calc(var(--w) * 20 / 3 * var(--zv, var(--zk))), 100% 100%, 100% 100%, 100% 100%; }
+html.land.pai #hand .tilebtn.dora { z-index: 1; } html.land.pai #hand .tilebtn.dora > .t { --d0: 6.2%; }
+/* 輪郭の光。隣もドラの側（dp＝前の牌、dn＝次の牌）は切って、かたまりの外側だけ光らせる */
+html.land.pai :is(#hand .tilebtn.dora > .t, .cell.dm, .t.dm, .pxc.dm:not(.cell))::after { content: ''; position: absolute; inset: 0; z-index: 0; border-radius: 4px; pointer-events: none; box-shadow: 0 0 8px 2.5px rgba(255, 240, 190, .8); clip-path: inset(var(--ht, -14px) var(--hr, -14px) var(--hb, -14px) var(--hl, -14px)); }
+html.land.pai :is(#hand .tilebtn.dora > .t, .pxc.dm:not(.cell)) { position: relative; }   /* 河と同じ升（.cell）の中の牌は、置き方を変えない（変えると1px ずれる） */
+html.land.pai :is(#hand, #mymeld, #mypull) .dp { --hl: 0px; } html.land.pai :is(#hand, #mymeld, #mypull) .dn { --hr: 0px; }
+html.land.pai :is(.emelds, .pullcol) .dp { --ht: 0px; } html.land.pai :is(.emelds, .pullcol) .dn { --hb: 0px; }
+html.land.pai .epair .dm:first-of-type { --hr: 0px; } html.land.pai .epair .dm:last-of-type { --hl: 0px; } html.land.pai .mstack .dm:first-child { --hb: 0px; } html.land.pai .mstack .dm + .dm { --ht: 0px; }
+/* ツモって来たドラだけ、光が上から下へ1度通る（動きを減らす設定では出ない） */
+html.land.pai #hand .tilebtn.kita > .t::before { content: ''; position: absolute; left: 3%; right: 3%; top: 6%; height: 26%; z-index: 1; opacity: 0; pointer-events: none; background: linear-gradient(transparent, rgba(255, 255, 250, .95) 50%, transparent); animation: dorahi .5s ease-in var(--hd, 0ms) 1; } @keyframes dorahi { 0% { opacity: 0; transform: none; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(262%); } }
+/* 右上の朱の三角はやめる。「あなた／bot／今回」などの字・おすすめの点・決まりの札は残す */
+html.land.pai .tilebtn.dora:not(.mine, .botring, .pick, .pok, .botpick)::after { content: none; } html.land.pai .tilebtn.dora:is(.mine, .botring, .pick, .pok, .botpick:not(.sel)):not([data-rule], .sel)::before { content: none; }
+html.land.pai .tilebtn.dora.botpick.sel::after { content: ''; left: 50%; right: auto; top: auto; bottom: -7px; width: 6px; height: 6px; border: 0; border-radius: 50%; }
+html.land.pai .tilebtn.dora[data-rule]:not(.sel)::before { content: attr(data-rule); width: auto; height: auto; top: auto; right: auto; border: 0; border-radius: 6px; z-index: 2; }
+/* 選んだ牌は、公開版 1.06.6 と同じく bottom で上げる（transform だと、iPhone で牌の上に横線が入る事がある） */
+html.land.pai #hand > .tilebtn.sel { transform: none; bottom: 9px; }
 </style>
 </head>
 <body>
@@ -1465,10 +1513,10 @@ html.land.pai .tilebtn.sel::before { pointer-events: auto; left: 0; right: 0; to
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.15-202612260700"></script>
-<script src="mio.js?v=1.06.15-202612260700"></script>
-<script src="engine.js?v=1.06.15-202612260700"></script>
-<script src="backend.js?v=1.06.15-202612260700"></script>
-<script src="app.js?v=1.06.15-202612260700"></script>
+<script src="chara.js?v=1.06.17-202612260718"></script>
+<script src="mio.js?v=1.06.17-202612260718"></script>
+<script src="engine.js?v=1.06.17-202612260718"></script>
+<script src="backend.js?v=1.06.17-202612260718"></script>
+<script src="app.js?v=1.06.17-202612260718"></script>
 </body>
 </html>
