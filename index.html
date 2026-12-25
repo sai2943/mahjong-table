@@ -1091,7 +1091,69 @@ html.land .cside.left .cscore, html.land .cside.right .cscore { font-size: max(1
 html.land .cwait .grplabel { display: none; } html.land .cwait .ws { padding-top: 1px; border-top: 2px solid #e0b84a; }   /* 待ちは字を出さず、牌の上の黄色い線（低い画面と同じ形）。相手の風と点数の段の下に入る */
 html.land #center.wL.wR .cwait.left { left: 4px; } html.land #center.wL.wR .cwait.right { right: 4px; }   /* 両方の相手がオープンの時：待ちを隅へ寄せて、中央の自分の札に掛けない */
 /* 手牌のドラの印：右上の角に朱の三角（選んだ牌＝上へ動く＋琥珀の輪、金・紫の5＝内側の枠、とは形が違う）。押下は取らない */
-.tilebtn.dora::after { content: ''; position: absolute; top: 0; right: 0; width: 0; height: 0; border-style: solid; border-width: 0 13px 13px 0; border-color: transparent #e0452f transparent transparent; border-top-right-radius: 4px; pointer-events: none; }
+.tilebtn.dora:not(.mine, .botring, .pick, .pok, .botpick:not(.sel))::after { content: ''; position: absolute; top: 0; right: 0; width: 0; height: 0; border-style: solid; border-width: 0 13px 13px 0; border-color: transparent #e0452f transparent transparent; border-top-right-radius: 4px; pointer-events: none; }
+/* 牌の絵（1.07。app.js の PAI。絵が全部読めた時だけ html.pai）。図柄の絵の下に、体の絵を敷く。大きさと位置は変えない。図柄の絵は1枚の間隔が 1.25 倍なので --zk も 1.25 が等倍。厚みと角度の割合は tools/build_pai.py の頭の値だけで変える。文の中の小さい牌（.it）は体なしで図柄だけ */
+/*PAI-ATAI*/ html { --te-men: 0.800; --te-nobi: 1.17; --ne-atsu: 0.24; --hi-yoko: 0.45; }   /* tools/build_pai.py が書く：手牌の正面の割合・手牌の縦の伸び・寝た牌の厚みの割合・相手のいちばん手前の牌の側面 */
+:where(html.pai) .t:not(.it):not([aria-label="伏せた牌"]) { --zk: 1.24375; --zv: 1.1625; --zx: 0; --zy: -0.16; --frame: 0 0 0 0 transparent; --tai: url("pai_ne.png"); background-image: url("pai_zu.webp"), var(--tai); background-size: calc(var(--w) * 8 * var(--zk)) calc(var(--w) * 20 / 3 * var(--zv, var(--zk))), 100% 100%; }
+:where(html.pai) .cell.r90 > .t:not(.it):not([aria-label="伏せた牌"]) { --zk: 1; --zv: 1.24375; --zx: -0.16; --zy: 0; --tai: url("pai_ne_r.png"); }
+:where(html.pai) .cell.l90 > .t:not(.it):not([aria-label="伏せた牌"]), :where(html.pai) .mside > .t:not(.it):not([aria-label="伏せた牌"]) { --zk: 1; --zv: 1.24375; --zx: 0.16; --zy: 0; --tai: url("pai_ne_l.png"); }
+/* 手牌：見下ろした角度（奥の背・白い上の面・正面）。図柄は正面の真ん中に、正面に入る大きさで（今の大きさは越えない） */
+:where(html.pai) #hand .t:not(.it):not([aria-label="伏せた牌"]) { --zk: 1.404; --zv: var(--zk); --zx: 0; --zy: 0.26267; --tai: url("pai_te.png"); height: calc(var(--w) * 4 / 3 * 1.17); margin-top: calc(var(--w) * -4 / 3 * 0.17); }
+:where(html.pai) .tilebtn.dora:not(.mine, .botring, .pick, .pok, .botpick:not(.sel))::after { top: calc(0.064 * 100%); right: 3.5%; border-top-right-radius: 0; }   /* 朱の三角は、上の面でなく正面の角に */
+html.pai .t.it:not([aria-label="伏せた牌"]) { --zk: 1.25; --zv: 1.25; --frame: 0 0 0 0 transparent; background: url("pai_zu.webp") #f6f4ee; background-size: calc(var(--w) * 10) calc(var(--w) * 25 / 3); }
+html.pai .t[aria-label="伏せた牌"] { background: url("pai_ura.png") 0 0 / 100% 100%; }
+html.pai #hand { gap: 0; } html.pai #hand > .tilebtn.sel { bottom: 2px; } html.pai .tilebtn.sel, html.pai .tilebtn.cand { z-index: 1; }   /* 手牌は密着させ、左右の丸みの陰で区切る。縦に伸びた分、選んだ牌は少しだけ浮かせて輪で見せる（自分の河の3段めに重ねない） */
+html.land.pai .pxc.pgh .t { opacity: .24; filter: saturate(1.25); }   /* 抜いていない枠：金・紫に枠が無いので色を残し、その分暗くする */
+html.land.pai .pullcol .pcol { background: none; } html.land.pai .pullcol .pcol::after { display: none; }   /* 相手の抜き牌は、囲みの線も下地も無し（抜いていない枠の薄い牌で、置き場は分かる） */
+html.land.pai .edge.hout .ehand .cell.bk:last-child::after { content: ''; position: absolute; top: 100%; left: 0; width: 100%; height: calc(var(--hp) * 0.45); background: url("pai_hi_y.png") 0 0 / 100% 100%; border-radius: 0 0 2px 2px; } html.land.pai .edge.right.hout .ehand .cell.bk:last-child::after { transform: scaleX(-1); } html.land.pai .edge.hout .ehand .cell.bk:last-child { position: relative; }   /* 左右の相手：いちばん手前の牌だけ、側面が見える */
+/* 牌どうしは隙間なく置く（河・鳴いた牌・抜き牌）。端数の画素で細い筋が出ないように、0.5px ずつ重ねる（後ろの牌が上）。境目は牌の角の丸みと影で見せる */
+html.land.pai .rrow, html.land.pai .rcol, html.land.pai .river.right .rcol:has(.cell.up), html.land.pai .edge .emeld, html.land.pai .edge .ehand { gap: .5px; } html.land.pai .edge .ehand { gap: 0; }
+html.land.pai .river { gap: 0; } html.land.pai .river.me .rrow + .rrow { margin-top: -.5px; } html.land.pai .river.left .rcol + .rcol { margin-right: -.5px; } html.land.pai .river.right .rcol + .rcol { margin-left: -.5px; }
+html.land.pai .river .cell.up { height: calc(var(--rh) - 1px); }   /* 宣言牌：ほかの牌と同じ重ね方 */
+html.land.pai .edge .emeld > .cell.up { height: calc(var(--ch) - 1px); }
+html.land.pai .river.left .cell.up { transform: translateX(calc((var(--rw) - var(--rh)) / 2)); } html.land.pai .river.right .cell.up { transform: translateX(calc((var(--rh) - var(--rw)) / 2)); }   /* 宣言牌は、切った人の側にそろえる（自分の河と同じ） */
+html.land.pai #mymeld .grp { gap: 0; } html.land.pai #mymeld .grp > * + * { margin-left: -.5px; } html.land.pai #mymeld .mstack { gap: 0; } html.land.pai #mymeld .mstack > * + * { margin-top: -.5px; }
+html.land.pai .pullcol .pcol { width: calc(var(--rh) - .5px); gap: .5px; }
+html.land.pai #handrow .mypull, html.land.pai #handrow .mypull.tightp { gap: 0; column-gap: 0; padding-right: 2px; margin-right: 0; } html.land.pai #mypull .pxc { margin: 0 -.5px -.5px 0; }
+/* 「×2」は、牌の手前の側面に載せる（図柄にも隣の牌にも掛からない）。どの席も右端 */
+html.land.pai #pullL .pxc .pxn, html.land.pai #pullR .pxc .pxn, html.land.pai #mypull .pxc .pxn, html.land.pai #mypull.tightp.tight0 .pxn { left: auto; right: 1.5px; top: auto; bottom: 0; transform: none; margin: 0; width: 15px; height: max(8px, calc(var(--rw) * 0.24 * 4 / 3)); flex-direction: row; gap: .5px; border-radius: 2.5px; background: #ffd76a; color: #0c1a26; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .55); }
+html.land.pai #pullL .pxc .pxn::before, html.land.pai #pullR .pxc .pxn::before, html.land.pai #mypull .pxc .pxn::before, html.land.pai #mypull.tightp.tight0 .pxn::before { content: '×'; font: 700 7px/8px system-ui, sans-serif; }
+html.land.pai .edge.left.hout .ehand .cell.bk { background: url("pai_hi.png") 0 0 / 100% 100%; } html.land.pai .edge.right.hout .ehand .cell.bk { background: url("pai_mi.png") 0 0 / 100% 100%; }
+/* 寝た牌（河・鳴いた牌・抜き牌・ドラ表示・表にした相手の手牌）は、実物の卓と同じ見え方：面が隣の牌とくっついて並び、手前の側面は、すぐ手前に牌が無い牌だけに見える。
+   面の縦は --men 倍、側面は幅の --atsu 倍（牌の厚み16mm・幅20mm を約21度傾けて見た値）。側面は入れ物の一番下の層に描くので、手前に牌があれば、その面に隠れる */
+html.land.pai { --men: .93; --atsu: .28; }
+html.land.pai :is(.river, .emelds, .ehand, .pullcol, #mypull, #mymeld, #dora) { isolation: isolate; --so: calc(var(--cw, var(--rw)) * var(--atsu)); }
+html.land.pai :is(#mypull, #dora) { --cw: var(--rw); --ch: var(--rh); }
+html.land.pai :is(.river, .emelds, .ehand, .pullcol, #mypull, #mymeld, #dora) .t:not(.it):not([aria-label="伏せた牌"]) { height: calc(var(--w) * 4 / 3 * var(--men)); --zk: 1.3375; --zv: 1.2875; --zx: 0; --zy: calc((var(--men) - 1) * 2 / 3); --tai: url("pai_men.png"); }
+html.land.pai :is(.river, .emelds, .ehand, .pullcol, #mypull, #mymeld, #dora) .cell:is(.r90, .l90) > .t:not(.it):not([aria-label="伏せた牌"]) { width: calc(var(--w) * var(--men)); height: calc(var(--w) * 4 / 3); --zk: 1.275; --zv: 1.35; --zx: calc((var(--men) - 1) / 2); --zy: 0; margin-left: calc(var(--cw) * var(--men) / -2); }
+html.land.pai :is(.emelds, #mymeld) .t[aria-label="伏せた牌"] { height: calc(var(--w) * 4 / 3 * var(--men)); } html.land.pai :is(.emelds, #mymeld) .cell:is(.r90, .l90) > .t[aria-label="伏せた牌"] { width: calc(var(--w) * var(--men)); height: calc(var(--w) * 4 / 3); margin-left: calc(var(--cw) * var(--men) / -2); }   /* 暗槓の伏せた牌 */
+html.land.pai :is(.river, .emelds, .ehand, .pullcol, #mymeld) .cell:not(.bk) { height: calc(var(--cw) * var(--men) - 1px); }
+html.land.pai :is(.river, .emelds, .ehand, .pullcol, #mymeld) .cell:not(.bk).up { height: calc(var(--ch) * var(--men) - 1px); }
+html.land.pai :is(.river, .emelds, .ehand, .pullcol, #mymeld) .cell:not(.bk).up > .t { margin-top: calc(var(--ch) * var(--men) / -2); }
+html.land.pai :is(.river, .emelds, .ehand, .pullcol, #mymeld) .cell:not(.bk)::before, html.land.pai :is(#mypull .pxc:not(.pgh), #mymeld :not(.cell), #dora) > .t::before { content: ''; position: absolute; z-index: -1; top: calc(100% - 3px); left: calc(50% - var(--ch) / 2); width: calc(var(--ch) - .6px); height: calc(var(--so) + 3px); background: url("pai_sok.png") 0 0 / 100% 100%; }
+html.land.pai :is(.river, .emelds, .ehand, .pullcol, #mymeld) .cell:not(.bk).up::before, html.land.pai :is(#mypull .pxc:not(.pgh), #mymeld :not(.cell), #dora) > .t::before { left: calc(50% - var(--cw) / 2); width: calc(var(--cw) - .6px); }
+html.land.pai :is(#mypull .pxc, #mymeld :not(.cell), #dora) > .t { position: relative; }
+html.land.pai .pullcol .cell.pgh::before { display: none; }
+html.land.pai .river .cell:has(> .tsumogiri)::before { filter: brightness(.68); }
+html.land.pai .river.me .rrow { height: calc(var(--rh) * var(--men)); }
+html.land.pai .river.left .rcol { padding-top: calc(var(--rw) * (6 - 6 * var(--men) - var(--atsu))); } html.land.pai .river.right .rcol { padding-bottom: var(--so); }
+html.land.pai .edge.left .emelds { padding-bottom: var(--so); } html.land.pai #pullL { padding-bottom: calc(var(--rw) * var(--atsu)); }
+html.land.pai #mymeld, html.land.pai #handrow #mypull { margin-bottom: calc(var(--rw) * var(--atsu)); } html.land.pai #dora .t.sm { margin-bottom: calc(var(--rw) * var(--atsu)); }
+/* 層を分ける指定（動かす・重ねる順）を外す：側面が、ほかの牌の面の上に出ないように */
+html.land.pai .river.left .cell.up { transform: none; left: calc((var(--rw) - var(--rh)) / 2); } html.land.pai .river.right .cell.up { transform: none; left: calc((var(--rh) - var(--rw)) / 2); }
+html.land.pai .edge.left .emeld > .cell.up { transform: none; left: calc(var(--gx) / -2); } html.land.pai .edge.right .emeld > .cell.up { transform: none; left: calc(var(--gx) / 2); }
+html.land.pai .edge .epair > .cell, html.land.pai .edge.right .epair > .cell:first-child, html.land.pai .edge.right .epair > .cell + .cell { z-index: auto; }
+/* 抜き牌：抜いていない枠も牌がある物として扱う（側面は、いちばん手前の段の抜いた牌だけ） */
+html.land.pai #pullL .pcol > .cell:not(:last-child)::before, html.land.pai #pullR .pcol > .cell:not(:first-child)::before, html.land.pai #mypull .pxc:nth-child(-n+4) > .t::before { display: none !important; }
+/* 「×2」：字に掛からないように、牌の外側の縁にまたがせる（相手の席は左右の外の縁、自分の上の段は上の縁、下の段は手前の側面の上） */
+html.land.pai #pullL .pxc .pxn, html.land.pai #pullR .pxc .pxn { inset: calc(50% - 8px) auto auto auto; width: 9px; height: 16px; margin: 0; transform: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; border-radius: 3px; z-index: 2; }
+html.land.pai #pullL .pcol:first-child .pxn, html.land.pai #pullR .pcol:last-child .pxn { left: calc(100% - 3px); } html.land.pai #pullL .pcol:last-child .pxn, html.land.pai #pullR .pcol:first-child .pxn { right: calc(100% - 3px); }
+html.land.pai #mypull .pxc .pxn, html.land.pai #mypull.tightp.tight0 .pxn { inset: -6px 1px auto auto; width: 16px; height: 9px; margin: 0; border-radius: 3px; z-index: 2; } html.land.pai #mypull .pxc:nth-child(n+5) .pxn, html.land.pai #mypull.tightp.tight0 .pxc:nth-child(n+5) .pxn { top: calc(100% - 1px); }
+/* ドラ表示：上の帯に収まるように、手前の側面だけ薄くする（面の大きさは河と同じ） */
+html.land.pai #dora { --so: calc(var(--rw) * .19); } html.land.pai #dora .t.sm { margin-bottom: calc(var(--rw) * .19); }
+/* 手牌の上の「あなた」「bot」「今回」の字：立体の牌の上の端より上に。ドラの印と同じ場所（::after）を取り合って字が消えていたので、字のある牌のドラの印は ::before へ */
+html.pai .tilebtn:is(.mine, .botring, .pick, .pok)::after { top: calc(-0.17 * 100% - 13px); text-shadow: 0 0 2px #0c1a26, 0 0 2px #0c1a26; }
+.tilebtn.dora:is(.mine, .botring, .pick, .pok, .botpick:not(.sel))::before { content: ''; position: absolute; z-index: 1; top: 0; right: 0; border-style: solid; border-width: 0 13px 13px 0; border-color: transparent #e0452f transparent transparent; border-top-right-radius: 4px; pointer-events: none; } html.pai .tilebtn.dora:is(.mine, .botring, .pick, .pok, .botpick:not(.sel))::before { top: calc(0.064 * 100%); right: 3.5%; border-top-right-radius: 0; }
 /* ドラ表示も同じ大きさ（5枚でも縮めない） */
 html.land .bl1 #dora .t.sm, html.land .bl1:has(#dora > :nth-child(5)) #dora .t.sm { --w: var(--rw); }
 html.land .bl1:has(#dora > :nth-child(4)) #menubtn { padding: 0 8px; }
@@ -1210,6 +1272,71 @@ html.land #handrow .rgt.meflash { border-radius: 6px; animation: meflash .9s eas
 .whyt { width: auto; border-collapse: collapse; margin: 2px 0; font-size: 13px; line-height: 1.35; }
 .whyt th, .whyt td { padding: 1px 10px 1px 0; text-align: right; font-weight: 400; white-space: nowrap; }
 .whyt th { text-align: left; }
+/* 卓の色（1.07）：濃紺の組（標準。app.js の konSet が html に kon を付ける）。値と明るさの比の根拠は、色の表（月待の設計 20）。前の緑は :root のまま残す */
+html.kon { --felt: #142634; --felt-deep: #0c1a26; --felt-line: #5b829d; --muted: #b4c3cf; }
+html.kon .center { background: #0f2030; border-color: #5b829d; }
+html.kon .wind:not(.dealer) { background: #2f4d66; }
+html.kon .top { border-bottom-color: #35506a; }
+html.kon #infobig { background: rgba(6, 14, 22, .8); } html.kon #infobig .ibig { background: #10202e; }
+html.kon #sheet.res, html.kon #lobby { background: radial-gradient(130% 70% at 15% 0%, #1a3044 0%, #152738 45%, #0c1a26 100%) fixed; }
+html.kon.land #sheet.res:not(.one) .rtop { background: #16293b; }
+html.kon .rhand, html.kon .rp { background: rgba(4, 13, 22, .5); } html.kon .rpanel, html.kon .rline, html.kon .rflow, html.kon .rdiff { background: rgba(4, 13, 22, .45); } html.kon .rdora { background: rgba(4, 13, 22, .32); } html.kon .rmore { background: rgba(4, 13, 22, .3); } html.kon .panel h3.rwho2 { background: rgba(4, 13, 22, .55); } html.kon .rmid.art .rpanel { background: linear-gradient(90deg, rgba(4, 13, 22, .2), rgba(4, 13, 22, .6) 22%); }
+html.kon #winart { background: rgba(6, 14, 22, .76); } html.kon .ans-scene, html.kon .mtiles { background: #1c3346; }
+html.kon.land .ibox.more::after { background: rgba(16, 32, 46, .94); }
+html.kon #sheet.res .foot { background: linear-gradient(to top, #0c1a26 70%, rgba(12, 26, 38, 0)); }
+html.kon.land .pxn { color: #0c1a26; } html.kon.land #mypull.tightp.tight0 .pxn { background: #0c1a26; color: #ffd76a; }
+html.kon.land .pullcol .pcol::after { border-color: #8aa3b5; }
+html.kon:not(.pai) .t.gold { --frame: inset 0 0 0 max(2px, calc(var(--w) * .11)) #e3a400, inset 0 0 0 calc(max(2px, calc(var(--w) * .11)) + 1px) #6b4a00; }   /* 金の枠は牌の面との差が小さいので、内側に焦げ茶の線 */
+html.kon .t.rv.last { --ring: 0 0 0 2px #6fc3ff, 0 0 0 3px #0c1a26; }   /* 最後の打牌は空色（金の牌の枠と見分ける） */
+/* ---- 卓の並び（1.07・横向き、新しい牌の時だけ）。どの席も同じ：手牌の線の右手の端に鳴いた牌、その内側の右手寄りに抜き牌の8枠、その左手の側に顔。
+   線は卓の端から端まで（上の帯の下〜手牌の下）。鳴いた牌と手牌の間は、牌の幅の半分以上空ける（app.js の lineSeat）。前の絵に戻した時は、並びも前のまま */
+html.land.pai { --men: .9; --LN: calc(var(--rh) + 6px); --NK: calc(var(--LN) + 14px); --so0: calc(var(--rw) * var(--atsu)); --pai4: calc(var(--rw) * var(--men) * 4);
+  --LW: min(calc(var(--rw) * 1.6), calc((var(--SW) - var(--LN) * 2 - 14px) / 14.4), 72px); }
+html.land.pai .table { width: 100%; justify-content: center; position: relative; --pup: 0px; }
+html.land.pai .table > .aband, html.land.pai #edgeL, html.land.pai #edgeR, html.land.pai #pullL, html.land.pai #pullR, html.land.pai #mypull { grid-area: auto; position: absolute; margin: 0; }
+/* 相手の線 */
+html.land.pai .edge:is(.left, .right) { top: calc(var(--rw) / -3 + 1px); bottom: calc(-6.5px - var(--LW) * 4 / 3 * var(--te-nobi)); width: var(--rh); height: auto; padding: 0; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; }
+html.land.pai .edge.left { left: 0; } html.land.pai .edge.right { right: 0; align-items: flex-end; padding-bottom: 5.5px; }   /* 手牌の側の端：安全域の中で止める */
+html.land.pai .edge:is(.left, .right) .ehand { position: relative; inset: auto; margin: auto 0; width: auto; flex: none; align-items: inherit; --cw: var(--hu, var(--hp)); --ch: calc(var(--cw) * 4 / 3); }
+html.land.pai .edge:is(.left, .right) .ehand.gone { display: flex; } html.land.pai .edge .sp { display: none; }
+html.land.pai .edge:is(.left, .right) .emelds { position: relative; flex: none; margin: 0; gap: .5px; }
+html.land.pai .edge.right .emelds { padding-bottom: var(--so); }
+/* 手牌と鳴いた牌の間：牌の幅の半分は必ず空ける（残りの真ん中に手牌） */
+html.land.pai .edge.left .emelds:not(:empty) { margin-top: calc(var(--rw) * .5); } html.land.pai .edge.right .emelds:not(:empty) { margin-bottom: calc(var(--rw) * .5); }
+/* 抜き牌の8枠と顔 */
+html.land.pai .pullcol:is(#pullL, #pullR) { height: auto; padding: 0; } html.land.pai #pullL { left: var(--NK); bottom: calc(1px + var(--so0)); } html.land.pai #pullR { right: var(--NK); top: calc(var(--rw) / -3 + 2px); }
+html.land.pai .table > #mypull { right: var(--NK); bottom: calc(1px + var(--so0)); z-index: 3; display: grid; grid-template-columns: repeat(4, max-content); gap: 0; height: auto; padding: 0; } html.land.pai .table > #mypull .t.sm { --w: var(--rw); } html.land.pai .table > #mypull .pxc { display: inline-flex; } html.land.pai .table > #mypull .pxu { display: none; }
+html.land.pai .center .ficon:is(.left, .right) { flex-direction: column; flex-wrap: nowrap; width: calc(var(--rh) * 2); height: auto; gap: 1px; top: auto; bottom: auto; }
+html.land.pai .center .ficon.left { left: calc(var(--rw) * 3 - var(--SW) / 2 + var(--NK)); bottom: calc(var(--so0) + var(--pai4) - var(--rw) * 4 + 12px); } html.land.pai .center .ficon.right { right: calc(var(--rw) * 3 - var(--SW) / 2 + var(--NK)); top: calc(var(--rw) / -3 + var(--pai4) + var(--so0) + 9px); }
+html.land.pai .center .ficon .frc:not(:empty) { position: static; transform: none; margin: 0; }
+/* 自分の手牌の線：左右の線の間 */
+html.land.pai main > #handrow { margin: 0 var(--LN); padding-left: 0; padding-right: 0; grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr); } html.land.pai #handrow .rgt { justify-content: flex-end; padding-left: calc(var(--LW) * 1.35 + var(--rw) * .5); }
+html.land.pai #mymeld { gap: .5px; }
+/* 説明の箱は自分の河の左、ボタンは河のすぐ右（手牌の上の端から 12px 上） */
+html.land.pai .table > .aband { height: auto; min-width: 0; padding: 0; display: flex; }
+html.land.pai #table > :is(#bandL, #bandR) { grid-area: auto; }
+html.land.pai #table > #bandL { left: calc(var(--NK) + var(--rh) * 2 + 6px); right: calc(50% + var(--rw) * 3 + 6px); top: calc(var(--rw) * 6 + 9px); bottom: 7px; }
+html.land.pai #table > #bandR { left: calc(50% + var(--rw) * 3 + 6px); right: calc(var(--NK) + var(--rw) * 4 + 6px); top: calc(var(--rw) * 6 + 9px); bottom: 8px; justify-content: flex-end; padding: 0 !important; }
+html.land.pai #table.r3ex > #bandR { bottom: calc(var(--rw) * 1.3334 * var(--men) + var(--so0) + 5px); }   /* 自分の河の3段めが7枚を越えて右へ伸びた時は、その上へ */
+html.land.pai #bandL > .ibox { margin-top: 0; }
+html.land.pai body:not(.review) #bandR #actr { margin: 0; display: flex; flex-wrap: wrap-reverse; justify-content: flex-start; gap: 4px; width: 100%; } html.land.pai body:not(.review) #bandR #actr > .act { flex: 1 1 auto; min-width: calc(40% - 4px); min-height: 36px; padding: 0 2px; font-size: min(13px, calc(var(--rw) * .43)); white-space: nowrap; }
+/* 振り返り：左の枠は帯と説明の箱だけ、操作は右の枠に2つずつ2段 */
+html.land.pai body.review #table > #bandL { top: calc(var(--rw) * 6 + 6px); gap: 3px; } html.land.pai body.review #bandL .bl1:empty { display: none; }
+html.land.pai body.review #table > #bandR { flex-direction: column; justify-content: flex-end; gap: 4px; } html.land.pai body.review #bandR #actl { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; margin: 0; } html.land.pai body.review #bandR #actl > .act { flex: 1 1 calc(50% - 4px); min-width: 0; min-height: 34px; margin: 0; padding: 0 2px; font-size: min(12.5px, calc(var(--rw) * .43)); white-space: nowrap; }
+html.land.pai #bandL > .blslot { width: 100%; } html.land.pai body.land.review .ibox > #info .rvev { font-size: 12px; margin: 0; } html.land.pai body.land.review .ibox > #info { padding: 2px 6px; } html.pai:not(.land) body.land.review .aband { padding-bottom: 9px; }   /* 小さい横の画面：手牌の「あなた」「bot」の字が、ボタンの下に隠れないように */
+html.land.pai body.review #bandR #actr { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; margin: 0; } html.land.pai body.review #bandR #actr > .act { flex: 1 1 calc(50% - 4px); min-width: 0; min-height: 34px; margin: 0; padding: 0 2px; font-size: min(12.5px, calc(var(--rw) * .43)); white-space: nowrap; }   /* この版は、質問と「おわる」が #actr にある */
+/* 問題集の答え：正解の牌は持ち上げない（上の「正解」の字が、ミオの解説の箱に隠れた） */
+html.land.pai body.pset .tilebtn.pok { transform: none; }
+/* ---- 印（1.07・横向き・新しい牌の時）。牌を枠で囲まない */
+/* 選んだ牌：輪で囲まず、高く持ち上げて、下と両隣に影を落とす */
+html.land.pai #hand > .tilebtn.sel { bottom: 9px; } html.land.pai .tilebtn.sel .t { --ring: 0 7px 6px -1px rgba(0, 0, 0, .6), 0 1px 5px 1px rgba(0, 0, 0, .5); }
+html.land.pai .tilebtn.sel::before { content: ''; position: absolute; z-index: -1; left: 5%; right: 5%; top: calc(100% + 1px); height: 8px; border-radius: 0 0 5px 5px; background: linear-gradient(rgba(0, 0, 0, .62), rgba(0, 0, 0, .12)); pointer-events: none; }
+/* 最後の捨て牌：枠でなく、月明かりの当たった面（淡い水色）と、下の濃い影 */
+html.land.pai .t.rv.last { --ring: 0 2px 5px 1px rgba(0, 0, 0, .6); z-index: 1; } html.land.pai .t.rv.last::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(circle at 50% 45%, rgba(120, 200, 255, .30), rgba(84, 176, 248, .52)); mix-blend-mode: multiply; pointer-events: none; }
+/* 振り返り・何切る・問題集の「あなた／bot／今回／正解」の字は、自分の抜き牌（z-index 3）より手前。抜き牌に掛かっても読めるように、短い字は濃い地に載せる */
+html.land.pai #handrow:has(.tilebtn:is(.mine, .botring, .pick, .pok)) { z-index: 4; } html.land.pai .tilebtn:is(.mine, .botring):not(.pick, .pok)::after { left: 1px; right: 1px; padding: 1px 0; margin-top: -1px; border-radius: 3px; background: rgba(12, 26, 38, .9); white-space: nowrap; }
+/* 選んだ牌の下の影も牌の一部として押せる（持ち上げた9px分。前は、下の端を2度押しても切れなかった） */
+html.land.pai .tilebtn.sel::before { pointer-events: auto; left: 0; right: 0; top: 100%; height: 9px; background-size: 90% 100%; background-position: 50% 0; background-repeat: no-repeat; }
 </style>
 </head>
 <body>
@@ -1292,9 +1419,12 @@ html.land #handrow .rgt.meflash { border-radius: 6px; animation: meflash .9s eas
     <h3>画面</h3>
     <label class="field" for="speed"><span>相手の打牌を見せる速さ</span>
       <select id="speed"><option value="250">速い</option><option value="400">ふつう</option><option value="700">ゆっくり</option><option value="0">見せない（自分の番までまとめて進める）</option></select></label>
-    <p class="small">晒した牌（副露・抜き牌）は、それぞれの席の右手に出ます（自分は右下、下家は右上、上家は左下）。副露は、鳴いた牌の向きを変えて、出した席の側（上家からなら左端、下家からなら右端）に置きます。河の暗い牌はツモ切り、横向きの牌はリーチ宣言牌、黄色い枠はいちばん新しい打牌です。進んでいる途中に卓を押すと早送りします。</p>
+    <label class="field row" for="konsw"><input type="checkbox" id="konsw"><span>卓の色を、前の緑に戻す（標準は濃紺）</span></label>
+    <p class="small">晒した牌（副露・抜き牌）は、それぞれの席の右手に出ます（自分は右下、下家は右上、上家は左下）。副露は、鳴いた牌の向きを変えて、出した席の側（上家からなら左端、下家からなら右端）に置きます。河の暗い牌はツモ切り、横向きの牌はリーチ宣言牌、いちばん新しい打牌には色の印が付きます。進んでいる途中に卓を押すと早送りします。</p>
     <label class="field row" for="declsw"><input type="checkbox" id="declsw"><span>和了の申告を、順番に1段ずつ見せる（打点 → 祝儀 → サイコロ。途中で画面を押すと、残りをまとめて出します）</span></label>
     <label class="field row" for="mnsw"><input type="checkbox" id="mnsw"><span>北を自分で抜く（国士無双などで、手に残せます。手の北を選んで「北を抜く」。次の局から。華牌は、いつも自動で抜きます）</span></label>
+    <label class="field row" for="paisw"><input type="checkbox" id="paisw"><span>牌を、前の絵に戻す（標準は、立体の牌に太い図柄）</span></label>
+    <p class="small" id="paist" hidden>牌の絵を読めなかったので、前の絵で表示しています。開き直すと、もう一度読みます。</p>
     <label class="field row" for="hintsw"><input type="checkbox" id="hintsw"><span>ヒントを出す（bot の手、受け入れ枚数、放銃率）。ヒントを出して打った手は、記録に印がつきます。</span></label>
     <label class="field row" for="oadvsw"><input type="checkbox" id="oadvsw"><span>リーチのとき、オープンにするかの判定と理由を出す（bot と同じ基準）。判定を見て打った手は、記録に印がつきます。</span></label>
     <button class="plain" id="orulesbtn" type="button">オープンリーチの基準を見る</button>
@@ -1335,10 +1465,10 @@ html.land #handrow .rgt.meflash { border-radius: 6px; animation: meflash .9s eas
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.13-202612260615"></script>
-<script src="mio.js?v=1.06.13-202612260615"></script>
-<script src="engine.js?v=1.06.13-202612260615"></script>
-<script src="backend.js?v=1.06.13-202612260615"></script>
-<script src="app.js?v=1.06.13-202612260615"></script>
+<script src="chara.js?v=1.06.15-202612260700"></script>
+<script src="mio.js?v=1.06.15-202612260700"></script>
+<script src="engine.js?v=1.06.15-202612260700"></script>
+<script src="backend.js?v=1.06.15-202612260700"></script>
+<script src="app.js?v=1.06.15-202612260700"></script>
 </body>
 </html>
