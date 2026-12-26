@@ -2,7 +2,7 @@
 // ミオ卓（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.55';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.57';      // アプリの版。直して公開するたびに 0.01 上げる
 const ENGINE_VER = 'c12f5';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -555,6 +555,7 @@ function startHand(resume, tries) {
     if (!G.swk) G.sw = swBase();   // 切り替えは、局ごとに初めの形へ戻す（設定で持ち越せる）
     G.hold = -1; undoWant = false; skip = false;
   }
+  G.swo = false;   // 切り替えの札は、畳んだ形から始める（開いた札は上家の顔に重なるため）
   // 打ちかけの局は、その局を始めた時の型で打ち直す（局の途中で「相手の打ち方」を替えてから開き直すと、打ちかけの局の相手の手まで替わっていた）
   const hp = resume && Array.isArray(G.handPol) && G.handPol.length === 3 ? G.handPol : G.pol;
   curStart = { d: G.dealer, h: G.honba, k: G.kyotaku, pol: hp.slice(), mn: G.handMn };
@@ -610,10 +611,10 @@ function swStep() {
   if (swHeld()) { swLater(100); return false; }
   return decide(c, true) === true;
 }
-const SW_KEYS = [['a', '和', '自動の和了'], ['n', '鳴', '鳴き'], ['p', '北', '自動の北抜き']];
+const SW_KEYS = [['a', '和', '自動で和了'], ['n', '鳴', '鳴きを聞く'], ['p', '北', '自動で抜く']];
 let swAt = 0;
 function swTap(k) {
-  if (!S || rv || S.status === 0 || performance.now() - swAt < 280) return;   // 続けて2度押して、元に戻してしまわないように
+  if (!S || rv || S.status === 0 || performance.now() - swAt < 280 || swFresh()) return;   // 続けて2度押して、元に戻してしまわないように
   if (k !== 'n' && !(G.handMn & 2)) { flash('この局は前の版で始めたので、次の局から切り替えられます'); return; }
   swAt = performance.now();
   G.sw[k] = G.sw[k] ? 0 : 1;
@@ -625,52 +626,37 @@ function swTap(k) {
     : k === 'n' ? (on ? '鳴き：入' : '鳴き：切。ポンとカンを聞きません（ロンはできます）')
       : on ? '自動の北抜き：入（次のツモから）' : '自動の北抜き：切。「北を抜く」で抜けます');
 }
+// 札は2つの形。畳んだ形＝「和 鳴 北 ▶」の1行（切ってある物は暗い字に線）、開いた形＝1行に「字・名前・スイッチ」
 function swDraw() {
   let b = $('tsw');
   if (!b) {
-    b = el('div', ''); b.id = 'tsw'; b.setAttribute('role', 'group'); b.setAttribute('aria-label', '戻すと、対局中の切り替え');
-    const z = document.createElement('button'); z.className = 'tsu'; z.type = 'button'; z.textContent = '戻'; z.setAttribute('aria-label', '1つ戻す'); z.addEventListener('click', (e) => { e.stopPropagation(); undoTap(); }); b.appendChild(z);   // 動作（入切ではない）：四角い枠。しまっても出したまま
-    const o = el('button', 'tsk'); o.type = 'button'; o.addEventListener('click', (e) => { e.stopPropagation(); swFold(); }); b.appendChild(o);   // つまみ：ふだんは3つの札をしまっておく
-    SW_KEYS.forEach(([k, ch]) => { const x = el('button', 'tsb'); x.type = 'button'; x.dataset.k = k; x.appendChild(el('span', '', ch)); x.addEventListener('click', (e) => { e.stopPropagation(); swTap(k); }); b.appendChild(x); });
+    const part = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text) x.textContent = text; return x; };
+    const btn = (cls, go, ...kids) => { const x = part('button', cls); x.type = 'button'; x.append(...kids); x.addEventListener('click', (e) => { e.stopPropagation(); go(); }); b.appendChild(x); return x; };
+    b = part('div'); b.id = 'tsw'; b.setAttribute('role', 'group'); b.setAttribute('aria-label', '対局中の切り替えと、1手戻す');
+    btn('tsk', swFold, ...SW_KEYS.map(([, ch]) => part('b', '', ch)), part('i', '', '▶'), part('em', '', '◀ たたむ'));
+    btn('tsu', () => { if (!swFresh()) undoTap(); }, part('em', '', '1手戻す'));
+    SW_KEYS.forEach(([k, ch, name]) => { const x = btn('tsb', () => swTap(k), part('b', '', ch), part('em', '', name), part('u')); x.dataset.k = k; x.setAttribute('role', 'switch'); x.setAttribute('aria-label', name); });
     b.addEventListener('click', (e) => e.stopPropagation());   // 卓を押した（早送り）と数えない
   }
-  const host = newLand() ? $('table') : isLand() ? $('bandL') : document.querySelector('.app > main');   // 縦の画面では、手牌の下に横に並べる。小さい横の画面（前の卓）では、前に「おまかせ・戻す」があった左下の枠の下の端
+  const host = newLand() ? $('table') : isLand() ? $('bandL') : document.querySelector('.app > main');   // 縦の画面では、手牌の下。小さい横の画面（前の卓）では、左下の枠の下の端
   if (b.parentNode !== host) host.appendChild(b);
   b.hidden = !S || !!rv;
   if (b.hidden) return;
+  if (S.status === 0) G.swo = false;   // 局が終わったら畳む
   b.classList.toggle('rest', S.status === 0);
-  SW_KEYS.forEach(([k, , name], i) => { const x = b.children[i + 2], on = !!G.sw[k]; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); x.setAttribute('aria-label', `${name}：${on ? '入' : '切'}`); });
-  b.children[0].setAttribute('aria-disabled', String(!canUndo()));
-  const o = b.children[1], off = SW_KEYS.filter(([k]) => !G.sw[k]), sig = G.swo ? 'o' : off.map((x) => x[0]).join('') || '-';
   b.classList.toggle('open', G.swo);
-  if (o.dataset.sig !== sig) {
-    o.dataset.sig = sig;
-    const cap = (t) => { const i = document.createElement('i'); i.textContent = t; return i; };   // el は字を span で包み、札の丸が付いてしまう
-    o.dataset.n = G.swo ? 0 : off.length;
-    // しまっている間も、切ってある物の字は出しておく（切ったまま忘れて、鳴けない・抜けないと思わないように）
-    o.replaceChildren(...(G.swo ? [cap('閉じる')] : off.length ? off.map(([, ch]) => el('span', '', ch)) : [cap('切替')]));
-    o.setAttribute('aria-expanded', String(G.swo));
-    o.setAttribute('aria-label', G.swo ? '切り替えをしまう' : `切り替えを開く${off.length ? `（切：${off.map((x) => x[2]).join('、')}）` : ''}`);
-  }
-  swFit(b);
+  const fold = b.querySelector('.tsk'), off = SW_KEYS.filter(([k]) => !G.sw[k]);
+  SW_KEYS.forEach(([k], i) => { const x = b.querySelector(`.tsb[data-k="${k}"]`), on = !!G.sw[k]; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); fold.children[i].classList.toggle('off', !on); });
+  b.querySelector('.tsu').setAttribute('aria-disabled', String(!canUndo()));
+  fold.setAttribute('aria-expanded', String(G.swo));
+  fold.setAttribute('aria-label', G.swo ? '切り替えをたたむ' : `切り替えを開く${off.length ? `（切：${off.map((x) => x[2]).join('、')}）` : ''}`);
 }
-// 新しい並びで開いた時は2段：下の段が上家の顔に掛からない高さにする
-function swFit(b) {
-  const on = G.swo && isLand() && newSeat();
-  if (!on) { swLow = null; if (b.style.getPropertyValue('--ch')) b.style.removeProperty('--ch'); return; }
-  const f = [...document.querySelectorAll('#center .ficon.left .fc, #center .cwait.left > *')].map((e) => e.getBoundingClientRect()).filter((q) => q.width);
-  if (!f.length) return;   // 顔を描き直している間は、前の高さのまま（draw の終わりにもう1度来る）
-  const key = innerWidth + 'x' + innerHeight, h = Math.max(24, Math.min(44, Math.floor((Math.min(...f.map((q) => q.top)) - b.getBoundingClientRect().top - 4) / 2)));
-  // リーチやオープンで顔が上へ動く。開いている間は低い方に合わせたままにして、札が指の下で動かないようにする
-  swLow = swLow && swLow.key === key ? { key, h: Math.min(swLow.h, h) } : { key, h };
-  const v = swLow.h + 'px';
-  if (b.style.getPropertyValue('--ch') !== v) b.style.setProperty('--ch', v);
-}
-let swLow = null;
-let swFoldAt = 0;
-function swFold() {   // 閉じるのは、つまみだけ（卓を押しても閉じない）
-  if (performance.now() - swFoldAt < 280) return;
-  swFoldAt = performance.now();
+let swFoldAt = -1e9, swFoldEnd = 0;
+// 開いた（畳んだ）直後の0.4秒は受けない。続けて押している間は、止むまで延ばす（長くても4秒）：続けて押した指で、1手戻したり切り替えたりしないように
+function swFresh() { const now = performance.now(); if (now - swFoldAt >= 400) return false; if (now < swFoldEnd) swFoldAt = now; return true; }
+function swFold() {
+  if (swFresh()) return;
+  swFoldAt = performance.now(); swFoldEnd = swFoldAt + 4000;
   G.swo = !G.swo;
   saveLocal(); swDraw();
 }
@@ -726,6 +712,7 @@ function decide(code, auto) {   // auto＝切り替えに従って画面が答�
   G.adv.push(auto ? 8 : -1);
   if (G.hint && !auto) G.hinted++;
   if (oaShown) G.oa++;
+  if (!auto) G.swo = false;   // 自分の手を決めたら札を畳む（上家のリーチの印を隠したままにしない）
   sel = -1; mode = null;
   S = readState();
   saveLocal();
@@ -1479,7 +1466,6 @@ function draw() {
       : `振り返り中：${rv.label}（bot と違った手 ${rv.pos + 1}／${rv.list.length}）`;
   } else if (strip) strip.remove();
   requestAnimationFrame(markInfoMore);   // 縦の画面に替えた時は、横の時の切り取りを外す
-  if ($('tsw') && !$('tsw').hidden) swFit($('tsw'));   // 顔とオープンの待ちを置いた後の位置で決め直す
   outSoon();
 }
 // ツモ牌（14枚目）は、切るまで右端に離して置き、切ったあとで手牌に入れる（何をツモったかが和了の後も分かり、北・華を引いても手牌が左右に動かない）。

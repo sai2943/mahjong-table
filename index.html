@@ -1464,41 +1464,45 @@ html.land.pai .tilebtn.dora.botpick.sel::after { content: ''; left: 50%; right: 
 html.land.pai .tilebtn.dora[data-rule]:not(.sel)::before { content: attr(data-rule); width: auto; height: auto; top: auto; right: auto; border: 0; border-radius: 6px; z-index: 2; }
 /* 選んだ牌は、公開版 1.06.6 と同じく bottom で上げる（transform だと、iPhone で牌の上に横線が入る事がある） */
 html.land.pai #hand > .tilebtn.sel { transform: none; bottom: 9px; }
-/* 対局中の切り替え（和・鳴・北）：上家の手牌と河の間、上の帯のすぐ下。入＝月の金の丸、切＝縁だけの丸に斜めの線（色が分からなくても形で分かる） */
-#tsw { display: flex; flex-direction: row; align-items: center; width: max-content; margin: 8px auto 0; padding: 0 3px; border-radius: 22px; background: rgba(6, 14, 22, .55); box-shadow: inset 0 0 0 1px rgba(233, 220, 174, .22); --td: 30px; }
+/* 対局中の切り替え（和・鳴・北）と「1手戻す」。畳んだ形は1行の札、開いた形は1行に1つ。入＝満ちた月、切＝細い月（色が分からなくても、月の形と場所で分かる） */
+#tsw { --rh: 44px; box-sizing: border-box; width: max-content; margin: 8px auto 0; color: #f4efe0; }
 #tsw[hidden] { display: none; }
-#tsw button { width: 40px; height: var(--ch, calc(var(--td) + 6px)); padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; }
-#tsw span { display: grid; place-items: center; box-sizing: border-box; width: var(--td); height: var(--td); border-radius: 50%; font-size: 14px; font-weight: 800; line-height: 1; border: 1.5px solid rgba(233, 220, 174, .42); color: rgba(233, 236, 240, .85); position: relative; }
-#tsw .tsk { width: 44px; min-height: 44px; height: auto; gap: 2px; }   /* つまみ：しまっている時はこれだけ。切ってある物の字を出す */
-#tsw .tsk[data-n="2"], #tsw .tsk[data-n="3"] { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; } #tsw .tsk:is([data-n="2"], [data-n="3"]) span { width: 20px; height: 20px; font-size: 11px; }   /* 何個切っても 44px の中に収める */
-#tsw .tsu { position: relative; margin-right: 6px; width: 44px; height: 44px; font: inherit; font-size: 15px; font-weight: 800; color: #dfe8f2; z-index: 0; }   /* 戻：押すと1つ戻す（入切の丸とは別の、銀の四角） */
-#tsw .tsu::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: 30px; height: 28px; transform: translate(-50%, -50%); box-sizing: border-box; border: 1.5px solid rgba(190, 208, 228, .75); border-radius: 7px; background: rgba(120, 146, 176, .22); }
-#tsw .tsu[aria-disabled="true"] { opacity: .35; }
-#tsw .tsu:active::before { background: rgba(160, 190, 225, .5); }
-#tsw .tsk i { font-style: normal; font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; color: rgba(233, 220, 174, .9); }
-#tsw:not(.open) .tsb { display: none; }
-#tsw .tsk span::after, #tsw .tsb:not(.on) span::after { content: ''; position: absolute; inset: 3px; background: linear-gradient(135deg, transparent 48%, rgba(255, 176, 150, .8) 48% 52%, transparent 52%); }
-#tsw .on span { border-color: transparent; background: radial-gradient(circle at 38% 34%, #fff6d6, #ecd083 70%, #d9b45c); color: #1a2430; }
-#tsw button:focus-visible span { outline: 2px solid #fff; outline-offset: 1px; }
+#tsw button { box-sizing: border-box; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: 1; white-space: nowrap; display: flex; align-items: center; cursor: pointer; }
+#tsw :is(b, i, em, u) { font-style: normal; text-decoration: none; }
+#tsw b { width: 19px; text-align: center; font-size: 16px; font-weight: 700; color: #f3dc9a; }
+#tsw em { font-size: 13px; }
+#tsw .tsk { position: relative; z-index: 0; height: 44px; width: 96px; gap: 4px; justify-content: center; }
+#tsw .tsk::before { content: ''; position: absolute; z-index: -1; inset: 5px 0; border-radius: 17px; background: #0b1620; border: 1px solid rgba(214, 190, 130, .28); }   /* 見た目は 34px、押せるのは 44px */
+#tsw .tsk i { font-size: 11px; color: #d8c896; }
+#tsw .tsk b.off { color: #7b8994; text-decoration: line-through; text-decoration-thickness: 1.5px; }
+#tsw:not(.open) :is(.tsu, .tsb, .tsk em), #tsw.open .tsk :is(b, i) { display: none; }
+/* 「たたむ」は、畳んだ札と同じ場所に、右と下へ少し広く置く（札のどこを続けて押しても、「1手戻す」や切り替えに当たらない） */
+#tsw.open { display: grid; grid-template-columns: 102px 62px; width: 164px; margin-left: calc(50% - 48px); background: #0b1620; border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(214, 190, 130, .28), 0 4px 14px rgba(0, 0, 0, .35); }
+#tsw.open[hidden] { display: none; }
+#tsw.open button { height: var(--rh); } #tsw.open :is(.tsk, .tsu) { height: var(--hh, 48px); }
+#tsw.open .tsk { width: auto; justify-content: flex-start; padding-left: 11px; color: #d8c896; } #tsw.open .tsk::before { content: none; }
+#tsw .tsu { justify-content: center; } #tsw .tsu em { padding: 7px 5px; border: 1px solid #4d6170; border-radius: 8px; color: #dfe5e8; font-size: 12px; }
+#tsw .tsu[aria-disabled="true"] em { opacity: .35; } #tsw .tsu:active em { background: rgba(160, 190, 225, .3); }
+#tsw .tsb { grid-column: 1 / -1; gap: 7px; padding: 0 10px; border-top: 1px solid rgba(214, 190, 130, .13); }
+#tsw .tsb em { flex: 1; text-align: left; } #tsw .tsb:not(.on) b { color: #7b8994; } #tsw .tsb:not(.on) em { color: #a3afb8; }
+#tsw u { position: relative; box-sizing: border-box; flex: none; width: 38px; height: 22px; border-radius: 11px; background: #0a141c; border: 1px solid #566774; }
+#tsw u::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 68% 42%, #0a141c 56%, #93a0aa 60%); }
+#tsw .on u { background: #3b3523; border-color: #b99c58; } #tsw .on u::after { left: 18px; background: radial-gradient(circle at 42% 38%, #fff6d8, #ecd08a 75%); }
+#tsw button:focus-visible { outline: 2px solid #fff; outline-offset: -3px; border-radius: 10px; }
 #tsw.rest { opacity: .45; }
-/* 小さい横の画面（html に land が付かない前の卓）：左下の枠の下の端に重ねる。開いている間は枠の幅いっぱいに5つ並べ、同じ段の「相談」「早送り」は隠す */
+/* 小さい横の画面（html に land が付かない前の卓）：左下の枠の下の端。開くと、札の場所はそのまま「たたむ」になり、その上に枠の幅の1段が出る（字の横に小さいスイッチ、名前は省く）。同じ段の「相談」「早送り」は隠す */
 html:not(.land) body.land #bandL { position: relative; }
-html:not(.land) body.land #bandL > #tsw { position: absolute; z-index: 5; left: 0; bottom: 0; margin: 0; padding: 0; }
-html:not(.land) body.land #bandL > #tsw button { width: 38px; height: 38px; min-height: 0; }
-html:not(.land) body.land #bandL:has(> #tsw:not([hidden])) #actl { margin-left: 86px; min-height: 36px; }
-html:not(.land) body.land #bandL > #tsw.open { width: 100%; } html:not(.land) body.land #bandL > #tsw.open button { flex: 1 1 0; width: auto; min-width: 0; } html:not(.land) body.land #bandL:has(> #tsw.open:not([hidden])) #actl { visibility: hidden; }
-html:not(.land) body.land #bandL > #tsw.open .tsk { font-size: 10px; letter-spacing: -.5px; flex: 0 0 32px; padding: 0; }
-html.land #tsw { position: absolute; z-index: 5; margin: 0; --td: min(28px, calc(var(--SH) * .066)); left: calc(var(--EC, 36px) + 2px); bottom: 6px; }
+html:not(.land) body.land #bandL > #tsw { --rh: 30px; --hh: 38px; position: absolute; z-index: 5; left: 0; bottom: 0; margin: 0; }
+html:not(.land) body.land #bandL > #tsw .tsk { height: 38px; } html:not(.land) body.land #bandL > #tsw .tsk::before { inset: 2px 0; }
+html:not(.land) body.land #bandL > #tsw.open { width: 100%; grid-template-columns: 50px repeat(3, 1fr); } html:not(.land) body.land #bandL > #tsw.open .tsk { grid-row: 2; grid-column: 1 / -1; width: 102px; } html:not(.land) body.land #bandL > #tsw .tsu em { padding: 5px 3px; font-size: 11px; }
+html:not(.land) body.land #bandL > #tsw.open .tsb { grid-column: auto; justify-content: center; gap: 1px; padding: 0; border: 0; } html:not(.land) body.land #bandL > #tsw.open .tsu { height: 30px; } html:not(.land) body.land #bandL > #tsw.open b { width: 16px; font-size: 14px; } html:not(.land) body.land #bandL > #tsw.open .tsb em { display: none; }
+html:not(.land) body.land #bandL > #tsw u { width: 24px; height: 13px; } html:not(.land) body.land #bandL > #tsw u::after { top: 1px; left: 1px; width: 9px; height: 9px; } html:not(.land) body.land #bandL > #tsw .on u::after { left: 12px; }
+html:not(.land) body.land #bandL:has(> #tsw:not([hidden])) #actl { margin-left: 102px; min-height: 36px; }
+html:not(.land) body.land #bandL:has(> #tsw.open:not([hidden])) #actl { visibility: hidden; }
+html.land #tsw { --rh: clamp(34px, calc(var(--SH) * .097), 44px); position: absolute; z-index: 5; margin: 0; left: calc(var(--EC, 36px) + 2px); bottom: 6px; }
+html.land:not(.pai) #tsw.open :is(.tsk, .tsu) { order: 2; }   /* 前の並びは下の端に置くので、「たたむ」の段もいちばん下 */
 html.land:not(.pai) .land:not(.review) .ibox > #info { height: calc(100% - min(28px, calc(var(--SH) * .066)) - 8px); }   /* 前の並び：箱の下の端に切り替えが乗るので、字はその上まで */
-html.land.pai #tsw { top: -1px; bottom: auto; padding: 0; }
-/* 新しい並びは左上。上の段＝戻・つまみ、開いた時の下の段＝和・鳴・北（前の並びは、そこに顔があるので、手牌の左の上に横に並べる）。幅は、開いても閉じても同じ（つまみと戻が動かない）。河の4列めの手前まで */
-html.land.pai #tsw { display: grid; --tw: min(132px, calc(var(--SH) * .285)); grid-template-columns: repeat(6, calc(var(--tw) / 6)); width: var(--tw); } html.land.pai #tsw[hidden] { display: none; }
-html.land.pai #tsw button { width: 100%; grid-column: span 2; } html.land.pai #tsw :is(.tsu, .tsk) { grid-column: span 3; } html.land.pai #tsw .tsu { width: calc(100% - 6px); }   /* 隣のつまみと離す（押し間違えると1手戻るため） */
-html.land.pai #tsw.open button { min-height: 0; height: var(--ch, 34px); }
-/* しまっている時は「切替」の1つだけ（「戻」は開いた中に入れる） */
-html.land.pai #tsw:not(.open) { display: flex; width: auto; padding: 0; } html.land.pai #tsw:not(.open)[hidden] { display: none; } html.land.pai #tsw:not(.open) .tsu { display: none; } html.land.pai #tsw:not(.open) .tsk { width: 46px; }
-/* 開いた時は「閉じる｜戻」の順（「切替」と「閉じる」が同じ場所になり、「切替」を2度押しても1手戻らない） */
-html.land.pai #tsw.open .tsk { order: -1; width: calc(100% - 6px); } html.land.pai #tsw.open .tsu { width: 100%; }
+html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.open { top: 4px; }   /* 新しい並びは左上、上の帯のすぐ下 */
 </style>
 </head>
 <body>
@@ -1585,7 +1589,7 @@ html.land.pai #tsw.open .tsk { order: -1; width: calc(100% - 6px); } html.land.p
     <p class="small">晒した牌（副露・抜き牌）は、それぞれの席の右手に出ます（自分は右下、下家は右上、上家は左下）。副露は、鳴いた牌の向きを変えて、出した席の側（上家からなら左端、下家からなら右端）に置きます。河の暗い牌はツモ切り、横向きの牌はリーチ宣言牌、いちばん新しい打牌には色の印が付きます。進んでいる途中に卓を押すと早送りします。</p>
     <label class="field row" for="declsw"><input type="checkbox" id="declsw"><span>和了の申告を、順番に1段ずつ見せる（打点 → 祝儀 → サイコロ。途中で画面を押すと、残りをまとめて出します）</span></label>
     <label class="field row" for="mnsw"><input type="checkbox" id="mnsw"><span>北は、はじめは自分で抜く（卓の左の「北」が、局の始まりで切になります。入の時も、么九牌が10種以上なら北を1枚残します。華牌は、いつも自動で抜きます）</span></label>
-    <label class="field row" for="swksw"><input type="checkbox" id="swksw"><span>卓の左の「切替」を開くと出る「和・鳴・北」を、次の局へ持ち越す（切の時は、局ごとに元へ戻ります）</span></label>
+    <label class="field row" for="swksw"><input type="checkbox" id="swksw"><span>卓の左の「和・鳴・北」の切り替えを、次の局へ持ち越す（切の時は、局ごとに元へ戻ります）</span></label>
     <label class="field row" for="paisw"><input type="checkbox" id="paisw"><span>牌を、前の絵に戻す（標準は、立体の牌に太い図柄）</span></label>
     <p class="small" id="paist" hidden>牌の絵を読めなかったので、前の絵で表示しています。開き直すと、もう一度読みます。</p>
     <label class="field row" for="hintsw"><input type="checkbox" id="hintsw"><span>ヒントを出す（bot の手、受け入れ枚数、放銃率）。放銃率は、bot どうしの対局で数えた目安です。ヒントを出して打った手は、記録に印がつきます。</span></label>
@@ -1628,10 +1632,10 @@ html.land.pai #tsw.open .tsk { order: -1; width: calc(100% - 6px); } html.land.p
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.55-202612261745"></script>
-<script src="mio.js?v=1.06.55-202612261745"></script>
-<script src="engine.js?v=1.06.55-202612261745"></script>
-<script src="backend.js?v=1.06.55-202612261745"></script>
-<script src="app.js?v=1.06.55-202612261745"></script>
+<script src="chara.js?v=1.06.57-202612261854"></script>
+<script src="mio.js?v=1.06.57-202612261854"></script>
+<script src="engine.js?v=1.06.57-202612261854"></script>
+<script src="backend.js?v=1.06.57-202612261854"></script>
+<script src="app.js?v=1.06.57-202612261854"></script>
 </body>
 </html>
