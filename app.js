@@ -2,7 +2,7 @@
 // ミオ卓（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.25';      // アプリの版。直して公開するたびに 0.01 上げる（Tally と同じ決め方。変更履歴は CHANGELOG.md）
+const APP_VER = '1.06.33';      // アプリの版。直して公開するたびに 0.01 上げる（Tally と同じ決め方。変更履歴は CHANGELOG.md）
 const ENGINE_VER = 'c12f4';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -519,7 +519,6 @@ function syncHeroPol() {
   else if (isHeroH(G.pol[G.human]) || isHumanType(G.pol[G.human])) G.pol[G.human] = 23;
 }
 let heroPolNow = 22;   // いまエンジンに入っている、あなたの席の型（振り返りでは、その局の型）
-const humanMode = () => isHeroH(heroPolNow);
 // 局の始まりの条件（curStart）をエンジンに入れて始め、打ちかけの局なら、打った所まで打ち直す。全部の決定が読めたら true
 function beginHand(resume) {   // 打ち直した先が局の終わり（0）でもよい。その時は、開いてから記録する
   for (let i = 0; i < 3; i++) if (!ex.api_set_policy(i, curStart.pol[i])) return false;   // この版に無い打ち方の番号
@@ -1523,7 +1522,7 @@ function drawHand() {
       const north = S.manual && !S.pafter && tileKind(x.t) === 23;
       if (!x.o.can && !north) b.classList.add('locked');
       if (mode) b.classList.add(x.o.can && x.o.riichi ? 'cand' : 'dim');
-      if (mode && G.oadv && S.opts.openOk && x.o.can && x.o.riichi) b.classList.add(x.o.open ? 'oyes' : 'ono');
+      if (mode && G.oadv && S.opts.openOk && x.o.can && x.o.riichi) { const k = openAdvice(x.o).kind; if (k !== 'out') b.classList.add(k === 'open' ? 'oyes' : k === 'hold' ? 'ohold' : 'ono'); }
       if (x.t === sel) b.classList.add('sel');
       if (G.hint && x.t === S.sugTile && S.sugKan < 0) b.classList.add('botpick');
       b.addEventListener('click', () => tapTile(x));
@@ -1658,27 +1657,39 @@ function drawActions() {
   if (G.hint) info.appendChild(el('p', 'hint', `bot なら：${describe(botCode(), 1)}`));
 }
 
-// ---- オープンリーチの判定：判定はエンジン（bot と同じ open_rule）。ここでは、その理由を言葉にするだけ（基準は v19：翻数で決める） ----
-// 翻数＝リーチの1翻＋役（どの待ちで和了っても付くもの）＋ドラ類（表ドラ・金紫の5・抜いた北・夏・秋）。ツモ・一発・裏ドラ・オープンの1翻は数えない（エンジンが牌ごとに数える）
-// 返す値：ok＝オープンするか、fact＝この手の事実（待ち・翻数・山など）、why＝基準からの理由（ひとこと）
-function openAdvice(x) {
-  const me = G.human, u = x.uke, h = x.ohan || 0, L = S.left, H = S.honba, dealer = S.dealer === me;
-  if (x.orule === 1) return { ok: true, fact: `待ち${u}枚`, why: '9枚以上は、ツモで和了れる見込みが高い' };
-  const hm = humanMode();
-  if (x.orule === 2) return dealer ? { ok: true, fact: `親・待ち${u}枚・翻数${h}`, why: hm ? '降りやすい相手でも、親の7〜8枚は翻数6以上なら得（山40枚以上）' : '親はツモの得が大きく、翻数6以上ならなお大きい（山40枚以上）' }
-    : { ok: true, fact: `待ち${u}枚・翻数${h}`, why: '子の7〜8枚は、翻数6以上ならツモの得が大きい（山40枚以上）' };
-  if (x.orule === 3) return { ok: true, fact: `親・待ち${u}枚・翻数${h}`, why: '親はツモの得が大きいので、翻数2から（山40枚以上）' };
-  if (x.open) return { ok: true, fact: `待ち${u}枚`, why: '' };
-  if (S.players.some((p, i) => i !== me && p.riichi)) return { ok: false, fact: '先にリーチ者がいる', why: 'このときは、どの形でもオープンしない' };
-  if (u < 7) return { ok: false, fact: `待ち${u}枚`, why: '7枚未満は、ロンを捨てる損が大きい' };
-  if (H >= 2) return { ok: false, fact: `${H}本場`, why: 'オープンは1本場まで' };
-  if (L < 40) return { ok: false, fact: `山${L}枚`, why: '7〜8枚待ちは、山40枚から（ツモの回数が足りない）' };
-  if (dealer) return { ok: false, fact: `親・待ち${u}枚・翻数${h}`, why: hm ? '降りやすい相手には、親の7〜8枚は翻数6から（5以下は約−1枚）' : '親でも、リーチだけ（翻数1）の手はふつうのリーチ' };
-  if (hm) return { ok: false, fact: `子・待ち${u}枚・翻数${h}`, why: '降りやすい相手には、子の7〜8枚はオープンしない（得が0）' };
-  return { ok: false, fact: `待ち${u}枚・翻数${h}`, why: '子の7〜8枚は、翻数6から' };
+// ---- 先制オープンの助言：単元1の決まり（lesson の units/open-first.md §5）。1.06.33 で、bot の基準（翻数・親子・山の残り）から差し替えた。開発版と同じ ----
+// 決まり：先制リーチすると決め、宣言牌を決めた後、見た目枚数（自分から見えていない待ちの牌の枚数）を数える。8枚以下は普通のリーチ。10枚以上はオープンリーチ。
+// 9枚は、どちらを選んでもよい（12/17 判断役 pset-voice1。研究の判定は保留のまま。内部の印は記録の互換のため 'hold' のまま）。
+// 先にリーチ者がいる時（追っかけ）は、決まりの対象外。研究で指定した bot の型（v24）を相手に確かめた決まりで、人が相手の時は未確認。
+// 待ちの枚数はエンジンの uke（自分から見えていない待ち牌の枚数。金・紫の5は同じ5、白ぽっちは白。リーチ後の白ぽっちの分は足さない）。
+// bot（相手の2人と、ヒント・おまかせの手）は別の基準で打つ（x.open）。ここでは「bot の基準では…」と言う時だけ使う
+// 返す値：kind＝'riichi'｜'open'｜'hold'｜'out'、label＝判定の言葉、fact＝この手の事実、why＝基準の表の区分（8枚以下・10枚以上。9枚は「どちらでも正解」。対象外は理由の文）、bot＝bot の基準（決まりと同じ向きなら ''）
+const OPEN_LABEL = { riichi: '普通のリーチ', open: 'オープン', hold: 'どちらでも', out: '対象外' };   // 横の画面の小さい箱に1行で収める。理由は2行目と「基準」に
+function openRuleKind(u, chase) { return chase ? 'out' : u <= 8 ? 'riichi' : u === 9 ? 'hold' : 'open'; }
+// 国士無双のテンパイ（切った後の13枚が全部ヤオ九牌で、12種類以上）。エンジンの待ちの枚数（uke）は国士を数えない（0 になる）ので、決まりを当てない。北が待ちになる手は単元1の範囲の外
+function kindsAfter(x) {
+  const me = S.players.find((p) => p.hand && p.hand.includes(x.t)) || S.players[G.human];   // 振り返りでは、その牌を持つ席（牌の番号は1枚ずつ別）
+  const h = me.hand.slice(), i = h.indexOf(x.t);
+  if (i >= 0) h.splice(i, 1);
+  return h.map((t) => (t >= 0 && t < 108 ? tileKind(t) : -1));
 }
-// 手の高さの目安（エンジンの sure_han と同じ数え方）の内わけ。表示だけに使う（合計がエンジンと合わなければ出さない）
-// エンジン c12 から：北を手で使えるのは小四喜・大四喜・国士無双だけ。ほかの形で北が残るとテンパイにならない。その3つの北待ちは、他家が抜いた北でロンできる
+// 切った後の13枚が、国士無双のテンパイか（ヤオ九牌だけで、12種類以上）
+function kokushiAfter(x) { const ks = kindsAfter(x); return ks.length === 13 && ks.every((k) => YAOCHU_KINDS.has(k)) && new Set(ks).size >= 12; }
+// 切った後の手牌に北が残る手（エンジンの待ちの枚数は北を数えない）。決まりを当てない
+function northKept(x) { return kindsAfter(x).includes(NORTH_KIND); }
+function openAdvice(x) {
+  const nc = kokushiAfter(x) ? '国士無双' : northKept(x) ? '北を手に残す手' : '';
+  if (nc) return { kind: 'out', label: OPEN_LABEL.out, fact: nc, why: 'この欄では、待ちの枚数を確かめられない', bot: '', nocount: true };
+  const chase = S.players.some((p, i) => i !== G.human && p.riichi), u = x.uke, kind = openRuleKind(u, chase);
+  const bo = x.open ? 'オープン' : '普通のリーチ';
+  if (kind === 'out') return { kind, label: OPEN_LABEL.out, fact: 'すでにリーチ者がいる', why: '決まりは、先制の時だけ', bot: `bot の基準では、${bo}` };
+  // 1.07：横の画面の小さい箱で1行に収める。判定（普通のリーチ・オープン）は1行目の札にあるので、ここは基準の表の左の列（枚数の区分）だけ。
+  //   9枚は区分が事実と同じになるので、表の右の列（どちらでも正解）。前は「8枚以下は、普通のリーチ」などで、912×420 でも箱の下に隠れていた
+  const why = kind === 'riichi' ? '8枚以下' : kind === 'open' ? '10枚以上' : 'どちらでも正解';
+  const bot = kind === 'hold' || (kind === 'open') !== !!x.open ? `bot の基準では、${bo}` : '';
+  return { kind, label: OPEN_LABEL[kind], fact: `見た目${u}枚`, why, bot };
+}
+// 北を手で使えるのは小四喜・大四喜・国士無双だけ。ほかの形で北が残るとテンパイにならない。その3つの北待ちは、他家が抜いた北でロンできる
 const NORTH_KIND = 23;
 function shText(x) {
   if (x.shanten !== 0) return `${x.shanten}シャンテン`;
@@ -1700,28 +1711,7 @@ function doraNext(k) {
   if (k <= 26) return 24 + ((k - 24 + 1) % 3);
   return -1;
 }
-function doraParts() {
-  const me = S.players[G.human], cc = {};
-  let g5 = 0;
-  const add = (t) => { const k = tileKind(t); cc[k] = (cc[k] || 0) + 1; if ((k === 4 || k === 13) && (t & 3) >= 2) g5++; };
-  me.hand.forEach(add);
-  me.melds.forEach((m) => m.tiles.forEach(add));
-  const fl = [0, 0, 0, 0];
-  me.pulled.forEach((t) => { const k = tileKind(t); if (k >= 27 && k <= 30) fl[k - 27]++; });
-  const norths = me.nNorth;
-  let omote = 0;
-  S.dora.forEach((t) => {
-    const k = tileKind(t);
-    if (k >= 27 && k <= 30) { fl[k - 27]++; return; }
-    const dk = doraNext(k);
-    omote += (cc[dk] || 0) + (dk === 23 ? norths : 0);
-  });
-  const b5 = (cc[4] || 0) + (cc[13] || 0) - g5, aki = Math.min(2, fl[2]);
-  const r = { omote, g5, north: norths + (norths === 4 ? 4 : 0), aki: (aki >= 1 ? g5 : 0) + (aki >= 2 ? b5 + norths : 0), natsu: 2 * Math.min(2, fl[1]) };
-  r.total = r.omote + r.g5 + r.north + r.aki + r.natsu;
-  return r;
-}
-// 判定の欄（3行）：1行目＝判定と切る牌、2行目＝この手の事実 → 理由、3行目＝ドラの内わけ。
+// 判定の欄（3行）：1行目＝判定と切る牌、2行目＝見た目枚数と決まり、3行目＝bot の基準（決まりと違う時）、その下に待ちの強さ。
 // x＝選んでいる牌（なければ、待ちのいちばん強い牌（出やすさ込みの枚数。同じなら翻数・枚数の多い順）で判定する。bot の打牌は見せない）。m＝押したボタン（'riichi'／'open'）
 // 12/12 利用者「いちばん強い待ちの話をしてほしい。どうでもよい選択の情報が多すぎる」：選んでいないときは、枚数が同じでも弱い待ちの牌を出さない
 function openLine(x, m) {
@@ -1734,10 +1724,12 @@ function openLine(x, m) {
   if (!tgt) return box;
   const a = openAdvice(tgt);
   const l1 = el('div', 'oa1');
-  l1.appendChild(el('b', a.ok ? 'oyes' : 'ono', a.ok ? 'オープン' : 'ふつうのリーチ'));
+  const kindOf = (v) => openAdvice(v).kind;
+  l1.appendChild(el('b', a.kind === 'open' ? 'oyes' : a.kind === 'hold' ? 'ohold' : 'ono', a.label));
   l1.appendChild(el('span', 'otile', `${tileLabel(tgt.t)}切り`));
-  if (!chosen && cands.some((v) => v.open !== tgt.open)) l1.appendChild(el('span', 'onote', '切る牌で変わる'));
-  if (m && cands.every((v) => v.open === (m === 'riichi'))) l1.appendChild(el('span', 'owarn', m === 'riichi' ? 'いま「リーチ」を押しています' : 'いま「オープン」を押しています'));
+  if (!chosen && cands.some((v) => kindOf(v) !== a.kind)) l1.appendChild(el('span', 'onote', '切る牌で変わる'));
+  // 押したボタンが、どの牌を切っても決まりと逆の時だけ知らせる（9枚・追っかけでは知らせない）
+  if (m && cands.every((v) => kindOf(v) === (m === 'riichi' ? 'open' : 'riichi'))) l1.appendChild(el('span', 'owarn', m === 'riichi' ? '押したのはリーチ' : '押したのはオープン'));
   const b = el('button', 'olink', '基準');
   b.type = 'button';
   b.addEventListener('click', showOpenRules);
@@ -1745,27 +1737,19 @@ function openLine(x, m) {
   box.appendChild(l1);
   const l2 = el('div', 'oa2');
   l2.appendChild(el('span', 'ofact', a.fact));
-  if (a.why) { l2.appendChild(el('span', 'oarrow', '→')); const w = el('span', 'owhy'); w.appendChild(phr(autoPhr(a.why))); l2.appendChild(w); }   // 1.05：語の途中で折り返さない
+  if (a.why && a.kind !== 'out') { const w = el('span', 'owhy'); w.appendChild(phr(autoPhr(`（${a.why}）`))); l2.appendChild(w); }
+  else if (a.why) { l2.appendChild(el('span', 'oarrow', '→')); const w = el('span', 'owhy'); w.appendChild(phr(autoPhr(a.why))); l2.appendChild(w); }   // 1.05：語の途中で折り返さない
   box.appendChild(l2);
+  if (a.bot) box.appendChild(el('div', 'oa3', a.bot));
   // フリテンの待ちが2枚以下なら、待ちが替わるまでダマ（bot v17 も同じ。打ち比べ35：待ち1 +5.3、待ち2 +3.3。1巡だけ待つのは +1.6〜+1.9）
   const riverK = new Set(S.players[G.human].river.map(tileKind));
   riverK.add(tileKind(tgt.t));
   let furi = false;
   for (let k = 0; k < 31; k++) if ((tgt.waits >>> k) & 1 && riverK.has(k)) furi = true;
-  if (furi && tgt.uke <= 2) box.appendChild(el('div', 'oa4', `フリテンの待ち${tgt.uke}枚 → 待ちが替わるまでダマ、替わったらリーチ（すぐ曲げるより1回あたり+3〜+5）`));
+  if (furi && !a.nocount && tgt.uke <= 2) box.appendChild(el('div', 'oa4', `フリテンの待ち${tgt.uke}枚 → 待ちが替わるまでダマ、替わったらリーチ（すぐ曲げるより1回あたり+3〜+5）`));
   // 待ちの強さ（出やすさ込みの枚数）：待ち牌1枚を、字牌 1.8・1萬9萬 1.7・1・9 1.4・2・8 1.25・3・7 1.05・4〜6 1.0 枚として数えた合計（bot と同じ数え方）
-  const wl = waitStrengthLine(tgt, cands, rem);
+  const wl = a.nocount ? null : waitStrengthLine(tgt, cands, rem);   // 国士無双・北を手に残す手では、枚数を確かめられないので出さない
   if (wl) box.appendChild(wl);
-  if (tgt.ohan > 0) {
-    const yh = Math.max(1, tgt.oyh || 1), dr = Math.max(0, tgt.ohan - yh);
-    let line3 = `翻数${tgt.ohan}＝リーチ1${yh > 1 ? `・役${yh - 1}` : ''}${dr > 0 ? `・ドラ類${dr}` : ''}`;
-    const dp = doraParts();
-    if (dp.total === dr && dr > 0) {
-      const parts = [['表ドラ', dp.omote, ''], ['金紫の5', dp.g5, 'で'], ['抜いた北', dp.north, 'で'], ['秋', dp.aki, 'で'], ['夏', dp.natsu, 'で']].filter((p) => p[1] > 0).map((p) => `${p[0]}${p[2]}${p[1]}`);
-      line3 += `（${parts.join('、')}）`;
-    }
-    box.appendChild(el('div', 'oa3', line3));
-  }
   return box;
 }
 const WAIT_W = (k) => (k >= 20 ? 1.8 : k >= 18 ? 1.7 : [1.4, 1.25, 1.05, 1.0, 1.0, 1.0, 1.05, 1.25, 1.4][k % 9]);
@@ -1789,46 +1773,37 @@ function waitStrengthLine(tgt, cands, rem) {
   if (best && best !== tgt && bv > me.v + 0.05) d.appendChild(el('span', 'onote', ` → いちばん強いのは${tileLabel(best.t)}切り ${bv.toFixed(1)}`));
   return d;
 }
-function openRulesEl(fromMenu) {
+function openRulesEl() {
   const box = el('div', 'orules');
-  const hm = fromMenu ? isHeroH(G.pol[G.human]) : humanMode();   // 設定から開いたときは、次の局の型で
-  box.appendChild(el('h2', '', hm ? 'オープンリーチの基準（降りやすい相手）' : 'オープンリーチの基準'));
-  box.appendChild(el('p', '', hm
-    ? 'いまは相手が2人とも「人に近い型」なので、降りやすい相手向けの基準です。先にリーチ者がいない（先制の）ときだけ、次のどちらかならオープン。それ以外は、ふつうのリーチ。'
-    : '先にリーチ者がいない（先制の）ときだけ、次のどれかならオープン。それ以外は、ふつうのリーチ。bot と同じ基準です（12/12 から、ドラ類ではなく翻数で決めます）。'));
+  box.appendChild(el('h2', '', '先制リーチをオープンにするか'));
+  box.appendChild(el('p', '', '先制リーチすると決め、宣言牌を決めたら、その牌を切った後の見た目枚数（自分から見えていない待ちの牌の枚数）を数えます。'));
   const tb = el('table', 'otbl');
-  (hm ? [['', '待ち', 'ほかの条件'], ['①', '9枚以上', 'なし（いつでも）'], ['②', '親で7〜8枚', '翻数6以上・山40枚以上・1本場まで']]
-    : [['', '待ち', 'ほかの条件'], ['①', '9枚以上', 'なし（いつでも）'], ['②', '子で7〜8枚', '翻数6以上・山40枚以上・1本場まで'], ['③', '親で7〜8枚', '翻数2以上・山40枚以上・1本場まで']]).forEach((r, i) => {
+  [['見た目枚数', 'リーチ'], ['8枚以下', '普通のリーチ'], ['9枚', 'どちらでも正解'], ['10枚以上', 'オープンリーチ']].forEach((r, i) => {
     const tr = el('tr', '');
     r.forEach((c) => tr.appendChild(el(i ? 'td' : 'th', '', c)));
     tb.appendChild(tr);
   });
   box.appendChild(tb);
-  box.appendChild(el('p', 'small', '待ち＝自分から見えていない待ち牌の枚数（受け入れ枚数）。翻数＝リーチの1翻＋役（平和・タンヤオ・役牌など、どの待ちで和了っても付くもの）＋ドラ類（表ドラ・金と紫の5・抜いた北・夏（1枚で2）・秋）。ツモ・一発・裏ドラと、オープンで増える1翻は数えません。'));
-  const ul = el('ul', '');
-  ['オープンにすると、相手は待ち牌を切れません（手詰まりのときだけ放銃）。ロンはほぼ無くなり、ツモで和了ることになります。代わりに1翻増えます。',
-    'ツモは2人から点と祝儀が入ります。手が高いほど、ロンをツモに替える得が大きくなります。役もドラも、1翻あたり同じくらい効きます（子の7〜8枚待ち・山40枚以上で、1翻あたり約+1枚）。',
-    '子の7〜8枚待ちは、翻数5以下だと約−1.2枚、6以上で約+1.3枚。得は小さいので、迷ったらふつうのリーチでも大差ありません。',
-    '親は、ツモの得が子より大きいので、7〜8枚待ちなら翻数2から（翻数5以下で約+1.2枚、6以上で約+5.0枚）。リーチだけ（翻数1）の手は、ふつうのリーチ。',
-    '山39枚以下の7〜8枚待ちは、ツモの回数が足りず、子はマイナス（約−1〜−3枚）、親もほぼ0です。',
-    '待ちが広いほどツモで和了れるので、9枚以上はいつでも得（9〜11枚で子 約+4.7枚・親 約+6〜+11枚、12枚以上で約+11〜+14枚）。6枚以下はマイナスです。',
-    '先にリーチ者がいるときと、2本場以降は、オープンしません（先にリーチ者がいると、7〜8枚でも −1.8枚）。',
-    '数字は bot（v20）どうしの打ち比べ（先制・1本場まで、約8万場面、2本）。役もドラも同じくらい効くことは、v18 どうしの約14万場面から。'].forEach((t) => ul.appendChild(el('li', '', t)));
-  const ul2 = el('ul', '');
-  ['ふつうのリーチを受けると、降りる人は手を捨ててくれます。オープンだと待ちが見えるので、相手は降りずに待ちだけ避けて手を進めます。だから、降りやすい相手ほどオープンは損になります。',
-    'リーチを受けたら2シャンテン以上はすぐ降りる相手（人に近い型）だと、子の7〜8枚は翻数6以上でも約0枚、親の7〜8枚は翻数5以下で約−1枚、6以上で約+3枚。9枚以上はまだ得です（子 +2、親 +4〜+6）。',
-    'テンパイしていないとほぼ降りる、とても慎重な相手なら、12枚以上と親の9枚以上だけにします。',
-    hm ? 'いまはこの基準で判定しています。相手の型をどちらか「標準」に戻すと、bot 相手の基準に戻ります。' : '設定で相手を2人とも「人に近い型」にすると、判定もこの基準になります。',
-    '数字は v20 の打ち比べ（相手の降り方だけを替えて同じ配牌、相手ごとに約8万場面）。'].forEach((t) => ul2.appendChild(el('li', '', t)));
-  // いまの基準の理由を先に、もう一方の相手のときを後に
-  if (hm) { box.appendChild(el('h3', '', 'なぜ（相手が降りやすいとき）')); box.appendChild(ul2); box.appendChild(el('h3', '', '押してくる相手（bot）のとき')); box.appendChild(ul); }
-  else { box.appendChild(el('h3', '', 'なぜ')); box.appendChild(ul); box.appendChild(el('h3', '', '相手が降りやすいとき')); box.appendChild(ul2); }
+  box.appendChild(el('p', 'small', '8枚以下と10枚以上は、4つの検査を通った決まりです。9枚は、どちらを選んでもかまいません。9枚から開けるか、10枚から開けるかを先に自分で決めておくと、卓で迷わずに済みます。'));
+  box.appendChild(el('p', 'small', '数え方：待ちの牌の種類ごとに、4枚から自分に見えている牌を除いた残りを数えて、合計します。見えている牌は、自分の手牌・3人の河・3人の副露（暗槓も）・ドラ表示牌。宣言牌と鳴かれた牌は、それぞれ1度だけ数えます。金の5・紫の5は同じ5として、白ぽっちは白として数えます。リーチの後に白ぽっちを引くと和了になる分は足しません。抜き牌は数えません。北が待ちになる手（国士無双など）は、この決まりの対象外です。判定の欄は、国士無双のテンパイと、切った後の手牌に北が残る手を「対象外」と出します（この欄では、待ちの枚数を確かめられません）。'));
+  const list = (title, items) => { box.appendChild(el('h3', '', title)); const ul = el('ul', ''); items.forEach((t) => ul.appendChild(el('li', '', t))); box.appendChild(ul); };
+  list('使える場面', ['先制リーチの時だけ。追っかけリーチは、この決まりの対象外です。',
+    'リーチするかどうか、どの牌を切るかは、この決まりでは決めません。決めた後の、普通のリーチかオープンかの2択だけです。',
+    'フリテンでも、ダマでロンできる役がなくても、先制リーチをすると決めた後は同じ決まりを使います。それぞれに分けた時の期待値の差は、まだ確かめていません。',
+    '研究で指定した bot の型を相手にした計算で確かめた決まりです（ミオ卓の相手の bot とは版が違います）。人が相手の時にも成り立つかは、まだ確認できていません。']);
+  list('9枚をどちらでも正解にする理由', ['枚数だけの決まりを比べると、上位の2つは「9枚以上で開ける」と「10枚以上で開ける」でした。この2つで答えが分かれるのが9枚です。',
+    'どちらの期待値が高いかは、研究では決まっていません（配牌と山を替えて計算し直すと首位が入れ替わり、調べた卓によって、有利なほうが逆になりました）。']);   // 1.07：言葉の決まり（style.md 1. の3・5）。前は「どちらが上か」「配を引き直すと」
+  list('bot との違い', ['相手の bot と、ヒントの手は、この決まりではなく、bot の基準で打ちます。bot は、先制でリーチする場合、9枚以上はオープンにし、7〜8枚でも、親か子か・翻数・山の残り・本場の条件を選んでオープンにします。',
+    '判定の欄に「bot の基準では…」と出るのは、決まりと bot の基準が違う時（と、9枚・追っかけの時）です。国士無双のテンパイと、切った後の手牌に北が残る手は「対象外」と出し、bot の基準も出しません。',
+    '決まりどおりに打つと、振り返りで「bot と違う選択」に数えられる事があります。',
+    'bot の基準は、人が覚える決まりとしては確かめていません。']);
+  box.appendChild(el('p', 'small', '出典：教材の単元1「先制リーチをオープンにするか」。'));
   return box;
 }
 function showOpenRules(src) {
   const sh = $('sheet'), body = $('sheetbody'), foot = $('sheetfoot');
   sh.classList.remove('res', 'two');
-  body.replaceChildren(openRulesEl(src === 'menu'));
+  body.replaceChildren(openRulesEl());
   if (foot) foot.replaceChildren(btn('閉じる', 'call', closeSheet));
   sh.classList.add('on');
   sh.scrollTop = 0;
@@ -2540,8 +2515,8 @@ function setup() {
     syncHeroPol();
     saveLocal();
     const now = isHeroH(G.pol[G.human]);
-    if (now && !was) flash('次の局から、相手は2人とも人に近い型。オープンの判定も、降りやすい相手向けの基準にします');
-    else if (!now && was) flash('次の局から、オープンの判定は bot 相手の基準に戻ります');
+    if (now && !was) flash('次の局から、相手は2人とも人に近い型。ヒントの手（bot の基準）も、降りやすい相手向けになります');
+    else if (!now && was) flash('次の局から、ヒントの手は bot 相手の基準に戻ります');
     else flash('相手の型は、次の局から変わります');
   };
   $('pol1').addEventListener('change', polChange);
