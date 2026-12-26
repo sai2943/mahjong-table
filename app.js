@@ -2,7 +2,7 @@
 // ミオ卓（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.63';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.65';      // アプリの版。直して公開するたびに 0.01 上げる
 const ENGINE_VER = 'c12f5';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -2252,9 +2252,9 @@ function resWinW(w, hi, sec) {
     const a = [n];
     if (n === '色牌') { const ts = iroPai(w), iro = [d.red ? '赤' + d.red : '', d.gold ? '金' + d.gold : '', d.purple ? '紫' + d.purple : ''].filter(Boolean).join(' '); if (ts && ts.length) { const h = paiHtml({ ts }, 'hitotsuzutsu'); h.setAttribute('aria-label', iro); a.push(h); } else a.push(iro); }
     if (n === 'アリス' || n === 'チューリップ') {   // めくった牌は初めの5枚まで。残りは枚数で
-      const f = sp('ph'), fl = d.flips.slice(0, 5), nokori = Math.max(d.nFl || 0, d.flips.length) - fl.length;
+      const f = sp('ph'), fl = d.flips.slice(0, 5), nokori = d.flips.length - fl.length, tsuzuku = d.flips.length >= 10 && d.flips[9].n > 0;   // 記録は10枚まで。10枚目も当たりなら、その先がある
       fl.forEach((x) => { const e = sp('nw', ''); e.append(tileEl(x.t, 'yp' + (x.n ? '' : ' miss'))); if (x.n > 1) e.append(el('b', 'pn', '×' + x.n)); f.append(e); });
-      a.push(`${d.fuyuHits}ヒット` + (w.menzen ? '（門前×2）' : ''), f); if (nokori > 0) a.push(`ほか${nokori}枚`);
+      a.push(`${d.fuyuHits}ヒット` + (w.menzen ? '（門前×2）' : ''), f); if (nokori > 0) a.push(`ほか${nokori}枚${tsuzuku ? '以上' : ''}`);
     }
     const e = chip(a, v); if (n === 'アリス' || n === 'チューリップ') e.classList.add('hiro'); return e;
   })));
