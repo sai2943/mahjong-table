@@ -2,7 +2,7 @@
 // ミオ卓（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.93';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.95';      // アプリの版。直して公開するたびに 0.01 上げる
 const ENGINE_VER = 'c13b1';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -410,7 +410,7 @@ function readState() {
 const LS_KEY = 'rocket5.table.v1';
 const LS_ARCH = 'rocket5.table.archive.v1';   // 打った局の控え（この端末）。データ置き場に届かなかった分を、あとで送り直すため
 const G = {            // いまの対局
-  sid: '', handNo: 0, dealer: 0, honba: 0, kyotaku: 0, totals: [0, 0, 0], human: 0, pol: [23, 147, 147], polv: 147, handPol: null, hint: false, speed: 400, mn: false, handMn: 0, decl: true, oadv: true, oa: 0,
+  sid: '', handNo: 0, dealer: 0, honba: 0, kyotaku: 0, totals: [0, 0, 0], human: 0, pol: [147, 147, 147], polv: 147, handPol: null, hint: false, speed: 400, mn: false, handMn: 0, decl: true, oadv: true, oa: 0,
   seed: [0, 0], decs: [], sugs: [], turns: [], kinds: [], undo: 0, hinted: 0, chunk: [], chunkNo: 0, lifetime: null, note: '',
   adv: [],   // 判断ごとの印：8＝切り替えに従った自動の答え、-1＝自分で決めた（ヒントを見たかは記録していない）
   sw: { a: 1, n: 1, p: 1 }, hold: -1, swk: false, swo: false,   // 対局中の切り替え（和・鳴・北。1＝入）、自動で答えない決定の番号、次の局へ持ち越すか、札を開いているか
@@ -514,14 +514,10 @@ async function connectDb() {
 }
 
 // ---- 局の進行 ----
-// あなたの席の型（判定・「bot なら」に使う）：相手が2人とも「人に近い型」（126＝h23。前の版の 120・122・124 も）なら、降りやすい相手向けの線（127＝v23h。オープンだけ控えめ）
-const isHumanType = (x) => x === 126 || x === 124 || x === 122 || x === 120;
-const isHeroH = (x) => x === 127 || x === 125 || x === 123 || x === 121;
-function syncHeroPol() {
-  const both = isHumanType(G.pol[(G.human + 1) % 3]) && isHumanType(G.pol[(G.human + 2) % 3]);
-  if (both) G.pol[G.human] = 127;
-  else if (isHeroH(G.pol[G.human]) || isHumanType(G.pol[G.human])) G.pol[G.human] = 23;
-}
+// あなたの席の型（ヒント・振り返りの「ミオの選択」）：相手の型によらず147番。前は 23、相手が2人とも人に近い型なら 127 だった。
+//   相手6種の卓で 23 より +0.78±0.07 枚／局、人に近い型2人の卓で 127 より +0.82±0.10 枚／局（± は標準誤差）。次に始める局からで、打ちかけの局と前の記録は、その局の型のまま
+const HERO_POL = 147;
+function syncHeroPol() { G.pol[G.human] = HERO_POL; }
 let heroPolNow = 22;   // いまエンジンに入っている、あなたの席の型（振り返りでは、その局の型）
 // 局の始まりの条件（curStart）をエンジンに入れて始め、打ちかけの局なら、打った所まで打ち直す。全部の決定が読めたら true
 function beginHand(resume) {   // 打ち直した先が局の終わり（0）でもよい。その時は、開いてから記録する
@@ -548,7 +544,7 @@ function startHand(resume, tries) {
   if (!resume && G.polv !== 147) { G.pol = G.pol.map((x, i) => (i !== G.human && x === 26 ? 147 : x)); G.polv = 147; }
   if (!resume) {
     syncHeroPol();
-    G.pol = G.pol.map((x, i) => (ex.api_set_policy(i, x) ? x : i === G.human ? 23 : 147));   // この版に無い番号（新しい版から戻した時など）は標準に
+    G.pol = G.pol.map((x, i) => (ex.api_set_policy(i, x) ? x : 147));   // この版に無い番号（新しい版から戻した時など）は標準に
     const r = new Uint32Array(2);
     crypto.getRandomValues(r);
     G.seed = [r[0], r[1]];
@@ -694,7 +690,7 @@ function drawAsk(info, right) {
     right.appendChild(btn(`カン ${KIND_JA[k]}`, 'call', go(1)));
     right.appendChild(btn('カンせず切る', 'pass nagai', go(0)));
   }
-  if (G.hint) info.appendChild(el('p', 'hint', `ミオなら：${describe(botCode(), S.status)}`));
+  if (G.hint) mioHint(info, describe(botCode(), S.status));
 }
 function botCode() {
   if (S.status >= 2) return S.sugPon ? 1 : 0;
@@ -1607,6 +1603,32 @@ function describe(code, kind) {
   const fl = Math.floor(code / 1000), t = code % 1000;
   return tileLabel(t) + (fl === 2 ? 'を切ってオープンリーチ' : fl === 1 ? 'を切ってリーチ' : '切り');
 }
+// 教本の「テンパイは即リーチ」と違う手をミオが選んだ時の一言。s＝「ミオなら：…（教本は即リー）」に続けて、箱の一番下に出す短い文、l＝解説の画面の文。違わなければ null
+//   待ち3枚以下で相手のリーチが無く、1シャンテンに戻すと進む牌が38枚以上ある形は、教本にある例外なので出さない
+//   理由を書くのは、待ち3枚以下・相手のリーチなし・進む牌18枚以上の時だけ（打ち直しで優位を確かめた所）。ほかは、対局中は計算をしないので、どちらが良いかは言えないと書く
+// 振り返りの文。a＝あなたの手。即リー（オープンは入れない）と比べた時だけ、その差の答えに合わせる
+//   即リーが優位＝教本どおり　差が無い＝即リーでも良い　分からない＝まだ言い切れない　ミオの手が優位＝上に理由が出ていれば、違う手とだけ言う。理由が無い時だけ「言葉にできていません」
+//   mini＝卓の横の小さい箱に出す短い文
+const KYOHON_TO = '私の手は、教本の「テンパイは即リーチ」と違います';
+function kyohonSay(kn, v, a, mini) {
+  const k = a >= 1000 && a < 2000 && v.sum ? v.sum.kind : '', say = (s, l) => (mini ? s : l);
+  if (k === 'say' && v.sum.m > 0) return say('教本どおりで良い場面です', '教本の「テンパイは即リーチ」どおりで良い場面です。');
+  if (k === 'none') return say('教本の即リーでも構いません', kn.u ? `${KYOHON_TO}が、即リーでも構いません。` : `${kn.l}ただ、即リーでも構いません。`);
+  if (k === 'unk') return say('教本の即リーとの差は、まだ言えません', `${kn.u ? `${KYOHON_TO}。` : kn.l}即リーとの差は、まだ言い切れません。`);
+  return say('ミオの手は、教本と違います', !kn.u ? kn.l : k !== 'say' ? `${KYOHON_TO}。即リーとの差は、まだ比べていません。` : v.w.text ? `${KYOHON_TO}。` : kn.l);
+}
+function kyohonNote(code, kind) {
+  if (kind !== 1 || !(code >= 0 && code < 1000) || !S.opts || S.players[G.human].riichi || (typeof ZANMODE !== 'undefined' && ZANMODE)) return null;
+  const T = S.opts.tiles.filter((v) => v.can), R = T.filter((v) => v.riichi && v.shanten === 0 && !noCountAfter(v));
+  const x = T.find((v) => v.t === code);
+  if (!R.length || !x) return null;
+  const w = Math.max(...R.map((v) => v.uke)), few = w <= 3 && !S.players.some((p, i) => i !== G.human && p.riichi);
+  const go = Math.max(0, ...T.filter((v) => v.shanten === 1).map((v) => v.uke));
+  if (few && go >= 38) return null;
+  if (!few || go < 18) return { s: '教本の即リーとの優劣は、まだ言えません', l: '私の手は、教本の「テンパイは即リーチ」と違います。理由は、まだ言葉にできていません。', u: true };
+  return x.shanten > 0 ? { s: '待ちが少ないので、崩して広い待ちへ', l: `教本は「テンパイは即リーチ」ですが、待ちが${w}枚と少ないので、私は聴牌を崩して広い待ちを狙います。` }
+    : { s: '待ちが少ないので、この巡は曲げない', l: `教本は「テンパイは即リーチ」ですが、待ちが${w}枚と少ないので、私はこの巡は曲げずに、手が替わるのを待ちます。` };
+}
 function sameChoice(a, b, kind) {
   if (a === b) return true;
   if (!(kind >= 2) && a >= 7000 && b >= 7000 && a < 9999 && b < 9999) return true;
@@ -1638,7 +1660,7 @@ function drawActions() {
   if (playing) { if (S.players[G.human].riichi) left.appendChild(btn('早送り', 'ghost', () => { skip = true; })); else if (ASK_ON && db) left.appendChild(btn('相談', 'ghost', () => flash('相談は、自分の番に送れます'))); return; }
   if (S.status === 2) {
     info.appendChild(el('p', 'ask', `${seatName(S.pfrom)}の ${tileLabel(S.ptile)}`));
-    if (G.hint) info.appendChild(el('p', 'hint', `ミオなら：${S.sugPon ? 'ポン' : 'スルー'}`));
+    if (G.hint) mioHint(info, S.sugPon ? 'ポン' : 'スルー');
     right.appendChild(btn('ポン', 'call', () => decide(1)));
     if (S.pkan) right.appendChild(btn('カン', 'call', () => decide(2)));
     right.appendChild(btn('スルー', 'pass suru', () => decide(0)));
@@ -1675,9 +1697,24 @@ function drawActions() {
   if (x && G.hint) {
     const sh = shText(x);
     const any = S.players.some((p, i) => i !== G.human && p.riichi && !p.open);
-    info.appendChild(el('p', 'hint', `${tileLabel(x.t)}を切ると：${sh}、受け入れ ${x.uke}枚${any ? `、放銃率 ${pmText(x)}` : ''}`));
+    const p = el('p', 'hint', tileLabel(x.t));
+    p.append(el('span', 'kiru', 'を切ると'), `：${sh}、受け入れ ${x.uke}枚${any ? `、放銃率 ${pmText(x)}` : ''}`);   // 幅の狭い画面では「3索：…」と短くする（最後の放銃率まで箱に入れるため）
+    info.appendChild(p);
   }
-  if (G.hint) info.appendChild(el('p', 'hint', `ミオなら：${describe(botCode(), 1)}`));
+  if (G.hint) {
+    const c = botCode(), kn = kyohonNote(c, 1);
+    mioHint(info, describe(c, 1), kn ? '（教本は即リー）' : '');
+    if (kn) info.appendChild(el('p', 'hint kyohon', kn.s));
+  }
+}
+// ヒントの「ミオなら」は、場面によらず箱の一番上（助言が長いと、下の行は箱に入りきらないため）。新しい番では、送った位置も上へ戻す
+let mioAt = '';
+function mioHint(info, text, tail) {
+  const p = el('p', 'hint mio', `ミオなら：${text}`);
+  if (tail) p.appendChild(el('span', 'nw', tail));   // かっこの中では折り返さない
+  info.prepend(p);
+  const k = `${G.sid}:${G.handNo}:${G.decs.length}`;
+  if (k !== mioAt) { mioAt = k; info.scrollTop = 0; }
 }
 
 // ---- 先制オープンの助言：単元1の決まり。1.06.33 で、bot の基準（翻数・親子・山の残り）から差し替えた。開発版と同じ ----
@@ -2980,13 +3017,8 @@ function setup() {
   const polChange = () => {
     G.pol[(G.human + 1) % 3] = Number($('pol1').value);
     G.pol[(G.human + 2) % 3] = Number($('pol2').value);
-    const was = isHeroH(G.pol[G.human]);
-    syncHeroPol();
     saveLocal();
-    const now = isHeroH(G.pol[G.human]);
-    if (now && !was) flash('次の局から、相手は2人とも人に近い型。ヒントの手（ミオの基準）も、降りやすい相手向けになります');
-    else if (!now && was) flash('次の局から、ヒントの手は、いつもの相手向けの基準に戻ります');
-    else flash('相手の型は、次の局から変わります');
+    flash('相手の打ち方は、次の局から変わります');
   };
   $('pol1').addEventListener('change', polChange);
   $('pol2').addEventListener('change', polChange);
@@ -3550,11 +3582,23 @@ const ASK_ON = false;
 //   それ以外の局は、打った時の型のまま（−1）。記録に残す枚数には、打ち直した型の印を付ける
 const EV_L7 = [140, 141, 143, 146, 147];
 const evPolOf = (pol, human) => { const o = (pol || []).filter((x, i) => i !== human); return o.some((x) => EV_L7.includes(x)) && o.every((x) => x === 26 || EV_L7.includes(x)) ? 26 : -1; };
+// 打ち直しの続きの自分の席：ミオの選択は147番（ザンは143番）でも、続きは23番に打たせる。計算の速さが前と同じで、差の向きも同じ（差は小さめに出る）。
+//   続きも147番にすると PC で約1.9倍かかる。替える時は、記録の枚数（ae・解説の結論）に印を足して、前の数字と混ぜない事
+//   決定に「進む」（9999＝エンジンに任せた手）がある局は、場面を同じに作り直すため、打った時の型のまま
+const EV_SEAT = 23;
+const evSeatPol = (pol, hs, decs) => pol.map((x, i) => (i === hs && EV_L7.includes(x) && !(decs || []).includes(9999) ? EV_SEAT : x));
+// 表のエンジンで打ち直す間だけ、自分の席を替えて、終わったら戻す
+function evSeatRun(pol, hs, decs, f) {
+  const p = evSeatPol(pol, hs, decs)[hs];
+  if (p === pol[hs]) return f();
+  ex.api_set_policy(hs, p);
+  try { return f(); } finally { ex.api_set_policy(hs, pol[hs]); }
+}
 // 打ち比べを1かたまり回して、6つの数と、内わけの48個を返す。エンジンが止まったら、開いている局を打ち直して戻し、このかたまりは数えない
 function evOne(K, a, b, seed) {
   const past = rv && rv.src === 'past' ? rv.rec : null;
   ex.api_set_evpol(past ? evPolOf(past.pol, past.hs | 0) : evPolOf(curStart.pol, G.human));
-  const o = engTry(() => Array.from(new Int32Array(ex.memory.buffer, ex.api_evcmp(K, a, b, EV_CHUNK, seed), 6)).concat(Array.from(new Int32Array(ex.memory.buffer, ex.api_evdet() + 16, 48))));
+  const o = engTry(() => Array.from(new Int32Array(ex.memory.buffer, evSeatRun(past ? past.pol : curStart.pol, past ? past.hs | 0 : G.human, past ? past.decs : G.decs, () => ex.api_evcmp(K, a, b, EV_CHUNK, seed)), 6)).concat(Array.from(new Int32Array(ex.memory.buffer, ex.api_evdet() + 16, 48))));
   if (o) return o;
   if (rv && rv.src === 'past') { loadPast(rv.rec); reviewShow(rv.pos); } else if (rv) { restoreLive(); reviewShow(rv.pos); } else restoreLive();
   return new Array(54).fill(0);
@@ -3563,7 +3607,7 @@ function evOne(K, a, b, seed) {
 // body には「1かたまり回して6つの数を返す関数」を渡す。画面を閉じた時は null を返すので、body はそこでやめる
 async function evSession(r, body, win) {   // win：アガり方（出アガリ・ツモ）と打点の表も要る時（解説の決め手）
   const live = r.src !== 'past', rec = r.rec;
-  const st = live ? evwLiveSt() : { seed: [rec.seed[0] >>> 0, rec.seed[1] >>> 0], pol: rec.pol.slice(0, 3), mn: (rec.mn | 0) & 3, d: rec.d, h: rec.h, k: rec.k, human: rec.hs | 0, ep: evPolOf(rec.pol, rec.hs | 0), c3: !rec.e || rec.e <= 'c11e' ? 1 : 0, open: 1 };
+  const st = live ? evwLiveSt() : { seed: [rec.seed[0] >>> 0, rec.seed[1] >>> 0], pol: evSeatPol(rec.pol.slice(0, 3), rec.hs | 0, r.decs), mn: (rec.mn | 0) & 3, d: rec.d, h: rec.h, k: rec.k, human: rec.hs | 0, ep: evPolOf(rec.pol, rec.hs | 0), c3: !rec.e || rec.e <= 'c11e' ? 1 : 0, open: 1 };
   let wk = await evwOpen(r.decs.filter((x) => x !== undefined), st);
   try {
     await body(async (K, a, b, seed) => {
@@ -3599,7 +3643,7 @@ function evCmpIf(K, a, b, n, seed, conds) {
     const box = new Int32Array(ex.memory.buffer, ex.api_evcond_buf(), 32);
     box[0] = conds.length;
     conds.slice(0, 8).forEach((c, i) => { for (let j = 0; j < 3; j++) box[1 + 3 * i + j] = c[j] | 0; });
-    const p = Array.from(new Int32Array(ex.memory.buffer, ex.api_evcmp2(K, a, b, n, seed), 6));
+    const p = Array.from(new Int32Array(ex.memory.buffer, evSeatRun(past ? past.pol : curStart.pol, past ? past.hs | 0 : G.human, past ? past.decs : G.decs, () => ex.api_evcmp2(K, a, b, n, seed)), 6));
     return { o: p, det: Array.from(new Int32Array(ex.memory.buffer, ex.api_evdet() + 16, 48)), err: box[31], ind: box[30], win: evWin() };
   });
   if (o) return o;
@@ -3871,7 +3915,7 @@ document.addEventListener('visibilitychange', () => { evwSeen = Date.now(); evwB
 window.addEventListener('pagehide', () => evwBusy(false));
 function evwFail(at, e) { if (!evwOff) evwOff = `${at}：${String((e && e.message) || e).slice(0, 60)}`; }
 // いまの局の始まりの条件（別スレッドで同じ局を作り直すため）
-const evwLiveSt = () => ({ seed: [G.seed[0], G.seed[1]], pol: curStart.pol.slice(0, 3), mn: curStart.mn | 0, d: curStart.d, h: curStart.h, k: curStart.k, human: G.human, ep: evPolOf(curStart.pol, G.human) });
+const evwLiveSt = () => ({ seed: [G.seed[0], G.seed[1]], pol: evSeatPol(curStart.pol.slice(0, 3), G.human, G.decs), mn: curStart.mn | 0, d: curStart.d, h: curStart.h, k: curStart.k, human: G.human, ep: evPolOf(curStart.pol, G.human) });
 async function evwOpen(decs, st) {
   if (evwOff || !engBytes || !decs.length) return null;
   for (let i = 0; i < 100 && evwLive > 0; i++) await sleep(40);   // 前の計算の別スレッドが閉じるのを待つ（エンジン1つで 64MB。2つ重ねない）

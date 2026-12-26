@@ -189,7 +189,7 @@ async function klLoop() {
       if (ng) { klPut(id, { kind: ng }); klDraw(id, klSay(klState(h, K) || { k: ng }, h, K)); continue; }
       if (!w) { url = URL.createObjectURL(new Blob([BGW_SRC], { type: 'text/javascript' })); w = new Worker(url); await ask({ t: 'boot', bytes: engBytes }); }
       if (cur !== hk3(h)) {
-        const a = await ask({ t: 'hand', st: { seed: [h.seed[0] >>> 0, h.seed[1] >>> 0], pol: h.pol, ep: evPolRec(h), mn: (h.mn | 0) & 3, d: h.d, h: h.h, k: h.k, hs: h.hs, decs: h.decs, delta: h.delta } });
+        const a = await ask({ t: 'hand', st: { seed: [h.seed[0] >>> 0, h.seed[1] >>> 0], pol: evSeatPol(h.pol, h.hs | 0, h.decs), ep: evPolRec(h), mn: (h.mn | 0) & 3, d: h.d, h: h.h, k: h.k, hs: h.hs, decs: h.decs, delta: h.delta } });
         if (a.bad) { klPut(id, { kind: 'old' }); klDraw(id, klSay({ k: 'old' }, h, K)); continue; }
         cur = hk3(h);
       }
@@ -1563,6 +1563,8 @@ function kaiDraw() {
   if (v.mood === 'wait') { say.firstChild.appendChild(el('span', 'evpct', `${v.pct}%`)); say.appendChild(el('div', 'kpro')).appendChild(el('i', '')).style.width = `${v.pct}%`; }
   if (v.w.text) say.appendChild(el('p', v.w.text.length > 90 || v.w.text.length + (v.w.more || '').length + (v.w.but ? v.w.but.text.length : 0) > 130 ? 'klong' : v.w.text.length + (v.w.more || '').length + (v.w.but ? v.w.but.text.length : 0) > 100 ? 'kmid' : '', v.w.text));   // 長い文は、字を1段小さく（kmid は、いちばん低い画面だけ）
   if (v.w.more || v.w.but) say.appendChild(el('p', 'kbut', (v.w.more || '') + (v.w.but ? v.w.but.text : '')));
+  const kn = kyohonNote(rv.sugs[K], rv.kinds[K] || 1);
+  if (kn && v.pct === undefined) say.appendChild(el('p', 'kbut', kyohonSay(kn, v, rv.decs[K])));
   if (v.mood === 'wait') say.appendChild(el('p', 'kbut', '待たずに次の局へ進めます。続きは、後から見られます。'));
   r.append(h, kaiHandRow(), kaiMeta(), say, kaiFacts(v.f, v.sp));
   if (v.sum) {
@@ -1592,6 +1594,8 @@ function kaiBox(info, h) {
   if (v.mood === 'wait') h.appendChild(el('span', 'evpct', `${v.pct}%`));
   info.appendChild(h);
   if (v.sum && v.sum.kind === 'say') info.appendChild(el('p', 'kaisum')).appendChild(rvWords(`ミオとの差 ${evSay(v.sum)}`));
+  const kn = kyohonNote(rv.sugs[rv.list[rv.pos]], rv.kinds[rv.list[rv.pos]] || 1);
+  if (kn && v.mood !== 'wait') info.appendChild(el('p', 'kaiwhy')).appendChild(rvWords(kyohonSay(kn, v, rv.decs[rv.list[rv.pos]], kaiCan())));
   if (kaiCan()) info.appendChild(el('p', 'kaigo', '押すと、ミオの解説'));
   if (!kaiCan() && v.mood !== 'wait') info.appendChild(el('p', 'kaiwhy')).appendChild(rvWords(v.w.text + (v.w.more || '') + (v.w.but ? v.w.but.text : '')));   // 解説の画面が開かない所では、理由もここに
 }

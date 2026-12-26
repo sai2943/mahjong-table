@@ -1107,6 +1107,8 @@ html.land .table { --pup: max(0px, calc(var(--rh) * 2 + 4px - var(--LW) * 4 / 3)
 html.land .ibox { min-height: 34px; }   /* 1.06.3（載せ直しの合わせ）：手牌を 1.06.2 の大きさに保つぶん、下の行の上げ幅（--pup）が開発版より大きい。説明の箱の下限を低い画面と同じ 34px にして、箱が右下の枠から上へはみ出して下家の河に掛からないようにする（844×390 の切り欠きつきで 6px 掛かった） */
 /* 1.06.3：説明の箱が低い時は中の余白を詰めて2行入れる。入りきらない行は行の区切りで切り（app.js の fitInfoLines）、続きの印は字をぼかさない隅の ▼ */
 html.land .ibox.tight > #info { padding-top: 1px; padding-bottom: 0; } html.land .ibox.tight #info .oadv .oa2 { margin-top: 0; } html.land .ibox.tight #info .oadv .olink { line-height: 1.3; }
+@media (orientation: landscape) and (min-aspect-ratio: 13/10) { .ibox > #info:has(> .mio) { padding-top: 1px; padding-bottom: 1px; } } #info .mio .nw { white-space: nowrap; }   /* 「ミオなら」を一番上に出す時は、低い画面でも最後の行（放銃率）まで入るように、上下を詰める */
+@media (orientation: landscape) and (min-aspect-ratio: 13/10) and (max-width: 700px) { .ibox > #info .kiru { display: none; } .ibox > #info:has(> .mio) { line-height: 1.28; } }
 html.land .ibox.more::after { content: "▼"; left: auto; right: 3px; bottom: 2px; height: auto; padding: 0 3px; border-radius: 6px; background: rgba(14, 50, 37, .92); color: #ffd76a; font-size: 9px; line-height: 12px; }
 html.land #bandR #actr { margin-bottom: var(--pup, 0px); } html.land #edgeR { padding-bottom: var(--pup, 0px); }   /* 自分の抜き牌が2段の時：上の段が出る分、右下のボタンと下家の伏せた手牌の帯を上へ寄せる */
 html.land #handrow .mypull .t.sm { --w: var(--rw); }
@@ -1647,7 +1649,7 @@ html.land:not(.pai) #tsw.open :is(.tsk, .tsu) { order: 2; }   /* 前の並びは
 html.land:not(.pai) .land:not(.review) .ibox > #info { height: calc(100% - min(28px, calc(var(--SH) * .066)) - 8px); }   /* 前の並び：箱の下の端に切り替えが乗るので、字はその上まで */
 html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.open { top: 4px; }   /* 新しい並びは左上、上の帯のすぐ下 */
 </style>
-<link rel="stylesheet" href="kaisetsu.css?v=1.06.93-202612270458">
+<link rel="stylesheet" href="kaisetsu.css?v=1.06.95-202612270525">
 <style>#kai { --vw: 100vw; --vh: 100dvh; } #info .rvw { display: inline-block; } #info .rvw, #info .rvev { text-indent: 0; }</style>
 </head>
 <body>
@@ -1775,12 +1777,12 @@ html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.o
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.93-202612270458"></script>
-<script src="mio.js?v=1.06.93-202612270458"></script>
-<script src="engine.js?v=1.06.93-202612270458"></script>
-<script src="backend.js?v=1.06.93-202612270458"></script>
-<script src="zanrobi.js?v=1.06.93-202612270458"></script>
-<script src="app.js?v=1.06.93-202612270458"></script>
-<script src="kaisetsu.js?v=1.06.93-202612270458"></script>
+<script src="chara.js?v=1.06.95-202612270525"></script>
+<script src="mio.js?v=1.06.95-202612270525"></script>
+<script src="engine.js?v=1.06.95-202612270525"></script>
+<script src="backend.js?v=1.06.95-202612270525"></script>
+<script src="zanrobi.js?v=1.06.95-202612270525"></script>
+<script src="app.js?v=1.06.95-202612270525"></script>
+<script src="kaisetsu.js?v=1.06.95-202612270525"></script>
 </body>
 </html>
