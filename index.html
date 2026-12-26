@@ -1294,6 +1294,8 @@ html.kon .t.rv.last { --ring: 0 0 0 2px #6fc3ff, 0 0 0 3px #0c1a26; }   /* 最�
    線は卓の端から端まで（上の帯の下〜手牌の下）。鳴いた牌と手牌の間は、牌の幅の半分以上空ける（app.js の lineSeat）。前の絵に戻した時は、並びも前のまま */
 html.land.pai { --men: .9; --LN: calc(var(--rh) + 6px); --NK: calc(var(--LN) + 14px); --so0: calc(var(--rw) * var(--atsu)); --pai4: calc(var(--rw) * var(--men) * 4);
   --LW: min(calc(var(--rw) * 1.6), calc((var(--SW) - var(--LN) * 2 - 14px) / 14.4), 72px); }
+/* 手牌を少し大きく：--KT＝手牌の幅が河の牌の何倍か（前は 1.6）。増えた高さのぶんだけ、河の牌の大きさ（--rw）を縮める（約1.7%） */
+html.land.pai { --KT: 1.75; --rw: min(56px, calc((var(--SH) - 20.5px) / (13.8 + (var(--KT) - 1.6) * 1.56)), calc((var(--SH) - 54.5px) / 12.4667), calc((var(--SW) - 78px) / 24.667)); --LW: min(calc(var(--rw) * var(--KT)), calc((var(--SW) - var(--LN) * 2 - 14px) / 14.4), 72px); }
 html.land.pai .table { width: 100%; justify-content: center; position: relative; --pup: 0px; }
 html.land.pai .table > .aband, html.land.pai #edgeL, html.land.pai #edgeR, html.land.pai #pullL, html.land.pai #pullR, html.land.pai #mypull { grid-area: auto; position: absolute; margin: 0; }
 /* 相手の線 */
@@ -1367,6 +1369,10 @@ html.land.pai .center .ficon.copen .frc:not(:empty)::before { width: 31px; backg
 /* 自分の札：手牌の左の決まった所 */
 html.land.pai #hand { position: relative; } html.land.pai .jri > #hand::before { content: 'リーチ'; position: absolute; right: calc(100% + 7px); bottom: calc(var(--LW) * .3); padding: 20px 6px 2px; border-radius: 8px; background: url("chip_ten.webp") 50% 2px / 17px 17px no-repeat, #c8372d; color: #fff; font-size: 10.5px; font-weight: 800; line-height: 1.2; white-space: nowrap; }
 html.land.pai .jri.jop > #hand::before { content: 'オープン'; padding: 20px 3px 2px; background: url("chip_ten.webp") calc(50% - 9px) 2px / 17px 17px no-repeat, url("chip_ten.webp") 50% 2px / 17px 17px no-repeat, url("chip_ten.webp") calc(50% + 9px) 2px / 17px 17px no-repeat, #c8372d; }
+/* リーチの札は、説明の箱と手牌の間に横に置く（手牌を大きくして、手牌の左に置けなくなった）。牌の上の縁に少し掛かるが、図柄には掛からない */
+html.land.pai .jri > #hand::before { display: none; } html.land.pai #handrow.jri { position: relative; }
+html.land.pai #handrow.jri::before { content: 'リーチ'; position: absolute; z-index: 4; left: calc(20px + var(--rh) * 2); top: -11px; height: 17px; padding: 0 7px 0 19px; border-radius: 6px; background: url("chip_ten.webp") 4px 50% / 13px 13px no-repeat, #c8372d; color: #fff; font-size: 11px; font-weight: 800; line-height: 17px; white-space: nowrap; pointer-events: none; }
+html.land.pai #handrow.jri.jop::before { content: 'オープン'; padding-left: 37px; background: url("chip_ten.webp") 4px 50% / 13px 13px no-repeat, url("chip_ten.webp") 13px 50% / 13px 13px no-repeat, url("chip_ten.webp") 22px 50% / 13px 13px no-repeat, #c8372d; }
 /* オープンの待ち：顔の横（卓の内側）。盤・河・手牌に重ねない */
 html.land.pai #center .cwait { --wx: calc(var(--rw) * 3 - var(--SW) / 2 + var(--NK) + var(--rh) + 26px); --ww: calc(var(--SW) / 2 - var(--rw) * 3 - var(--NK) - var(--rh) * 4 - 30px - var(--rw) * .22); --wt: calc((var(--ww) - 3px) / 4); position: absolute; z-index: 6; width: var(--ww); max-width: none; top: auto; bottom: auto; gap: 2px; }
 html.land.pai #center .cwait.left { left: var(--wx); right: auto; align-items: flex-start; bottom: calc(var(--so0) + var(--pai4) - var(--rw) * 4 + 35px); } html.land.pai #center .cwait.right { right: var(--wx); left: auto; align-items: flex-start; top: calc(var(--rw) / -3 + var(--pai4) + var(--so0) + 9px); }
@@ -1425,6 +1431,10 @@ html.land.pai #tsw { top: -1px; bottom: auto; padding: 0; }
 html.land.pai #tsw { display: grid; --tw: min(132px, calc(var(--SH) * .285)); grid-template-columns: repeat(6, calc(var(--tw) / 6)); width: var(--tw); } html.land.pai #tsw[hidden] { display: none; }
 html.land.pai #tsw button { width: 100%; grid-column: span 2; } html.land.pai #tsw :is(.tsu, .tsk) { grid-column: span 3; } html.land.pai #tsw .tsu { width: calc(100% - 6px); }   /* 隣のつまみと離す（押し間違えると1手戻るため） */
 html.land.pai #tsw.open button { min-height: 0; height: var(--ch, 34px); }
+/* しまっている時は「切替」の1つだけ（「戻」は開いた中に入れる） */
+html.land.pai #tsw:not(.open) { display: flex; width: auto; padding: 0; } html.land.pai #tsw:not(.open)[hidden] { display: none; } html.land.pai #tsw:not(.open) .tsu { display: none; } html.land.pai #tsw:not(.open) .tsk { width: 46px; }
+/* 開いた時は「閉じる｜戻」の順（「切替」と「閉じる」が同じ場所になり、「切替」を2度押しても1手戻らない） */
+html.land.pai #tsw.open .tsk { order: -1; width: calc(100% - 6px); } html.land.pai #tsw.open .tsu { width: 100%; }
 </style>
 </head>
 <body>
@@ -1554,10 +1564,10 @@ html.land.pai #tsw.open button { min-height: 0; height: var(--ch, 34px); }
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.33-202612261244"></script>
-<script src="mio.js?v=1.06.33-202612261244"></script>
-<script src="engine.js?v=1.06.33-202612261244"></script>
-<script src="backend.js?v=1.06.33-202612261244"></script>
-<script src="app.js?v=1.06.33-202612261244"></script>
+<script src="chara.js?v=1.06.35-202612261258"></script>
+<script src="mio.js?v=1.06.35-202612261258"></script>
+<script src="engine.js?v=1.06.35-202612261258"></script>
+<script src="backend.js?v=1.06.35-202612261258"></script>
+<script src="app.js?v=1.06.35-202612261258"></script>
 </body>
 </html>
