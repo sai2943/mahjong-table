@@ -479,10 +479,10 @@ body.review .ficon { top: 26px; }
 .charbtn { flex: 1; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--paper-line); background: #fff; color: var(--paper-ink); font-weight: 700; font-size: 14px; }
 .charbtn .fc, .fc.mini { flex: none; width: 36px; height: 36px; border-radius: 50%; overflow: hidden; border: 2px solid var(--c); background: var(--paper); }
 .sheethead .fc.mini { width: 44px; height: 44px; }
-/* 振り返り（bot との比較） */
+/* 振り返り（ミオとの比較） */
 .tilebtn.mine .t { --ring: 0 0 0 3px #e5584d; }
 .tilebtn.botring .t { --ring: 0 0 0 3px #4aa3f0; }
-.tilebtn.botring::after { content: "bot"; position: absolute; left: 0; right: 0; top: -13px; font-size: 9px; font-weight: 700; line-height: 1; color: #8cc8ff; text-align: center; }
+.tilebtn.botring::after { content: "ミオ"; position: absolute; left: 0; right: 0; top: -13px; font-size: 9px; font-weight: 700; line-height: 1; color: #8cc8ff; text-align: center; }
 .tilebtn.mine::after { content: "あなた"; position: absolute; left: -4px; right: -4px; top: -13px; font-size: 9px; font-weight: 700; line-height: 1; color: #ff9b90; text-align: center; }
 .rvstrip { position: absolute; z-index: 8; left: 0; right: 0; top: 0; padding: 3px 8px; background: #2f6fb3; color: #fff; font-size: 12px; font-weight: 700; text-align: center; }
 #info .rvline { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
@@ -494,7 +494,7 @@ body.review .ficon { top: 26px; }
 body.drill .tilebtn.mine::after { content: "前"; }
 body.drill .tilebtn.pick::after { content: "いま"; position: absolute; left: -6px; right: -6px; top: -13px; font-size: 9px; font-weight: 700; line-height: 1; color: #ffe08a; text-align: center; }
 body.drill .tilebtn.pick.mine::after { content: "いま・前"; }
-body.drill .tilebtn.pick.botring::after { content: "いま・bot"; }
+body.drill .tilebtn.pick.botring::after { content: "いま・ミオ"; }
 #info .rvev { font-size: 15px; font-weight: 700; }
 #info .rvnote { font-size: 11px; color: var(--muted); }
 .pastlist { display: flex; flex-direction: column; gap: 4px; }
@@ -1162,7 +1162,7 @@ html.land .bl1:has(#dora > :nth-child(4)) #menubtn { padding: 0 8px; }
 
 /* 抜いていない枠は薄い牌 */
 html.land .pxc.pgh .t { opacity: .22; filter: grayscale(.6); }
-/* 1.06.3（開発版の R3c）局末の最後の1枚（チップの受け渡し＋内訳＋bot との相違点）。「次へ」と「次の局へ」は、横の配置ではどの枚も右下の同じ場所 */
+/* 1.06.3（開発版の R3c）局末の最後の1枚（チップの受け渡し＋内訳＋ミオとの相違点）。「次へ」と「次の局へ」は、横の配置ではどの枚も右下の同じ場所 */
 @media (orientation: landscape) and (min-aspect-ratio: 13/10) {
   #sheet.res .rnext { position: absolute; right: max(calc(18px + var(--sar)), calc(50% - 482px + var(--sar))); bottom: calc(14px + var(--sab)); z-index: 5; width: 124px; min-width: 0; height: 44px; min-height: 0; margin: 0; padding: 0; font-size: 15px; white-space: nowrap; box-shadow: 0 2px 10px rgba(0, 0, 0, .45); }
   /* 右下のボタンの場所を空ける：和了の枚は合計を左へ寄せ、受け渡しの枚は「ほかの人の手牌」を上へ、流局の枚と前の並びは、動く所をボタンの上まで */
@@ -1613,7 +1613,7 @@ html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.o
     </section>
     <section class="mtab" data-t="past">
     <h3>局を見直す・質問する</h3>
-    <p class="small">この端末に残っている局から選ぶと、1手ずつ場面を見直せます（bot と違った手から始まり、その手の損得も出ます）。どの場面でも「質問する」で、ミオに質問を送れます。</p>
+    <p class="small">この端末に残っている局から選ぶと、1手ずつ場面を見直せます（ミオと違う選択から始まり、その手の損得も出ます）。どの場面でも「質問する」で、ミオに質問を送れます。</p>
     <div class="pastlist" id="pastlist"></div>
     </section>
     <section class="mtab" data-t="set">
@@ -1629,14 +1629,14 @@ html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.o
     <label class="field row" for="swksw"><input type="checkbox" id="swksw"><span>卓の左の「和・鳴・北」の切り替えを、次の局へ持ち越す（切の時は、局ごとに元へ戻ります）</span></label>
     <label class="field row" for="paisw"><input type="checkbox" id="paisw"><span>牌を、前の絵に戻す（標準は、立体の牌に太い図柄）</span></label>
     <p class="small" id="paist" hidden>牌の絵を読めなかったので、前の絵で表示しています。開き直すと、もう一度読みます。</p>
-    <label class="field row" for="hintsw"><input type="checkbox" id="hintsw"><span>ヒントを出す（bot の手、受け入れ枚数、放銃率）。放銃率は、bot どうしの対局で数えた目安です。ヒントを出して打った手は、記録に印がつきます。</span></label>
-    <label class="field row" for="oadvsw"><input type="checkbox" id="oadvsw"><span>リーチのとき、オープンにするかの判定と理由を出す（8枚以下は普通のリーチ、10枚以上はオープン。先制の時だけ。bot の基準とは違います）。判定を見て打った手は、記録に印がつきます。</span></label>
+    <label class="field row" for="hintsw"><input type="checkbox" id="hintsw"><span>ヒントを出す（ミオの選択、受け入れ枚数、放銃率）。放銃率は、コンピュータどうしの対局で数えた目安です。ヒントを出して打った手は、記録に印がつきます。</span></label>
+    <label class="field row" for="oadvsw"><input type="checkbox" id="oadvsw"><span>リーチのとき、オープンにするかの判定と理由を出す（8枚以下は普通のリーチ、10枚以上はオープン。先制の時だけ。ミオの基準とは違います）。判定を見て打った手は、記録に印がつきます。</span></label>
     <button class="plain" id="orulesbtn" type="button">オープンリーチの基準を見る</button>
     <h3>相手の打ち方（次の局から）</h3>
     <label class="field" for="pol1"><span>レイ（下家）</span>
-      <select id="pol1"><option value="147">標準（いちばん強い bot）</option><option value="26">前の標準（機械学習なし）</option><option value="126">人に近い型（リーチを受けると2シャンテン以上はすぐ降りる。オープンは控えめ）</option><option value="23">前の標準（1.06.10 までの相手。2シャンテンで形を取る選びと、門前テンパイで外す・ダマにする選びをしない）</option><option value="22">前の標準（後付けのポンで、鳴く牌が自分の塔子につながっていてもポンする）</option><option value="21">その前の標準（テンパイで、待ちの枚数を減らしてまで翻を取ることがある）</option><option value="20">古い標準（テンパイ前に、紫の5を少し手放しやすい）</option><option value="19">古い標準（テンパイの待ちを選ぶとき、翻の高さを見ない）</option><option value="18">古い標準（オープンの基準を、役を数えないドラ類で見る）</option><option value="17">古い標準（2シャンテン以上で押すとき、リーチ者の危なさを少し重く見すぎる）</option><option value="16">古い標準（テンパイの打牌でリーチ者の危なさを見ない・フリテンでも1巡待てばリーチ）</option><option value="15">古い標準（フリテンでも即リーチ・オープンとバックが少し多い）</option><option value="14">古い標準（フリテンの待ちも選ぶ・ドラを少し残しすぎ）</option><option value="13">古い標準（テンパイでドラを残しすぎる）</option><option value="12">古い標準（1枚だけの萬子のドラも残す）</option><option value="11">古い標準（七対子の目を少し残さない）</option><option value="9">古い標準（待ちは見ない・七対子が多い）</option><option value="7">古い標準（役牌バックなし）</option><option value="8">鳴きを警戒する型（バックなし）</option><option value="0">押すだけの型（弱め）</option></select></label>
+      <select id="pol1"><option value="147">標準（いちばん強い）</option><option value="26">前の標準（機械学習なし）</option><option value="126">人に近い型（リーチを受けると2シャンテン以上はすぐ降りる。オープンは控えめ）</option><option value="23">前の標準（1.06.10 までの相手。2シャンテンで形を取る選びと、門前テンパイで外す・ダマにする選びをしない）</option><option value="22">前の標準（後付けのポンで、鳴く牌が自分の塔子につながっていてもポンする）</option><option value="21">その前の標準（テンパイで、待ちの枚数を減らしてまで翻を取ることがある）</option><option value="20">古い標準（テンパイ前に、紫の5を少し手放しやすい）</option><option value="19">古い標準（テンパイの待ちを選ぶとき、翻の高さを見ない）</option><option value="18">古い標準（オープンの基準を、役を数えないドラ類で見る）</option><option value="17">古い標準（2シャンテン以上で押すとき、リーチ者の危なさを少し重く見すぎる）</option><option value="16">古い標準（テンパイの打牌でリーチ者の危なさを見ない・フリテンでも1巡待てばリーチ）</option><option value="15">古い標準（フリテンでも即リーチ・オープンとバックが少し多い）</option><option value="14">古い標準（フリテンの待ちも選ぶ・ドラを少し残しすぎ）</option><option value="13">古い標準（テンパイでドラを残しすぎる）</option><option value="12">古い標準（1枚だけの萬子のドラも残す）</option><option value="11">古い標準（七対子の目を少し残さない）</option><option value="9">古い標準（待ちは見ない・七対子が多い）</option><option value="7">古い標準（役牌バックなし）</option><option value="8">鳴きを警戒する型（バックなし）</option><option value="0">押すだけの型（弱め）</option></select></label>
     <label class="field" for="pol2"><span>ココ（上家）</span>
-      <select id="pol2"><option value="147">標準（いちばん強い bot）</option><option value="26">前の標準（機械学習なし）</option><option value="126">人に近い型（リーチを受けると2シャンテン以上はすぐ降りる。オープンは控えめ）</option><option value="23">前の標準（1.06.10 までの相手。2シャンテンで形を取る選びと、門前テンパイで外す・ダマにする選びをしない）</option><option value="22">前の標準（後付けのポンで、鳴く牌が自分の塔子につながっていてもポンする）</option><option value="21">その前の標準（テンパイで、待ちの枚数を減らしてまで翻を取ることがある）</option><option value="20">古い標準（テンパイ前に、紫の5を少し手放しやすい）</option><option value="19">古い標準（テンパイの待ちを選ぶとき、翻の高さを見ない）</option><option value="18">古い標準（オープンの基準を、役を数えないドラ類で見る）</option><option value="17">古い標準（2シャンテン以上で押すとき、リーチ者の危なさを少し重く見すぎる）</option><option value="16">古い標準（テンパイの打牌でリーチ者の危なさを見ない・フリテンでも1巡待てばリーチ）</option><option value="15">古い標準（フリテンでも即リーチ・オープンとバックが少し多い）</option><option value="14">古い標準（フリテンの待ちも選ぶ・ドラを少し残しすぎ）</option><option value="13">古い標準（テンパイでドラを残しすぎる）</option><option value="12">古い標準（1枚だけの萬子のドラも残す）</option><option value="11">古い標準（七対子の目を少し残さない）</option><option value="9">古い標準（待ちは見ない・七対子が多い）</option><option value="7">古い標準（役牌バックなし）</option><option value="8">鳴きを警戒する型（バックなし）</option><option value="0">押すだけの型（弱め）</option></select></label>
+      <select id="pol2"><option value="147">標準（いちばん強い）</option><option value="26">前の標準（機械学習なし）</option><option value="126">人に近い型（リーチを受けると2シャンテン以上はすぐ降りる。オープンは控えめ）</option><option value="23">前の標準（1.06.10 までの相手。2シャンテンで形を取る選びと、門前テンパイで外す・ダマにする選びをしない）</option><option value="22">前の標準（後付けのポンで、鳴く牌が自分の塔子につながっていてもポンする）</option><option value="21">その前の標準（テンパイで、待ちの枚数を減らしてまで翻を取ることがある）</option><option value="20">古い標準（テンパイ前に、紫の5を少し手放しやすい）</option><option value="19">古い標準（テンパイの待ちを選ぶとき、翻の高さを見ない）</option><option value="18">古い標準（オープンの基準を、役を数えないドラ類で見る）</option><option value="17">古い標準（2シャンテン以上で押すとき、リーチ者の危なさを少し重く見すぎる）</option><option value="16">古い標準（テンパイの打牌でリーチ者の危なさを見ない・フリテンでも1巡待てばリーチ）</option><option value="15">古い標準（フリテンでも即リーチ・オープンとバックが少し多い）</option><option value="14">古い標準（フリテンの待ちも選ぶ・ドラを少し残しすぎ）</option><option value="13">古い標準（テンパイでドラを残しすぎる）</option><option value="12">古い標準（1枚だけの萬子のドラも残す）</option><option value="11">古い標準（七対子の目を少し残さない）</option><option value="9">古い標準（待ちは見ない・七対子が多い）</option><option value="7">古い標準（役牌バックなし）</option><option value="8">鳴きを警戒する型（バックなし）</option><option value="0">押すだけの型（弱め）</option></select></label>
     <h3>端末</h3>
     <div id="devrow"></div>
     </section>
@@ -1669,10 +1669,10 @@ html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.o
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.73-202612262224"></script>
-<script src="mio.js?v=1.06.73-202612262224"></script>
-<script src="engine.js?v=1.06.73-202612262224"></script>
-<script src="backend.js?v=1.06.73-202612262224"></script>
-<script src="app.js?v=1.06.73-202612262224"></script>
+<script src="chara.js?v=1.06.75-202612262240"></script>
+<script src="mio.js?v=1.06.75-202612262240"></script>
+<script src="engine.js?v=1.06.75-202612262240"></script>
+<script src="backend.js?v=1.06.75-202612262240"></script>
+<script src="app.js?v=1.06.75-202612262240"></script>
 </body>
 </html>

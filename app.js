@@ -2,7 +2,7 @@
 // ミオ卓（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.73';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.75';      // アプリの版。直して公開するたびに 0.01 上げる
 const ENGINE_VER = 'c12z1';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -694,7 +694,7 @@ function drawAsk(info, right) {
     right.appendChild(btn(`カン ${KIND_JA[k]}`, 'call', go(1)));
     right.appendChild(btn('カンせず切る', 'pass nagai', go(0)));
   }
-  if (G.hint) info.appendChild(el('p', 'hint', `bot なら：${describe(botCode(), S.status)}`));
+  if (G.hint) info.appendChild(el('p', 'hint', `ミオなら：${describe(botCode(), S.status)}`));
 }
 function botCode() {
   if (S.status >= 2) return S.sugPon ? 1 : 0;
@@ -1462,11 +1462,11 @@ function draw() {
     const t = host.querySelector('.rvstrip') || host.appendChild(el('div', 'rvstrip'));
     if (newSeat()) t.textContent = rv.quiz ? `何切る：あと${rv.quiz.nLeft}問／全${rv.quiz.nAll}問`   // 新しい並びの左の枠は幅が14字ほど
       : rv.back && rv.back.k === rv.list[rv.pos] ? `ミオの解説：${rv.back.turn || rv.turn}巡目`
-      : rv.all ? `${rv.pos + 1}／${rv.list.length}手${rv.diff.has(rv.list[rv.pos]) ? '・bot と違う' : ''}` : `bot と違う手 ${rv.pos + 1}／${rv.list.length}`;
+      : rv.all ? `${rv.pos + 1}／${rv.list.length}手${rv.diff.has(rv.list[rv.pos]) ? '・ミオと違う' : ''}` : `ミオと違う選択 ${rv.pos + 1}／${rv.list.length}`;
     else t.textContent = rv.quiz ? `あなたの局から何切る（${rv.label}）　あと${rv.quiz.nLeft}問／全${rv.quiz.nAll}問`
       : rv.back && rv.back.k === rv.list[rv.pos] ? `ミオの解説の場面：${rv.label}・${rv.back.turn || rv.turn}巡目`
-      : rv.all ? `見直し中：${rv.label}（${rv.pos + 1}／${rv.list.length}手${rv.diff.has(rv.list[rv.pos]) ? '・bot と違う手' : ''}）`
-      : `振り返り中：${rv.label}（bot と違った手 ${rv.pos + 1}／${rv.list.length}）`;
+      : rv.all ? `見直し中：${rv.label}（${rv.pos + 1}／${rv.list.length}手${rv.diff.has(rv.list[rv.pos]) ? '・ミオと違う選択' : ''}）`
+      : `振り返り中：${rv.label}（ミオと違う選択 ${rv.pos + 1}／${rv.list.length}）`;
   } else if (strip) strip.remove();
   requestAnimationFrame(markInfoMore);   // 縦の画面に替えた時は、横の時の切り取りを外す
   outSoon();
@@ -1636,7 +1636,7 @@ function drawActions() {
   if (playing) { if (S.players[G.human].riichi) left.appendChild(btn('早送り', 'ghost', () => { skip = true; })); else if (db) left.appendChild(btn('相談', 'ghost', () => flash('相談は、自分の番に送れます'))); return; }
   if (S.status === 2) {
     info.appendChild(el('p', 'ask', `${seatName(S.pfrom)}の ${tileLabel(S.ptile)}`));
-    if (G.hint) info.appendChild(el('p', 'hint', `bot なら：${S.sugPon ? 'ポン' : 'スルー'}`));
+    if (G.hint) info.appendChild(el('p', 'hint', `ミオなら：${S.sugPon ? 'ポン' : 'スルー'}`));
     right.appendChild(btn('ポン', 'call', () => decide(1)));
     if (S.pkan) right.appendChild(btn('カン', 'call', () => decide(2)));
     right.appendChild(btn('スルー', 'pass suru', () => decide(0)));
@@ -1675,7 +1675,7 @@ function drawActions() {
     const any = S.players.some((p, i) => i !== G.human && p.riichi && !p.open);
     info.appendChild(el('p', 'hint', `${tileLabel(x.t)}を切ると：${sh}、受け入れ ${x.uke}枚${any ? `、放銃率 ${pmText(x)}` : ''}`));
   }
-  if (G.hint) info.appendChild(el('p', 'hint', `bot なら：${describe(botCode(), 1)}`));
+  if (G.hint) info.appendChild(el('p', 'hint', `ミオなら：${describe(botCode(), 1)}`));
 }
 
 // ---- 先制オープンの助言：単元1の決まり。1.06.33 で、bot の基準（翻数・親子・山の残り）から差し替えた。開発版と同じ ----
@@ -1703,11 +1703,11 @@ function openAdvice(x) {
   if (nc) return { kind: 'out', label: OPEN_LABEL.out, fact: nc, why: 'この欄では、待ちの枚数を確かめられない', bot: '', nocount: true };
   const chase = S.players.some((p, i) => i !== G.human && p.riichi), u = x.uke, kind = openRuleKind(u, chase);
   const bo = x.open ? 'オープン' : '普通のリーチ';
-  if (kind === 'out') return { kind, label: OPEN_LABEL.out, fact: 'すでにリーチ者がいる', why: '決まりは、先制の時だけ', bot: `bot の基準では、${bo}` };
+  if (kind === 'out') return { kind, label: OPEN_LABEL.out, fact: 'すでにリーチ者がいる', why: '決まりは、先制の時だけ', bot: `ミオの基準では、${bo}` };
   // 1.07：横の画面の小さい箱で1行に収める。判定（普通のリーチ・オープン）は1行目の札にあるので、ここは基準の表の左の列（枚数の区分）だけ。
   //   9枚は区分が事実と同じになるので、表の右の列（どちらでも正解）。前は「8枚以下は、普通のリーチ」などで、912×420 でも箱の下に隠れていた
   const why = kind === 'riichi' ? '8枚以下' : kind === 'open' ? '10枚以上' : 'どちらでも正解';
-  const bot = kind === 'hold' || (kind === 'open') !== !!x.open ? `bot の基準では、${bo}` : '';
+  const bot = kind === 'hold' || (kind === 'open') !== !!x.open ? `ミオの基準では、${bo}` : '';
   return { kind, label: OPEN_LABEL[kind], fact: `見た目${u}枚`, why, bot };
 }
 // 北を手で使えるのは小四喜・大四喜・国士無双だけ。ほかの形で北が残るとテンパイにならない。その3つの北待ちは、他家が抜いた北でロンできる
@@ -1811,13 +1811,13 @@ function openRulesEl() {
   list('使える場面', ['先制リーチの時だけ。追っかけリーチは、この決まりの対象外です。',
     'リーチするかどうか、どの牌を切るかは、この決まりでは決めません。決めた後の、普通のリーチかオープンかの2択だけです。',
     'フリテンでも、ダマでロンできる役がなくても、先制リーチをすると決めた後は同じ決まりを使います。それぞれに分けた時の期待値の差は、まだ確かめていません。',
-    '研究で指定した bot の型を相手にした計算で確かめた決まりです（ミオ卓の相手の bot とは版が違います）。人が相手の時にも成り立つかは、まだ確認できていません。']);
+    '研究で指定した打ち方を相手にした計算で確かめた決まりです（ミオ卓の相手とは版が違います）。人が相手の時にも成り立つかは、まだ確認できていません。']);
   list('9枚をどちらでも正解にする理由', ['枚数だけの決まりを比べると、上位の2つは「9枚以上で開ける」と「10枚以上で開ける」でした。この2つで答えが分かれるのが9枚です。',
     'どちらの期待値が高いかは、研究では決まっていません（配牌と山を替えて計算し直すと首位が入れ替わり、調べた卓によって、有利なほうが逆になりました）。']);   // 1.07：言葉の決まり。前は「どちらが上か」「配を引き直すと」
-  list('bot との違い', ['相手の bot と、ヒントの手は、この決まりではなく、bot の基準で打ちます。bot は、先制でリーチする場合、9枚以上はオープンにし、7〜8枚でも、親か子か・翻数・山の残り・本場の条件を選んでオープンにします。',
-    '判定の欄に「bot の基準では…」と出るのは、決まりと bot の基準が違う時（と、9枚・追っかけの時）です。国士無双のテンパイと、切った後の手牌に北が残る手は「対象外」と出し、bot の基準も出しません。',
-    '決まりどおりに打つと、振り返りで「bot と違う選択」に数えられる事があります。',
-    'bot の基準は、人が覚える決まりとしては確かめていません。']);
+  list('ミオの基準との違い', ['相手と、ヒントの手は、この決まりではなく、ミオの基準で打ちます。ミオの基準は、先制でリーチする場合、9枚以上はオープンにし、7〜8枚でも、親か子か・翻数・山の残り・本場の条件を選んでオープンにします。',
+    '判定の欄に「ミオの基準では…」と出るのは、決まりとミオの基準が違う時（と、9枚・追っかけの時）です。国士無双のテンパイと、切った後の手牌に北が残る手は「対象外」と出し、ミオの基準も出しません。',
+    '決まりどおりに打つと、振り返りで「ミオと違う選択」に数えられる事があります。',
+    'ミオの基準は、人が覚える決まりとしては確かめていません。']);
   box.appendChild(el('p', 'small', '出典：教材の単元1「先制リーチをオープンにするか」。'));
   return box;
 }
@@ -2567,13 +2567,13 @@ function resFlow() {
   box.appendChild(el('div', 'rfnote', (notes.length ? notes.join('　') + '　' : '') + '矢印は差し引きの枚数' + (notes.length ? '（供託を除く）' : '')));
   return box;
 }
-function resDiffStat() { return AUTO.hand !== G.handNo || !AUTO.done ? '打ち比べ中…' : AUTO.neg.length ? '' : '大きく損した手は見つかりませんでした'; }
+function resDiffStat() { return AUTO.hand !== G.handNo || !AUTO.done ? '打ち比べ中…' : AUTO.neg.length ? '' : '大きく損した選択は見つかりませんでした'; }
 function resDiff(nd) {
   const box = el('div', 'rdiff');
-  box.appendChild(el('div', 'rcap', 'bot との相違点'));
-  box.appendChild(el('div', 'rdn', nd ? `bot と違う手を選んだのは ${nd}手` : 'bot と同じ手でした'));
+  box.appendChild(el('div', 'rcap', 'ミオとの相違点'));
+  box.appendChild(el('div', 'rdn', nd ? `ミオと違う選択は ${nd}手` : 'ミオと同じ選択でした'));
   const body = el('div', 'rdiffbody'); body.appendChild(el('div', 'rdst small', resDiffStat())); box.appendChild(body);
-  if (nd) box.appendChild(btn(`botと比較 ${nd}手`, 'pass', () => openReview('live')));
+  if (nd) box.appendChild(btn(`ミオと比較 ${nd}手`, 'pass', () => openReview('live')));
   return box;
 }
 // 1.06.3（開発版の R3d）：結果画面を描く途中の例外を1か所で受ける。枚をめくった時（「次へ」）に描けないと、結果画面が空のまま残り、押せるボタンが無くなる。
@@ -2611,7 +2611,7 @@ function showResult0() {
   const row = el('div', 'rbtns');
   row.appendChild(peek);
   if (paged && last) row.appendChild(btn('◀ 和了', 'pass big', () => { resPage = S.wins.length - 1; showResult(); }));
-  if (nd && !paged) row.appendChild(btn(`botと比較 ${nd}手`, 'pass big', () => openReview('live')));
+  if (nd && !paged) row.appendChild(btn(`ミオと比較 ${nd}手`, 'pass big', () => openReview('live')));
   if (!low) row.appendChild(next);
   $('sheetfoot').replaceChildren(row);
   if (isLand()) resLand(sh, row, nd);
@@ -2645,7 +2645,7 @@ function konSet(on, keep) {
 function resLand(sh, row, nd) {
   const top = sh.querySelector('.rtop');
   if (top) { top.appendChild(row); $('sheetfoot').replaceChildren(); }
-  const cmp = [...row.children].find((b) => b.textContent.startsWith('botと比較'));
+  const cmp = [...row.children].find((b) => b.textContent.startsWith('ミオと比較'));
   if (cmp) cmp.textContent = `比較 ${nd}`;
   const pn = sh.querySelectorAll('.rpanel');
   if (pn.length !== 1) return;
@@ -2795,8 +2795,8 @@ function setup() {
     syncHeroPol();
     saveLocal();
     const now = isHeroH(G.pol[G.human]);
-    if (now && !was) flash('次の局から、相手は2人とも人に近い型。ヒントの手（bot の基準）も、降りやすい相手向けになります');
-    else if (!now && was) flash('次の局から、ヒントの手は bot 相手の基準に戻ります');
+    if (now && !was) flash('次の局から、相手は2人とも人に近い型。ヒントの手（ミオの基準）も、降りやすい相手向けになります');
+    else if (!now && was) flash('次の局から、ヒントの手は、いつもの相手向けの基準に戻ります');
     else flash('相手の型は、次の局から変わります');
   };
   $('pol1').addEventListener('change', polChange);
@@ -3175,9 +3175,9 @@ function drawCharBtns() {
 }
 
 // ---- 振り返り（bot との比較） ----
-// 局が終わったあと、または控えに残っている局で、bot と違った手の場面を1つずつ出し、その手の損得を打ち比べで見積もる。
+// 局が終わったあと、または控えに残っている局で、bot と違う選択の場面を1つずつ出し、その手の損得を打ち比べで見積もる。
 // 損得＝あなたに見えない牌（相手の伏せた手・山・嶺上・裏ドラ表示牌）を配り直した世界で、あなたの手と bot の手を EV_N 回ずつ最後まで打った差の平均（K のあとは bot が打つ）。
-//   配り直す相手の手は、実際の bot の手と同じくらいの形・ドラ・待ちになるように作る（エンジンの redeal.h、12/12〜。前は相手の手を実際のまま使っていて、結果論が混ざっていた）
+//   配り直す相手の手は、実際の対局の手と同じくらいの形・ドラ・待ちになるように作る（エンジンの redeal.h、12/12〜。前は相手の手を実際のまま使っていて、結果論が混ざっていた）
 const EV_N = 200, EV_CHUNK = 20;
 let rv = null;                 // 振り返り中の情報（なければ null）
 let curStart = { d: 0, h: 0, k: 0, pol: [23, 23, 23], mn: 0 };   // いまの局の始まり（振り返りから戻るとき、いまの局を作り直すのに使う）
@@ -3189,7 +3189,7 @@ function diffIdx(decs, sugs, kinds) {
   (decs || []).forEach((c, j) => { if (c !== 9999 && sugs && sugs[j] !== undefined && !(sugs[j] < 0) && !sameChoice(c, sugs[j], kinds ? kinds[j] : 1)) out.push(j); });
   return out;
 }
-// bot と違う手のうち「切り順だけの違い」（差の小さい切り順は、違いに数えない）：
+// bot と違う選択のうち「切り順だけの違い」（差の小さい切り順は、違いに数えない）：
 //   打牌どうしで、切ったあとのシャンテン数が同じ・受け入れの差が1枚以内・危なさの差が10‰以内（リーチ者も鳴きの脅威もなければ見ない）、
 //   どちらもドラ・色5でないもの。リーチの宣言・鳴き・槓・抜きの違いは、いつも数える。エンジンに読み込んでいる局の決定 K を調べる
 function trivialOf(list, decs, sugs, kinds, doraInd) {
@@ -3309,7 +3309,7 @@ function openReview(src, rec, all, again) {   // again：待った後にやり�
   r.all = !!all;
   const adv = (src === 'live' ? G.adv : rec.adv) || [], autoAt = (i) => adv[i] > 0 && !!(adv[i] & 8);   // 切り替えに従った自動の答え（北抜きなど）は、bot と違う時だけ出す
   r.list = all ? r.kinds.map((k, i) => (k >= 1 && k <= 4 && (!autoAt(i) || r.diff.has(i)) ? i : -1)).filter((i) => i >= 0 && r.decs[i] !== undefined) : diffs;
-  if (!r.list.length) { if (src === 'past') restoreLive(); flash(all ? 'この局には、見られる手がありません' : 'この局は、bot と違った手がありません（切り順だけの違いは数えていません）'); return; }
+  if (!r.list.length) { if (src === 'past') restoreLive(); flash(all ? 'この局には、見られる手がありません' : 'この局は、ミオと違う選択がありません（切り順だけの違いは数えていません）'); return; }
   r.ev = {};
   r.pos = all && diffs.length ? Math.max(0, r.list.indexOf(diffs[0])) : 0;
   r.seed = (Date.now() & 0x3fffffff) >>> 0;
@@ -3351,10 +3351,10 @@ function reviewClose(toResult) {
 // 損得は幅で書く（平均から、標準誤差の2つ分の下〜上）。0 をまたぐ時は、差は言えない
 function evRange(m, se) {
   const f = (x) => `${x > 0.04 ? '+' : x < -0.04 ? '−' : ''}${Math.abs(x).toFixed(1)}`, lo = m - 2 * se, hi = m + 2 * se;
-  return lo < 0 && hi > 0 ? `差は言えない（${f(lo)}〜${f(hi)}枚）` : `${f(lo)}〜${f(hi)}枚`;
+  return lo <= 0 && hi >= 0 ? `ミオとの差は、はっきりしません（${f(lo)}\u2060〜\u2060${f(hi)}枚）` : `ミオより ${Math.min(Math.abs(lo), Math.abs(hi)).toFixed(1)}\u2060〜\u2060${Math.max(Math.abs(lo), Math.abs(hi)).toFixed(1)}枚 ${m > 0 ? '得' : '損'}`;
 }
 function evText(e) {
-  if (!e || !e.n) return '計算中…';
+  if (!e || !e.n) return 'ミオとの差を計算中…';
   const m = e.sd / e.n, v = e.n > 1 ? Math.max(0, e.sq / e.n - m * m) / (e.n - 1) : 0;
   return evRange(m, Math.sqrt(v)) + (e.done ? '' : '…計算中');
 }
@@ -3409,7 +3409,7 @@ function drawReview() {
   const left = $('actl'), right = $('actr'), info = $('info');
   const K = rv.list[rv.pos], kind = rv.kinds[K];
   let done = 0, sum = 0;
-  const evList = rv.all ? rv.list.filter((k) => rv.diff.has(k)) : rv.list;     // 全部の手を見るときも、合計は bot と違う手だけ
+  const evList = rv.all ? rv.list.filter((k) => rv.diff.has(k)) : rv.list;     // 全部の手を見るときも、合計は bot と違う選択だけ
   evList.forEach((k) => { const e = rv.ev[k]; if (e && e.done && e.n) { done++; sum += e.sd / e.n; } });
   const tot = done ? `この局の合計 ${sum > 0.05 ? '+' : sum < -0.05 ? '−' : '±'}${Math.abs(sum).toFixed(1)}枚${done < evList.length ? `（${done}／${evList.length}手ぶん）` : ''}` : '';
   info.appendChild(el('p', 'ask', `${rv.turn}巡目${S.status === 2 || (S.status === 3 && S.pfrom >= 0) ? `・${seatName(S.pfrom)}の ${tileLabel(S.ptile)}` : S.status >= 3 ? `・ツモ ${tileLabel(S.ptile)}` : ''}${rv.back || newSeat() ? '' : `　${tot}`}`));
@@ -3428,18 +3428,18 @@ function drawReview() {
   } else {
     const ln = el('div', 'rvline');
     ln.appendChild(el('span', 'me', `あなた：${describe(rv.decs[K], kind)}${detail(rv.decs[K])}`));
-    if (!(rv.sugs[K] < 0)) ln.appendChild(el('span', 'bot', `bot：${describe(rv.sugs[K], kind)}${detail(rv.sugs[K])}`));
+    if (!(rv.sugs[K] < 0)) ln.appendChild(el('span', 'bot', `ミオ：${describe(rv.sugs[K], kind)}${detail(rv.sugs[K])}`));
     if (!newSeat()) info.appendChild(ln);   // 新しい並びの箱は幅が狭く4行ほど。損得を先に出す
-    if (rv.sugs[K] < 0) info.appendChild(el('p', 'rvev', '北を手に残した場面です。bot とは比べません'));
-    else if (rv.all && !rv.diff.has(K)) info.appendChild(el('p', 'rvev', rv.decs[K] === rv.sugs[K] ? 'bot と同じ手です。気になる所があれば「質問する」で送れます' : 'bot と切り順だけの違いです（損得は測っていません）'));
-    else info.appendChild(el('p', 'rvev', `${newSeat() ? 'bot より ' : 'あなたの手の損得（bot の手と比べて）：'}${evText(rv.ev[K])}`));
+    if (rv.sugs[K] < 0) info.appendChild(el('p', 'rvev', '北を手に残した場面です。ミオとは比べません'));
+    else if (rv.all && !rv.diff.has(K)) info.appendChild(el('p', 'rvev', rv.decs[K] === rv.sugs[K] ? 'ミオと同じ選択です。気になる所があれば「質問する」で送れます' : 'ミオと切り順だけの違いです（損得は測っていません）'));
+    else info.appendChild(el('p', 'rvev', evText(rv.ev[K]).replace(/^(?=ミオより)/, newSeat() ? '' : 'あなたの選択は、')));
     if (newSeat()) { info.appendChild(ln); if (tot && !rv.back) info.appendChild(el('p', '', tot)); }
   }
   if (asked && rv.back.status === 'answered' && typeof rv.back.answer === 'string') {
     const v = answerVerdict(parseAnswer(rv.back.answer));
     if (v) info.appendChild(el('p', 'rvmio', `ミオの解説：${v.main}${v.sub ? `（${v.sub}）` : ''}`));
   }
-  if (rv.decs[K] !== undefined && !(rv.all && !rv.diff.has(K))) info.appendChild(el('p', 'rvnote', `あなたに見えない牌（相手の手・山）を、実際の bot の手と同じくらいの形・ドラ・待ちになるように配り直して、${EV_N}回ずつ打ち比べた平均。相手の実際の手は使わないので、結果論は混ざりません。`));
+  if (rv.decs[K] !== undefined && !(rv.all && !rv.diff.has(K))) info.appendChild(el('p', 'rvnote', `あなたに見えない牌（相手の手・山）を、実際の対局の手と同じくらいの形・ドラ・待ちになるように配り直して、${EV_N}回ずつ打ち比べた平均。相手の実際の手は使わないので、結果論は混ざりません。`));
   left.appendChild(btn('◀ 前', 'ghost', () => reviewShow(rv.pos - 1), rv.pos === 0));
   left.appendChild(btn('次 ▶', 'ghost', () => reviewShow(rv.pos + 1), rv.pos >= rv.list.length - 1));
   const rec0 = reviewRec(), aid = rec0 ? askId(rec0.sid || G.sid, rec0.n, K) : '';
@@ -3455,7 +3455,7 @@ function drawReview() {
   right.appendChild(btn(rv.src === 'live' ? (newSeat() ? '戻る' : '結果に戻る') : 'おわる', 'pass', () => reviewClose(true)));
 }
 // ---- あなたの局から何切る----
-// 控えに残っている局で、bot と違う手を打った場面（切り順だけの違いは除く。打牌どうしとポンの判断だけ）を、その局面のまま出す。
+// 控えに残っている局で、bot と違う選択を打った場面（切り順だけの違いは除く。打牌どうしとポンの判断だけ）を、その局面のまま出す。
 // 牌を選んで答えると、前のあなたの手・bot の手・いまの答えを並べ、振り返りと同じ配り直しで bot の手と比べた損得を出す
 const DRILL_KEY = 'rocket5_drill';
 function drillDone() { try { return JSON.parse(localStorage.getItem(DRILL_KEY) || '{}') || {}; } catch (e) { return {}; } }
@@ -3475,7 +3475,7 @@ const drillIdOf = (c) => `${c.h.sid || G.sid}-${c.h.n}-${c.K}`;
 function drillStart() {
   if (playing || ending) { openLater(drillStart); return; }
   const all = drillCands();
-  if (!all.length) { flash('まだ問題がありません。ミオ卓で bot と違う手を打つと、ここに出ます'); return; }
+  if (!all.length) { flash('まだ問題がありません。ミオ卓でミオと違う選択をすると、ここに出ます'); return; }
   const done = drillDone();
   const ok = all.filter((c) => !(done[drillIdOf(c)] && done[drillIdOf(c)].bad));
   const fresh = ok.filter((c) => !(drillIdOf(c) in done));
@@ -3564,24 +3564,24 @@ function drillVerdict(q) {
   if (!e || !e.done || !e.n) return '';
   const a = drillStat(e);   // a.m＝前のあなたの手 − bot の手
   if (q.sameBot) {
-    if (a.tiny) return 'bot と同じ手。前の手との差は1枚未満で、どちらでもよい場面です';
-    if (a.unsure) return `bot と同じ手。${a.m < 0 ? 'こちらが上に見えますが' : '前の手のほうが上に見えますが'}、差は誤差の範囲です`;
-    return a.m < 0 ? '正解。前の手より bot の手のほうが上でした' : '前のあなたの手のほうが上でした（bot の弱みかもしれません）';
+    if (a.tiny) return 'ミオと同じ選択。前の選択との差は1枚未満で、どちらでもよい場面です';
+    if (a.unsure) return `ミオと同じ選択。${a.m < 0 ? 'こちらが上に見えますが' : '前の選択のほうが上に見えますが'}、差は誤差の範囲です`;
+    return a.m < 0 ? '正解。前の選択よりミオの選択のほうが上でした' : '前のあなたの選択のほうが上でした（ミオの弱みかもしれません）';
   }
   if (q.sameOld) {
-    if (a.tiny) return '前と同じ手。bot との差は1枚未満で、どちらでもよい場面です';
-    if (a.unsure) return `前と同じ手。${a.m > 0 ? 'bot より上に見えますが' : 'bot のほうが上に見えますが'}、差は誤差の範囲です`;
-    return a.m > 0 ? '正解。あなたの手のほうが bot より上でした' : 'bot の手のほうが上でした';
+    if (a.tiny) return '前と同じ選択。ミオとの差は1枚未満で、どちらでもよい場面です';
+    if (a.unsure) return `前と同じ選択。${a.m > 0 ? 'ミオより上に見えますが' : 'ミオのほうが上に見えますが'}、差は誤差の範囲です`;
+    return a.m > 0 ? '正解。あなたの選択のほうがミオより上でした' : 'ミオの選択のほうが上でした';
   }
   const n2 = q.now;
   if (!n2 || !n2.done || !n2.n) return '';
   const b = drillStat(n2);  // b.m＝いまの答え − bot の手
   // 前の手とくらべる（どちらも bot の手との差なので、その差どうしを比べる）
   const d = b.m - a.m, se2 = Math.sqrt(Math.max(0, a.v) + Math.max(0, b.v));
-  const vsOld = Math.abs(d) >= Math.max(1, 2 * se2) ? (d > 0 ? '。前の手よりはよくなりました' : '。前の手のほうがまだよかった') : '';
-  if (b.tiny) return 'bot の手との差は1枚未満で、どちらでもよい手です' + vsOld;
-  if (b.unsure) return `${b.m > 0 ? 'bot より上に見えますが' : 'bot のほうが上に見えますが'}、差は誤差の範囲です` + vsOld;
-  return (b.m > 0 ? 'bot の手より上の手でした' : 'bot の手のほうが上でした') + vsOld;
+  const vsOld = Math.abs(d) >= Math.max(1, 2 * se2) ? (d > 0 ? '。前の選択よりはよくなりました' : '。前の選択のほうがまだよかった') : '';
+  if (b.tiny) return 'ミオの選択との差は1枚未満で、どちらでもよい選択です' + vsOld;
+  if (b.unsure) return `${b.m > 0 ? 'ミオより上に見えますが' : 'ミオのほうが上に見えますが'}、差は誤差の範囲です` + vsOld;
+  return (b.m > 0 ? 'ミオの選択より上でした' : 'ミオの選択のほうが上でした') + vsOld;
 }
 function drawDrill() {
   const left = $('actl'), right = $('actr'), info = $('info');
@@ -3602,11 +3602,11 @@ function drawDrill() {
     return `（${shText(x)}・受け入れ${x.uke}枚${anyR ? `・放銃率${pmText(x)}` : ''}）`;
   };
   info.appendChild(el('p', 'drillv', drillVerdict(q) || '損得を計算中…'));
-  info.appendChild(el('p', 'rvev', `bot との差：前の手 ${evText(q.old)}${!q.sameBot && !q.sameOld ? `・いまの手 ${evText(q.now)}` : ''}`));
+  info.appendChild(el('p', 'rvev', `前の選択：${evText(q.old)}${!q.sameBot && !q.sameOld ? `／いまの選択：${evText(q.now)}` : ''}`));
   const ln = el('div', 'rvline');
-  ln.appendChild(el('span', 'now', `いま：${describe(q.ans, kind)}${q.sameBot ? '（bot と同じ）' : q.sameOld ? '（前と同じ）' : detail(q.ans)}`));
+  ln.appendChild(el('span', 'now', `いま：${describe(q.ans, kind)}${q.sameBot ? '（ミオと同じ）' : q.sameOld ? '（前と同じ）' : detail(q.ans)}`));
   ln.appendChild(el('span', 'me', `前：${describe(r.decs[K], kind)}${detail(r.decs[K])}`));
-  ln.appendChild(el('span', 'bot', `bot：${describe(r.sugs[K], kind)}${detail(r.sugs[K])}`));
+  ln.appendChild(el('span', 'bot', `ミオ：${describe(r.sugs[K], kind)}${detail(r.sugs[K])}`));
   info.appendChild(ln);
   left.appendChild(btn('おわる', 'ghost', drillClose));
   right.appendChild(btn('次の問題', 'call', drillStart));
@@ -3765,8 +3765,8 @@ function drawWhy(body, r) {
   const A = d.slice(0, 24), B = d.slice(24), t = el('table', 'whyt');
   const row = (...c) => { const tr = el('tr'); c.forEach((x, i) => tr.appendChild(el(i ? 'td' : 'th', '', x))); t.appendChild(tr); };
   const dif = (ks) => { const x = ks.reduce((q, k) => q + A[k] - B[k], 0) / r.n; return `${x > 0.04 ? '+' : x < -0.04 ? '−' : ''}${Math.abs(x).toFixed(1)}枚`; };
-  body.appendChild(el('p', 'small', `この後を3人とも bot が打った時（${r.n}回ずつ）`));
-  row('', 'あなたの手', 'bot の手', '差のうち');
+  body.appendChild(el('p', 'small', `この後を3人とも同じ打ち方で打った時（${r.n}回ずつ）`));
+  row('', 'あなたの選択', 'ミオの選択', '差のうち');
   row('自分が和了', `${A[0]}回`, `${B[0]}回`, dif([8]));
   row('自分が放銃', `${A[1]}回`, `${B[1]}回`, dif([9]));
   row('ツモられた', `${A[2]}回`, `${B[2]}回`, dif([10]));
@@ -3783,10 +3783,10 @@ function autoChoice(K) {
   const r = AUTO.res[K];
   if (!r || AUTO.hand !== G.handNo) return;
   const kind = (AUTO.kinds || [])[K];
-  askPanel('bot より大きく損した手', (body) => {
+  askPanel('ミオより大きく損した選択', (body) => {
     body.appendChild(el('p', '', `${G.handNo}局目・${(AUTO.turns || [])[K] || '?'}巡目`));
-    body.appendChild(el('p', '', `あなた：${describe(AUTO.decs[K], kind)}　bot：${describe(AUTO.sugs[K], kind)}`));
-    body.appendChild(el('p', '', `あなたの手は、bot の手より ${Math.max(0, -r.m - 2 * r.se).toFixed(1)}〜${(-r.m + 2 * r.se).toFixed(1)}枚 低い（${r.n}回ずつ試した平均）`));
+    body.appendChild(el('p', '', `あなた：${describe(AUTO.decs[K], kind)}　ミオ：${describe(AUTO.sugs[K], kind)}`));
+    body.appendChild(el('p', '', `あなたの選択は、ミオの選択より ${Math.max(0, -r.m - 2 * r.se).toFixed(1)}〜${(-r.m + 2 * r.se).toFixed(1)}枚 損（${r.n}回ずつ試した平均）`));
     drawWhy(body, r);
     const others = AUTO.neg.filter((k) => k !== K);
     if (others.length) body.appendChild(el('p', 'small', `ほかにも ${others.length}手あります（和了画面のいちばん上から選べます）。`));
@@ -3798,7 +3798,7 @@ function autoChoice(K) {
     ft.appendChild(btn('あとで', 'big', closeAsk));
   });
 }
-// 自動で測った損得（bot と違う手すべて）を、その局の記録に残す（rec.ae＝[[K, あなた−bot の平均, 標準誤差, 回数, 数えたエンジンの版, 打ち直した型], …]）。6番目は、相手を v26 に替えて数えた時だけ。logs にも送る（12/12）
+// 自動で測った損得（bot と違う選択すべて）を、その局の記録に残す（rec.ae＝[[K, あなた−bot の平均, 標準誤差, 回数, 数えたエンジンの版, 打ち直した型], …]）。6番目は、相手を v26 に替えて数えた時だけ。logs にも送る（12/12）
 // 1.06.23：版を足した。局の版（rec.e）は打った時の物で、開き直して数え直すと、数えた版と違う事がある。版の無い行は c12f2 までで数えた物（相手の伏せた手が混じる場合がある）
 function aeStore(hand, K, m, se, n) {
   const rec = ARCH.hands.find((x) => x.sid === G.sid && x.n === hand);
@@ -3823,9 +3823,8 @@ async function autoSend(hand, K, m, se, n, decs, sugs, kinds, turns) {
   const id = askId(rec.sid || G.sid, rec.n, K);
   if (ASK.some((a) => a.id === id)) return;
   const r1 = (x) => Math.round(x * 100) / 100;
-  const sg = m > 0 ? '+' : '−';
-  const q = `（自動）bot と期待値が大きく違った手です。あなたの手 ${sg}${Math.abs(m).toFixed(1)}枚（±${se.toFixed(1)}、${n}回）。` +
-    (m < 0 ? '損になった理由を確かめてください。' : 'bot の弱みかもしれません。');
+  const q = `（自動）ミオの選択（練習相手の計算が選んだ手）と、期待値が大きく違った選択です。あなたの選択は、ミオより ${Math.abs(m).toFixed(1)}枚 ${m > 0 ? '得' : '損'}（±${se.toFixed(1)}、${n}回）。` +
+    (m < 0 ? '損になった理由を確かめてください。' : 'ミオの弱みかもしれません。');
   const body = {
     sid: rec.sid || G.sid, n: rec.n, k: K, t: new Date().toISOString(), turn: turns[K] || 0,
     mine: decs[K], bot: sugs[K], kind: kinds[K], ev: { m: r1(m), se: r1(se), n, e: ENGINE_VER }, q, status: 'open', auto: true,
@@ -3852,7 +3851,7 @@ function drawAutoAlert(fresh) {
     if (host) host.appendChild(box); else if (top && top.nextSibling) body.insertBefore(box, top.nextSibling); else body.prepend(box);
   }
   const links = el('div', 'ralinks');
-  box.replaceChildren(el('span', 'ralab', 'bot より大きく損した手（押すと、反省か質問かを選べます）'), links);
+  box.replaceChildren(el('span', 'ralab', 'ミオより大きく損した選択（押すと、反省か質問かを選べます）'), links);
   AUTO.neg.forEach((K) => {
     const r = AUTO.res[K];
     if (!r) return;
@@ -3958,8 +3957,8 @@ function openAsk() {
   const picked = new Set();
   askPanel('この場面を質問する', (body) => {
     body.appendChild(el('p', '', `${rv.label}・${rv.turn}巡目`));
-    body.appendChild(el('p', '', `あなた：${describe(rv.decs[K], kind)}　bot：${describe(rv.sugs[K], kind)}`));
-    if (rv.diff.has(K)) body.appendChild(el('p', '', `損得（比較画面の計算）：${evText(rv.ev[K])}`));
+    body.appendChild(el('p', '', `あなた：${describe(rv.decs[K], kind)}　ミオ：${describe(rv.sugs[K], kind)}`));
+    if (rv.diff.has(K)) body.appendChild(el('p', '', `比較画面の計算：${evText(rv.ev[K])}`));
     const me = S && S.players ? S.players[rv.hs] : null;
     if (kind === 1 && S && S.status === 1 && me) {
       body.appendChild(el('p', 'small', 'ほかに比べたい牌があれば選んでください（いくつでも。選ばなくても送れます）。'));
@@ -3981,7 +3980,7 @@ function openAsk() {
     const ta = el('textarea', 'askq');
     ta.id = 'askq';
     ta.maxLength = 1000;
-    ta.placeholder = '例：受け入れが多いのに、なぜ bot の手のほうがいいのか';
+    ta.placeholder = '例：受け入れが多いのに、なぜミオの選択のほうがいいのか';
     body.appendChild(ta);
   }, (ft) => {
     ft.appendChild(btn('送る', 'primary big', () => sendAsk(id, rec, K, [...picked])));
@@ -4112,8 +4111,8 @@ function parseAnswer(text) {
 function answerMood(a, text) {
   if (a.mood) return a.mood;
   const t = text || '';
-  const good = /(あなたの[^。]{0,12}(手|切り|選び|判断)[^。]{0,8}(が|は)上|あなたが上|正解|あなたの手のほうが)/.test(t);
-  const bad = /(bot の[^。]{0,12}(手|切り)[^。]{0,8}(が|は)上|bot が上|bot の手のほうが|損でした|直すところ)/.test(t);
+  const good = /(あなたの[^。]{0,12}(手|切り|選び|判断|選択)[^。]{0,8}(が|は)上|あなたが上|正解|あなたの(?:手|選択)のほうが)/.test(t);
+  const bad = /((?:bot |ミオ|私)の[^。]{0,12}(手|切り|選択)[^。]{0,8}(が|は)上|(?:bot |ミオ|私)が上|(?:bot |ミオ|私)の(?:手|選択)のほうが|損でした|直すところ)/.test(t);
   const even = /(互角|差は小さ|ほぼ同じ|運で|運でした|誤差の範囲|どちらでも)/.test(t);
   if (good && !bad) return 'good';
   if (bad && !good) return 'sad';
@@ -4236,8 +4235,8 @@ function answerVerdict(secs) {
   if (!s) return null;
   const first = s.t.split(/。/)[0];
   const m = first.match(/^(.*?)([+−\-])(\d+(?:\.\d+)?)\s*±\s*(\d+(?:\.\d+)?)\s*枚(.*)$/);
-  if (!m) { const f = plainNums(first); return { main: f.length > 40 ? f.slice(0, 40) + '…' : f, sub: '' }; }
-  const neg = m[2] !== '+', head = m[1].trim(), val = m[3];
+  if (!m) { const f = plainNums(yobina(first)); return { main: f.length > 40 ? f.slice(0, 40) + '…' : f, sub: '' }; }
+  const neg = m[2] !== '+', head = yobina(m[1].trim()), val = m[3];
   const cnt = (m[5].match(/([\d,]+)\s*回/) || [])[1];
   const sub = `誤差 ±${m[4]}枚` + (cnt ? `・試行${cnt}回` : '');
   const ab = head.match(/^(.+?)が(.+?)より$/);
@@ -4248,8 +4247,16 @@ function answerVerdict(secs) {
   return { main, sub };
 }
 // 解説の文の数字を読みやすく：「+1.0±0.2枚（見えない牌を配り直して16,000回）」→「+1.0枚（誤差±0.2・試行16,000回）」
+// 前にもらった返事の「bot」を今の呼び名に替える。手を選んでいる時だけ na（ミオか私）、卓の相手や打ち比べの話は「コンピュータ」
+function yobina(t, na) {
+  return String(t).replace(/相手の ?bot ?/g, '相手').replace(/(^|[^A-Za-z_])( ?)bot(?![A-Za-z_])( ?)/g, (m, a, b, c, at, all) => {
+    const mae = all.slice(0, at) + a, ato = all.slice(at + m.length);
+    const te = !/(の|とも|相手[がはも]|全員|みんな)$/.test(mae) && (/^(の(手|切り|選[びん択]|打牌|推奨|おすすめ|答え|判断|基準|弱み)|より|との差|と(違う|同じ)手)/.test(ato) || /^(は|が|なら)(?!、?([0-9０-９一二三]人|相手|人|同士|どうし|全員|みんな|打[ちっつ]))/.test(ato));
+    return a + (te ? na || 'ミオ' : 'コンピュータ');
+  });
+}
 function plainNums(t) {
-  return String(t)
+  return yobina(t, '私')
     .replace(/([+−\-]?\d+(?:\.\d+)?)\s*±\s*(\d+(?:\.\d+)?)\s*枚\s*（(?:見えない牌を配り直して|試行)?\s*([\d,]+)\s*回(?:の打ち比べ)?）/g, '$1枚（誤差±$2・試行$3回）')
     .replace(/([+−\-]?\d+(?:\.\d+)?)\s*±\s*(\d+(?:\.\d+)?)\s*枚/g, '$1枚（誤差±$2）')
     .replace(/見えない牌を配り直して/g, '相手の手と山を作り直して');
@@ -4267,7 +4274,7 @@ function sentences(t) {
   if (cur.trim()) out.push(cur.trim());
   return out;
 }
-const ANS_CHIP = { good: 'あなたの手が上', sad: 'bot の手が上', think: 'ほぼ互角' };
+const ANS_CHIP = { good: 'あなたの選択が上', sad: 'ミオの選択が上', think: 'ほぼ互角' };
 const ANS_HELP = [
   '「○枚上」：その手を選ぶと、この局の収支が平均でそれだけよくなる、という意味です。',
   '「誤差 ±0.2枚」：数字のぶれ幅の目安です。差が誤差の2倍より大きければ確かな差、それより小さければほぼ互角と見ます。',
@@ -4293,7 +4300,7 @@ function answerTiles(sc, a) {
   const row = el('div', 'ans-row');
   const marks = {};
   const mark = (code, cls, lab) => { if (code === null || code === undefined || code < 0 || code >= 3000) return; const t = code % 1000; (marks[t] = marks[t] || []).push([cls, lab]); };
-  if (a.kind !== 2) { mark(a.mine, 'mine', 'あなた'); mark(a.bot, 'bot', 'bot'); (a.cands || []).forEach((c) => mark(c, 'cand', '候補')); }
+  if (a.kind !== 2) { mark(a.mine, 'mine', 'あなた'); mark(a.bot, 'bot', 'ミオ'); (a.cands || []).forEach((c) => mark(c, 'cand', '候補')); }
   const tile = (t) => {
     const w = el('span', 'ans-t');
     w.appendChild(tileEl(t, 'at'));
@@ -4355,7 +4362,7 @@ function openAnswer(a) {
     if (a.q) {
       const q = el('div', 'ans-q');
       q.appendChild(el('span', 'ans-qlab', 'あなたの質問'));
-      q.appendChild(rich('p', '', String(a.q)));
+      q.appendChild(rich('p', '', a.auto ? yobina(a.q) : String(a.q)));
       page.appendChild(q);
     }
     if (sc) page.appendChild(answerTiles(sc, a));
@@ -4447,7 +4454,7 @@ function drawPastList() {
     b.type = 'button';
     b.appendChild(el('span', '', `${whenOf(h.t)}　${h.n}局目`));
     const d = h.delta ? h.delta[h.hs | 0] : 0;
-    b.appendChild(el('span', d < 0 ? 'neg' : '', `${signed(d)}枚・bot と違う手 ${nd}`));
+    b.appendChild(el('span', d < 0 ? 'neg' : '', `${signed(d)}枚・ミオと違う選択 ${nd}`));
     b.addEventListener('click', () => openReview('past', h, true));
     box.appendChild(b);
   });
@@ -4589,7 +4596,7 @@ function drawLobby() {
   grid.appendChild(mc);
   const nd = drillCands().length, dn = drillDone();
   const nleft = drillCands().filter((c) => !(drillIdOf(c) in dn)).length;
-  grid.appendChild(lobbyCard('あなたの局から何切る', 'bot と違う手を|打った場面', nd ? `${nd}問・|まだ解いていない ${nleft}問` : 'まだ問題は|ありません', nd ? drillStart : null, 'sub'));
+  grid.appendChild(lobbyCard('あなたの局から何切る', 'ミオと違う選択を|した場面', nd ? `${nd}問・|まだ解いていない ${nleft}問` : 'まだ問題は|ありません', nd ? drillStart : null, 'sub'));
   const nNew = ASK.filter((a) => !a.follow && a.status === 'answered' && !a.seen).length;
   grid.appendChild(lobbyCard('成績と設定', '', nNew ? `解析の返事が|${nNew}件|来ています` : '解析の依頼・|振り返り・|相手の型', () => { $('lobby').classList.remove('on'); openMenu(); }, 'sub' + (nNew ? ' hasnew' : '')));
   grid.appendChild(lobbyCard('ほかのルール', '', '準備中', null, 'sub soon'));
@@ -4692,7 +4699,7 @@ function drawMio(ci) {
     hd.appendChild(mioFace('lg'));
     const tx = el('div', 'mhtext');
     tx.appendChild(el('h2', '', '教えて！ミオ先生'));
-    tx.appendChild(rich('p', 'mbub', 'ロケット5等3麻で勝つための要点を、7つの章にまとめたよ。数字は、bot どうしを数十万局打たせた打ち比べの「1回あたりの得（枚）」です。'));
+    tx.appendChild(rich('p', 'mbub', 'ロケット5等3麻で勝つための要点を、7つの章にまとめたよ。数字は、コンピュータどうしを数十万局打たせた打ち比べの「1回あたりの得（枚）」です。'));
     hd.appendChild(tx);
     box.appendChild(hd);
     const list = el('div', 'mchaps');
