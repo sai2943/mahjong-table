@@ -1216,6 +1216,31 @@ html:not(.kon) .w3s .fz, html:not(.kon) .w3s .wtot { background: rgba(4, 22, 16,
   #sheet.res.one.w3.withart .inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "top top" "who who" "hand hand" "dora wr" "wy wr"; } #sheet.res.one.w3.withart .rmid.art { display: none; }
 }
 .w3s .ts4 .yo .nw { white-space: normal; } .w3s .wzo { letter-spacing: -.02em; }
+/* 冬をめくる場面。手牌・ドラ・抜き牌はそのまま上に残し、その下に重ねる。何枚続いても、大きさと並びは変わらない */
+.wfy { position: absolute; z-index: 3; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1.25fr) 122px 84px minmax(0, 1.5fr) minmax(0, 1fr); align-items: center; gap: 0 12px; padding: 8px 14px; border-radius: 12px; background: #0b1b29; overflow: hidden; }
+.wfy:not(.deru, .uchi) { visibility: hidden; }
+html:not(.kon) .wfy { background: #0a2a20; }
+.fyt b { display: block; font-size: 17px; line-height: 24px; color: var(--amber); white-space: nowrap; } .fyt span { display: block; font-size: 12px; line-height: 17px; color: #cfdae1; white-space: nowrap; }
+.fyon .wyk, .fyon .wrt, .w3s:has(.uchi) .wyk, .w3s:has(.uchi) .wrt { visibility: hidden; }
+.fyk { display: flex; justify-content: flex-end; align-items: center; height: 40px; } .fyk .t.fys { --w: 28px; margin-left: -2px; flex: none; } .fyk .t.fys:first-child { margin-left: 0; } .fyn { flex: none; margin-right: 7px; font-size: 11px; color: #cfdae1; white-space: nowrap; }
+.fym { display: flex; justify-content: center; } .fym .t.fyb { --w: min(78px, var(--fyh, 78px)); } .fym .t.miss { opacity: .5; }
+.fyin { animation: fyin .2s ease-out; } @keyframes fyin { from { transform: translateY(-8px); opacity: .2; } }
+.fyr { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; } .fyr b:not(.pn) { font-size: 17px; line-height: 22px; color: #fff; white-space: nowrap; } .fyr b.no { color: #9fb3c0; } .fyr em { font-size: 24px; line-height: 28px; font-style: normal; font-weight: 800; color: #ffd970; margin-left: -4px; }
+.fyr .ph, .fyu .ph { display: inline-flex; align-items: center; gap: 1px; } .fyr .ph .t.yp { --w: 20px; border-radius: 2px; } .fyr .ph .pn { margin: 0 6px 0 2px; font-size: 13px; color: #fff; } .fyh { font-size: 13px; color: #fff; }
+.fyg { text-align: right; white-space: nowrap; } .fyg span { font-size: 13px; color: #cfdae1; } .fyg b { margin-left: 6px; font-size: 38px; line-height: 44px; color: #ffd970; font-variant-numeric: tabular-nums; } .fyg i { display: block; min-height: 18px; font-size: 13px; line-height: 18px; font-style: normal; font-weight: 700; color: #fff; }
+.fyon .rhand .t, .fyon .rdora .t { filter: brightness(.58); transition: filter .12s, translate .12s; } .fyon .rhand .t.fyhit, .fyon .rdora .t.fyhit { filter: none; translate: 0 -4px; }
+.wfy.hikui { padding-top: 5px; padding-bottom: 5px; } .hikui .fyr { flex-flow: row wrap; align-items: center; gap: 2px 8px; } .hikui .fyr em { order: 1; line-height: 24px; } .hikui .fyr .ph { order: 2; } .hikui .fyg b { font-size: 30px; line-height: 34px; }
+/* 申告の画面の内訳 */
+.w3s .fyu { display: flex; align-items: center; gap: 4px 10px; margin-top: 3px; overflow: hidden; } .fy1 { flex: none; display: inline-flex; align-items: center; gap: 2px; font-size: 12px; line-height: 20px; color: #dbe5eb; white-space: nowrap; } .fy1[hidden], .fybtn[hidden] { display: none; }
+.fy1 .t.yp { --w: 13px; border-radius: 2px; } .fy1 .pn { margin: 0 3px 0 1px; font-size: 11px; } .fy1 .fyh { font-size: 12px; } .fy1.no { opacity: .6; }
+#sheet .w3s .fybtn { flex: none; min-width: 0; min-height: 0; height: 22px; padding: 0 9px; font-size: 11px; line-height: 20px; border-radius: 7px; margin: 0; position: relative; overflow: visible; } #sheet .w3s .fybtn::after { content: ""; position: absolute; inset: -9px -6px; }
+.w3s .ts4 .fyu, .w3s .nofy .fyu, #sheet .w3s .ck1 .fybtn { display: none; } #sheet .w3s .nofy .ck1 .fybtn { display: inline-block; height: 17px; padding: 0 7px; font-size: 10.5px; line-height: 15px; }
+.wfy.uchi { display: block; overflow: auto; } .uchi .fyt { display: flex; align-items: baseline; justify-content: space-between; } .uchi .fyt b { font-size: 15px; } .uchi .fyl { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 6px; } .uchi .fy1 { font-size: 14px; } .uchi .fy1 .t.yp { --w: 22px; } .uchi .fy1 .pn { font-size: 13px; margin-right: 5px; }
+@media (orientation: landscape) and (max-width: 740px) { .wfy { grid-template-columns: 150px 116px 66px minmax(0, 1.2fr) minmax(0, 1fr); gap: 0 8px; padding: 6px 10px; } .fym .t.fyb { --w: min(62px, var(--fyh, 62px)); } .fyt b { font-size: 15px; } .fyt span { font-size: 11px; } .fyk .t.fys { --w: 24px; } .fyn { margin-right: 5px; } .fyg i { font-size: 11px; } .uchi .fyl { gap: 3px 12px; margin-top: 2px; } .uchi .fy1 .t.yp { --w: 18px; } }
+@media not all and (orientation: landscape) and (min-aspect-ratio: 13/10) {
+  .wfy:not(.uchi) { height: 250px; grid-template-columns: 1fr 96px 1fr; grid-template-rows: 48px 1fr 50px; gap: 6px 12px; } .wfy .fyt { grid-column: 1 / -1; } .wfy .fyk { grid-row: 2; } .fyk .t.fys { --w: 24px; } .wfy .fym { grid-row: 2; } .fym .t.fyb { --w: 88px; } .wfy .fyr { grid-row: 2; } .wfy .fyg { grid-row: 3; grid-column: 1 / -1; display: flex; justify-content: flex-end; align-items: baseline; gap: 6px; } .fyg i { margin-left: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .fyin { animation: none; } .fyon .t { transition: none !important; } }
 .rpg { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 8px; }
 .rflow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(64px, .7fr) minmax(0, 1fr); grid-template-areas: "cl at cr" "al me ar" "nt nt nt"; gap: 6px 4px; align-items: center; padding: 10px; border-radius: 10px; background: rgba(4, 22, 16, .45); }
 .rflow .cl { grid-area: cl; } .rflow .cr { grid-area: cr; } .rflow .me { grid-area: me; } .rflow .at { grid-area: at; } .rflow .al { grid-area: al; } .rflow .ar { grid-area: ar; } .rflow .rfnote { grid-area: nt; font-size: 11px; color: var(--muted); text-align: center; }
@@ -1630,10 +1655,10 @@ html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.o
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.65-202612261948"></script>
-<script src="mio.js?v=1.06.65-202612261948"></script>
-<script src="engine.js?v=1.06.65-202612261948"></script>
-<script src="backend.js?v=1.06.65-202612261948"></script>
-<script src="app.js?v=1.06.65-202612261948"></script>
+<script src="chara.js?v=1.06.67-202612262103"></script>
+<script src="mio.js?v=1.06.67-202612262103"></script>
+<script src="engine.js?v=1.06.67-202612262103"></script>
+<script src="backend.js?v=1.06.67-202612262103"></script>
+<script src="app.js?v=1.06.67-202612262103"></script>
 </body>
 </html>
