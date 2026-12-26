@@ -2,7 +2,7 @@
 // ミオ卓（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.91';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.93';      // アプリの版。直して公開するたびに 0.01 上げる
 const ENGINE_VER = 'c13b1';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -4731,10 +4731,12 @@ function phr(text) {
 }
 // ---- ロビー：上でルール（卓の札）を選ぶと、その卓の「習う・振り返る・打つ」が並ぶ。設定だけはルールに関わらないので、札の行の右端に留める ----
 //   ルールを足す時は TAKU に1つ足す（並びは変わらず、札が横へ増える）。札ごとの違い：tag＝名前の下の一言、soon＝まだ打てない（押せない）、
-//   narau・furi＝習う・振り返るを出す、play＝打つを押した時の動き（無ければ今の卓へ）
+//   narau・furi＝習う・振り返るを出す、play＝打つを押した時の動き（無ければ今の卓へ）、
+//   jo＝卓の今の様子（無ければ五等の goJo）、memo＝打つの下の断り
 //   夜話（読み物）の入口は、レイの台詞（.rbsay）の所に置く：読める話がある時だけ、台詞を押せる札に替える。それまでは何も出さない
 const FUDA = { tri: '<path d="M16 6 27 26H5z"/>', dbl: '<circle cx="16" cy="16" r="11"/><circle cx="16" cy="16" r="4"/>', san: '<path transform="scale(1.333)" stroke-width="2.4" stroke-linecap="round" d="M3.7 16.2 10.3 6.8M8.7 17.7 15.3 8.3M13.7 19.2 20.3 9.8"/>' };   // 札の印（32×32 の線画）
 //   sosa＝選べる操作、ana＝落とし穴、q＝思い出す5問（ルールの違い3問、打ち方2問）、p＝打ち方の要点（h 見出し・w わけ・c 変わる条件）。答えと結論は研究ノートに合わせる
+let takuNow = '';   // 選んでいる札（空＝まだ決めていない。初めて描く時に決める）
 const TAKU = [{ id: 'go5', name: 'ロケット五等', mark: 'tri', col: '#e2b46a', narau: true, furi: true,
   q: [
     { t: '子の満貫をツモ。1人からもらう枚数は？', a: ['ロンと同じ枚数', 'ロンの半分'], ok: 0, why: '2人から、ロンと同じ枚数を1人ずつもらいます。' },
@@ -4751,8 +4753,23 @@ const TAKU = [{ id: 'go5', name: 'ロケット五等', mark: 'tri', col: '#e2b46
     { h: 'リーチ1件なら、早くは降りない', w: '降りていても、ツモられれば放銃と同じ枚数を払います。', c: '降りる目安は、一向聴なら自分のツモがあと1回、二向聴ならあと4回です。オープンリーチを受けた時は別です。' },
   ] },
 { id: 'duo', name: 'DUO', mark: 'dbl', col: '#83bdb5', tag: '準備中', soon: true },
-{ id: 'zan', name: 'ザン', mark: 'san', col: '#d18580', tag: '準備中', soon: true }];
-let takuNow = 'go5';
+// ザンは別のページ（zanrobi.js の口で開く）。口が無い版では「準備中」のまま押せない。五等の記録・通算は出さない
+{ id: 'zan', name: 'ザン', mark: 'san', col: '#d18580', get soon() { return typeof zanRobi !== 'function'; }, get tag() { return this.soon ? '準備中' : '試し'; },
+  memo: '試しに開けた卓です。習う・振り返るは準備中です。', play: (e) => zanIku(e),
+  jo() {
+    const z = zanRobi();
+    return { mid: !!z.live, half: false, sub: z.live ? `${z.live}の途中` : z.n ? `東南戦　平均${z.rank.toFixed(1)}着（${z.n}半荘）` : '東南戦の半荘', say: z.live ? '卓はそのままにしてあるわ。' : '席、空いてるわよ。' };
+  } }];
+// 選んだ札は、ほかのページから戻っても同じにする（開き直せば、いつもの五等から）
+const TAKU_KEY = 'tsuki.robi.taku';
+function takuBack() { takuNow = TAKU[0].id; try { const v = sessionStorage.getItem(TAKU_KEY); if (TAKU.some((x) => x.id === v && !x.soon)) takuNow = v; } catch (e) { /* 読めない時は五等 */ } }
+function takuPick(id) { takuNow = id; try { sessionStorage.setItem(TAKU_KEY, id); } catch (e) { /* 覚えられなくても選べる */ } drawLobby(); }
+// 五等の卓の今の様子：mid＝つづきから、half＝途中の局がある、sub＝打つの下の一言、say＝レイの台詞
+function goJo() {
+  const mid = S && (G.handNo > 1 || G.decs.length > 0), half = handHalf(), n = ARCH.hands.length, last = n ? Date.parse(ARCH.hands[n - 1].t) : NaN;
+  return { mid, half, sub: mid ? (S.status > 0 ? `${G.handNo}局目の途中` : `${G.handNo}局目まで終了`) : '1局ずつ精算',
+    say: half ? '卓はそのままにしてあるわ。' : last < Date.now() - 7 * 864e5 ? '久しぶりね。どうぞ。' : mid || n ? '席、空いてるわよ。' : '初めての方かしら。どうぞ。' };
+}
 const fudaSvg = (r) => `<svg viewBox="0 0 32 32" fill="none" stroke="${r.col}" stroke-width="3" stroke-linejoin="round" aria-hidden="true">${FUDA[r.mark]}</svg>`;
 // 画面が替わった直後の 0.35 秒は押しても効かない（二度押しの2打めが、次の画面の同じ場所に当たらないように）。キーボード（場所が 0,0）は受ける
 let pageAt = 0;
@@ -4834,11 +4851,12 @@ function drawRobiWarn() {
 }
 function drawLobby() {
   robiE.bg();   // 前の絵を、消す前に控える
+  if (!takuNow) takuBack();
   const box = $('lobbybody'), r = TAKU.find((x) => x.id === takuNow) || TAKU[0];
   box.replaceChildren();
   const B = window.MIO_BOOK, n = B ? B.chapters.length : 0, rd = mioRead();
   const nr = B ? B.chapters.filter((c, i) => rd[i]).length : 0, nx = B ? B.chapters.findIndex((c, i) => !rd[i]) : -1;
-  const mid = S && (G.handNo > 1 || G.decs.length > 0), half = handHalf(), tot = G.totals ? G.totals[G.human] | 0 : 0;
+  const jo = r.jo ? r.jo() : goJo(), tot = G.totals ? G.totals[G.human] | 0 : 0;
   const mk = (tag, cls, fn, label) => { const b = el(tag, cls); if (tag === 'button') { b.type = 'button'; b.addEventListener('click', fn); } if (label) b.setAttribute('aria-label', label); return b; };
   // 左：入口の絵とレイ（押すとプロフィール）。絵が読めない時は、絵なしで出す
   const art = el('div', 'rbart');
@@ -4848,15 +4866,14 @@ function drawLobby() {
   rei.appendChild(robiE.rei());
   art.appendChild(rei);
   const say = el('p', 'rbsay');
-  const last = ARCH.hands.length ? Date.parse(ARCH.hands[ARCH.hands.length - 1].t) : NaN;
   say.appendChild(el('b', '', '麻雀 月待'));
-  say.appendChild(document.createTextNode(half ? '卓はそのままにしてあるわ。' : last < Date.now() - 7 * 864e5 ? '久しぶりね。どうぞ。' : mid || ARCH.hands.length ? '席、空いてるわよ。' : '初めての方かしら。どうぞ。'));
+  say.appendChild(document.createTextNode(jo.say));
   art.appendChild(say);
   box.appendChild(art);
   // 右：卓の札 → 習う・振り返る・打つ
   const main = el('div', 'rbmain'), head = el('div', 'rbhead'), top = el('div', 'rbtaku');
   TAKU.forEach((x) => {
-    const b = x.soon ? mk('span', 'rbfuda soon') : mk('button', 'rbfuda', () => { takuNow = x.id; drawLobby(); });
+    const b = x.soon ? mk('span', 'rbfuda soon') : mk('button', 'rbfuda', () => takuPick(x.id));
     b.style.setProperty('--c', x.col);
     if (!x.soon) b.setAttribute('aria-pressed', String(x === r));
     b.innerHTML = fudaSvg(x);
@@ -4882,12 +4899,13 @@ function drawLobby() {
   go.style.setProperty('--c', r.col);
   go.appendChild(robiE.taku());
   const bar = el('span', 'rbbar');
-  bar.appendChild(el('b', '', mid ? 'つづきから打つ' : 'この卓で打つ'));
-  bar.appendChild(el('span', '', mid ? (S.status > 0 ? `${G.handNo}局目の途中` : `${G.handNo}局目まで終了`) : '1局ずつ精算'));
+  bar.appendChild(el('b', '', jo.mid ? 'つづきから打つ' : 'この卓で打つ'));
+  bar.appendChild(el('span', '', jo.sub));
   go.appendChild(bar);
   const play = el('div', 'rbplay');
   play.appendChild(go);
-  if (half) { const b = mk('button', 'rbnew', newHandAsk); b.textContent = '新しく打つ'; play.appendChild(b); }
+  if (r.memo) play.appendChild(el('p', 'rbmemo', r.memo));
+  if (jo.half) { const b = mk('button', 'rbnew', newHandAsk); b.textContent = '新しく打つ'; play.appendChild(b); }
   grid.appendChild(play);
   main.appendChild(grid);
   box.appendChild(main);

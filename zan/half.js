@@ -1,0 +1,199 @@
+
+(function (root) {
+  'use strict';
+  const RULES = { duo: 1, 'duo-bbbg': 2, zan: 3 };
+  const KEY_LIVE = 'tsuki.half.live.v1', KEY_ARCH = 'tsuki.halves.v1', COLL = 'halves', CAP = 60, CAP_ALL = 300;
+  const copy = (x) => JSON.parse(JSON.stringify(x));
+  const ints = (a, n) => Array.isArray(a) && (n === undefined || a.length === n) && a.every(Number.isInteger);
+  const isHand = (h) => !!h && ints(h.pts, 3) && ints(h.seed, 2) && ints(h.pol, 3) && ints(h.decs) && ints(h.delta, 3) && ints(h.chip, 3) && [h.ky, h.d, h.h, h.k, h.ky2].every(Number.isInteger);
+  const isHalf = (r) => !!r && r.v === 1 && typeof r.id === 'string' && !!r.id && Object.prototype.hasOwnProperty.call(RULES, r.rule) && ints([r.hs, r.kiya]) && ['open', 'done', 'void'].includes(r.st) && Array.isArray(r.hands) && r.hands.every(isHand);
+  const handKey = (h) => h.seed.join('.') + ':' + h.decs.join('.') + ':' + (h.ya === undefined ? '' : h.ya);
+  const isPrefix = (a, b) => a.hands.length <= b.hands.length && a.hands.every((h, i) => handKey(h) === handKey(b.hands[i]));
+  const RANK = { open: 0, void: 1, done: 2 };
+  const newer = (a, b) => (isPrefix(a, b) && isPrefix(b, a) ? (RANK[b.st] > RANK[a.st] ? b : a) : isPrefix(a, b) ? b : isPrefix(b, a) ? a : null);
+  function create(env) {
+    let live = null, arch = { halves: [], dirty: {} }, readOk = true, sending = null;
+    const { store } = env;
+    const mem = (p, n) => new Int32Array(env.ex.memory.buffer, p, n);
+    const read = (key) => { const s = store.getItem(key); return s ? JSON.parse(s) : null; };
+    function load() {
+      try {
+        const a = read(KEY_ARCH), l = read(KEY_LIVE);
+        if (a && Array.isArray(a.halves) && a.halves.every(isHalf)) arch = { halves: a.halves, dirty: a.dirty && typeof a.dirty === 'object' ? a.dirty : {} };
+        else if (a) readOk = false;
+        if (l && isHalf(l.half) && l.cur && ints(l.cur.decs) && ints(l.cur.seed, 2) && ints(l.cur.pol, 3)) live = l;
+        else if (l) readOk = false;
+      } catch (e) { readOk = false; }
+      if (!live) return null;
+      const kept = arch.halves.find((r) => r.id === live.half.id), n = kept && newer(live.half, kept);
+      if (n && n !== live.half && n === kept) {
+        live = kept.st === 'open' ? { half: copy(kept), cur: null } : null;
+        if (live) live.cur = freshHand(live.half);
+        saveLive();
+      }
+      return live;
+    }
+    const mayWrite = () => readOk && env.canWrite();
+    function put(key, v) {
+      if (!mayWrite()) return false;
+      try { if (v === null) store.removeItem(key); else store.setItem(key, JSON.stringify(v)); return true; } catch (e) { return false; }
+    }
+    const saveLive = () => put(KEY_LIVE, live);
+    function keep(half) {
+      const i = arch.halves.findIndex((r) => r.id === half.id), r = copy(half);
+      if (i < 0) arch.halves.push(r); else arch.halves[i] = r;
+      if (r.o) arch.dirty[r.id] = (arch.dirty[r.id] || 0) + 1;
+      let over = arch.halves.length - CAP;
+      if (over > 0) arch.halves = arch.halves.filter((x) => !(over > 0 && x.o && !arch.dirty[x.id] && x.id !== half.id && over--));
+      over = arch.halves.length - CAP_ALL;
+      if (over > 0) arch.halves = arch.halves.filter((x) => !(over > 0 && x.id !== half.id && over-- && (delete arch.dirty[x.id], true)));
+      return put(KEY_ARCH, arch);
+    }
+    function condOf(half) {
+      const p = half.hands[half.hands.length - 1];
+      return p ? copy(p.next) : { ky: 0, d: half.kiya, h: 0, k: 0, pts: null };
+    }
+    const freshHand = (half) => ({ seed: [env.rand(), env.rand()], decs: [], sugs: [], pol: half.pol.slice(), mn: half.mn });
+    function enter() {
+      if (!live) return false;
+      const { half, cur } = live, { ex } = env, c = condOf(half);
+      ex.api_set_rule(RULES[half.rule]);
+      if (!c.pts) c.pts = [0, 1, 2].map(() => mem(ex.api_extra(), 3)[2]);
+      return play(c, cur, half.hs);
+    }
+    function play(c, h, hs) {
+      const { ex } = env;
+      for (let i = 0; i < 3; i++) ex.api_set_policy(i, h.pol[i]);
+      ex.api_set_open3_compat(0);
+      ex.api_set_manual_north(h.mn);
+      if (!ex.api_set_table(c.pts[0], c.pts[1], c.pts[2], c.ky)) return false;
+      ex.api_hand_start(h.seed[0], h.seed[1], c.d, c.h, c.k, hs);
+      if (!h.decs.length) return true;
+      mem(ex.api_decs(), h.decs.length).set(h.decs);
+      return ex.api_set_ndecs(h.decs.length) >= 0 && mem(ex.api_state(), 52)[51] === h.decs.length;
+    }
+    const leave = () => { env.ex.api_set_rule(0); };
+    function begin(o) {
+      if (live || !Object.prototype.hasOwnProperty.call(RULES, o.rule)) return false;
+      const half = { v: 1, id: env.now().replace(/[^0-9]/g, '').slice(0, 14) + '-' + (env.rand() >>> 0).toString(36), rule: o.rule, hs: o.hs, kiya: o.kiya, t: env.now(), st: 'open', pol: o.pol.slice(), mn: o.mn | 0, hands: [] };
+      if (env.owner()) half.o = env.owner();
+      live = { half, cur: freshHand(half) };
+      saveLive();
+      return enter();
+    }
+    const status = () => mem(env.ex.api_state(), 1)[0];
+    function decide(code, sug) {
+      const st = env.ex.api_decide(code);
+      if (st < 0) return st;
+      live.cur.decs.push(code); live.cur.sugs.push(sug === undefined ? -1 : sug);
+      saveLive();
+      return st;
+    }
+    function undo() {
+      if (!live.cur.decs.length) return status();
+      live.cur.decs.pop(); live.cur.sugs.pop();
+      const st = env.ex.api_undo();
+      saveLive();
+      return st;
+    }
+    function sync(decs, sugs, ui) {
+      if (!live) return false;
+      live.cur.decs = decs.slice(); live.cur.sugs = sugs.slice();
+      if (ui) live.cur.ui = copy(ui);
+      return saveLive();
+    }
+    const halfOf = (kiya, yame) => {
+      const a = Array.from(mem(env.ex.api_half(kiya, yame), 16));
+      return { ok: a[0] === 1, over: a[1] === 1, yameOk: a[2] === 1, pts: a.slice(3, 6), ky: a[6], d: a[7], h: a[8], k: a[9], rank: a.slice(10, 13), score: a.slice(13, 16) };
+    };
+    const askYame = () => status() === 0 && condOf(live.half).d === live.half.hs && halfOf(live.half.kiya, 0).yameOk;
+    function next(yame) {
+      if (!live || status() !== 0) return null;
+      const { half, cur } = live, c = condOf(half), x = Array.from(mem(env.ex.api_extra(), 21)), s = Array.from(mem(env.ex.api_state(), 43));
+      const mine = c.d === half.hs, ans = mine ? (yame ? 1 : 0) : 2, r = halfOf(half.kiya, ans);
+      if (!r.ok) return null;
+      const rec = { ky: c.ky, d: c.d, h: c.h, k: c.k, ky2: s[37], pts: c.pts || x.slice(9, 12), seed: cur.seed, pol: cur.pol, mn: cur.mn, decs: cur.decs, sugs: cur.sugs, e: env.ver, delta: s.slice(40, 43), chip: x.slice(12, 15), type: s[30] };
+      if (r.yameOk) rec.ya = r.over ? 1 : 0;
+      if (!r.over) rec.next = { ky: r.ky, d: r.d, h: r.h, k: r.k, pts: r.pts };
+      half.hands.push(rec);
+      if (r.over) {
+        const chip = [0, 1, 2].map((i) => half.hands.reduce((a, h) => a + h.chip[i], 0));
+        half.st = 'done';
+        half.end = { pts: r.pts, rank: r.rank, score: r.score, chip, why: rec.ya ? 'やめ' : x.slice(15, 18).some((v) => v) ? '飛び' : '最後の局' };
+      }
+      const saved = keep(half);
+      live = r.over ? null : { half, cur: freshHand(half) };
+      saveLive();
+      if (live) enter();
+      return { over: r.over, end: half.end || null, half, saved };
+    }
+    function abandon() {
+      if (!live) return false;
+      live.half.st = 'void';
+      if (live.half.hands.length) keep(live.half);
+      live = null;
+      return saveLive();
+    }
+    function verify(half, i) {
+      if (!isHalf(half)) return false;
+      const { ex } = env;
+      ex.api_set_rule(RULES[half.rule]);
+      const p0 = mem(ex.api_extra(), 3)[2];
+      let c = { ky: 0, d: half.kiya, h: 0, k: 0, pts: [p0, p0, p0] };
+      for (let n = 0; n < half.hands.length; n++) {
+        const h = half.hands[n];
+        if (!c || c.ky !== h.ky || c.d !== h.d || c.h !== h.h || c.k !== h.k || c.pts.join() !== h.pts.join()) return false;
+        if (!play(c, h, half.hs) || status() !== 0) return false;
+        const s = mem(ex.api_state(), 43), x = mem(ex.api_extra(), 15);
+        if ([0, 1, 2].some((q) => s[40 + q] !== h.delta[q] || x[12 + q] !== h.chip[q]) || s[37] !== h.ky2) return false;
+        const r = halfOf(half.kiya, h.ya ? 1 : 0);
+        if (r.yameOk !== (h.ya !== undefined)) return false;
+        if (n === i) return true;
+        if (r.over) return n === half.hands.length - 1 && half.st === 'done' && !!half.end && ['pts', 'rank', 'score'].every((k) => half.end[k].join() === r[k].join());
+        c = { ky: r.ky, d: r.d, h: r.h, k: r.k, pts: r.pts };
+      }
+      return half.st !== 'done';
+    }
+    function send() {
+      if (sending) return sending;
+      sending = (async () => {
+        let sent = 0;
+        const d0 = env.db();
+        if (!d0 || !mayWrite()) return sent;
+        for (const id of Object.keys(arch.dirty)) {
+          const mine = () => arch.halves.find((r) => r.id === id && r.o === d0.owner);
+          for (let t = 0; t < 4 && mine(); t++) {
+            const ref = d0.doc(COLL + '/' + id), cur = await ref.get();
+            if (env.db() !== d0 || !mayWrite()) return sent;
+            const seen = arch.dirty[id], m = copy(mine()), v = cur.exists ? cur.data() : null;
+            if (cur.exists && !isHalf(v)) break;
+            const w = v ? newer(v, m) : m;
+            if (w === null) { split(id); break; }
+            if (w !== v && !(await ref.setIf(w, cur.exists ? cur.ver : undefined))) continue;
+            if (w === v && !(live && live.half.id === id)) { arch.halves[arch.halves.findIndex((r) => r.id === id)] = copy(v); }
+            if (arch.dirty[id] === seen) delete arch.dirty[id];
+            put(KEY_ARCH, arch);
+            sent++;
+            break;
+          }
+        }
+        return sent;
+      })().finally(() => { sending = null; });
+      return sending;
+    }
+    function split(id) {
+      const r = arch.halves.find((x) => x.id === id), nid = id + '-' + (env.rand() >>> 0).toString(36);
+      r.id = nid; r.from = id;
+      delete arch.dirty[id]; arch.dirty[nid] = 1;
+      if (live && live.half.id === id) { live.half.id = nid; live.half.from = id; saveLive(); }
+      put(KEY_ARCH, arch);
+    }
+    function stats(rule, list) {
+      const all = (list || arch.halves).filter((r) => r.rule === rule), done = all.filter((r) => r.st === 'done'), sum = (f) => done.reduce((a, r) => a + f(r), 0);
+      return { n: done.length, quit: all.filter((r) => r.st === 'void').length, ranks: [0, 1, 2].map((k) => sum((r) => (r.end.rank[r.hs] === k ? 1 : 0))), rank: done.length ? sum((r) => r.end.rank[r.hs] + 1) / done.length : null, score: sum((r) => r.end.score[r.hs]), chip: sum((r) => r.end.chip[r.hs]) };
+    }
+    return { load, begin, enter, leave, status, sync, decide, undo, askYame, next, abandon, verify, send, stats, live: () => live, halves: () => arch.halves, unsent: () => Object.keys(arch.dirty).length, readOk: () => readOk };
+  }
+  const api = { create, isHalf, newer, RULES, COLL, KEY_LIVE, KEY_ARCH };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HALVES = api;
+})(typeof window !== 'undefined' ? window : globalThis);

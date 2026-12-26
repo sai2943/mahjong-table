@@ -889,6 +889,7 @@ body.drill .tilebtn.pick.botring::after { content: "いま・ミオ"; }
 #lobby .rbkawa { --w: 21px; position: absolute; top: 12px; right: 12px; display: flex; flex-flow: row-reverse wrap; gap: 6px 1px; max-width: calc(100% - 124px); height: 29px; overflow: hidden; opacity: .88; }
 #lobby .rbkawa .t { --w: 21px; }
 .rbcard.new > span:not(.rbkawa) { color: #ffd76a; font-weight: 700; }
+.rbmemo { flex: none; margin: 0; font-size: 12.5px; line-height: 1.5; text-align: center; color: #b9c2c4; }
 .rbplay { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 #lobby .rbnew { flex: none; min-height: 44px; border-radius: 10px; background: #182a37; font-size: 15px; text-align: center; }
 .rbask { position: fixed; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(8, 14, 20, .72); }
@@ -1646,7 +1647,7 @@ html.land:not(.pai) #tsw.open :is(.tsk, .tsu) { order: 2; }   /* 前の並びは
 html.land:not(.pai) .land:not(.review) .ibox > #info { height: calc(100% - min(28px, calc(var(--SH) * .066)) - 8px); }   /* 前の並び：箱の下の端に切り替えが乗るので、字はその上まで */
 html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.open { top: 4px; }   /* 新しい並びは左上、上の帯のすぐ下 */
 </style>
-<link rel="stylesheet" href="kaisetsu.css?v=1.06.91-202612270251">
+<link rel="stylesheet" href="kaisetsu.css?v=1.06.93-202612270458">
 <style>#kai { --vw: 100vw; --vh: 100dvh; } #info .rvw { display: inline-block; } #info .rvw, #info .rvev { text-indent: 0; }</style>
 </head>
 <body>
@@ -1774,11 +1775,12 @@ html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.o
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.91-202612270251"></script>
-<script src="mio.js?v=1.06.91-202612270251"></script>
-<script src="engine.js?v=1.06.91-202612270251"></script>
-<script src="backend.js?v=1.06.91-202612270251"></script>
-<script src="app.js?v=1.06.91-202612270251"></script>
-<script src="kaisetsu.js?v=1.06.91-202612270251"></script>
+<script src="chara.js?v=1.06.93-202612270458"></script>
+<script src="mio.js?v=1.06.93-202612270458"></script>
+<script src="engine.js?v=1.06.93-202612270458"></script>
+<script src="backend.js?v=1.06.93-202612270458"></script>
+<script src="zanrobi.js?v=1.06.93-202612270458"></script>
+<script src="app.js?v=1.06.93-202612270458"></script>
+<script src="kaisetsu.js?v=1.06.93-202612270458"></script>
 </body>
 </html>
