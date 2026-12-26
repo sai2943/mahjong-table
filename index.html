@@ -1387,7 +1387,16 @@ html.land.pai #table > #bandL { left: calc(var(--NK) + var(--rh) * 2 + 6px); rig
 html.land.pai #table > #bandR { left: calc(50% + var(--rw) * 3 + 6px); right: calc(var(--NK) + var(--rw) * 4 + 6px); top: calc(var(--rw) * 6 + 9px); bottom: 8px; justify-content: flex-end; padding: 0 !important; }
 html.land.pai #table.r3ex > #bandR { bottom: calc(var(--rw) * 1.3334 * var(--men) + var(--so0) + 5px); }   /* 自分の河の3段めが7枚を越えて右へ伸びた時は、その上へ */
 html.land.pai #bandL > .ibox { margin-top: 0; }
-html.land.pai body:not(.review) #bandR #actr { margin: 0; display: flex; flex-wrap: wrap-reverse; justify-content: flex-start; gap: 4px; width: 100%; } html.land.pai body:not(.review) #bandR #actr > .act { flex: 1 1 auto; min-width: calc(40% - 4px); min-height: 36px; padding: 0 2px; font-size: min(13px, calc(var(--rw) * .43)); white-space: nowrap; }
+/* 対局中のボタン：高さ 43px、2つ並ぶ時は同じ幅。3段になる時と、自分の河の3段めが伸びて2段になる時だけ、下家の河に届かないように低くする */
+html.land.pai body:not(.review) #bandR { margin: 0 -2px; }
+html.land.pai body:not(.review) #bandR #actr { margin: 0; display: flex; flex-wrap: wrap-reverse; justify-content: flex-start; gap: 5px; width: 100%; } html.land.pai body:not(.review) #bandR #actr > .act { flex: 1 1 40%; min-width: max-content; min-height: 43px; padding: 0; border-radius: 16px; font-size: min(15px, calc(var(--rw) * .5)); white-space: nowrap; }
+html.land.pai body:not(.review) #bandR #actr:has(> :nth-child(5)), html.land.pai body:not(.review) #table.r3ex #actr:has(> :nth-child(3)) { gap: 4px; } html.land.pai body:not(.review) #bandR #actr:has(> :nth-child(5)) > .act, html.land.pai body:not(.review) #table.r3ex #actr:has(> :nth-child(3)) > .act { min-height: 36px; }
+html.land.pai body:not(.review) #table.r3ex #actr:has(> .nagai) > .act { font-size: min(13px, calc(var(--rw) * .43)); }   /* 「カンせず切る」は、1段に収める */
+/* 縦の並び・小さい横の画面（前の卓） */
+body:not(.land):not(.review) #actions { min-height: 54px; }   /* ボタンの有る無しで、手牌が上下しないように */
+html:not(.land) body:not(.review) #actr { gap: 7px; margin-bottom: 1px; } html:not(.land) body:not(.review) #actr > .act { min-height: 49px; min-width: 88px; padding: 0 10px; border-radius: 25px; font-size: 17px; white-space: nowrap; }
+html:not(.land) body.land:not(.review) .aband #actr > .act { min-height: 42px; min-width: calc(var(--rw) * 2.2); padding: 0 12px; font-size: 16px; } html:not(.land) body.land:not(.review) .aband #actr { margin-bottom: 0; }
+html:not(.land) body.land:not(.review) .aband #actr:has(> :nth-child(4)) { gap: 5px; } html:not(.land) body.land:not(.review) .aband #actr:has(> :nth-child(4)) > .act { min-height: 36px; font-size: 14px; }   /* 4つ以上は、下家の河に届かないように前の大きさ */
 /* 振り返り：左の枠は帯と説明の箱だけ、操作は右の枠に2つずつ2段 */
 html.land.pai body.review #table > #bandL { top: calc(var(--rw) * 6 + 6px); gap: 3px; } html.land.pai body.review #bandL .bl1:empty { display: none; }
 html.land.pai body.review #table > #bandR { flex-direction: column; justify-content: flex-end; gap: 4px; } html.land.pai body.review #bandR #actl { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; margin: 0; } html.land.pai body.review #bandR #actl > .act { flex: 1 1 calc(50% - 4px); min-width: 0; min-height: 34px; margin: 0; padding: 0 2px; font-size: min(12.5px, calc(var(--rw) * .43)); white-space: nowrap; }
@@ -1632,10 +1641,10 @@ html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.o
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.59-202612261900"></script>
-<script src="mio.js?v=1.06.59-202612261900"></script>
-<script src="engine.js?v=1.06.59-202612261900"></script>
-<script src="backend.js?v=1.06.59-202612261900"></script>
-<script src="app.js?v=1.06.59-202612261900"></script>
+<script src="chara.js?v=1.06.61-202612261907"></script>
+<script src="mio.js?v=1.06.61-202612261907"></script>
+<script src="engine.js?v=1.06.61-202612261907"></script>
+<script src="backend.js?v=1.06.61-202612261907"></script>
+<script src="app.js?v=1.06.61-202612261907"></script>
 </body>
 </html>

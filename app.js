@@ -2,7 +2,7 @@
 // ミオ卓（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.59';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.61';      // アプリの版。直して公開するたびに 0.01 上げる
 const ENGINE_VER = 'c12f5';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -689,7 +689,7 @@ function drawAsk(info, right) {
     if (hit.length) info.appendChild(el('p', 'ask', `切ると、${hit.map((x) => seatName(x.i)).join('と')}に当たります`));
     else if (gen.length) info.appendChild(el('p', 'ask', `${gen.map((x) => seatName(x.i)).join('と')}には現物`));
     right.appendChild(btn(`カン ${KIND_JA[k]}`, 'call', go(1)));
-    right.appendChild(btn('カンせず切る', 'pass', go(0)));
+    right.appendChild(btn('カンせず切る', 'pass nagai', go(0)));
   }
   if (G.hint) info.appendChild(el('p', 'hint', `bot なら：${describe(botCode(), S.status)}`));
 }
