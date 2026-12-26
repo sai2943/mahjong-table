@@ -429,6 +429,7 @@ function riFacts(codes, kind) {
   const seat = 20 + (S.human - S.dealer + 3) % 3, wind = RI.north ? [RI.round, seat, 23, 24, 25, 26] : [20, seat, 24, 25, 26], yaku = new Set(wind);
   const f = { ri: others.filter((p) => p.riichi).length, call: others.some((p) => p.melds.length >= 2), menzen: !me.melds.some((m) => m.type !== 2), kok: false, x: [], ask: kind >= 3 ? kind : 0, ron: S.pfrom >= 0, rii: !!me.riichi };
   const all = riCnt(me.hand), koku = RI.north ? RI_KOK.filter((k) => all[k]).length >= KOKUSHI_FROM : S.manual, openHit = (k) => others.some((p) => p.riichi && p.open && ((p.tenpai >>> k) & 1));   // オープンリーチの見えている待ち（エンジンの放銃率は、この分を数えない）
+  f.te = all; f.wind = wind;
   for (const [i, code] of codes.entries()) {
     const x = { code, name: describe(code, kind).replace('を切って', '切り').replace('リーチ', 'リーチ') };
     if (kind >= 3) x.odd = true;   // 和了するか・リーチの後にカンするか：手の形は比べない
@@ -691,7 +692,7 @@ function riAlso(y, f) {
   return y.key === 'uke' && p.sh === 0 && q.win ? `待ちも${p.win}枚と${q.win}枚で、${nm}の方が多くなります。` : `${y.adv}のも、${nm}です。`;
 }
 // 理由を選ぶ。sum・rows＝evJudge・whyRows、sp＝和了の内わけ（回数と、1回の大きさ。riSplit）
-function riWhy(f, sum, rows, sp) { const w = riWhy0(f, sum, rows, sp); if (!w.kt && sum.kind === 'say' && !f.kok && !f.ask) w.kt = { f, v: sum.m > 0 ? 0 : 1, sp, m: sum.m }; if (w.kt) w.kt.se = sum.se; w.plain = riPlain(f, w); if (w.kt) [w.kt.r0, w.kt.r1] = [0, 1].map((j) => (rows[j].kind === 'say' ? rows[j].m : 0)); return w; }
+function riWhy(f, sum, rows, sp) { const w = riWhy0(f, sum, rows, sp); if (!w.kt && sum.kind === 'say' && !f.kok && !f.ask) w.kt = { f, v: sum.m > 0 ? 0 : 1, sp, m: sum.m }; if (w.kt) w.kt.se = sum.se; w.plain = riPlain(f, w); if (w.kt) [w.kt.r0, w.kt.r1] = [0, 1].map((j) => (rows[j].kind === 'say' ? rows[j].m : 0)); if (w.kt) w.kt.rows = rows; return w; }
 function riWhy0(f, sum, rows, sp) {
   if (f.kok) return { kind: 'kok', text: RI_NOKOK };
   if (f.ask) {   // 和了と見逃し・リーチの後のカン
@@ -1226,6 +1227,61 @@ function riMayoi(w, i) {
   if (nk) return out('noko', '', nk === 'oshi' ? `そこまで押さなくても、${gen(ox)}${At}でアガリは残せます。` : `まだオリきらず、${gen(ox)}${At}でアガリを残しましょう。`, '', true);
   return out('', '', yu(A), '');   // 迷いの元が見えない
 }
+// 決め手が無い時の理由：内わけ（アガリ・放銃・ツモられ）で、差を一番大きく作った1つ
+//   一番大きい物が、確かに得で、ほかのどれよりも MAYO_ICHI 倍以上大きい時だけ「一番」と言う（ほかが「不明」でも、真ん中の値で比べる）。2つが並ぶ時は、両方が確かに得なら2つとも言う。無ければ、絞れないと言う
+//   アガリは、アガリ率の分と打点の分に、同じ線で分ける。手の広さは、打ち比べで外して確かめてはいないので「決め手」とは言わない
+const MAYO_ICHI = 1.25, MAYO_NOICHI = '理由は1つに絞れません。';
+// 手の中の、切る牌の形。つながっている牌（同じ色で2つ以内）の組が、ちょうど1つの形になっている時だけ名前を言う（{ mask, name }。uki＝1枚だけで、つながる牌が無い）
+function mayoKata(c, k) {
+  const same = (a, b) => (a === b || (a < 18 && b >= 0 && b < 18 && (a < 9) === (b < 9) && Math.abs(a - b) < 3)), g = [k];
+  for (let i = 0; i < g.length; i++) for (let j = 0; j < 27; j++) if (c[j] > 0 && !g.includes(j) && same(g[i], j)) g.push(j);
+  g.sort((a, b) => a - b);
+  const n = g.map((j) => c[j]), one = n.every((z) => z === 1), d = g[g.length - 1] - g[0], hasi = g[0] % 9 === 0 || g[g.length - 1] % 9 === 8;
+  const name = g.length === 1 ? ['', '', '対子', '暗刻'][n[0]] || '' : one && g.length === 3 && d === 2 ? '順子' : one && g.length === 2 ? (d === 2 ? '嵌張' : hasi ? '辺張' : '両面') : '';
+  return { name, mask: g.reduce((m, j) => m | (1 << j), 0), uki: g.length === 1 && n[0] === 1 };
+}
+// 手の中の形で言う理由。x＝勧める手、y＝比べる手（どちらも牌を切る）。x の牌は、y の手には残っている
+//   気がかりは、残した牌が役牌（1枚）か、リーチの現物の時だけ。受けの牌は、まだ残っている物だけを数える
+//   向聴が同じ：残しても受けが増えない事と、無くなる受けを言う。向聴が違う：残す物か、崩す形を入れて、手を進めるほうがアガれる事を言う。形を言えない時は '' を返す
+function mayoTe(f, x, y, o, ans, hiro) {
+  const a = x.tile.k, A = tkT(riKinds(1 << a)), aru = (m) => cfList(m).filter((j) => f.rem[j] > 0), ks = (l) => riKinds(l.reduce((m, j) => m | (1 << j), 0)), nd = (z) => z.tile.dora || z.tile.gold || z.tile.pur;
+  const u = mayoKata(f.te, y.tile.k), kuzu = u.name ? `${riKinds(u.mask)}の${u.name}を崩して` : '';
+  const ki = f.te[a] === 1 && a >= 20 && f.wind.includes(a) ? '役牌' : f.ri && o.gen === '現物' ? '安全牌' : '';
+  if (x.sh === y.sh) {
+    const nai = aru(x.waits & ~y.waits), fue = aru(y.waits & ~x.waits);
+    if (!x.sh || !hiro(x, y) || !nai.length) return '';
+    const no = nai.length > 3 ? `${nai.length}種類の` : `${ks(nai)}の`;
+    return `${ki ? `${A}は${ki}ですが、` : ''}${kuzu}${ki ? '' : `${A}を`}残しても${fue.length ? `、増える受けは${fue.length > 3 ? `${fue.length}種類` : ks(fue)}だけで` : '受けは増えず'}、${no}受けが無くなります。`;
+  }
+  if (ans || x.sh > y.sh) return '';
+  const saki = x.sh ? '手を進める' : 'テンパイに取る';
+  if (ki && !nd(x)) return `${A}は${ki}ですが、${ki === '役牌' ? '重なるのを待つ' : '抱える'}よりも、${saki}ほうが、アガリ率は上です。`;
+  if (kuzu && (x.sh ? hiro(y, x) : true)) return x.sh ? `${kuzu}受けを広げるよりも、手を進めるほうが、アガリ率は上です。` : `${kuzu}${y.uke >= 20 ? '受けの広い' : ''}${riShName(y.sh)}に構えるよりも、テンパイに取るほうが、アガリ率は上です。`;
+  return '';
+}
+function mayoIchi(k, ans) {   // ans＝前に、比べた答えの文がある（「〜よりも、」を重ねない）
+  const { f, v, sp } = k, x = f.x[v], y = f.x[1 - v], sg = v ? -1 : 1, q = k.rows.map((z) => z.m * sg), [i, j] = [0, 1, 2, 3].sort((p, o) => q[o] - q[p]);   // i＝一番大きい行、j＝2番め
+  if (!sp) return MAYO_NOICHI;
+  const t = ktTen(sp, sp.n, v, true), a = sp.freq * sg, b = sp.val * sg, ym = f.x.some(riYkm), ri = t.rate && t.rate.up, da = !ym && t.val && t.val.up;
+  const ue = q[i] >= MAYO_ICHI * q[j], ya = ri && a >= b && q[0] > 0, nm = (z) => (z === 1 ? '放銃で' : 'ツモられて');   // ue＝一番がはっきりしている、ya＝アガリ率が確かに上がって、アガリの行も損ではない（行の差が言い切れるかは問わない。言うのはアガリ率だけ）
+  // 開けずにリーチ：供託は、ふつうのリーチが1枚、オープンが3枚。その差は「ほか」の行に入る
+  if (x.fl === 1 && y.fl === 2 && x.tile && y.tile && x.tile.k === y.tile.k && !RI.north && ri && k.rows[3].kind === 'say' && q[3] > 0) return `開けると${!ym && t.val && !t.val.up ? `${KW.val}は上がりますが、` : ''}アガリ率が下がり、供託も2枚多く出します。`;
+  if (i > 2 || k.rows[i].kind !== 'say' || q[i] <= 0) return MAYO_NOICHI;
+  // アガリ率が上がる手は、相手にアガられる事も減る。払う方が一番大きくても、アガリ率を先に言う
+  if (i && ya) return `アガリ率が上がるうえに、${nm(i)}失う分も減ります。`;
+  if (!ue) return k.rows[j].kind !== 'say' ? MAYO_NOICHI : !i && j < 3 && ya ? `アガリ率が上がるうえに、${nm(j)}失う分も減ります。` : i && (j === 1 || j === 2) ? '放銃で失う分も、ツモられて失う分も減ります。' : MAYO_NOICHI;
+  if (i) return `${nm(i)}失う分が減るのが、一番大きいです。`;
+  if (ri && a >= MAYO_ICHI * b) {
+    const cut = x.tile && y.tile, hiro = (p, q) => q.uke > 0 && p.uke >= q.uke + 2 && p.uke >= 1.2 * q.uke;   // 牌を切る手どうしの時だけ、広さを比べる
+    const te = cut && f.te ? mayoTe(f, x, y, (f.koto || [])[v] || {}, ans, hiro) : ''; if (te) return te;
+    if (cut && x.sh === y.sh && hiro(x, y)) return `${x.sh ? '受け' : '待ち'}が広く、アガリ率が上がります。`;
+    if (cut && !ans && x.sh < y.sh && !x.sh) return `${y.uke >= 20 ? '受けの広い' : ''}${riShName(y.sh)}に構えるよりも、テンパイに取るほうが、アガリ率は上です。`;
+    if (cut && !ans && x.sh < y.sh && hiro(y, x)) return '受けの広さを残すよりも、手を進めるほうが、アガリ率は上です。';
+    return 'アガリ率が上がるのが、一番大きいです。';
+  }
+  if (da && b >= MAYO_ICHI * a) return 'アガった時の打点が上がるのが、一番大きいです。';
+  return ri && da ? 'アガリ率も打点も上がります。' : 'アガリで取れる分が増えるのが、一番大きいです。';
+}
 // 迷わない場面の一言
 function mayoPlain(w) {
   const { f, v } = w.kt, x = f.x[v], y = f.x[1 - v], A = riName(f, v), B = riName(f, 1 - v), mine = !v, o = (f.koto || [])[v];
@@ -1243,9 +1299,11 @@ function riTalk0(w, i, again) {
   const dz = cfDama(w.cf);
   if (dz) return { ...o, moto, mayo: dz === 'zutto' ? 'zutto' : '', text: dz === 'zutto' ? mayoZutto(w.cf.dz) : dz === 'kono' ? mayoKono(w.cf.dz) : '', more: '', but: null };
   if (!k) { const text = say(w.text), more = again ? '' : say(w.more); return { ...o, moto, text, more, but: w.but ? { ...w.but, text: say(w.but.text) } : null }; }
-  if (w.plain) return { ...o, moto, text: tkKana(mayoPlain(w)), more: '', but: null };
+  const ichi = (ans) => { const z = mayoIchi(k, ans); return z === MAYO_NOICHI && !ans ? `差はありますが、${z}` : z; };
+  if (w.plain) return { ...o, moto, text: tkKana(mayoPlain(w) || ichi(false)), more: '', but: null };
   const m = riMayoi(w, i);   // 見出しと同じ事しか言わない答えは、出さない。同じ迷いの2回目は、決め手があれば決め手だけ
   const said = !(again && m.type === 'noko') && (m.own || (m.q && !(again && (m.d || m.e))));
+  if (!m.d && !m.e && !m.own) m.d = ichi(said);   // 決め手が無ければ、内わけで一番大きい1つ
   return { ...o, moto, mayo: m.type, text: tkKana((said ? m.q + m.a : '') + (said ? m.d.replace(/^[^、。]+?(?:なら|のほうが)、/, '') : m.d) + m.e), more: '', but: null };
 }
 // 見出し。act＝選択の名前（kaiAct）
@@ -1266,7 +1324,7 @@ function riHead(kind, mine, act, i, other) {
 //   cut＝得な手にだけある受け・待ちを、場に見えた事にして減らす。答えが替われば境目、差が半分より小さくなれば決め手
 //   wait＝同じ待ちの、リーチかダマかの場面で、待ちの残りを減らす
 const CF_WAIT = 10000;   // 決め手のために待たせるのは10秒まで（実際の時間。画面を開いて見ている間だけ数える）
-const CF_LOOK = [200, 400, 600, 800, 1200, 1600, 2000], CF_CUT = 1200;   // 答えが出たかを見る回数。受けの調べは1200回まで（それより増やしても、言える場面はほとんど増えない）
+const CF_LOOK = [800, 1200, 1600, 2000], CF_CUT = 1200;   // 答えが出たかを見る回数。差の合計（EV_LOOK）と同じで、800回までは何も言い切らない。受けの調べは1200回まで（それより増やしても、言える場面はほとんど増えない）
 const CF_N = 2000, CF_CHUNK = 5, CF_PIN = 4;   // 1かたまりは5回まで（途中では止められないので、画面を長く止めない）。1回に場へ見せられるのは4枚まで
 const cfOn = () => typeof evCmpIf === 'function' && !!ex.api_evcmp2 && (typeof RI === 'undefined' || !RI || !RI.north);
 const cfList = (m) => [...Array(27).keys()].filter((k) => (m >>> k) & 1);
@@ -1320,7 +1378,7 @@ function cfCut(cf) {
 // その調べ物を、ここで終えてよいか。答えが言い切れたら、残りは数えない（言い切る線は、差の合計と同じ evKind。何度か見る分も入れた 3.5倍）
 function cfEnd(cf, q, a) {
   const n = a.c * CF_CHUNK, cut = q.key === 'cut'; if (n >= (cut ? CF_CUT : CF_N)) return true;
-  if (!CF_LOOK.includes(n) || (q.key === 'zutto' && n < 400)) return false;   // ずっとダマは表にも出すので、400回は数える
+  if (!CF_LOOK.includes(n)) return false;
   if (q.key === 'win') return cfRon(cf);
   const v = cfV(a); if (!v || v.kind === 'unk') return false;
   return !cut || v.kind === 'none' || v.m < 0 || (cf.out.cut || []).length > 0 || cf.cut.wait || cfKey(cf, v) !== 0;
@@ -1489,8 +1547,9 @@ function kaiGrow(r) {
 if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { if (rv && $('kai')) kaiDraw(); });
 function kaiHelp() {
   const e = rv.ev[rv.list[rv.pos]], d = e && e.done && e.n, x = kaiFact().x, dama = x.some((z) => z.sh === 0 && !z.fl) && x.some((z) => z.fl);
-  return `【枚数】この場面から、相手の手牌と山を作り直して、3人ともコンピュータが最後まで打った時の平均です${d ? `（それぞれ${e.n}回。2つの選択は、同じ手牌と山で比べます）` : ''}。この局の結果とは別の物です。枚数の幅には、本当の差が、10回のうち9回ほど入ります。${d ? `和了は、あなたの選択で${e.cnt[0]}回、ミオの選択で${e.cnt[8]}回でした。` : ''}【アガリ率・打点】同じ計算で、あなたがアガった割合と、アガった時の平均の枚数（祝儀込み）です。【理由】手牌と見えている牌から数えた事実のうち、枚数の内訳と向きが合う物と、条件を1つだけ替えてもう一度打ち、確かめた物だけを書いています。${dama ? '【ダマ】この巡目だけリーチしない場合です。次の巡からはコンピュータが打つので、後からリーチする事もあります。' : ''}${rv.fact ? `【この局】${rv.fact}。` : ''}`;
+  return `【枚数】この場面から、相手の手牌と山を作り直して、3人ともコンピュータが最後まで打った時の平均です${d ? `（それぞれ${e.n}回。2つの選択は、同じ手牌と山で比べます）` : ''}。この局の結果とは別の物です。枚数の幅には、本当の差が、10回のうち9回ほど入ります。「速報」は、打った回数が2万回より少ない時の印で、数え直すと、枚数が動く事があります。${d ? `和了は、あなたの選択で${e.cnt[0]}回、ミオの選択で${e.cnt[8]}回でした。` : ''}【アガリ率・打点】同じ計算で、あなたがアガった割合と、アガった時の平均の枚数（祝儀込み）です。【理由】手牌と見えている牌から数えた事実のうち、枚数の内訳と向きが合う物と、条件を1つだけ替えてもう一度打ち、確かめた物だけを書いています。${dama ? '【ダマ】この巡目だけリーチしない場合です。次の巡からはコンピュータが打つので、後からリーチする事もあります。' : ''}${rv.fact ? `【この局】${rv.fact}。` : ''}`;
 }
+const KAI_TASHIKA = 20000;   // 「速報」を外す回数
 function kaiDraw() {
   const o = $('kai');
   if (!o || !rv) return;
@@ -1509,6 +1568,7 @@ function kaiDraw() {
   if (v.sum) {
     const s = el('div', 'ksum'), q = el('span', 'k0', 'ミオとの差');
     q.appendChild(el('b', v.sum.kind === 'say' ? '' : 'w', evSay(v.sum)));
+    (r.querySelector('.kfh > span') || q).appendChild(el('i', v.n >= KAI_TASHIKA ? 'ksok on' : 'ksok', v.n >= KAI_TASHIKA ? `確かめた・${Math.floor(v.n / 10000)}万回` : `速報・${v.n}回`));   // 打った回数は、表の左上（下の「ミオとの差」にも、同じ回数が当てはまる）
     s.appendChild(q);
     v.rows.slice(0, 3).forEach((x) => { const c = el('span', 'k1', x.name.replace('自分が', '').replace('和了', 'アガリ')); c.appendChild(el('b', x.kind === 'say' ? '' : 'w', x.kind === 'say' ? `${x.m < 0 ? '−' : '+'}${Math.abs(x.m).toFixed(1)}` : x.kind === 'none' ? 'ほぼ無い' : '不明')); s.appendChild(c); });
     r.appendChild(s);
