@@ -2,7 +2,7 @@
 // ミオ卓（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.35';      // アプリの版。直して公開するたびに 0.01 上げる（Tally と同じ決め方。変更履歴は CHANGELOG.md）
+const APP_VER = '1.06.37';      // アプリの版。直して公開するたびに 0.01 上げる
 const ENGINE_VER = 'c12f4';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -164,7 +164,7 @@ function grpOk(c, needPair) {
   return false;
 }
 // オープンリーチで見せる牌（このルールは「待ちに関係する牌を全部見せ、ほかは伏せる」）。手（牌の番号）と待ち（種類のビット）から、見せる牌の番号を返す。
-// 見せる牌 S＝残り（手−S）が面子（と雀頭）に分かれ、S に待ちの牌を足すと残りの形が全部そろう、いちばん少ない組。見つからなければ openShowAlt（七対子・国士無双・混ざった形。説明できなければ何も見せない。全部を見せて代わりにしない。A-20261219-05）
+// 見せる牌 S＝残り（手−S）が面子（と雀頭）に分かれ、S に待ちの牌を足すと残りの形が全部そろう、いちばん少ない組。見つからなければ openShowAlt（七対子・国士無双・混ざった形。説明できなければ何も見せない。全部を見せて代わりにしない）
 const OPEN_SHOW_CACHE = new Map();
 function openShow(hand, mask) {
   const tiles = hand.filter((t) => t >= 0 && t < 108).sort((x, y) => x - y);
@@ -268,7 +268,7 @@ function pickIds(cands) {
   return best || [];
 }
 // オープンリーチの席で表にする牌。手が 13−3×面子 枚の時は openShow のまま。
-// 抜き・暗槓の補充の直後（14−3×面子 枚）は、エンジンの並び（並べ替える前）の末尾が補充牌なので（設計 §1・§2-4）、それを外した残りで決める。ほかの枚数の時は何も表にしない
+// 抜き・暗槓の補充の直後（14−3×面子 枚）は、エンジンの並び（並べ替える前）の末尾が補充牌なので、それを外した残りで決める。ほかの枚数の時は何も表にしない
 function openShowSeat(p) {
   const n = p.hand.length, m = p.melds.length;
   if (n === 13 - 3 * m) return openShow(p.hand, p.tenpai);
@@ -615,7 +615,7 @@ function swDraw() {
   if (!b) {
     b = el('div', ''); b.id = 'tsw'; b.setAttribute('role', 'group'); b.setAttribute('aria-label', '戻すと、対局中の切り替え');
     const z = document.createElement('button'); z.className = 'tsu'; z.type = 'button'; z.textContent = '戻'; z.setAttribute('aria-label', '1つ戻す'); z.addEventListener('click', (e) => { e.stopPropagation(); undoTap(); }); b.appendChild(z);   // 動作（入切ではない）：四角い枠。しまっても出したまま
-    const o = el('button', 'tsk'); o.type = 'button'; o.addEventListener('click', (e) => { e.stopPropagation(); swFold(); }); b.appendChild(o);   // つまみ：ふだんは3つの札をしまっておく（清秀さん 12/26）
+    const o = el('button', 'tsk'); o.type = 'button'; o.addEventListener('click', (e) => { e.stopPropagation(); swFold(); }); b.appendChild(o);   // つまみ：ふだんは3つの札をしまっておく
     SW_KEYS.forEach(([k, ch]) => { const x = el('button', 'tsb'); x.type = 'button'; x.dataset.k = k; x.appendChild(el('span', '', ch)); x.addEventListener('click', (e) => { e.stopPropagation(); swTap(k); }); b.appendChild(x); });
     b.addEventListener('click', (e) => e.stopPropagation());   // 卓を押した（早送り）と数えない
   }
@@ -1466,7 +1466,7 @@ function draw() {
   if ($('tsw') && !$('tsw').hidden) swFit($('tsw'));   // 顔とオープンの待ちを置いた後の位置で決め直す
   outSoon();
 }
-// ツモ牌（14枚目）は、切るまで右端に離して置き、切ったあとで手牌に入れる（12/12 利用者「和了ったときに何をツモったか分からなくなる」「北・華を引くと手牌が左右に動く」）。
+// ツモ牌（14枚目）は、切るまで右端に離して置き、切ったあとで手牌に入れる（何をツモったかが和了の後も分かり、北・華を引いても手牌が左右に動かない）。
 // 自分の手番の場面はエンジンの pdrawn。相手の手を1手ずつ見せている途中（北・華を抜いて嶺上から引くところなど）は、前の場面から増えた1枚（myDrawn）。
 // 和了ったあとは、ツモの和了牌。鳴いたあと（pafter）と、親の最初の手番（まだ引いていない）は、ツモ牌なし
 function drawnNow() {
@@ -1657,9 +1657,9 @@ function drawActions() {
   if (G.hint) info.appendChild(el('p', 'hint', `bot なら：${describe(botCode(), 1)}`));
 }
 
-// ---- 先制オープンの助言：単元1の決まり（lesson の units/open-first.md §5）。1.06.33 で、bot の基準（翻数・親子・山の残り）から差し替えた。開発版と同じ ----
+// ---- 先制オープンの助言：単元1の決まり。1.06.33 で、bot の基準（翻数・親子・山の残り）から差し替えた。開発版と同じ ----
 // 決まり：先制リーチすると決め、宣言牌を決めた後、見た目枚数（自分から見えていない待ちの牌の枚数）を数える。8枚以下は普通のリーチ。10枚以上はオープンリーチ。
-// 9枚は、どちらを選んでもよい（12/17 判断役 pset-voice1。研究の判定は保留のまま。内部の印は記録の互換のため 'hold' のまま）。
+// 9枚は、どちらを選んでもよい（内部の印は記録の互換のため 'hold' のまま）。
 // 先にリーチ者がいる時（追っかけ）は、決まりの対象外。研究で指定した bot の型（v24）を相手に確かめた決まりで、人が相手の時は未確認。
 // 待ちの枚数はエンジンの uke（自分から見えていない待ち牌の枚数。金・紫の5は同じ5、白ぽっちは白。リーチ後の白ぽっちの分は足さない）。
 // bot（相手の2人と、ヒント・おまかせの手）は別の基準で打つ（x.open）。ここでは「bot の基準では…」と言う時だけ使う
@@ -1713,7 +1713,7 @@ function doraNext(k) {
 }
 // 判定の欄（3行）：1行目＝判定と切る牌、2行目＝見た目枚数と決まり、3行目＝bot の基準（決まりと違う時）、その下に待ちの強さ。
 // x＝選んでいる牌（なければ、待ちのいちばん強い牌（出やすさ込みの枚数。同じなら翻数・枚数の多い順）で判定する。bot の打牌は見せない）。m＝押したボタン（'riichi'／'open'）
-// 12/12 利用者「いちばん強い待ちの話をしてほしい。どうでもよい選択の情報が多すぎる」：選んでいないときは、枚数が同じでも弱い待ちの牌を出さない
+// いちばん強い待ちの話だけにする：選んでいないときは、枚数が同じでも弱い待ちの牌を出さない
 function openLine(x, m) {
   const cands = S.opts.tiles.filter((v) => v.can && v.riichi);
   const chosen = !!(x && x.can && x.riichi);
@@ -1792,7 +1792,7 @@ function openRulesEl() {
     'フリテンでも、ダマでロンできる役がなくても、先制リーチをすると決めた後は同じ決まりを使います。それぞれに分けた時の期待値の差は、まだ確かめていません。',
     '研究で指定した bot の型を相手にした計算で確かめた決まりです（ミオ卓の相手の bot とは版が違います）。人が相手の時にも成り立つかは、まだ確認できていません。']);
   list('9枚をどちらでも正解にする理由', ['枚数だけの決まりを比べると、上位の2つは「9枚以上で開ける」と「10枚以上で開ける」でした。この2つで答えが分かれるのが9枚です。',
-    'どちらの期待値が高いかは、研究では決まっていません（配牌と山を替えて計算し直すと首位が入れ替わり、調べた卓によって、有利なほうが逆になりました）。']);   // 1.07：言葉の決まり（style.md 1. の3・5）。前は「どちらが上か」「配を引き直すと」
+    'どちらの期待値が高いかは、研究では決まっていません（配牌と山を替えて計算し直すと首位が入れ替わり、調べた卓によって、有利なほうが逆になりました）。']);   // 1.07：言葉の決まり。前は「どちらが上か」「配を引き直すと」
   list('bot との違い', ['相手の bot と、ヒントの手は、この決まりではなく、bot の基準で打ちます。bot は、先制でリーチする場合、9枚以上はオープンにし、7〜8枚でも、親か子か・翻数・山の残り・本場の条件を選んでオープンにします。',
     '判定の欄に「bot の基準では…」と出るのは、決まりと bot の基準が違う時（と、9枚・追っかけの時）です。国士無双のテンパイと、切った後の手牌に北が残る手は「対象外」と出し、bot の基準も出しません。',
     '決まりどおりに打つと、振り返りで「bot と違う選択」に数えられる事があります。',
@@ -2070,7 +2070,7 @@ function resCard(cap, cls) {
 // 1人の和了（雀魂の並びにならう）：手牌 → ドラ・裏ドラ・抜き → 立ち絵（左）と ① 打点の札・翻・役の格・点数（右）→ ② 祝儀 → ③ サイコロ
 function resWin(w) {
   const d = w.det, p = S.players[w.who], sec = el('section', 'rwin');
-  if (S.wins.length > 1) {   // 1.06.3（開発版の R2b の見出しだけ）：和了が2人以上の時、誰の和了か・何人めかを見出しの帯で示す（実機でダブロンの画面が読めなかった）
+  if (S.wins.length > 1) {   // 1.06.3（開発版の R2b の見出しだけ）：和了が2人以上の時、誰の和了か・何人めかを見出しの帯で示す
     const k = S.wins.indexOf(w), nx = S.wins[k + 1], hd = el('h3', 'rwho2');
     hd.appendChild(el('span', 'rwt', `ダブロン ${k + 1}人め　${seatName(w.who)}の和了`));   // 並びはエンジンの順＝放銃者からツモ順が近い人が1人め（供託を取る人）
     if (nx) hd.appendChild(el('span', 'rwn', `次の画面：${seatName(nx.who)}の和了`));
@@ -2308,7 +2308,7 @@ async function revealRes() {
 // 1.06.3（開発版の R3c）局末の画面を分ける：和了は1人ずつ1枚（ダブロンは2枚続く）→ 最後の1枚＝チップの受け渡し＋内訳＋bot との相違点。流局は今までどおり1枚。
 //   横の配置では、和了の画面の「次へ」を左下に置く（「次の局へ」は今までどおり右上）。同じ場所を続けて押しても、最後の1枚を見ないまま次の局へ進まない
 let resPage = 0, resKey = '';
-// 受け渡しの枚を見るまで、卓の「次の局へ」を出さない（和了の枚で「卓を見る」→「次の局へ」と押すと、受け渡しを見ないまま進めた。審査 K1aR3b）。
+// 受け渡しの枚を見るまで、卓の「次の局へ」を出さない（和了の枚で「卓を見る」→「次の局へ」と押すと、受け渡しを見ないまま進めた）。
 //   resHold＝和了の枚を描き終えた局、resSeen＝受け渡しの枚（流局は結果の1枚）を描き終えた局。結果画面が描けなかった局は resHold が付かないので、卓から進める（N1c の逃げ道）
 let resHold = '', resSeen = '';
 function resMustSee() { const k = `${G.sid}:${G.handNo}`; return resHold === k && resSeen !== k; }
@@ -2636,7 +2636,7 @@ function spillX(n) {   // 字の幅（左右の余白を除いた幅）からの
   const a = n.getBoundingClientRect(), c = rg.getBoundingClientRect();
   return Math.max(0, c.right - a.right + (parseFloat(cs.paddingRight) || 0), a.left + (parseFloat(cs.paddingLeft) || 0) - c.left);
 }
-// 1.06（レビュー1回目 3-2・3-3）：知らせ・セリフを置く所を探す。範囲 [x0,x1]×[y0,y1]（画面の座標）の中で、hard（重ねてはいけない四角）に
+// 1.06：知らせ・セリフを置く所を探す。範囲 [x0,x1]×[y0,y1]（画面の座標）の中で、hard（重ねてはいけない四角）に
 //   掛からず、soft（伏せた牌）との重なりが少なく、(xP, yP) に近い所の左上（p）と、その点数（sc。小さいほどよい）。k は出るときの大きさ（知らせは 1.15 倍、真ん中から大きくなる）。無ければ null
 function spotFind(W, H, o) {
   const { x0, x1, y0, y1, hard, soft = [], k = 1, xP, yP } = o, gap = 2; let bk = null;
@@ -2669,8 +2669,8 @@ function spotPut(b, p, t) {
   if (Math.abs(dx) >= .5) b.style.left = Math.round(p[0] - t.left + dx) + 'px';
   if (Math.abs(dy) >= .5) b.style.top = Math.round(p[1] - t.top + dy) + 'px';
 }
-// 1.06（4a）横向き：横の席のセリフと知らせ（リーチ・ポン・抜き）は河の外側（抜き牌・伏せた手の列と、卓の外の余白）に寄せ、河の牌（宣言牌）に重ねない（1.05 の点検 §3-2）。
-// 1.06（レビュー1回目 3-2）：河の外側でも、見せている牌（抜き牌・鳴いた牌・オープンの見せ牌）・左下と右下の枠・手牌にかからない所を探して置く
+// 1.06（4a）横向き：横の席のセリフと知らせ（リーチ・ポン・抜き）は河の外側（抜き牌・伏せた手の列と、卓の外の余白）に寄せ、河の牌（宣言牌）に重ねない。
+// 1.06：河の外側でも、見せている牌（抜き牌・鳴いた牌・オープンの見せ牌）・左下と右下の枠・手牌にかからない所を探して置く
 //   （前は河だけを避けていて、セリフと知らせが抜き牌の列を隠していた）。抜き牌の列は、出ている間に次の1枚を抜くことがあるので、その1枚の場所も空ける。
 //   伏せた牌には重ねてよい（中身の見えない牌。重ならない所があればそちらを選ぶ）。知らせは出るときに 1.15 倍になるので、その大きさで調べる。
 //   知らせが入らなければ小さい札（.mini）にし、それでも入らなければ札は出さない（リーチは顔の下の札、鳴き・抜きは牌の列で分かる）。
@@ -2725,7 +2725,7 @@ function sideOut(b, pos) {
   }
   const full = b.dataset.say || b.textContent, short = sayShort(full);
   b.hidden = false; b.style.overflowWrap = 'normal';   // 1文節が入らない幅は使わない（語の途中で折らない）
-  // 1.07（kinsoku-impl1 の後の検査で見つけた）：守る単位（span.nw）が字の幅（左右の余白を除いた幅）より広い幅も使わない。
+  // 1.07：守る単位（span.nw）が字の幅（左右の余白を除いた幅）より広い幅も使わない。
   //   前は scrollWidth と clientWidth だけで比べていて、はみ出しが余白（左右 10px）の中に収まる間は見逃し、
   //   1024×768 で「ツモー！」（52px）を字の幅 41px の吹き出しに入れて、「！」が箱の外に出ていた
   //   箱の外へのはみ出しも、整数の scrollWidth に 1px の許しを付けた比べでは 1〜2px を見逃すので、小数で測る（spillX。役の名前と同じ。許しは検査と同じ 1px）
@@ -2745,7 +2745,7 @@ function sideOut(b, pos) {
   }
   b.hidden = true;   // どこにも入らない：セリフは出さない（知らせとリーチの札だけ）
 }
-// 1.06（レビュー1回目 3-2）：知らせは、その出来事を卓に描く前（announce のあとに draw）に出すので、描いたあとの卓で置き直す。
+// 1.06：知らせは、その出来事を卓に描く前（announce のあとに draw）に出すので、描いたあとの卓で置き直す。
 //   出ている間に卓を描き直したとき（相手が鳴いて列が広がった・抜いた牌が増えたなど）も置き直す（同じ卓なら同じ所に置く）
 let outQ = 0;
 function outSoon() {
@@ -2761,7 +2761,7 @@ function reOut() {
     x.style.left = ''; x.style.right = ''; x.style.top = ''; x.style.maxWidth = ''; x.style.margin = ''; x.style.overflowWrap = ''; x.style.width = ''; x.style.boxSizing = '';
     x.classList.remove('mini'); x.hidden = false;
     if (x.classList.contains('bubble')) { x.hidden = false; if (x.dataset.say) setText(x, sayText(x.dataset.say)); }   // 短くした・隠したセリフは元に戻してから置き直す
-    // 横の席のオープンリーチの知らせは、横向きでは2行（縦で出た1行のままだと、余白に入らず河に重なる。5回目の確かめ G7）
+    // 横の席のオープンリーチの知らせは、横向きでは2行（縦で出た1行のままだと、余白に入らず河に重なる）
     if (x.classList.contains('callout') && !x.classList.contains('bottom') && /^オープン\n?リーチ$/.test(x.textContent)) setText(x, isLand() ? 'オープン\nリーチ' : 'オープンリーチ');
   });
   if (!newLand()) return;
@@ -2770,8 +2770,8 @@ function reOut() {
     if (pos === 'bottom') meOut(x); else if (pos) sideOut(x, pos);
   });
 }
-// 1.06（4a）横向き：自分の知らせは、左下の枠の「ドラ表示・ロビー」の段より下に出す（重なると、出ている間ドラが読めない。1.05 の点検 §3-7）。
-// 1.06（レビュー1回目 3-3）：電話の横向きでは、ドラ表示の段と下のボタン（おまかせ・戻す）の段の間に札が入らず、ボタンの字を 0.8〜1.3秒隠していた
+// 1.06（4a）横向き：自分の知らせは、左下の枠の「ドラ表示・ロビー」の段より下に出す（重なると、出ている間ドラが読めない）。
+// 1.06：電話の横向きでは、ドラ表示の段と下のボタン（おまかせ・戻す）の段の間に札が入らず、ボタンの字を 0.8〜1.3秒隠していた
 //   （押すのは妨げないが、何のボタンか読めない）。左下の枠と、その左・下の空いた所（卓の外の余白・手牌の左）から、ボタン・ドラ表示・ロビー・帯・
 //   手牌・自分の抜き牌と鳴いた牌にかからない所を探して置く（1.15 倍の大きさで調べる）。入らなければ小さい札（.mini）に。
 //   それでも入らなければ札は出さず、抜き・ポン・カンは手牌の右の列（抜いた牌・鳴いた牌）を短く光らせる（.meflash）。
@@ -2908,7 +2908,7 @@ function diffIdx(decs, sugs, kinds) {
   (decs || []).forEach((c, j) => { if (c !== 9999 && sugs && sugs[j] !== undefined && !(sugs[j] < 0) && !sameChoice(c, sugs[j], kinds ? kinds[j] : 1)) out.push(j); });
   return out;
 }
-// bot と違う手のうち「切り順だけの違い」（12/12 利用者「余剰牌の選択で出てくるのはストレス、7割はどうでもいい話」）：
+// bot と違う手のうち「切り順だけの違い」（差の小さい切り順は、違いに数えない）：
 //   打牌どうしで、切ったあとのシャンテン数が同じ・受け入れの差が1枚以内・危なさの差が10‰以内（リーチ者も鳴きの脅威もなければ見ない）、
 //   どちらもドラ・色5でないもの。リーチの宣言・鳴き・槓・抜きの違いは、いつも数える。エンジンに読み込んでいる局の決定 K を調べる
 function trivialOf(list, decs, sugs, kinds, doraInd) {
@@ -3003,7 +3003,7 @@ function openReview(src, rec, all) {
   if (src === 'past' && !replayOk(rec)) { restoreLive(); flash(NO_REPLAY, 5000); return; }
   const diffs = src === 'live' ? realDiffLive() : realDiffRec(rec);
   r.diff = new Set(diffs);
-  // all：全部の手（打牌と鳴くかどうか）を1手ずつ見る（12/12 利用者「前の局を質問したかったけど流れた、を漁れる仕組み」）
+  // all：全部の手（打牌と鳴くかどうか）を1手ずつ見る（前の局の手も、後から質問できる）
   r.all = !!all;
   const adv = (src === 'live' ? G.adv : rec.adv) || [], autoAt = (i) => adv[i] > 0 && !!(adv[i] & 8);   // 切り替えに従った自動の答え（北抜きなど）は、bot と違う時だけ出す
   r.list = all ? r.kinds.map((k, i) => (k >= 1 && k <= 4 && (!autoAt(i) || r.diff.has(i)) ? i : -1)).filter((i) => i >= 0 && r.decs[i] !== undefined) : diffs;
@@ -3146,7 +3146,7 @@ function drawReview() {
   right.appendChild(btn(askedId ? '送った手' : '質問する', 'ghost', openAsk, askedId || !db));
   right.appendChild(btn(rv.src === 'live' ? (newSeat() ? '戻る' : '結果に戻る') : 'おわる', 'pass', () => reviewClose(true)));
 }
-// ---- あなたの局から何切る（12/12 利用者の依頼）----
+// ---- あなたの局から何切る----
 // 控えに残っている局で、bot と違う手を打った場面（切り順だけの違いは除く。打牌どうしとポンの判断だけ）を、その局面のまま出す。
 // 牌を選んで答えると、前のあなたの手・bot の手・いまの答えを並べ、振り返りと同じ配り直しで bot の手と比べた損得を出す
 const DRILL_KEY = 'rocket5_drill';
@@ -3313,7 +3313,7 @@ function drillClose() {
 }
 // ---- bot と期待値が大きく違った手を、局の終わりに自動で測って知らせる（12/11）----
 //   測り方は振り返りと同じ。最大400回ずつ。差が3枚以上で、誤差の2.5倍を超えたら「大きく違う」
-//   12/12 利用者：bot より大きく損した手は、勝手に送らず「反省する／質問する」を選ぶ画面へ案内する。
+//   bot より大きく損した手は、勝手に送らず「反省する／質問する」を選ぶ画面へ案内する。
 //   あなたの手が上（bot の問題）のときは案内しない（局の記録 rec.ae には残るので、bot の研究に使う）
 // 1.06.12：回数を、端末の速さに合わせる（相手が v26 だと1場面の計算が長い）。まず全部の場面を 100回ずつ回し、かかった時間から、
 //   1局の計算が AUTO_MS に収まる回数（100・200・300・400）を全部の場面に同じだけ決める。速い端末では今までと同じ 400回で、数字も同じ。
@@ -3614,7 +3614,7 @@ function drawAskList() {
     b.type = 'button';
     const lt = el('span', 'pastl', `${whenOf(a.t)}　${a.n}局目 ${a.turn || '?'}巡目`);
     const md = a.status === 'answered' && typeof a.answer === 'string' ? answerMood(a, a.answer) : '';
-    if (ANS_CHIP[md]) lt.appendChild(el('span', 'askmood mood-' + md, ANS_CHIP[md]));   // M-03：開かずに勝ち負けが分かるように
+    if (ANS_CHIP[md]) lt.appendChild(el('span', 'askmood mood-' + md, ANS_CHIP[md]));   // 開かずに勝ち負けが分かるように
     b.appendChild(lt);
     const sx = a.status !== 'answered' ? '返事待ち' : fresh ? '返事あり（新着）' : wait ? '質問の返事待ち' : '返事あり';
     b.appendChild(el('span', fresh ? 'newmark' : '', fl.length ? `${sx}・質問${fl.length}` : sx));
@@ -3679,7 +3679,7 @@ function openAsk() {
     ft.appendChild(btn('やめる', 'big', closeAsk));
   });
 }
-// 打っている途中の相談（12/12 利用者「打っている途中でも『これの比較は？』と送れると嬉しい」）：いまの場面を、迷っている牌といっしょに送る。
+// 打っている途中の相談：いまの場面を、迷っている牌といっしょに送る。
 //   返事は局が終わったあとに書く（相手の手が見える計算の結果を、打っている途中に見せないため）
 function openLiveAsk() {
   if (!S || (S.status !== 1 && S.status !== 2) || playing || rv) return;
@@ -3751,7 +3751,7 @@ async function sendAsk(id, rec, K, cands) {
     if (rv) drawActions();
   } catch (err) { flash('送れませんでした。少し待ってから、もう一度押してください'); }
 }
-// 解説への質問を送る（12/12 利用者「解説に対して質問できる仕組みが欲しい」）。id＝元の id-q（時刻）、follow＝元の id
+// 解説への質問を送る。id＝元の id-q（時刻）、follow＝元の id
 function openFollowAsk(a) {
   if (!db) { flash('記録につながっていないので、質問を送れません'); return; }
   askPanel('この解説について質問する', (body) => {
