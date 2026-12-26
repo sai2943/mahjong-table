@@ -2,8 +2,8 @@
 // ミオ卓（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.51';      // アプリの版。直して公開するたびに 0.01 上げる
-const ENGINE_VER = 'c12f4';
+const APP_VER = '1.06.55';      // アプリの版。直して公開するたびに 0.01 上げる
+const ENGINE_VER = 'c12f5';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
   SUG_TILE: 24, SUG_FLAGS: 25, SUG_KAN: 26, SUG_PON: 27, NDECS: 28, NKANS: 29, RTYPE: 30, NWIN: 31, WINNER: 32, LOSER: 34, NEXT_DEALER: 35, NEXT_HONBA: 36,
@@ -347,6 +347,8 @@ function engTry(fn) {
     return undefined;
   }
 }
+// 画面に出す放銃率。bot どうしの対局で数えた目安なので、小数は出さない。pt＝山の残りなどで実際に合わせた値（千分率）。bot の見積もり pm は、記録と「切り順だけの違い」の判定に使うので、替えない
+const pmText = (x) => (x.pt <= 0 ? '0%' : x.pt < 5 ? '1%未満' : `約${Math.round(x.pt / 10)}%`);
 function readState() {
   const a = new Int32Array(ex.memory.buffer, ex.api_state(), ST.SIZE);
   const s = { status: a[ST.STATUS], dealer: a[ST.DEALER], honba: a[ST.HONBA], kyotaku: a[ST.KYOTAKU], human: a[ST.HUMAN], left: a[ST.LEFT], dora: [], ura: [],
@@ -375,9 +377,10 @@ function readState() {
     s.opts = { shanten: a[o + ST.O_SHANTEN], any: a[o + ST.O_ANY], openOk: a[o + ST.O_OPEN_OK] === 1, dora: a[o + ST.O_DORA], ankan: [], kakan: [], tiles: [] };
     for (let i = 0; i < a[o + ST.O_NANKAN]; i++) s.opts.ankan.push(a[o + ST.O_ANKAN + i]);
     for (let i = 0; i < a[o + ST.O_NKAKAN]; i++) s.opts.kakan.push(a[o + ST.O_KAKAN + i]);
+    const pt = ex.api_pmt ? new Int32Array(ex.memory.buffer, ex.api_pmt(), 14) : null;   // 画面に出す放銃率（c12f5 から。無いエンジンでは、bot の見積もり pm を出す）
     for (let j = 0; j < a[o + ST.O_N]; j++) {
       const q = o + ST.O_TILE + j * ST.O_TSIZE;
-      s.opts.tiles.push({ t: me.hand[j], can: !!a[q], riichi: !!(a[q + 1] & 1), open: !!(a[q + 1] & 2), orule: (a[q + 1] >> 2) & 3, ohan: (a[q + 1] >> 8) & 255, oyh: (a[q + 1] >> 16) & 255, shanten: a[q + 2], uke: a[q + 3], pm: a[q + 4], waits: a[q + 5] });
+      s.opts.tiles.push({ t: me.hand[j], can: !!a[q], riichi: !!(a[q + 1] & 1), open: !!(a[q + 1] & 2), orule: (a[q + 1] >> 2) & 3, ohan: (a[q + 1] >> 8) & 255, oyh: (a[q + 1] >> 16) & 255, shanten: a[q + 2], uke: a[q + 3], pm: a[q + 4], pt: pt ? pt[j] : a[q + 4], waits: a[q + 5] });
     }
   }
   for (let w = 0; w < s.nwin; w++) {
@@ -1681,7 +1684,7 @@ function drawActions() {
   if (x && G.hint) {
     const sh = shText(x);
     const any = S.players.some((p, i) => i !== G.human && p.riichi && !p.open);
-    info.appendChild(el('p', 'hint', `${tileLabel(x.t)}を切ると：${sh}、受け入れ ${x.uke}枚${any ? `、放銃率 ${(x.pm / 10).toFixed(1)}%` : ''}`));
+    info.appendChild(el('p', 'hint', `${tileLabel(x.t)}を切ると：${sh}、受け入れ ${x.uke}枚${any ? `、放銃率 ${pmText(x)}` : ''}`));
   }
   if (G.hint) info.appendChild(el('p', 'hint', `bot なら：${describe(botCode(), 1)}`));
 }
@@ -3339,7 +3342,7 @@ function drawReview() {
     if (S.status !== 1 || !(code >= 0) || code >= 3000 || !S.opts) return '';
     const x = S.opts.tiles.find((v) => v.t === code % 1000);
     if (!x) return '';
-    return `（${shText(x)}・受け入れ${x.uke}枚${anyR ? `・放銃率${(x.pm / 10).toFixed(1)}%` : ''}）`;
+    return `（${shText(x)}・受け入れ${x.uke}枚${anyR ? `・放銃率${pmText(x)}` : ''}）`;
   };
   const asked = rv.back && rv.back.k === K;
   if (rv.decs[K] === undefined) {
@@ -3520,7 +3523,7 @@ function drawDrill() {
     if (S.status !== 1 || code >= 3000 || !S.opts) return '';
     const x = S.opts.tiles.find((v) => v.t === code % 1000);
     if (!x) return '';
-    return `（${shText(x)}・受け入れ${x.uke}枚${anyR ? `・放銃率${(x.pm / 10).toFixed(1)}%` : ''}）`;
+    return `（${shText(x)}・受け入れ${x.uke}枚${anyR ? `・放銃率${pmText(x)}` : ''}）`;
   };
   info.appendChild(el('p', 'drillv', drillVerdict(q) || '損得を計算中…'));
   info.appendChild(el('p', 'rvev', `bot との差：前の手 ${evText(q.old)}${!q.sameBot && !q.sameOld ? `・いまの手 ${evText(q.now)}` : ''}`));
