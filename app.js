@@ -2,8 +2,8 @@
 // ミオ卓（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.67';      // アプリの版。直して公開するたびに 0.01 上げる
-const ENGINE_VER = 'c12f5';
+const APP_VER = '1.06.69';      // アプリの版。直して公開するたびに 0.01 上げる
+const ENGINE_VER = 'c12z1';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
   SUG_TILE: 24, SUG_FLAGS: 25, SUG_KAN: 26, SUG_PON: 27, NDECS: 28, NKANS: 29, RTYPE: 30, NWIN: 31, WINNER: 32, LOSER: 34, NEXT_DEALER: 35, NEXT_HONBA: 36,
@@ -410,7 +410,7 @@ function readState() {
 const LS_KEY = 'rocket5.table.v1';
 const LS_ARCH = 'rocket5.table.archive.v1';   // 打った局の控え（この端末）。データ置き場に届かなかった分を、あとで送り直すため
 const G = {            // いまの対局
-  sid: '', handNo: 0, dealer: 0, honba: 0, kyotaku: 0, totals: [0, 0, 0], human: 0, pol: [23, 26, 26], polv: 26, handPol: null, hint: false, speed: 400, mn: false, handMn: 0, decl: true, oadv: true, oa: 0,
+  sid: '', handNo: 0, dealer: 0, honba: 0, kyotaku: 0, totals: [0, 0, 0], human: 0, pol: [23, 147, 147], polv: 147, handPol: null, hint: false, speed: 400, mn: false, handMn: 0, decl: true, oadv: true, oa: 0,
   seed: [0, 0], decs: [], sugs: [], turns: [], kinds: [], undo: 0, hinted: 0, chunk: [], chunkNo: 0, lifetime: null, note: '',
   adv: [],   // 判断ごとの印：8＝切り替えに従った自動の答え、-1＝自分で決めた（ヒントを見たかは記録していない）
   sw: { a: 1, n: 1, p: 1 }, hold: -1, swk: false, swo: false,   // 対局中の切り替え（和・鳴・北。1＝入）、自動で答えない決定の番号、次の局へ持ち越すか、札を開いているか
@@ -541,12 +541,14 @@ function startHand(resume, tries) {
   // 標準の bot が新しい型になったら、前の標準のままの席を、次に始める局から1回だけ替える（打ちかけの局は、前の型のまま打ち切る）。
   // 前の標準（9〜12、もっと前は 7）を選んでいた席だけを替え、自分で別の型を選んでいた席は、そのまま
   // 人に近い型も、新しい標準から作った型に替える（120・122・124→126、121・123・125→127）
-  if (!resume && G.polv !== 23 && G.polv !== 26) { const old = G.polv >= 9 ? G.polv : 7; G.pol = G.pol.map((x) => (x === old ? 23 : x === 120 || x === 122 || x === 124 ? 126 : x === 121 || x === 123 || x === 125 ? 127 : x)); G.polv = 23; }
+  if (!resume && G.polv !== 23 && G.polv !== 26 && G.polv !== 147) { const old = G.polv >= 9 ? G.polv : 7; G.pol = G.pol.map((x) => (x === old ? 23 : x === 120 || x === 122 || x === 124 ? 126 : x === 121 || x === 123 || x === 125 ? 127 : x)); G.polv = 23; }
   // 1.06.12：標準の相手を v26 へ。相手の2席のうち、前の標準（23）のままの席だけを替える。あなたの席（ヒント・おまかせ・解析の基準）は 23 のまま
-  if (!resume && G.polv !== 26) { G.pol = G.pol.map((x, i) => (i !== G.human && x === 23 ? 26 : x)); G.polv = 26; }
+  if (!resume && G.polv !== 26 && G.polv !== 147) { G.pol = G.pol.map((x, i) => (i !== G.human && x === 23 ? 26 : x)); G.polv = 26; }
+  // 1.06.69：標準の相手を 147（v26 に、打牌とポンの学習モデルを足した型）へ。同じく、前の標準（26）のままの相手の席だけ
+  if (!resume && G.polv !== 147) { G.pol = G.pol.map((x, i) => (i !== G.human && x === 26 ? 147 : x)); G.polv = 147; }
   if (!resume) {
     syncHeroPol();
-    G.pol = G.pol.map((x, i) => (ex.api_set_policy(i, x) ? x : i === G.human ? 23 : 26));   // この版に無い番号（新しい版から戻した時など）は標準に
+    G.pol = G.pol.map((x, i) => (ex.api_set_policy(i, x) ? x : i === G.human ? 23 : 147));   // この版に無い番号（新しい版から戻した時など）は標準に
     const r = new Uint32Array(2);
     crypto.getRandomValues(r);
     G.seed = [r[0], r[1]];
@@ -3330,8 +3332,14 @@ function evText(e) {
   const m = e.sd / e.n, v = e.n > 1 ? Math.max(0, e.sq / e.n - m * m) / (e.n - 1) : 0;
   return evRange(m, Math.sqrt(v)) + (e.done ? '' : '…計算中');
 }
+// 打ち直しの相手（開発版と同じ決まり）：相手に学習モデルの型がいて、残りも学習モデルか v26 の局は、比べる場面の後だけ、相手2人に v26 を打たせる（枚数の答えはほぼ同じで、計算が約2.4倍速い。場面までは、打った時の相手のまま再現する）。
+//   それ以外の局は、打った時の型のまま（−1）。記録に残す枚数には、打ち直した型の印を付ける
+const EV_L7 = [140, 141, 143, 146, 147];
+const evPolOf = (pol, human) => { const o = (pol || []).filter((x, i) => i !== human); return o.some((x) => EV_L7.includes(x)) && o.every((x) => x === 26 || EV_L7.includes(x)) ? 26 : -1; };
 // 打ち比べを1かたまり回して、6つの数と、内わけの48個を返す。エンジンが止まったら、開いている局を打ち直して戻し、このかたまりは数えない
 function evOne(K, a, b, seed) {
+  const past = rv && rv.src === 'past' ? rv.rec : null;
+  ex.api_set_evpol(past ? evPolOf(past.pol, past.hs | 0) : evPolOf(curStart.pol, G.human));
   const o = engTry(() => Array.from(new Int32Array(ex.memory.buffer, ex.api_evcmp(K, a, b, EV_CHUNK, seed), 6)).concat(Array.from(new Int32Array(ex.memory.buffer, ex.api_evdet() + 16, 48))));
   if (o) return o;
   if (rv && rv.src === 'past') { loadPast(rv.rec); reviewShow(rv.pos); } else if (rv) { restoreLive(); reviewShow(rv.pos); } else restoreLive();
@@ -3341,7 +3349,7 @@ function evOne(K, a, b, seed) {
 // body には「1かたまり回して6つの数を返す関数」を渡す。画面を閉じた時は null を返すので、body はそこでやめる
 async function evSession(r, body) {
   const live = r.src !== 'past', rec = r.rec;
-  const st = live ? evwLiveSt() : { seed: [rec.seed[0] >>> 0, rec.seed[1] >>> 0], pol: rec.pol.slice(0, 3), mn: (rec.mn | 0) & 3, d: rec.d, h: rec.h, k: rec.k, human: rec.hs | 0, c3: !rec.e || rec.e <= 'c11e' ? 1 : 0, open: 1 };
+  const st = live ? evwLiveSt() : { seed: [rec.seed[0] >>> 0, rec.seed[1] >>> 0], pol: rec.pol.slice(0, 3), mn: (rec.mn | 0) & 3, d: rec.d, h: rec.h, k: rec.k, human: rec.hs | 0, ep: evPolOf(rec.pol, rec.hs | 0), c3: !rec.e || rec.e <= 'c11e' ? 1 : 0, open: 1 };
   let wk = await evwOpen(r.decs.filter((x) => x !== undefined), st);
   try {
     await body(async (K, a, b, seed) => {
@@ -3600,7 +3608,7 @@ let AUTO = { hand: -1, list: [], res: {}, big: [], neg: [], running: false, done
 // 作れない・起こせない・途中で落ちた・返事が来ない時は、表で続ける。その画面ではもう使わない。
 const EVW_SRC = `let ex=null;onmessage=async(e)=>{const m=e.data;try{
 if(m.t==='boot'){const mod=await WebAssembly.compile(m.bytes);ex=(await WebAssembly.instantiate(mod,{})).exports;ex.__wasm_call_ctors();ex.api_init();const s=m.st;
-ex.api_set_open3_compat(s.c3|0);for(let i=0;i<3;i++)if(!ex.api_set_policy(i,s.pol[i]))throw new Error('pol');ex.api_set_manual_north(s.mn);ex.api_hand_start(s.seed[0],s.seed[1],s.d,s.h,s.k,s.human);
+ex.api_set_open3_compat(s.c3|0);for(let i=0;i<3;i++)if(!ex.api_set_policy(i,s.pol[i]))throw new Error('pol');ex.api_set_evpol(Number.isInteger(s.ep)?s.ep:-1);ex.api_set_manual_north(s.mn);ex.api_hand_start(s.seed[0],s.seed[1],s.d,s.h,s.k,s.human);
 new Int32Array(ex.memory.buffer,ex.api_decs(),s.decs.length).set(s.decs);const r=ex.api_set_ndecs(s.decs.length);if(s.open?r<0:r!==0)throw new Error('replay '+r);postMessage({ok:1});}
 else if(m.t==='ev'){const p=ex.api_evcmp(m.a[0],m.a[1],m.a[2],m.a[3],m.a[4]);postMessage({ok:1,o:Array.from(new Int32Array(ex.memory.buffer,p,6)).concat(Array.from(new Int32Array(ex.memory.buffer,ex.api_evdet()+16,48)))});}
 }catch(err){postMessage({ok:0,err:String(err&&err.message||err)});}};`;
@@ -3620,7 +3628,7 @@ document.addEventListener('visibilitychange', () => { evwSeen = Date.now(); evwB
 window.addEventListener('pagehide', () => evwBusy(false));
 function evwFail(at, e) { if (!evwOff) evwOff = `${at}：${String((e && e.message) || e).slice(0, 60)}`; }
 // いまの局の始まりの条件（別スレッドで同じ局を作り直すため）
-const evwLiveSt = () => ({ seed: [G.seed[0], G.seed[1]], pol: curStart.pol.slice(0, 3), mn: curStart.mn | 0, d: curStart.d, h: curStart.h, k: curStart.k, human: G.human });
+const evwLiveSt = () => ({ seed: [G.seed[0], G.seed[1]], pol: curStart.pol.slice(0, 3), mn: curStart.mn | 0, d: curStart.d, h: curStart.h, k: curStart.k, human: G.human, ep: evPolOf(curStart.pol, G.human) });
 async function evwOpen(decs, st) {
   if (evwOff || !engBytes || !decs.length) return null;
   for (let i = 0; i < 100 && evwLive > 0; i++) await sleep(40);   // 前の計算の別スレッドが閉じるのを待つ（エンジン1つで 64MB。2つ重ねない）
@@ -3764,14 +3772,15 @@ function autoChoice(K) {
     ft.appendChild(btn('あとで', 'big', closeAsk));
   });
 }
-// 自動で測った損得（bot と違う手すべて）を、その局の記録に残す（rec.ae＝[[K, あなた−bot の平均, 標準誤差, 回数, 数えたエンジンの版], …]）。logs にも送る（12/12）
+// 自動で測った損得（bot と違う手すべて）を、その局の記録に残す（rec.ae＝[[K, あなた−bot の平均, 標準誤差, 回数, 数えたエンジンの版, 打ち直した型], …]）。6番目は、相手を v26 に替えて数えた時だけ。logs にも送る（12/12）
 // 1.06.23：版を足した。局の版（rec.e）は打った時の物で、開き直して数え直すと、数えた版と違う事がある。版の無い行は c12f2 までで数えた物（相手の伏せた手が混じる場合がある）
 function aeStore(hand, K, m, se, n) {
   const rec = ARCH.hands.find((x) => x.sid === G.sid && x.n === hand);
   if (!rec) return;
   const r1 = (x) => Math.round(x * 10) / 10;
   const ae = (rec.ae || []).filter((a) => a[0] !== K);
-  ae.push([K, r1(m), r1(se), n, ENGINE_VER]);
+  const ep = evPolOf(rec.pol, rec.hs | 0);
+  ae.push(ep < 0 ? [K, r1(m), r1(se), n, ENGINE_VER] : [K, r1(m), r1(se), n, ENGINE_VER, ep]);
   ae.sort((a, b) => a[0] - b[0]);
   rec.ae = ae;
   ARCH.dirty[chunkKey(rec.sid, rec.c)] = 1;
