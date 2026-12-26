@@ -2,7 +2,7 @@
 // ミオ卓（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.69';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.71';      // アプリの版。直して公開するたびに 0.01 上げる
 const ENGINE_VER = 'c12z1';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -2205,12 +2205,12 @@ function yomiage(w, hi) {
     const base = yakuman && d.mult > 1 ? `${d.mult}倍役満` : w.riinomi ? '役満' : RANK_JA[d.rank0], pts = `${w.chips}枚から`, up = d.natsu > 0 && w.rank > d.rank0 && (yakuman || d.rank0 >= 1);
     const fin = d.rank0 >= 1 || yakuman || w.riinomi ? base + (up ? `。夏で${RANK_JA[w.rank]}` : '') + 'なので、' + pts
       : (d.natsu ? `夏で${w.han}ハン。` : '') + (w.rank < 1 || w.han < 5 ? `${w.fu}符${w.han}ハンは` : '') + (w.rank ? RANK_JA[w.rank] + 'なので、' : '') + pts;
-    const aki = (hi.post.find((r) => r.name === '秋（裏）') || { han: 0 }).han, ura = yakuman ? [] : [].concat(...d.ura.map((x) => many(nm(x.k), x.n)), aki ? many('秋', aki) : []);
+    const aki = (hi.post.find((r) => r.name === '秋（裏）') || { han: 0 }).han, ura = yakuman ? [] : [].concat(...d.ura.map((x) => many(nm(x.k), x.n)), Array(aki).fill('秋'));
     o.ten = { v: w.chips, side: 0 };
     if (w.riinomi) { o.ten.a = 'リーチのみの1ハンから'; o.ten.b = `裏なし。リーのみで${fin}`; }
     else if (yakuman) { o.ten.a = yk.join('、') + (w.riichi ? 'で役満から' : `で${fin}`); if (w.riichi) o.ten.b = (w.ura ? `裏は祝儀に${w.ura}枚。` : '裏なし。') + fin; }
     else {
-      const akiPre = d.aki1 + d.aki2 - aki, a = [...yk, ...[].concat(...d.omote.map((x) => many(nm(x.k), x.n))), ...many('5筒', d.g5p), ...many('5索', d.g5s), ...(d.north4 ? [`4北で${d.norths + d.north4}つ`] : many('北', d.norths)), ...(akiPre ? [akiPre > 1 ? `秋で${akiPre}つ` : '秋'] : [])];
+      const akiPre = d.aki1 + d.aki2 - aki, a = [...yk, ...[].concat(...d.omote.map((x) => many(nm(x.k), x.n))), ...many('5筒', d.g5p), ...many('5索', d.g5s), ...(d.north4 ? [`4北で${d.norths + d.north4}つ`] : many('北', d.norths)), ...Array(akiPre).fill('秋')];
       const han = a.join('、') + `の${d.han0 - sum(d.ura.map((x) => x.n)) - aki}ハン`;
       if (w.riichi) { o.ten.a = han + 'から'; o.ten.b = (ura.length ? ura.join('、') + `の${d.han0}ハン` + (d.rank0 ? 'で' : '。') : d.rank0 ? `裏なし、${d.han0}ハンで` : '裏なし。') + fin; } else o.ten.a = han + (d.rank0 ? 'で' : '。') + fin;
     }
