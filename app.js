@@ -2,7 +2,7 @@
 // ミオ卓（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.43';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.45';      // アプリの版。直して公開するたびに 0.01 上げる
 const ENGINE_VER = 'c12f4';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -1623,8 +1623,9 @@ function drawActions() {
   if (!S) return;
   if (rv) { if (rv.quiz) drawDrill(); else drawReview(); return; }
   if (S.status === 0) {
-    right.appendChild(btn('結果を見る', 'pass', () => { if (ending) skip = true; else showResult(); }));
-    if (!ending && !resMustSee()) right.appendChild(btn('次の局へ', 'call', () => { skip = true; startHand(false); }));
+    if (ending) return;   // 和了・流局の演出の間は、ボタンを出さない（終わると自動で結果の画面へ進む。卓を押せば、すぐ進む）。演出の後は、「卓を見る」で卓へ戻った時と、結果の画面が描けなかった時の道として残す
+    right.appendChild(btn('結果を見る', 'pass', () => showResult()));
+    if (!resMustSee()) right.appendChild(btn('次の局へ', 'call', () => nextHand()));
     return;
   }
   // 左のボタンは、相手の番も出したままにする（出たり消えたりすると、隣のドラ表示が左右に揺れる）。早送りは、自分のリーチの後だけ
@@ -2322,12 +2323,15 @@ async function revealRes() {
   if (seq === declSeq) finish();
 }
 // 1.06.3（開発版の R3c）局末の画面を分ける：和了は1人ずつ1枚（ダブロンは2枚続く）→ 最後の1枚＝チップの受け渡し＋内訳＋bot との相違点。流局は今までどおり1枚。
-//   横の配置では、和了の画面の「次へ」を左下に置く（「次の局へ」は今までどおり右上）。同じ場所を続けて押しても、最後の1枚を見ないまま次の局へ進まない
+//   横の配置では、「次へ」「次の局へ」を、どの枚でも右下の同じ場所・同じ大きさに置く（「卓を見る」「◀ 和了」は右上）。続けて押しても次の枚を見ないまま進まないように、画面の出はじめの押下は受けない（sheetAt）
 let resPage = 0, resKey = '';
 // 受け渡しの枚を見るまで、卓の「次の局へ」を出さない（和了の枚で「卓を見る」→「次の局へ」と押すと、受け渡しを見ないまま進めた）。
 //   resHold＝和了の枚を描き終えた局、resSeen＝受け渡しの枚（流局は結果の1枚）を描き終えた局。結果画面が描けなかった局は resHold が付かないので、卓から進める（N1c の逃げ道）
 let resHold = '', resSeen = '';
 function resMustSee() { const k = `${G.sid}:${G.handNo}`; return resHold === k && resSeen !== k; }
+// 次の局へ。押したボタンの場所に手牌の右端が来るので、始まってすぐの続けた押下は受けない（連打が止むまで。sheetAt と同じ決め方）
+let tableAt = 0;
+function nextHand() { skip = true; tableAt = performance.now() + 400; startHand(false); }
 function resLast() { return !S.wins.length || resPage >= S.wins.length; }
 function resFlow() {
   const box = el('div', 'rflow'), me = G.human, L = (me + 2) % 3, R = (me + 1) % 3;
@@ -2384,8 +2388,8 @@ function showResult0() {
     sh.appendChild(more);
     if (paged) { const df = resDiff(nd), d2 = more.querySelectorAll('details.rmore')[1]; if (d2) df.appendChild(d2); sh.appendChild(df); }   // ほかの人の手牌は右の列の下へ（左下は、押しても何も起きない内訳の表だけにする）
   }
-  const turn = paged && !last, low = turn && isLand();
-  const next = turn ? btn(resPage < S.wins.length - 1 ? `${resPage + 2}人めへ ▶` : '次へ ▶', 'primary big rnext', () => { resPage++; showResult(); }) : btn('次の局へ', 'primary big', () => startHand(false));
+  const turn = paged && !last, low = isLand();
+  const next = turn ? btn(resPage < S.wins.length - 1 ? `${resPage + 2}人めへ ▶` : '次へ ▶', 'primary big rnext', () => { resPage++; showResult(); }) : btn('次の局へ', 'primary big rnext', () => nextHand());
   const peek = btn('卓を見る', 'peek big', () => { closeSheet(); draw(); });
   const row = el('div', 'rbtns');
   row.appendChild(peek);
@@ -2513,6 +2517,7 @@ function setup() {
   // 1.05：結果の画面の出はじめ 0.4 秒は、押しても効かない（カットインを飛ばした指で「次の局へ」を押してしまわないように）
   // 1.06.4：守りの間の押下は、守りを 0.4 秒のばす（連打が止むまで効かない）。縦向きは「次へ」と次の枚の「次の局へ」が同じ位置なので、0.4 秒を越えた連打が受け渡しの枚を飛ばしていた
   $('sheet').addEventListener('click', (e) => { if (Date.now() < sheetAt) { sheetAt = Date.now() + 400; e.stopPropagation(); e.preventDefault(); } }, true);
+  document.querySelector('.app').addEventListener('click', (e) => { if (performance.now() < tableAt) { tableAt = performance.now() + 400; e.stopPropagation(); e.preventDefault(); } }, true);
   $('hintsw').addEventListener('change', (e) => { G.hint = e.target.checked; saveLocal(); if (S && S.status !== 0 && !playing) draw(); });
   $('speed').addEventListener('change', (e) => { G.speed = Number(e.target.value); saveLocal(); });
   $('mnsw').addEventListener('change', (e) => { G.mn = e.target.checked; if (G.swk) { G.sw.p = G.mn ? 0 : 1; G.hold = G.decs.length; swDraw(); } saveLocal(); flash(G.swk ? '「北」の切り替えを変えました' : '次の局から、「北」の切り替えがこの形で始まります'); });

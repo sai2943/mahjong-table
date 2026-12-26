@@ -1162,8 +1162,13 @@ html.land .bl1:has(#dora > :nth-child(4)) #menubtn { padding: 0 8px; }
 
 /* 抜いていない枠は薄い牌 */
 html.land .pxc.pgh .t { opacity: .22; filter: grayscale(.6); }
-/* 1.06.3（開発版の R3c）局末の最後の1枚（チップの受け渡し＋内訳＋bot との相違点）。和了の画面の「次へ」は横の配置では左下（「次の局へ」とは別の位置） */
-html.land #sheet.res.one .rnext { position: absolute; left: calc(10px + var(--sal)); bottom: calc(8px + var(--sab)); z-index: 5; width: auto; min-width: 92px; min-height: 42px; margin: 0; padding: 6px 14px; white-space: nowrap; box-shadow: 0 2px 10px rgba(0, 0, 0, .45); }
+/* 1.06.3（開発版の R3c）局末の最後の1枚（チップの受け渡し＋内訳＋bot との相違点）。「次へ」と「次の局へ」は、横の配置ではどの枚も右下の同じ場所 */
+@media (orientation: landscape) and (min-aspect-ratio: 13/10) {
+  #sheet.res .rnext { position: absolute; right: max(calc(18px + var(--sar)), calc(50% - 482px + var(--sar))); bottom: calc(14px + var(--sab)); z-index: 5; width: 124px; min-width: 0; height: 44px; min-height: 0; margin: 0; padding: 0; font-size: 15px; white-space: nowrap; box-shadow: 0 2px 10px rgba(0, 0, 0, .45); }
+  /* 右下のボタンの場所を空ける：和了の枚は合計を左へ寄せ、受け渡しの枚は「ほかの人の手牌」を上へ、流局の枚と前の並びは、動く所をボタンの上まで */
+  #sheet.res.one .rpanel .rtotal { padding-right: 134px; } html.land #sheet.res.pay .rdiff { padding-bottom: 60px; }
+  #sheet.res:not(.one):not(.pay) .inner, html:not(.land) #sheet.res.pay .inner { margin-bottom: calc(60px + var(--sab)); padding-bottom: 6px; }
+}
 .rpg { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 8px; }
 .rflow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(64px, .7fr) minmax(0, 1fr); grid-template-areas: "cl at cr" "al me ar" "nt nt nt"; gap: 6px 4px; align-items: center; padding: 10px; border-radius: 10px; background: rgba(4, 22, 16, .45); }
 .rflow .cl { grid-area: cl; } .rflow .cr { grid-area: cr; } .rflow .me { grid-area: me; } .rflow .at { grid-area: at; } .rflow .al { grid-area: al; } .rflow .ar { grid-area: ar; } .rflow .rfnote { grid-area: nt; font-size: 11px; color: var(--muted); text-align: center; }
@@ -1295,7 +1300,7 @@ html.kon .t.rv.last { --ring: 0 0 0 2px #6fc3ff, 0 0 0 3px #0c1a26; }   /* 最�
 html.land.pai { --men: .9; --LN: calc(var(--rh) + 6px); --NK: calc(var(--LN) + 14px); --so0: calc(var(--rw) * var(--atsu)); --pai4: calc(var(--rw) * var(--men) * 4);
   --LW: min(calc(var(--rw) * 1.6), calc((var(--SW) - var(--LN) * 2 - 14px) / 14.4), 72px); }
 /* 手牌を少し大きく：--KT＝手牌の幅が河の牌の何倍か（前は 1.6）。増えた高さのぶんだけ、河の牌の大きさ（--rw）を縮める */
-html.land.pai { --KT: 1.80; --rw: min(56px, calc((var(--SH) - 20.5px) / (13.8 + (var(--KT) - 1.6) * 1.56)), calc((var(--SH) - 54.5px) / 12.4667), calc((var(--SW) - 78px) / 24.667)); --LW: min(calc(var(--rw) * var(--KT)), calc((var(--SW) - var(--LN) * 2 - 2px) / 14.4), 72px); }
+html.land.pai { --KT: 1.70; --rw: min(56px, calc((var(--SH) - 20.5px) / (13.8 + (var(--KT) - 1.6) * 1.56)), calc((var(--SH) - 54.5px) / 12.4667), calc((var(--SW) - 78px) / 24.667)); --LW: min(calc(var(--rw) * var(--KT)), calc((var(--SW) - var(--LN) * 2 - 2px) / 14.4), 72px); }
 html.land.pai #handrow .rgt:not(:has(.meld)) { padding-left: calc(var(--LW) * 1.35); }   /* 鳴きが無い時は、手牌とツモ牌で横いっぱい */
 html.land.pai .table { width: 100%; justify-content: center; position: relative; --pup: 0px; }
 html.land.pai .table > .aband, html.land.pai #edgeL, html.land.pai #edgeR, html.land.pai #pullL, html.land.pai #pullR, html.land.pai #mypull { grid-area: auto; position: absolute; margin: 0; }
@@ -1565,10 +1570,10 @@ html.land.pai #tsw.open .tsk { order: -1; width: calc(100% - 6px); } html.land.p
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.43-202612261411"></script>
-<script src="mio.js?v=1.06.43-202612261411"></script>
-<script src="engine.js?v=1.06.43-202612261411"></script>
-<script src="backend.js?v=1.06.43-202612261411"></script>
-<script src="app.js?v=1.06.43-202612261411"></script>
+<script src="chara.js?v=1.06.45-202612261446"></script>
+<script src="mio.js?v=1.06.45-202612261446"></script>
+<script src="engine.js?v=1.06.45-202612261446"></script>
+<script src="backend.js?v=1.06.45-202612261446"></script>
+<script src="app.js?v=1.06.45-202612261446"></script>
 </body>
 </html>
