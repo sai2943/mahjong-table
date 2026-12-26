@@ -2,7 +2,7 @@
 // ミオ卓（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.57';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.59';      // アプリの版。直して公開するたびに 0.01 上げる
 const ENGINE_VER = 'c12f5';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -3213,8 +3213,29 @@ function restoreLive() {
   sel = -1; mode = null;
   draw();
 }
-function openReview(src, rec, all) {
-  if (playing || ending) { flash('演出が終わってから開いてください'); return; }
+// 演出の最中に「開く」を押した時：断らずに待ち、終わったら開く。待つ間に別の所を押した・局が進んだ・ロビーへ戻った時は、開かずにやめる
+let waitOpen = null;
+const WAIT_OPEN = '演出が終わったら開きます';
+function openLater(go) {
+  openLaterStop();
+  const at = () => `${G.sid}:${G.handNo}:${G.decs.length}`, key = at(), lobby = $('lobby').classList.contains('on');
+  const tick = () => {
+    if (at() !== key || (!lobby && $('lobby').classList.contains('on'))) { openLaterStop(); return; }
+    if (playing || ending) return;
+    openLaterStop();
+    go();
+  };
+  waitOpen = setInterval(tick, 50);
+  flash(WAIT_OPEN, 60000);
+}
+function openLaterStop() {
+  if (waitOpen === null) return;
+  clearInterval(waitOpen); waitOpen = null;
+  if ($('flash').textContent === WAIT_OPEN) $('flash').classList.remove('on');
+}
+['pointerdown', 'keydown'].forEach((t) => document.addEventListener(t, openLaterStop, true));
+function openReview(src, rec, all, again) {   // again：待った後にやり直す物（開いた後に場面まで進む時など）
+  if (playing || ending) { openLater(again || (() => openReview(src, rec, all))); return; }
   const r = src === 'live'
     ? { src, decs: G.decs.slice(), sugs: G.sugs.slice(), kinds: G.kinds.slice(), hs: G.human, label: `${G.handNo}局目` }
     : { src, rec, decs: (rec.decs || []).slice(), sugs: (rec.sugs || []).slice(), kinds: (rec.kd || []).slice(), hs: rec.hs | 0, label: pastLabel(rec) };
@@ -3383,7 +3404,7 @@ function drillCands() {
 }
 const drillIdOf = (c) => `${c.h.sid || G.sid}-${c.h.n}-${c.K}`;
 function drillStart() {
-  if (playing || ending) { flash('演出が終わってから開いてください'); return; }
+  if (playing || ending) { openLater(drillStart); return; }
   const all = drillCands();
   if (!all.length) { flash('まだ問題がありません。ミオ卓で bot と違う手を打つと、ここに出ます'); return; }
   const done = drillDone();
@@ -3686,7 +3707,7 @@ function drawWhy(body, r) {
 }
 // bot より大きく損した手：反省する（場面を見直す。送らない）か、質問する（ミオに送る）かを選ぶ
 function autoOpenScene(K) {
-  openReview('live');
+  openReview('live', null, false, () => autoOpenScene(K));
   if (rv) { const i = rv.list.indexOf(K); if (i >= 0) reviewShow(i); }
 }
 function autoChoice(K) {
@@ -4324,7 +4345,7 @@ function openAnswer(a) {
 }
 // 返事の場面を、振り返りの画面で開く（相談した場面でも開ける）。「解説に戻る」で返事のページに戻る
 function openAskScene(rec, a) {
-  if (playing || ending) { flash('演出が終わってから開いてください'); return; }
+  if (playing || ending) { openLater(() => openAskScene(rec, a)); return; }
   const K = a.k, nd = (rec.decs || []).length;
   if (!replayOk(rec, K)) { restoreLive(); flash(NO_REPLAY, 5000); return; }
   const list = realDiffRec(rec).filter((k) => k < nd);
@@ -4341,7 +4362,7 @@ function openAskScene(rec, a) {
   evRun(rv);
 }
 function openReviewAt(rec, K) {
-  openReview('past', rec);
+  openReview('past', rec, false, () => openReviewAt(rec, K));
   if (rv) { const i = rv.list.indexOf(K); if (i >= 0) reviewShow(i); }
 }
 function drawPastList() {
