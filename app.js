@@ -2,7 +2,7 @@
 // ミオ卓（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.95';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.97';      // アプリの版。直して公開するたびに 0.01 上げる
 const ENGINE_VER = 'c13b1';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -41,6 +41,10 @@ const newLand = () => isLand() && !matchMedia(OLDLAYQ).matches;
 const syncLand = () => document.documentElement.classList.toggle('land', newLand());
 syncLand();
 matchMedia(LANDQ).addEventListener('change', syncLand);
+// iPhone を横にすると、カメラの無い側にも同じ幅の安全域が付く。カメラが左の時は印（caml）を付けて、ロビーの右の余白を詰める。screen.orientation.angle は iOS 16.4 でカメラが右でも 90 を返すので、window.orientation を先に見る
+const syncCam = () => document.documentElement.classList.toggle('caml', /iPhone/.test(navigator.userAgent) && (Number.isFinite(window.orientation) ? window.orientation : screen.orientation && screen.orientation.angle) === 90);
+syncCam();
+window.addEventListener('orientationchange', syncCam); window.addEventListener('resize', syncCam);
 matchMedia(OLDLAYQ).addEventListener('change', () => { syncLand(); relayout(); if (S) draw(); });
 // 1.06.3：開発版（1.07）の卓の差分をそのまま載せるための、同じ名前の小さい部品。この版は画面を回さないので、枠はそのままの値、字はそのまま入れる
 const vRect = (e) => e.getBoundingClientRect();
@@ -468,6 +472,7 @@ function newSid() {
 }
 let writeChain = Promise.resolve();
 let ASK = [];                // 解析の依頼（db の requests）。新しい順
+let dbEnd = false;            // 保存先の記録を読み終えた（読めなかった時も true）
 let DBHANDS = [];            // 保存先（db の logs）にある局。ほかの版へ移すときの「全部コピー」に、この端末にない局も入れる
 function saveChunk() {
   if (G.chunk.length === 0) return;
@@ -506,11 +511,13 @@ async function connectDb() {
       (Array.isArray(v.hands) ? v.hands : []).forEach((h) => { if (h && Array.isArray(h.delta) && Number.isFinite(h.delta[h.hs | 0])) { hands++; sum += h.delta[h.hs | 0]; } });
     });
     G.lifetime = { hands, sum };
+    drawRobiTsusan();
     const note = await db.doc('notes/latest').get();
     if (note.exists) { const v = note.data() || {}; G.note = typeof v.text === 'string' ? v.text : ''; }
     drawMenuStats();
     await loadAsks();
   } catch (e) { if (dbState !== 'ok') dbState = 'none'; drawSync(); }
+  finally { dbEnd = true; drawRobiTsusan(); }
 }
 
 // ---- 局の進行 ----
@@ -4106,7 +4113,10 @@ async function loadAsks() {
   drawAskDot();
   if ($('menu').classList.contains('on')) drawAskList();
 }
-function drawAskDot() { $('menubtn').classList.toggle('dot', ASK.some((a) => a.status === 'answered' && !a.seen)); }
+// 知らせに数える返事：まだ読んでいなくて、解析を作り直した 1.06.89（12/27 01:42）より後に頼んだ物。前の返事は知らせず、解析の「前の返事」で読める
+const ASK_FROM = Date.parse('2026-12-27T01:42:00+09:00');
+const askNew = (a) => a.status === 'answered' && !a.seen && (typeof a.t === 'number' ? a.t : Date.parse(a.t)) >= ASK_FROM;
+function drawAskDot() { $('menubtn').classList.toggle('dot', ASK.some(askNew)); }
 // 解析の依頼の一覧（1.04、受信箱）：［新着］［返事待ち］［読んだ］で分け、日ごとの見出しをつけて 20件ずつ出す（前は新しい30件だけで、31件目から先を開けなかった）
 let askFilter = '', askShow = 20;
 function askState(a) {
@@ -4802,7 +4812,7 @@ const TAKU = [{ id: 'go5', name: 'ロケット五等', mark: 'tri', col: '#e2b46
   memo: '試しに開けた卓です。習う・振り返るは準備中です。', play: (e) => zanIku(e),
   jo() {
     const z = zanRobi();
-    return { mid: !!z.live, half: false, sub: z.live ? `${z.live}の途中` : z.n ? `東南戦　平均${z.rank.toFixed(1)}着（${z.n}半荘）` : '東南戦の半荘', say: z.live ? '卓はそのままにしてあるわ。' : '席、空いてるわよ。' };
+    return { mid: !!z.live, half: false, sub: z.live ? `${z.live}の途中` : z.n ? `東南戦　平均${z.rank.toFixed(1)}着（${z.n}半荘）` : '東南戦の半荘', say: z.live ? '卓はそのままに|してあるわ。' : '席、空いてるわよ。' };
   } }];
 // 選んだ札は、ほかのページから戻っても同じにする（開き直せば、いつもの五等から）
 const TAKU_KEY = 'tsuki.robi.taku';
@@ -4812,7 +4822,7 @@ function takuPick(id) { takuNow = id; try { sessionStorage.setItem(TAKU_KEY, id)
 function goJo() {
   const mid = S && (G.handNo > 1 || G.decs.length > 0), half = handHalf(), n = ARCH.hands.length, last = n ? Date.parse(ARCH.hands[n - 1].t) : NaN;
   return { mid, half, sub: mid ? (S.status > 0 ? `${G.handNo}局目の途中` : `${G.handNo}局目まで終了`) : '1局ずつ精算',
-    say: half ? '卓はそのままにしてあるわ。' : last < Date.now() - 7 * 864e5 ? '久しぶりね。どうぞ。' : mid || n ? '席、空いてるわよ。' : '初めての方かしら。どうぞ。' };
+    say: half ? '卓はそのままに|してあるわ。' : last < Date.now() - 7 * 864e5 ? '久しぶりね。|どうぞ。' : mid || n ? '席、空いてるわよ。' : '初めての方かしら。|どうぞ。' };
 }
 const fudaSvg = (r) => `<svg viewBox="0 0 32 32" fill="none" stroke="${r.col}" stroke-width="3" stroke-linejoin="round" aria-hidden="true">${FUDA[r.mark]}</svg>`;
 // 画面が替わった直後の 0.35 秒は押しても効かない（二度押しの2打めが、次の画面の同じ場所に当たらないように）。キーボード（場所が 0,0）は受ける
@@ -4886,6 +4896,13 @@ function robiCard(title, sub, note, fn, cls) {
   b.addEventListener('click', fn);
   return b;
 }
+// 「振り返る」の下の通算。成績の画面と同じ数を出す（G.totals はこの対局だけの数なので使わない）。保存先の記録を読み終えるまでは、数を出さない
+function robiTsusan() {
+  if (!G.lifetime && !dbEnd) return '通算を|読み込み中';
+  const hs = statHands();
+  return hs.length ? `通算 ${signed(hs.reduce((q, h) => q + h.delta[h.hs | 0], 0))}枚${db && !G.lifetime ? '|（端末の分）' : ''}` : db && !G.lifetime ? '通算を|読めません' : '記録は|まだありません';
+}
+function drawRobiTsusan() { const y = document.querySelector('#lobbybody .rbcard.furi small'); if (y) y.replaceChildren(phr(robiTsusan())); }
 // 記録を送れていない時だけ出す1行（つながる前と、送れている時は出さない）
 function drawRobiWarn() {
   const w = $('robiwarn');
@@ -4900,7 +4917,7 @@ function drawLobby() {
   box.replaceChildren();
   const B = window.MIO_BOOK, n = B ? B.chapters.length : 0, rd = mioRead();
   const nr = B ? B.chapters.filter((c, i) => rd[i]).length : 0, nx = B ? B.chapters.findIndex((c, i) => !rd[i]) : -1;
-  const jo = r.jo ? r.jo() : goJo(), tot = G.totals ? G.totals[G.human] | 0 : 0;
+  const jo = r.jo ? r.jo() : goJo();
   const mk = (tag, cls, fn, label) => { const b = el(tag, cls); if (tag === 'button') { b.type = 'button'; b.addEventListener('click', fn); } if (label) b.setAttribute('aria-label', label); return b; };
   // 左：入口の絵とレイ（押すとプロフィール）。絵が読めない時は、絵なしで出す
   const art = el('div', 'rbart');
@@ -4910,8 +4927,9 @@ function drawLobby() {
   rei.appendChild(robiE.rei());
   art.appendChild(rei);
   const say = el('p', 'rbsay');
-  say.appendChild(el('b', '', '麻雀 月待'));
-  say.appendChild(document.createTextNode(jo.say));
+  say.appendChild(el('b', '', 'レイ'));
+  say.appendChild(phr(jo.say));
+  art.appendChild(el('span', 'rbsaki'));   // 吹き出しの先
   art.appendChild(say);
   box.appendChild(art);
   // 右：卓の札 → 習う・振り返る・打つ
@@ -4936,9 +4954,9 @@ function drawLobby() {
   main.appendChild(warn);
   const grid = el('div', 'rbgrid' + (r.narau || r.furi ? '' : ' hitotsu'));
   if (r.narau) grid.appendChild(robiCard('習う', nx < 0 ? '打ち方の|要点' : nr ? `次は|${B.chapters[nx].no}` : '打ち方を|第一章から', n ? (nx < 0 ? `${n}章とも|読んだ` : nr ? `${n}章のうち|${nr}章を|読んだ` : `全部で|${n}章`) : '', () => pageTo(() => openMio(-1)), 'hon'));
-  const nNew = ASK.filter((a) => !a.follow && a.status === 'answered' && !a.seen).length;
+  const nNew = ASK.filter((a) => !a.follow && askNew(a)).length;
   const nAya = r.furi && !nNew ? ayaList().length : 0;   // 局の後の計算（速報）で印の付いた手。まだ損とは言い切れないので、速報と添える
-  if (r.furi) grid.appendChild(robiCard('振り返る', nNew ? `解析の返事が|${nNew}件` : nAya ? `怪しい手が|${nAya}手（速報）` : '前の局の|見直しと成績', `通算 ${signed(tot)}枚`, () => openMenuAt(nNew || nAya ? 'ask' : 'st'), nNew ? 'new' : '')).appendChild(lastKawa());
+  if (r.furi) grid.appendChild(robiCard('振り返る', nNew ? `解析の返事が|${nNew}件` : nAya ? `怪しい手が|${nAya}手（速報）` : '前の局の|見直しと成績', robiTsusan(), () => openMenuAt(nNew || nAya ? 'ask' : 'st'), 'furi' + (nNew ? ' new' : ''))).appendChild(lastKawa());
   const go = mk('button', 'rbgo', r.play || toTable);
   go.style.setProperty('--c', r.col);
   go.appendChild(robiE.taku());
