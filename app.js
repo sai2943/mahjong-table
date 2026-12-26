@@ -2,7 +2,7 @@
 // ミオ卓（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.77';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.79';      // アプリの版。直して公開するたびに 0.01 上げる
 const ENGINE_VER = 'c12z1';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -2234,7 +2234,7 @@ function yomiage(w, hi) {
 function resWinW(w, hi, sec) {
   const d = w.det, c = winCalc(w), y = yomiage(w, hi), sp = (cls, t) => el('span', cls, t === undefined ? '' : String(t));
   sec.classList.add('w3s');
-  const fuyu = (n) => n === 'アリス' || n === 'チューリップ', fz = d.flips.length && G.decl && fyShown !== `${G.handNo}:${resPage}` ? fyBa(w) : null;   // 冬をめくる場面。冬がある時だけ、1つの和了に1回
+  const fuyu = (n) => n === 'アリス' || n === 'チューリップ', fz = d.flips.length && G.decl && fyShown !== fyKagi() ? fyBa(w) : null;   // 冬をめくる場面。冬がある時だけ、1つの和了に1回
   if (fz) sec.append(fz);
   const dan = (cls, k, q, u, side) => {
     const z = el('div', 'fz ' + cls), h = el('div', 'fh'), v = sp('v', q ? q.v : 'なし'); if (q) v.append(el('i', '', u));
@@ -2258,7 +2258,7 @@ function resWinW(w, hi, sec) {
   if (y.shugi) t2.append(yo(y.shugi.a), chips(y.shugi.items.map(([n, v]) => {
     const a = [n];
     if (n === '色牌') { const ts = iroPai(w), iro = [d.red ? '赤' + d.red : '', d.gold ? '金' + d.gold : '', d.purple ? '紫' + d.purple : ''].filter(Boolean).join(' '); if (ts && ts.length) { const h = paiHtml({ ts }, 'hitotsuzutsu'); h.setAttribute('aria-label', iro); a.push(h); } else a.push(iro); }
-    if (n === 'アリス' || n === 'チューリップ') a[0] = `${n} ${d.fuyuHits}ヒット` + (w.menzen ? '（門前×2）' : '') + (fyKansou(d) ? '完走' : '');   // 何に当たったかは、下の内訳に
+    if (n === 'アリス' || n === 'チューリップ') a[0] = `${n} ${d.fuyuHits} HIT` + (w.menzen ? '（門前×2）' : '') + (fyKansou(d) ? '完走' : '');   // 何に当たったかは、下の内訳に
     const e = chip(a, v); if (n === 'アリス' || n === 'チューリップ') e.append(fyBtn(w)); return e;   // 内訳の行が入らない時だけ、ここのボタンが出る
   })));
   if (d.fuyuChips) { t2.append(fyUchi(w)); const b = fyBtn(w); b.classList.add('mi'); t2.querySelector('.k').after(b); } else if (d.fuyu && !d.flips.length) t2.append(el('div', 'fynasi', `${fyNa(d)}：めくれる牌がありません`));
@@ -2404,10 +2404,10 @@ function fyAtari(x) {
 }
 const fyNa = (d) => (d.fuyu >= 2 ? 'チューリップ' : 'アリス');
 const fySaki = (d) => d.fuyuHits - d.flips.reduce((a, x) => a + x.n, 0);   // 記録は10枚まで。その先の当たり
-// 冬をめくる場面の枠。手牌・ドラ・抜き牌の下に重ねる。上から、残りの山・めくった牌と理由・ヒット。場所は fyOku で決める
+// 冬をめくる場面の枠。手牌・ドラ・抜き牌の下に重ねる。上から、残りの山・めくった牌と理由・HIT。場所は fyOku で決める
 function fyBa(w) {
   const d = w.det, z = el('div', 'wfy'), a = el('div', 'fyt'); a.append(el('b', '', fyNa(d)), el('span', '', d.fuyu >= 2 ? '同じ牌・上下・華牌が当たり' : '同じ牌・華牌が当たり'));
-  const m = el('div', 'fym'), r = el('div', 'fyr'), g = el('div', 'fyg'); g.append(el('span', '', 'ヒット'), el('b', '', '0'), el('i', '', '')); z.append(fyYama(), a, m, r, g); z.fw = w; return z;
+  const m = el('div', 'fym'), r = el('div', 'fyr'), g = el('div', 'fyg'); g.append(el('b', '', '0'), el('span', '', 'HIT')); z.append(fyYama(), a, m, r, g); z.fw = w; return z;
 }
 // めくれる枚数：ドラ表示牌の隣のトンから、上の段だけ。1トン＝2枚（上・下）で、残りが奇数の時、いちばん先のトンは上がもうツモられている
 const fyKazu = () => Math.floor(S.left / 2);
@@ -2433,53 +2433,86 @@ function fyOku() {
   document.querySelectorAll('#sheet .wfy').forEach((z) => {
     const s = z.closest('.w3s'), Q = (e) => e.getBoundingClientRect(), o = z.offsetParent; if (!o) return;
     const u = Q(s.querySelector('.rdora')), h = Q(s.querySelector('.rhand')), nx = Q($('sheet').querySelector('.rnext')), b = Q(o);
+    const c = s.querySelector('.fyc'); if (c) { const yo = isLand(); c.style.left = h.left - b.left - o.clientLeft + 'px'; c.style.width = (yo ? nx.left - 10 - h.left : h.width) + 'px'; c.style.top = (yo ? nx.top : u.bottom + 5 + 300 + 8) - b.top - o.clientTop + o.scrollTop + 'px'; c.style.height = (yo ? nx.height : 48) + 'px'; }
     z.style.left = h.left - b.left - o.clientLeft + 'px'; z.style.width = h.width + 'px'; z.style.top = u.bottom + 5 - b.top - o.clientTop + o.scrollTop + 'px'; if (isLand()) { const t = nx.top - 5 - u.bottom - 5; z.style.height = t + 'px'; z.classList.toggle('hikui', t < 158); z.classList.toggle('yamanashi', t < 114); z.style.setProperty('--fyh', Math.floor((t - (t < 114 ? 14 : z.classList.contains('nimai') ? 76 : 62)) * .75) + 'px'); }   // --fyh＝高さに入る牌の幅
   });
 }
-// 1枚ずつめくる。大きく見せるのは今の1枚だけ、前の分は山の上で表になって残る。3枚目からは速く。押すと最後まで飛ぶ
-//   1枚目で外れる事がいちばん多い（アリスで3回に2回）ので、その時は約1秒で終える。伏せた牌を見せる長さは、当たりでも外れでも同じ
-//   順番：打点 → 春までの祝儀 → ここ → 祝儀の合計・本場・懸賞・サイコロ・合計。自分の和了は、めくる前に「冬をめくる」を押すまで待つ（先の段を声に出す間、枚数を見せない）。相手の和了は自動で進む
-let fyShown = '', fyMachi = 0;   // fyMachi：0＝ふつう、1＝めくる前（押すのを待つ）、2＝押した、3＝めくっている
-const fyJibun = (w) => w.who === G.human;
-function fyBotan() { const b = $('sheet').querySelector('.rnext'); if (!b) return; if (!b.dataset.moto) b.dataset.moto = b.textContent; const t = fyMachi === 1 ? '冬をめくる ▶' : fyMachi ? '飛ばす ▶' : b.dataset.moto; if (b.textContent !== t) b.textContent = t; }
-// 「次へ」を押した時、冬の途中なら、その続きに使う（真を返したら、次の枚へ進まない）。押した後の0.4秒は受けない＝2度押しで場面や合計を飛ばさない
+// 1枚ずつめくる。手動（初めの形）は、押すたびに1枚。オートは、当たりの所で少し長く止まる。相手の和了は、いつもオート。「全部めくる」で、いつでも終わりまで開く
+//   めくる間に数えるのは HIT（当たりの数）だけ。枚数は、めくり終わってから、式で1回だけ見せる（鳴いているかどうかで、1 HIT の枚数が違う）
+//   順番：打点 → 春までの祝儀 → ここ → 祝儀の合計・本場・懸賞・サイコロ・合計。自分の和了は、めくる前に「冬をめくる」を押すまで待つ（先の段を声に出す間、枚数を見せない）
+const FY_KEY = 'rocket5_fuyu', FY_HIT = 1400, FY_MISS = 900;   // FY_KEY：'1'＝オート、無ければ手動
+let fyShown = '', fyMachi = 0, fyAuto = false;   // fyMachi：0＝ふつう、1＝めくる前（押すのを待つ）、2＝押した、3＝めくっている
+let fyOsi = false, fyUke = 0, fyUkeMax = 0, fyOwari = false, fyTochu = { k: '', i: 0 };   // fyOsi＝押された、fyUke＝この時刻まで受けない、fyOwari＝最後の1枚をめくった後、fyTochu＝途中で閉じた時の、めくった回数
+try { fyAuto = localStorage.getItem(FY_KEY) === '1'; } catch (e) { /* 読めない時は手動 */ }
+const fyJibun = (w) => w.who === G.human, fyKagi = () => `${G.sid}:${G.handNo}:${resPage}`;
+const fyTe = () => { const z = $('sheet').querySelector('.wfy:not(.uchi)'); return !!z && fyJibun(z.fw) && !fyAuto; };   // 今、手動か
+function fyBotan() {
+  const b = $('sheet').querySelector('.rnext'); if (!b) return; if (!b.dataset.moto) b.dataset.moto = b.textContent;
+  const t = fyMachi === 1 ? '冬をめくる ▶' : !fyMachi ? b.dataset.moto : fyOwari ? '合計へ ▶' : fyTe() ? 'めくる ▶' : '全部めくる ▶'; if (b.textContent !== t) b.textContent = t;
+  b.classList.toggle('fymada', fyMachi === 3 && fyOwari && Date.now() < fyUke);
+  const c = $('sheet').querySelector('.fyc'); if (c) { c.querySelectorAll('.fysw button').forEach((x, i) => x.setAttribute('aria-pressed', String(fyAuto === (i === 1)))); c.querySelector('.fyzen').hidden = fyOwari || !fyTe(); }
+}
+// 手動とオートの切り替えと、「全部めくる」。自分の和了の時だけ、「次へ」の左に出す
+function fySousa() {
+  const c = el('div', 'fyc'), g = el('div', 'fysw'), kae = (v) => () => { fyUke = Math.max(fyUke, Date.now() + 400); if (fyAuto === v) return; fyAuto = v; fyOsi = false; try { if (v) localStorage.setItem(FY_KEY, '1'); else localStorage.removeItem(FY_KEY); } catch (e) { /* 覚えられなくても、この画面では効く */ } fyBotan(); };
+  g.append(btn('手動', '', kae(false)), btn('オート', '', kae(true))); c.append(g, btn('全部めくる', 'fyzen', () => { if (fyMachi === 3 && !fyOwari) declSkip = true; })); return c;
+}
+// 「次へ」を押した時、冬の途中なら、その続きに使う（真を返したら、次の枚へ進まない）。
+//   めくった直後の0.4秒は受けない。最後の1枚の後は、式を見せるまで受けず、連打が続く間はのばす（めくる押下が「合計へ」や「次へ」に化けないように）
 function fyOsu() {
-  if (!fyMachi) return false; sheetAt = Date.now() + 400;
-  if (fyMachi === 1 && document.querySelector('#sheetbody .rw.fymae')) declSkip = true; else if (fyMachi === 1) { fyMachi = 2; fyBotan(); } else declSkip = true;
+  if (!fyMachi) return false; const now = Date.now();
+  if (fyMachi < 3) { sheetAt = now + 400; if (fyMachi === 1 && document.querySelector('#sheetbody .rw.fymae')) declSkip = true; else { fyMachi = 2; fyBotan(); } return true; }
+  if (now < fyUke) { if (fyOwari) fyUke = Math.max(fyUke, Math.min(now + 400, fyUkeMax)); return true; }
+  if (fyOwari || fyTe()) { fyOsi = true; fyUke = now + 400; } else declSkip = true;
   return true;
 }
 // めくる前の祝儀の箱は、出ている行の所で切る（空いた行の数で、当たりの多さが分からないように）
 function fyKiru(s, on) { const t = s.querySelector('.shu'); if (!t) return; if (!on) { t.style.clipPath = ''; return; } const T = t.getBoundingClientRect(), b = Math.max(...[...t.querySelectorAll('.fymae')].map((e) => e.getBoundingClientRect()).filter((r) => r.width).map((r) => r.bottom)); t.style.clipPath = `inset(0 0 ${Math.max(0, T.bottom - b - 6)}px 0 round 12px)`; }
 const fyHai = (t, n) => tileEl(t, 'fyb' + (t < 0 ? '' : n ? ' fyin' : ' miss fyin'));   // 大きく出す、今めくる1枚
+// めくり終わった後の式：「6 HIT × 門前2枚 ＝ 12枚」と、払う人
+function fyShiki(w) {
+  const d = w.det, o = el('div', 'fys'), q = el('div', 'fyq'), n = (v, c) => el('b', c || '', String(v)); if (!d.fuyuHits) { q.append(n(0), ' HIT'); o.append(q, el('div', 'fyw', '冬の祝儀はありません')); return o; }
+  q.append(n(d.fuyuHits), ' HIT × ', w.menzen ? '門前' : '鳴き', n(d.fuyuChips / d.fuyuHits), '枚 ＝ ', n(d.fuyuChips, 'mai'), '枚');
+  o.append(q, el('div', 'fyw', d.from < 0 ? `ツモなので、2人から${d.fuyuChips}枚ずつ` : `ロンなので、放銃した${seatName(d.from)}から${d.fuyuChips}枚`)); return o;
+}
+// 終わりまで見せたら真、途中で閉じた・描き直した時は偽（その時は fyTochu から続ける）
 async function fyMekuru(z, seq) {
-  const w = z.fw, d = w.det, s = z.closest('.w3s'), K = fyKumi(fuyuWake(w)), [y, m, r, g] = ['.fyy', '.fym', '.fyr', '.fyg'].map((c) => z.querySelector(c)), num = g.querySelector('b'), f = Math.max(.6, Math.min(1.4, (G.speed || 400) / 400));
-  const matsu = async (ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms * f && !declSkip && seq === declSeq) await sleep(30); return !declSkip && seq === declSeq; };
+  const w = z.fw, d = w.det, s = z.closest('.w3s'), K = fyKumi(fuyuWake(w)), [y, m, r, g] = ['.fyy', '.fym', '.fyr', '.fyg'].map((c) => z.querySelector(c)), num = g.querySelector('b'), kagi = fyKagi();
+  const iru = () => seq === declSeq && $('sheet').classList.contains('on');
+  const matsu = async (ms, oseru, tobu = true) => { const t0 = Date.now(); if (oseru) fyOsi = false; while (iru() && !(tobu && declSkip) && !(oseru && fyOsi) && ((oseru && !declSkip && fyTe()) || Date.now() - t0 < ms)) { await sleep(20); fyBotan(); } return iru(); };   // oseru＝押すと先へ進む所（手動なら、押すまで待つ）
   const te = [...s.querySelectorAll('.rhand .t')], nuki = [...s.querySelectorAll('.rdora .t')], shu = (e) => tileKind(e.hai >= 0 ? e.hai : [...e.parentElement.querySelectorAll('.t')].map((x) => x.hai).find((t) => t >= 0)); let sum = 0;   // shu＝暗槓の伏せた2枚も、その牌として数える
-  s.classList.add('urashown', 'fyon'); z.classList.add('deru'); m.append(fyHai(-1)); if (!await matsu(300)) return;
   const ato = y.querySelector('.fynk'); let nokori = fyKazu(); if (K.some((a) => a.length > 1)) z.classList.add('nimai');
-  for (let i = 0; i < K.length; i++) {
+  const tsugi = (i) => { y.querySelectorAll('.tsugi').forEach((e) => e.classList.remove('tsugi')); const c = i < fyKazu() && y.querySelectorAll('.yama')[i], u = c && c.querySelector('.ue'); if (u) u.classList.add('tsugi'); };
+  const hiraku = (i) => {
     const a = K[i], n = a.reduce((v, x) => v + x.n, 0), hana = a.some((x) => x.hana), ks = a.flatMap((x) => x.ks.map((v) => v[0])); sum += n;
-    y.querySelectorAll('.ima').forEach((e) => e.classList.remove('ima')); a.forEach((x) => fyAkeru(y, x.retsu, x.dan, x.t, x.n)); nokori--; ato.textContent = n && nokori > 0 ? `あと${nokori}枚めくれる` : '';
+    y.querySelectorAll('.ima').forEach((e) => e.classList.remove('ima')); a.forEach((x) => fyAkeru(y, x.retsu, x.dan, x.t, x.n)); nokori--; ato.textContent = n && nokori > 0 ? `あと${nokori}枚めくれる` : ''; tsugi(n ? i + 1 : Infinity);
     m.replaceChildren(...a.map((x) => fyHai(x.t, x.n)));
-    r.replaceChildren(...a.flatMap((x) => [el('b', x.n ? '' : 'no', x.why), ...(x.n ? [fyAtari(x)] : [])])); if (n) r.append(el('em', '', '＋' + n));
-    num.textContent = String(sum);
+    r.replaceChildren(...a.flatMap((x) => [el('b', x.n ? '' : 'no', x.why), ...(x.n ? [fyAtari(x)] : [])])); if (n) r.append(el('em', '', `+${n} HIT`));
+    num.textContent = String(sum); fyTochu = { k: kagi, i: i + 1 };
     te.forEach((e) => e.classList.toggle('fyhit', ks.includes(shu(e)))); nuki.forEach((e) => e.classList.toggle('fyhit', e.hai >= 0 && (tileKind(e.hai) >= 27 ? hana : ks.includes(tileKind(e.hai)) && !!e.closest('.nuki'))));
-    if (!await matsu(!n && !i ? 700 : i < 2 ? 850 : 480)) return;
-  }
-  if (fyKansou(d)) { ato.textContent = '全部めくりました'; r.replaceChildren(el('b', 'kan', '完走')); if (!await matsu(900)) return; }   // 特典のあるルールでは、ここに枚数を足して見せる（枚数はエンジンが決める）
-  if (fySaki(d) > 0) { r.replaceChildren(el('b', '', 'この先も当たり'), el('em', '', '＋' + fySaki(d))); num.textContent = String(d.fuyuHits); if (!await matsu(700)) return; }
-  if (d.fuyuHits) { g.querySelector('i').textContent = (w.menzen ? '門前で×2、' : '') + `祝儀${d.fuyuChips}枚`; await matsu(900); }
+    return n ? FY_HIT : FY_MISS;
+  };
+  const i0 = fyTochu.k === kagi ? Math.min(fyTochu.i, K.length) : 0; fyTochu = { k: kagi, i: i0 };
+  fyOwari = false; fyMachi = 3; fyUke = Date.now() + 400;
+  s.classList.add('urashown', 'fyon'); z.classList.add('deru'); if (fyJibun(w)) { s.append(fySousa()); fyOku(); } fyBotan();
+  let ms = 700; if (!i0) { m.append(fyHai(-1)); tsugi(0); } else for (let i = 0; i < i0; i++) ms = hiraku(i);
+  for (let i = i0; i < K.length; i++) { if (!await matsu(ms, true)) return false; ms = hiraku(i); }
+  fyOwari = true; fyUke = fyUkeMax = Infinity; fyBotan(); if (!await matsu(ms)) return false;
+  if (fyKansou(d)) { ato.textContent = '全部めくりました'; z.querySelector('.fyt b').textContent = `${fyNa(d)} 完走`; r.replaceChildren(el('b', 'kan', '完走')); if (!await matsu(1300)) return false; }   // 特典のあるルールでは、ここに枚数を足して見せる（枚数はエンジンが決める）
+  if (fySaki(d) > 0) { r.replaceChildren(el('b', '', 'この先も当たり'), el('em', '', `+${fySaki(d)} HIT`)); num.textContent = String(d.fuyuHits); if (!await matsu(1100)) return false; }
+  z.classList.add('owari'); z.append(fyShiki(w)); fyShown = kagi;
+  fyUke = Date.now() + 700; fyUkeMax = Date.now() + 2500; return matsu(declSkip ? 1500 : 2600, true, false);
 }
 // 場面をしまう（途中で飛ばした時も、ここで元へ戻す）
-function fyShimau() { document.querySelectorAll('#sheet .w3s.fyon').forEach((s) => s.classList.remove('fyon')); document.querySelectorAll('#sheet .fyhit').forEach((e) => e.classList.remove('fyhit')); document.querySelectorAll('#sheet .wfy:not(.uchi)').forEach((z) => z.remove()); }
+function fyShimau() { document.querySelectorAll('#sheet .w3s.fyon').forEach((s) => s.classList.remove('fyon')); document.querySelectorAll('#sheet .fyhit').forEach((e) => e.classList.remove('fyhit')); document.querySelectorAll('#sheet .wfy:not(.uchi), #sheet .fyc').forEach((z) => z.remove()); }
 // 内訳：1枚ごとに「4筒→4筒×2 6筒×1」
 function fyHito(x) { const e = el('span', 'fy1' + (x.n ? '' : ' no')); e.append(tileEl(x.t, 'yp'), x.n ? '→' : '外れ'); if (x.n) e.append(fyAtari(x)); return e; }
 // 「内訳」のボタン：全部を開く（どこかを押すと閉じる）
 function fyBtn(w) {
   const d = w.det, b = btn('内訳', 'fybtn', () => {
     const s = b.closest('.w3s'), a = s.querySelector('.wfy.uchi'); if (a) { a.remove(); return; }
-    const z = el('div', 'wfy uchi'), l = el('div', 'fyl'), t = el('div', 'fyt'); t.append(el('b', '', `${fyNa(d)} ${d.fuyuHits}ヒット` + (w.menzen ? '（門前×2）' : '')), el('span', '', '押すと閉じます'));
-    fuyuWake(w).forEach((x) => l.append(fyHito(x))); if (fySaki(d) > 0) l.append(el('span', 'fy1', `この先 ${fySaki(d)}ヒット`)); z.append(t, l); s.append(z); fyOku();
+    const z = el('div', 'wfy uchi'), l = el('div', 'fyl'), t = el('div', 'fyt'); t.append(el('b', '', `${fyNa(d)} ${d.fuyuHits} HIT` + (w.menzen ? '（門前×2）' : '')), el('span', '', '押すと閉じます'));
+    fuyuWake(w).forEach((x) => l.append(fyHito(x))); if (fySaki(d) > 0) l.append(el('span', 'fy1', `この先 ${fySaki(d)} HIT`)); z.append(t, l); s.append(z); fyOku();
   });
   return b;
 }
@@ -2501,21 +2534,22 @@ async function revealRes() {
   };
   const finish = () => { fyMachi = 0; fyBotan(); fyShimau(); document.querySelectorAll('#sheet .w3s').forEach((x) => fyKiru(x, false)); items.forEach(show); declShownFor = G.handNo; };
   declSkip = false;
-  const fy = body.querySelector('.wfy'), mita = declShownFor === G.handNo, jibun = !!fy && fyJibun(fy.fw), ato = fy ? Number(fy.dataset.s) : 0;   // ato＝冬をめくった後に出す、最初の段
+  const fy = body.querySelector('.wfy'), mita = declShownFor === G.handNo, jibun = !!fy && fyJibun(fy.fw), ato = fy ? Number(fy.dataset.s) : 0, tsuzuki = !!fy && fyTochu.k === fyKagi();   // ato＝冬をめくった後に出す、最初の段
   if (!G.decl || !items.length || (mita && !fy)) { finish(); return; }
-  fyMachi = 0; if (fy) { items.forEach((x) => x.classList.toggle('fymae', Number(x.dataset.s) < ato)); fyKiru(fy.closest('.w3s'), true); fyMachi = jibun ? 1 : 0; fyBotan(); }
+  fyMachi = 0; if (fy) { items.forEach((x) => x.classList.toggle('fymae', Number(x.dataset.s) < ato)); fyKiru(fy.closest('.w3s'), true); fyMachi = jibun && !tsuzuki ? 1 : 0; fyBotan(); }
   const steps = new Map();
   items.forEach((x) => { const s = Number(x.dataset.s); if (!steps.has(s)) steps.set(s, []); steps.get(s).push(x); });
   const order = Array.from(steps.keys()).sort((a, b) => a - b);
-  await sleep(450);
+  if (tsuzuki) items.forEach((x) => { if (Number(x.dataset.s) < ato) show(x); }); else await sleep(450);   // 途中で閉じた時は、めくった所から続ける
   for (const s of order) {
     if (seq !== declSeq) return;
+    if (tsuzuki && s < ato) continue;
     if (declSkip && !(jibun && fyMachi === 1)) break;
     if (fy && fy.isConnected && s >= ato) {   // 冬は、春までの祝儀を出した後にめくる。めくる前に押した時は、そこまでを出して待つ
-      if (jibun) { declSkip = false; while (fyMachi === 1 && seq === declSeq) { if (!$('sheet').classList.contains('on')) { fyMachi = 0; return; } await sleep(30); } if (seq !== declSeq) return; fyMachi = 3; declSkip = false; }
-      else if (mita) { const t1 = Date.now(); while (Date.now() - t1 < 1200 && !declSkip && seq === declSeq) await sleep(30); if (seq !== declSeq) return; if (declSkip) break; }
-      fyShown = `${G.handNo}:${resPage}`; await fyMekuru(fy, seq); if (seq !== declSeq) return;
-      fyKiru(fy.closest('.w3s'), false); fyShimau(); if (jibun) { fyMachi = 0; fyBotan(); sheetAt = Date.now() + 400; } if (mita || declSkip) break;
+      if (jibun) { declSkip = false; while (fyMachi === 1 && seq === declSeq) { if (!$('sheet').classList.contains('on')) { fyMachi = 0; return; } await sleep(30); } if (seq !== declSeq) return; declSkip = false; }
+      else if (mita && !tsuzuki) { const t1 = Date.now(); while (Date.now() - t1 < 1200 && !declSkip && seq === declSeq) await sleep(30); if (seq !== declSeq) return; if (declSkip) break; }
+      if (!await fyMekuru(fy, seq)) { if (!$('sheet').classList.contains('on')) fyMachi = 0; return; }
+      fyKiru(fy.closest('.w3s'), false); fyShimau(); fyMachi = 0; fyBotan(); sheetAt = Date.now() + 400; if (mita || declSkip) break;
     }
     const xs = steps.get(s);
     xs.forEach(show);
@@ -2786,7 +2820,7 @@ function setup() {
   $('paisw').addEventListener('change', (e) => paiSet(!e.target.checked, true)); paiShow();
   $('oadvsw').addEventListener('change', (e) => { G.oadv = e.target.checked; saveLocal(); if (S && S.status !== 0 && !playing) draw(); });
   $('orulesbtn').addEventListener('click', () => { $('menu').classList.remove('on'); showOpenRules('menu'); });
-  $('sheetbody').addEventListener('click', (e) => { if (e.target.closest('button')) return; declSkip = true; const u = $('sheetbody').querySelector('.uchi'); if (u) u.remove(); });
+  $('sheetbody').addEventListener('click', (e) => { if (e.target.closest('button')) return; if (fyMachi === 3) { if (e.target.closest('.wfy') && fyTe()) fyOsu(); return; } declSkip = true; const u = $('sheetbody').querySelector('.uchi'); if (u) u.remove(); });
   $('table').addEventListener('click', () => { if (playing || (ending && Date.now() >= skipAt)) skip = true; });
   const polChange = () => {
     G.pol[(G.human + 1) % 3] = Number($('pol1').value);

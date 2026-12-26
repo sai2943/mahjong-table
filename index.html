@@ -1232,20 +1232,28 @@ html:not(.kon) .wfy { background: #0a2a20; }
 .fyin { animation: fyin .2s ease-out; } @keyframes fyin { from { transform: translateY(-8px); opacity: .2; } }
 .fyr { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; } .fyr b:not(.pn) { font-size: 17px; line-height: 22px; color: #fff; white-space: nowrap; } .fyr b.kan:not(.pn) { font-size: 30px; line-height: 40px; letter-spacing: .12em; color: #ffd970; animation: kan .5s cubic-bezier(.2, .9, .3, 1.4); } @keyframes kan { from { transform: scale(.7); opacity: 0; } } .fyr b.no { color: #9fb3c0; } .fyr em { font-size: 24px; line-height: 28px; font-style: normal; font-weight: 800; color: #ffd970; margin-left: -4px; }
 .fyr .ph, .fyu .ph { display: inline-flex; align-items: center; gap: 1px; } .fyr .ph .t.yp { --w: 20px; border-radius: 2px; } .fyr .ph .pn { margin: 0 6px 0 2px; font-size: 13px; color: #fff; } .fyh { font-size: 13px; color: #fff; }
-.fyg { text-align: right; white-space: nowrap; } .fyg span { font-size: 13px; color: #cfdae1; } .fyg b { margin-left: 6px; font-size: 38px; line-height: 44px; color: #ffd970; font-variant-numeric: tabular-nums; } .fyg i { display: block; min-height: 18px; font-size: 13px; line-height: 18px; font-style: normal; font-weight: 700; color: #fff; }
+.fyg { text-align: right; white-space: nowrap; } .fyg b { font-size: 46px; line-height: 50px; color: #ffd970; font-variant-numeric: tabular-nums; } .fyg span { margin-left: 5px; font-size: 20px; font-weight: 800; letter-spacing: .04em; color: #ffd970; }
+/* めくり終わった後の式 */
+.wfy.owari .fym, .wfy.owari .fyr, .wfy.owari .fyg { display: none; } .fys { grid-column: 2 / -1; text-align: center; white-space: nowrap; } .fyq { font-size: 19px; line-height: 44px; font-weight: 700; color: #fff; } .fyq b { font-size: 32px; font-variant-numeric: tabular-nums; } .fyq b.mai { font-size: 40px; color: #ffd970; } .fyw { font-size: 14px; line-height: 20px; color: #cfdae1; }
+/* 次にめくる牌は、少し持ち上げておく */
+.fyton .t.fyz.tsugi { bottom: 12px; } .fyton .t.fyz:not(.tsugi, .ake) { filter: brightness(.72); }
+/* 手動・オートの切り替えと「全部めくる」 */
+.fyc { position: absolute; z-index: 3; display: flex; align-items: stretch; gap: 14px; } .fysw { display: flex; border-radius: 12px; background: #0b1b29; padding: 3px; }
+#sheet .fyc button { margin: 0; min-width: 0; min-height: 0; padding: 0 16px; font-size: 14px; line-height: 1; border-radius: 10px; border: 0; background: transparent; color: #cfdae1; box-shadow: none; white-space: nowrap; } #sheet .fyc .fysw button[aria-pressed="true"] { background: #2b4a62; color: #fff; font-weight: 700; } #sheet .fyc .fyzen { background: #1b3346; color: #fff; padding: 0 20px; } #sheet .fyc .fyzen[hidden] { display: none; }
+#sheet .rnext.fymada { opacity: .4; }
 .fyon .rhand .t, .fyon .rdora .t { filter: brightness(.58); transition: filter .12s, translate .12s; } .fyon .rhand .t.fyhit, .fyon .rdora .t.fyhit { filter: none; translate: 0 -4px; }
 .wfy.nimai { grid-template-columns: minmax(0, 1.1fr) 124px minmax(0, 1.8fr) minmax(0, .9fr); grid-template-rows: 54px minmax(0, 1fr); } .nimai .fym { gap: 4px; } .nimai .fym .t.fyb { --w: min(58px, var(--fyh, 58px)); } .nimai .fyr { flex-flow: row wrap; align-items: center; gap: 2px 8px; } .nimai .fyr b:not(.pn) { font-size: 14px; }
 .wfy.yamanashi { grid-template-rows: minmax(0, 1fr); } .yamanashi .fyy { display: none; }
-.wfy.hikui { padding-top: 5px; padding-bottom: 5px; } .hikui .fyr { flex-flow: row wrap; align-items: center; gap: 2px 8px; } .hikui .fyr em { order: 1; line-height: 24px; } .hikui .fyr .ph { order: 2; } .hikui .fyg b { font-size: 30px; line-height: 34px; }
+.wfy.hikui { padding-top: 5px; padding-bottom: 5px; } .hikui .fyr { flex-flow: row wrap; align-items: center; gap: 2px 8px; } .hikui .fyr em { order: 1; line-height: 24px; } .hikui .fyr .ph { order: 2; } .hikui .fyg b { font-size: 36px; line-height: 38px; } .hikui .fyq { line-height: 36px; } .hikui .fyq b { font-size: 26px; } .hikui .fyq b.mai { font-size: 32px; }
 /* 申告の画面の内訳 */
 .w3s .fyu { display: flex; align-items: center; gap: 4px 10px; margin-top: 3px; overflow: hidden; } .fy1 { flex: none; display: inline-flex; align-items: center; gap: 2px; font-size: 12px; line-height: 20px; color: #dbe5eb; white-space: nowrap; } .fy1[hidden], .fybtn[hidden] { display: none; }
 .fy1 .t.yp { --w: 13px; border-radius: 2px; } .fy1 .pn { margin: 0 3px 0 1px; font-size: 11px; } .fy1 .fyh { font-size: 12px; } .fy1.no { opacity: .6; }
 #sheet .w3s .fybtn { flex: none; min-width: 0; min-height: 0; height: 22px; padding: 0 9px; font-size: 11px; line-height: 20px; border-radius: 7px; margin: 0; position: relative; overflow: visible; } #sheet .w3s .fybtn::after { content: ""; position: absolute; inset: -9px -6px; }
 .w3s .ts4 .fyu, .w3s .nofy .fyu, #sheet .w3s .ck1 .fybtn { display: none; } #sheet .w3s .nofy .ck1 .fybtn { display: inline-block; height: 17px; padding: 0 7px; font-size: 10.5px; line-height: 15px; }
 .wfy.uchi { display: block; overflow: auto; } .uchi .fyt { display: flex; align-items: baseline; justify-content: space-between; } .uchi .fyt b { font-size: 15px; } .uchi .fyl { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 6px; } .uchi .fy1 { font-size: 14px; } .uchi .fy1 .t.yp { --w: 22px; } .uchi .fy1 .pn { font-size: 13px; margin-right: 5px; }
-@media (orientation: landscape) and (max-width: 740px) { .wfy { grid-template-columns: 150px 66px minmax(0, 1.2fr) minmax(0, 1fr); gap: 4px 8px; padding: 6px 10px; } .wfy.nimai { grid-template-columns: 150px 108px minmax(0, 1.5fr) minmax(0, .9fr); } .fym .t.fyb { --w: min(62px, var(--fyh, 62px)); } .fyt b { font-size: 15px; } .fyt span { font-size: 11px; } .fyg i { font-size: 11px; } .uchi .fyl { gap: 3px 12px; margin-top: 2px; } .uchi .fy1 .t.yp { --w: 18px; } }
+@media (orientation: landscape) and (max-width: 740px) { .wfy { grid-template-columns: 150px 66px minmax(0, 1.2fr) minmax(0, 1fr); gap: 4px 8px; padding: 6px 10px; } .wfy.nimai { grid-template-columns: 150px 108px minmax(0, 1.5fr) minmax(0, .9fr); } .fym .t.fyb { --w: min(62px, var(--fyh, 62px)); } .fyt b { font-size: 15px; } .fyt span { font-size: 11px; } .fyg b { font-size: 34px; line-height: 36px; } .fyg span { font-size: 15px; } .fyq { font-size: 15px; line-height: 34px; } .fyq b { font-size: 23px; } .fyq b.mai { font-size: 28px; } .fyw { font-size: 12px; line-height: 17px; } #sheet .fyc button { padding: 0 12px; font-size: 13px; } .uchi .fyl { gap: 3px 12px; margin-top: 2px; } .uchi .fy1 .t.yp { --w: 18px; } }
 @media not all and (orientation: landscape) and (min-aspect-ratio: 13/10) {
-  .wfy:not(.uchi) { height: 300px; grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: 44px 41px minmax(0, 1fr) 46px; gap: 6px 14px; } .wfy:not(.uchi) .fyt { grid-row: 1; grid-column: 1 / -1; } .wfy .fyy { grid-row: 2; } .fym .t.fyb { --w: 88px; } .wfy .fyg { grid-column: 1 / -1; display: flex; justify-content: flex-end; align-items: baseline; gap: 6px; } .fyg i { margin-left: 12px; }
+  .wfy:not(.uchi) { height: 300px; grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: 44px 41px minmax(0, 1fr) 46px; gap: 6px 14px; } .wfy:not(.uchi) .fyt { grid-row: 1; grid-column: 1 / -1; } .wfy .fyy { grid-row: 2; } .fym .t.fyb { --w: 88px; } .wfy .fyg { grid-column: 1 / -1; display: flex; justify-content: flex-end; align-items: baseline; gap: 6px; } .wfy .fys { grid-column: 1 / -1; grid-row: 3 / 5; }
   .wfy.nimai:not(.uchi) { grid-template-columns: 132px minmax(0, 1fr); grid-template-rows: 44px 54px minmax(0, 1fr) 46px; }
 }
 @media (prefers-reduced-motion: reduce) { .fyin, .fyr b.kan { animation: none !important; } .fyon .t { transition: none !important; } }
@@ -1669,10 +1677,10 @@ html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.o
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.77-202612262258"></script>
-<script src="mio.js?v=1.06.77-202612262258"></script>
-<script src="engine.js?v=1.06.77-202612262258"></script>
-<script src="backend.js?v=1.06.77-202612262258"></script>
-<script src="app.js?v=1.06.77-202612262258"></script>
+<script src="chara.js?v=1.06.79-202612262320"></script>
+<script src="mio.js?v=1.06.79-202612262320"></script>
+<script src="engine.js?v=1.06.79-202612262320"></script>
+<script src="backend.js?v=1.06.79-202612262320"></script>
+<script src="app.js?v=1.06.79-202612262320"></script>
 </body>
 </html>
