@@ -638,6 +638,9 @@ let sel = -1;
 let mode = null;
 let playing = false, skip = false;
 let skipAt = 0, sheetAt = 0;
+const SHEET_MAX = 4000;
+let sheetEnd = 0;
+function sheetMamoru() { const t = Date.now(); sheetAt = t + 400; sheetEnd = t + SHEET_MAX; }
 let ending = false, endSeq = 0;
 let db = null, dbState = 'wait';
 let ARCH = { hands: [], dirty: {}, held: {}, last: '' };
@@ -3390,7 +3393,7 @@ async function revealRes() {
       if (jibun) { declSkip = false; while (fyMachi === 1 && seq === declSeq) { if (!$('sheet').classList.contains('on')) { fyMachi = 0; return; } await sleep(30); } if (seq !== declSeq) return; declSkip = false; }
       else if (mita && !tsuzuki) { const t1 = Date.now(); while (Date.now() - t1 < 1200 && !declSkip && seq === declSeq) await sleep(30); if (seq !== declSeq) return; if (declSkip) break; }
       if (!await fyMekuru(fy, seq)) { if (!$('sheet').classList.contains('on')) fyMachi = 0; return; }
-      fyKiru(fy.closest('.w3s'), false); fyShimau(); fyMachi = 0; fyBotan(); sheetAt = Date.now() + 400; if (mita || declSkip) break;
+      fyKiru(fy.closest('.w3s'), false); fyShimau(); fyMachi = 0; fyBotan(); sheetMamoru(); if (mita || declSkip) break;
     }
     const xs = steps.get(s);
     xs.forEach(show);
@@ -3493,7 +3496,7 @@ function showResult0() {
   $('sheet').classList.toggle('withart', !!sh.querySelector('.rmid.art'));
   $('sheet').classList.add('on');
   $('sheet').scrollTop = 0;
-  sheetAt = Date.now() + 400;
+  sheetMamoru();
   fitYaku(sh);
   drawAutoAlert();
   fitRes();
@@ -3708,7 +3711,7 @@ function setup() {
   $('menuclose').addEventListener('click', () => { blurTyping(); $('menu').classList.remove('on'); });
   $('profclose').addEventListener('click', () => $('prof').classList.remove('on'));
   $('winart').addEventListener('click', () => { if (ending && Date.now() >= skipAt) skip = true; });
-  $('sheet').addEventListener('click', (e) => { if (Date.now() < sheetAt) { sheetAt = Date.now() + 400; e.stopPropagation(); e.preventDefault(); } }, true);
+  $('sheet').addEventListener('click', (e) => { if (Date.now() < sheetAt) { sheetAt = Math.min(Date.now() + 400, sheetEnd); e.stopPropagation(); e.preventDefault(); } }, true);
   document.querySelector('.app').addEventListener('click', (e) => { if (renda(e)) { e.stopPropagation(); e.preventDefault(); } }, true);
   $('hintsw').addEventListener('change', (e) => { G.hint = e.target.checked; saveLocal(); if (S && S.status !== 0 && !playing) draw(); });
   $('tpsw').addEventListener('change', (e) => { G.tp = e.target.checked; saveLocal(); });

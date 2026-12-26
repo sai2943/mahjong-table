@@ -223,7 +223,7 @@ function zanSheet(cls) {
   const sh = $('sheet'), body = $('sheetbody');
   body.replaceChildren(); $('sheetfoot').replaceChildren();
   sh.classList.remove('res', 'one', 'two', 'w3', 'multi', 'pay', 'withart'); sh.classList.add('on'); sh.scrollTop = 0;
-  sheetAt = Date.now() + 400;
+  sheetMamoru();
   const box = el('div', cls); body.appendChild(box); return box;
 }
 const zanTen = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toLocaleString('ja-JP');

@@ -2,7 +2,7 @@
 // ミオ卓（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.97';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.99';      // アプリの版。直して公開するたびに 0.01 上げる
 const ENGINE_VER = 'c13b1';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -424,6 +424,11 @@ let sel = -1;          // 選んでいる手牌（牌番号）
 let mode = null;       // 'riichi'／'open'：リーチを押して、切る牌を選んでいるところ
 let playing = false, skip = false;   // 相手の手を1手ずつ見せている最中か、早送りが押されたか
 let skipAt = 0, sheetAt = 0;   // 1.05：局の終わりの演出を押して飛ばせる時刻、結果の画面を押して効く時刻
+// 結果の画面の守り：枚が出て 0.4 秒は受けず、押し続けている間は止むまで延ばす。ただし、枚が出て SHEET_MAX で必ず外す（上限が無いと、0.4 秒より短い間隔で押し続ける限り進めない）。
+//   短くすると、押し続けたまま次の局へ入って牌を切る。3 秒だと 8 秒押し続けて切れ、4 秒なら切れない（次の局の守り REN_MAX と合わせて 8 秒あまり）
+const SHEET_MAX = 4000;
+let sheetEnd = 0;
+function sheetMamoru() { const t = Date.now(); sheetAt = t + 400; sheetEnd = t + SHEET_MAX; }
 let ending = false, endSeq = 0;      // 局が終わって、ロン・ツモの知らせを見せている最中か／何回目の「局の終わり」か（待っている間に次の局が始まったら、古いほうは何もしない）
 let db = null, dbState = 'wait';
 let ARCH = { hands: [], dirty: {} };       // hands＝[{sid, c, ...局の記録}]、dirty＝まだ届いていないかもしれない束（'対局ID-番号'）
@@ -1684,8 +1689,11 @@ function drawActions() {
     return;
   }
   if (mode) {
-    info.appendChild(el('p', 'ask', `${mode === 'open' ? 'オープンリーチ' : 'リーチ'}して切る牌を選んでください`));
+    const nm = mode === 'open' ? 'オープン' : 'リーチ', p = el('p', 'ask', G.hint ? '' : `${mode === 'open' ? 'オープンリーチ' : 'リーチ'}して切る牌を選んでください`);
+    if (G.hint) p.append(el('span', 'askl', `${nm}の宣言牌を選んでください`), el('span', 'asks', `${nm}の牌を選ぶ`));   // 「ミオなら」が上に入るので、幅の狭い画面では短い方を出す
+    info.appendChild(p);
     if (G.oadv && o.openOk) info.appendChild(openLine(null, mode));
+    if (G.hint) mioTurn(info);
     right.appendChild(btn('やめる', 'pass', () => { mode = null; drawHand(); drawActions(); }));
     return;
   }
@@ -1708,11 +1716,13 @@ function drawActions() {
     p.append(el('span', 'kiru', 'を切ると'), `：${sh}、受け入れ ${x.uke}枚${any ? `、放銃率 ${pmText(x)}` : ''}`);   // 幅の狭い画面では「3索：…」と短くする（最後の放銃率まで箱に入れるため）
     info.appendChild(p);
   }
-  if (G.hint) {
-    const c = botCode(), kn = kyohonNote(c, 1);
-    mioHint(info, describe(c, 1), kn ? '（教本は即リー）' : '');
-    if (kn) info.appendChild(el('p', 'hint kyohon', kn.s));
-  }
+  if (G.hint) mioTurn(info);
+}
+// 自分の番の「ミオなら」。牌を選ぶ画面と、リーチを押した後の宣言牌を選ぶ画面で、同じ文を出す
+function mioTurn(info) {
+  const c = botCode(), kn = kyohonNote(c, 1);
+  mioHint(info, describe(c, 1), kn ? '（教本は即リー）' : '');
+  if (kn) info.appendChild(el('p', 'hint kyohon', kn.s));
 }
 // ヒントの「ミオなら」は、場面によらず箱の一番上（助言が長いと、下の行は箱に入りきらないため）。新しい番では、送った位置も上へ戻す
 let mioAt = '';
@@ -2595,7 +2605,7 @@ async function revealRes() {
       if (jibun) { declSkip = false; while (fyMachi === 1 && seq === declSeq) { if (!$('sheet').classList.contains('on')) { fyMachi = 0; return; } await sleep(30); } if (seq !== declSeq) return; declSkip = false; }
       else if (mita && !tsuzuki) { const t1 = Date.now(); while (Date.now() - t1 < 1200 && !declSkip && seq === declSeq) await sleep(30); if (seq !== declSeq) return; if (declSkip) break; }
       if (!await fyMekuru(fy, seq)) { if (!$('sheet').classList.contains('on')) fyMachi = 0; return; }
-      fyKiru(fy.closest('.w3s'), false); fyShimau(); fyMachi = 0; fyBotan(); sheetAt = Date.now() + 400; if (mita || declSkip) break;
+      fyKiru(fy.closest('.w3s'), false); fyShimau(); fyMachi = 0; fyBotan(); sheetMamoru(); if (mita || declSkip) break;
     }
     const xs = steps.get(s);
     xs.forEach(show);
@@ -2704,7 +2714,7 @@ function showResult0() {
   $('sheet').classList.toggle('withart', !!sh.querySelector('.rmid.art'));
   $('sheet').classList.add('on');
   $('sheet').scrollTop = 0;
-  sheetAt = Date.now() + 400;
+  sheetMamoru();
   drawAutoAlert();
   fitRes();
   revealRes();
@@ -3007,7 +3017,7 @@ function setup() {
   $('winart').addEventListener('click', () => { if (ending && Date.now() >= skipAt) skip = true; });
   // 1.05：結果の画面の出はじめ 0.4 秒は、押しても効かない（カットインを飛ばした指で「次の局へ」を押してしまわないように）
   // 1.06.4：守りの間の押下は、守りを 0.4 秒のばす（連打が止むまで効かない）。縦向きは「次へ」と次の枚の「次の局へ」が同じ位置なので、0.4 秒を越えた連打が受け渡しの枚を飛ばしていた
-  $('sheet').addEventListener('click', (e) => { if (Date.now() < sheetAt) { sheetAt = Date.now() + 400; e.stopPropagation(); e.preventDefault(); } }, true);
+  $('sheet').addEventListener('click', (e) => { if (Date.now() < sheetAt) { sheetAt = Math.min(Date.now() + 400, sheetEnd); e.stopPropagation(); e.preventDefault(); } }, true);
   document.querySelector('.app').addEventListener('click', (e) => { if (renda(e)) { e.stopPropagation(); e.preventDefault(); } }, true);
   document.querySelector('.app').addEventListener('pointerdown', renda, { capture: true, passive: true });   // 自動で北を抜いている間は、押しても click が来ない。押し始めでも連打と数えて、守りを延ばす（ここでは止めない）
   $('hintsw').addEventListener('change', (e) => { G.hint = e.target.checked; saveLocal(); if (S && S.status !== 0 && !playing) draw(); });
