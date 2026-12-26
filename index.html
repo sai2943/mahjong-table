@@ -69,12 +69,36 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .top .seatlbl { display: none; font-size: 13px; font-weight: 700; color: #ffe9a8; white-space: nowrap; }
 #mystate2, #openrow2, .ficon .frc, #tinfo, .aband { display: none; }
 .cmid .csticks, .cwait, .cside .chip { display: none; }
-.mtabs { display: none; }
 .askfilter { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
 .askfilter button { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--paper-line); background: #fff; color: var(--paper-ink); font-weight: 700; font-size: 13px; }
 .askfilter button.on { background: #1d6f62; border-color: #1d6f62; color: #fff; }
 .askday { margin: 8px 0 2px; font-size: 12px; color: #6b7a72; }
-.mtab { display: flex; flex-direction: column; gap: 10px; }   /* 縦向きでは上の帯にあるので、中央の枠には出さない */
+/* 成績・解析・見直し・設定：1行＝1つの用事。表に出すのは対局のたびに触る物だけで、残りは奥（data-oku）へ */
+#menu { --paper: #fbf8f0; --paper-ink: #1f2a30; --paper-line: #dbd3c2; --sxs: #5d6769; --sxg: #1d6e62; }
+#menu #tolobby { color: var(--sxg); border-color: transparent; background: none; padding: 0 12px; min-height: 44px; font-size: 15px; font-weight: 600; }   /* 戻るはロビーの中の画面と同じ：左上、緑の字 */
+@media (orientation: portrait) { #menu #tolobby { margin: 0; min-height: 48px; } #menu .foot { align-items: center; } }
+.sx { display: flex; flex-direction: column; gap: 7px; }
+#menu .sx h3 { margin: 4px 0 0; font-size: 14px; color: var(--sxg); }
+#menu .sx h3 small, .oku small { font-weight: 400; font-size: 12px; color: var(--sxs); }
+#menu .sx h4 { margin: 10px 0 0; font-size: 13px; }
+.sxr { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 12px; border: 1px solid var(--paper-line); border-radius: 10px; background: #fff; color: var(--paper-ink); font: inherit; font-size: 15px; line-height: 1.35; text-align: left; width: 100%; box-sizing: border-box; }
+.sxr .g { flex: 1; min-width: 0; } .sxr .g small { display: block; font-size: 12.5px; color: var(--sxs); font-weight: 400; } .sxr .ar { color: #8a948e; font-size: 18px; }
+.sxr .te { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--sxs); white-space: nowrap; } .sxr .te .t { flex: none; } .sxr .te b { font-size: 13px; color: var(--paper-ink); }
+.sxr .neg { color: #a33a30; } .sxr .kz { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 700; }
+.sxr select { max-width: 46%; min-height: 40px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--paper-line); background: #fff; color: var(--paper-ink); font-size: 13px; }
+.sxc { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 52px; height: 30px; margin: 0; border-radius: 999px; background: #cfc8b8; transition: background .15s; } .sxc::after { content: ''; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: left .15s; } .sxc:checked { background: var(--sxg); } .sxc:checked::after { left: 25px; }
+.sg { display: flex; flex: none; border: 1px solid var(--paper-line); border-radius: 999px; overflow: hidden; background: #f6f2e8; } .sg button { min-height: 38px; padding: 0 14px; border: 0; background: none; color: var(--paper-ink); font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; } .sg button.on { background: var(--sxg); color: #fff; }
+.san { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } .sxr.oku { border-width: 1px 0 0; border-radius: 0; background: none; padding: 5px 4px; }
+details.oku { border-top: 1px solid var(--paper-line); } details.oku > summary { min-height: 44px; padding: 5px 4px; font-size: 14px; cursor: pointer; } details.oku > summary small { display: block; }
+.nums { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1.1fr; border: 1px solid var(--paper-line); border-radius: 12px; background: #fff; } .nums > div { min-width: 0; padding: 8px 12px; border-left: 1px solid var(--paper-line); } .nums > div:first-child { border-left: 0; } .nums b { display: block; font-size: 20px; line-height: 1.3; font-variant-numeric: tabular-nums; white-space: nowrap; } .nums span { display: block; font-size: 12px; color: var(--sxs); white-space: nowrap; }
+.nums .usu b { color: #8a948e; font-weight: 600; }
+.fuda { display: inline-block; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 11px; line-height: 17px; font-weight: 700; color: var(--sxs); white-space: nowrap; }
+.sxn { margin: 0; padding: 8px 12px; border: 1px dashed var(--paper-line); border-radius: 10px; font-size: 13px; color: var(--sxs); }
+.sxm { display: flex; align-items: center; gap: 12px; } #menu .sxm h3 { margin: 0; } .sxb { min-height: 38px; }
+#menu .sx[data-ok] { display: none; } #menu[data-oku=""] .sx[data-ok=""], #menu[data-oku="kimari"] .sx[data-ok="kimari"], #menu[data-oku="mitame"] .sx[data-ok="mitame"], #menu[data-oku="kiroku"] .sx[data-ok="kiroku"] { display: flex; }
+#menu .mtab { display: none; } #menu[data-tab="st"] .mtab[data-t="st"], #menu[data-tab="ask"] .mtab[data-t="ask"], #menu[data-tab="past"] .mtab[data-t="past"], #menu[data-tab="set"] .mtab[data-t="set"] { display: flex; }
+#menu .mtabs { display: flex; gap: 4px; padding: 10px 12px; position: sticky; top: 0; z-index: 1; background: var(--paper); border-bottom: 1px solid var(--paper-line); } #menu .mtabs button { flex: 1; min-height: 42px; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--paper-ink); font: inherit; font-size: 14px; font-weight: 700; } #menu .mtabs button.on { background: #fff; border-color: var(--paper-line); color: var(--sxg); }
+@media (orientation: portrait) { .nums { grid-template-columns: 1fr 1fr; } .nums > div:nth-child(odd) { border-left: 0; } .nums > div:nth-child(n+3) { border-top: 1px solid var(--paper-line); } #menu .sxr:has(.sg) { flex-wrap: wrap; } #menu .sg { width: 100%; } #menu .sg button { flex: 1; padding: 0 4px; } .san { grid-template-columns: 1fr; gap: 0; } #menu > .foot { display: flex; gap: 8px; } #menu > .foot .act { flex: 1; } .sxr select { max-width: 52%; } .sxr .te { flex-wrap: wrap; justify-content: flex-end; } }
 #infobig { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; background: rgba(8, 24, 17, .78); }
 #infobig .ibig { max-width: min(640px, 92vw); max-height: 80vh; overflow-y: auto; padding: 14px 16px; border-radius: 12px; background: #0e3225; border: 1px solid var(--felt-line); color: var(--ink); font-size: 15px; line-height: 1.6; }
 #infobig .ibig p { margin: 0 0 4px; }
@@ -561,7 +585,8 @@ body.drill .tilebtn.pick.botring::after { content: "いま・ミオ"; }
 .ans-help li { margin: 4px 0; line-height: 1.6; }
 .ans-sec.res { border-color: #f0d58e; background: #fffaf0; }
 .panel .foot > .ans-foot { display: flex; gap: 8px; }
-.ans-foot .act { flex: 1; }
+.ans-foot .act { flex: 1 0 auto; width: auto; }
+.panel .foot .ans-foot .act { width: auto; }
 #info .rvmio { font-size: 13px; color: #8be0d2; font-weight: 700; }
 .pastitem .newmark { color: #b3372e; font-weight: 700; }
 .pastitem .askmood { margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; color: #fff; background: #5c8a73; white-space: nowrap; }
@@ -1023,14 +1048,10 @@ body.drill .tilebtn.pick.botring::after { content: "いま・ミオ"; }
   /* 成績と設定（1.04）：左に固定のタブ、右の枠だけ動く。頭の行に「卓に戻る」 */
   #menu.on { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   #menu > .foot { grid-column: 1 / 3; grid-row: 1; justify-content: space-between; }
-  #menu > .foot::before { content: "成績と設定"; font-size: 16px; font-weight: 700; }
-  #menu .mtabs { grid-column: 1; grid-row: 2; display: flex; flex-direction: column; gap: 4px; padding: 10px 6px 10px calc(10px + var(--sal)); border-right: 1px solid var(--paper-line); overflow-y: auto; }
-  #menu .mtabs button { min-height: 40px; min-width: 84px; padding: 0 14px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--paper-ink); font-weight: 700; text-align: left; }
-  #menu .mtabs button.on { background: #fff; border-color: var(--paper-line); color: #1d6f62; box-shadow: inset 3px 0 0 #1d6f62; }
+  #menu .mtabs { position: static; border-bottom: 0; grid-column: 1; grid-row: 2; display: flex; flex-direction: column; gap: 4px; padding: 10px 6px 10px calc(10px + var(--sal)); border-right: 1px solid var(--paper-line); overflow-y: auto; }
+  #menu .mtabs button { flex: none; min-height: 40px; min-width: 84px; padding: 0 14px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--paper-ink); font-weight: 700; text-align: left; }
+  #menu .mtabs button.on { background: #fff; border-color: var(--paper-line); color: var(--sxg); box-shadow: inset 3px 0 0 var(--sxg); }
   #menu > .inner { grid-column: 2; grid-row: 2; padding-left: 16px; }
-  #menu .mtab { display: none; }
-  #menu[data-tab="st"] .mtab[data-t="st"], #menu[data-tab="ask"] .mtab[data-t="ask"], #menu[data-tab="past"] .mtab[data-t="past"], #menu[data-tab="set"] .mtab[data-t="set"], #menu[data-tab="rec"] .mtab[data-t="rec"] { display: flex; }
-  #menu .mtab[data-t="st"] > h2 { display: none; }
   #mio > .inner { max-width: none; padding-left: max(calc(16px + var(--sal)), calc((100% - 1000px) / 2)); padding-right: max(calc(16px + var(--sar)), calc((100% - 1000px) / 2)); }
   .mchaps { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
   /* ロビー：横は、左に絵、右に札とカード。右の枠は画面の高さに合わせて伸び縮みし、動かさない */
@@ -1352,7 +1373,7 @@ html:not(.land) body:not(.review) #actr > .act.suru.pass.act { min-width: 91.6px
 .rfa { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; color: var(--ink); }
 .rfa .rfarr { font-size: 26px; color: var(--amber); } .rfa .rfn { font-size: 14px; font-weight: 700; }
 .rdiff { padding: 10px; border-radius: 10px; background: rgba(4, 22, 16, .45); display: flex; flex-direction: column; gap: 6px; min-height: 0; }
-.rdiff .rdn { font-size: 15px; } .rdiff .rdiffbody { min-height: 0; overflow: auto; } .rdiff > button { align-self: flex-start; min-height: 36px; padding: 0 14px; }
+html:not(.land) .rdiff, html:not(.land) .rdiff > .rdiffbody { flex: none; } .rdiff .rdn { font-size: 15px; } .rdiff .rdiffbody { min-height: 0; overflow: auto; } .rdiff > button { align-self: flex-start; min-height: 36px; padding: 0 14px; }
 html.land #sheet.res.pay .inner { overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "top top" "flow diff" "more diff"; gap: 8px 12px; }
 html.land #sheet.res.pay .rtop { grid-area: top; } html.land #sheet.res.pay .rflow { grid-area: flow; } html.land #sheet.res.pay .rafter { grid-area: more; min-height: 0; overflow: auto; } html.land #sheet.res.pay .rdiff { grid-area: diff; }
 html.land #sheet.res.pay .rafter summary { display: none; }
@@ -1625,7 +1646,7 @@ html.land:not(.pai) #tsw.open :is(.tsk, .tsu) { order: 2; }   /* 前の並びは
 html.land:not(.pai) .land:not(.review) .ibox > #info { height: calc(100% - min(28px, calc(var(--SH) * .066)) - 8px); }   /* 前の並び：箱の下の端に切り替えが乗るので、字はその上まで */
 html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.open { top: 4px; }   /* 新しい並びは左上、上の帯のすぐ下 */
 </style>
-<link rel="stylesheet" href="kaisetsu.css?v=1.06.87-202612270127">
+<link rel="stylesheet" href="kaisetsu.css?v=1.06.89-202612270142">
 <style>#kai { --vw: 100vw; --vh: 100dvh; } #info .rvw { display: inline-block; } #info .rvw, #info .rvev { text-indent: 0; }</style>
 </head>
 <body>
@@ -1680,64 +1701,61 @@ html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.o
   <div class="foot" id="sheetfoot"></div>
 </div>
 
-<div class="panel" id="menu" role="dialog" aria-label="成績と設定" data-tab="st">
+<div class="panel" id="menu" role="dialog" aria-label="成績と設定" data-tab="st" data-oku="">
   <nav class="mtabs" aria-label="成績と設定の項目">
-    <button type="button" data-t="st">成績</button><button type="button" data-t="ask">解析</button><button type="button" data-t="past">見直し</button><button type="button" data-t="set">設定</button><button type="button" data-t="rec">記録</button>
+    <button type="button" data-t="st">成績</button><button type="button" data-t="ask">解析</button><button type="button" data-t="past">見直し</button><button type="button" data-t="set">設定</button>
   </nav>
   <div class="inner">
-    <section class="mtab" data-t="st">
-    <h2>成績と設定</h2>
-    <button class="plain" id="tolobby" type="button">ロビーへ</button>
-    <div id="stats"></div>
-    <h3>Claude からのメモ</h3>
-    <p id="note"></p>
+    <section class="mtab sx" data-t="st"><div id="stats" class="sx"></div></section>
+    <section class="mtab sx" data-t="ask">
+    <h3>確かめた手 <small>時間をかけて、1手を2万回ずつ比べた物だけ</small></h3>
+    <div id="tashika" class="sx"></div>
+    <h3>怪しい手 <span class="fuda">速報</span> <small>損かもしれない手。まだ言い切れません</small></h3>
+    <div id="ayalist" class="sx"></div>
+    <details class="oku" id="mae"><summary>前の返事<small>古い版の計算です。今の版で確かめ直すまで、結論には使いません</small></summary>
+      <div class="pastlist" id="asklist"></div>
+      <h4>前にもらったメモ</h4><p id="note"></p>
+    </details>
     </section>
-    <section class="mtab" data-t="ask">
-    <h3>解析の依頼</h3>
-    <p class="small">前に送った質問と、その返事です。返事の枚数は、送った頃の版の計算です。新しい質問は、いまお休みしています。</p>
-    <div class="pastlist" id="asklist"></div>
+    <section class="mtab sx" data-t="past">
+    <h3>局を見直す <small>選ぶと、ミオと違う選択から始まります</small></h3>
+    <div class="sx" id="pastlist"></div>
     </section>
-    <section class="mtab" data-t="past">
-    <h3>局を見直す</h3>
-    <p class="small">この端末に残っている局から選ぶと、1手ずつ場面を見直せます（ミオと違う選択から始まります）。ミオと違う選択には、ミオの解説が付きます。</p>
-    <div class="pastlist" id="pastlist"></div>
-    </section>
-    <section class="mtab" data-t="set">
-    <h3>対戦相手と解説</h3>
-    <div class="charbtns" id="charbtns"></div>
-    <h3>画面</h3>
-    <label class="field" for="speed"><span>相手の打牌を見せる速さ</span>
-      <select id="speed"><option value="250">速い</option><option value="400">ふつう</option><option value="700">ゆっくり</option><option value="0">見せない（自分の番までまとめて進める）</option></select></label>
-    <label class="field row" for="konsw"><input type="checkbox" id="konsw"><span>卓の色を、前の緑に戻す（標準は濃紺）</span></label>
-    <p class="small">晒した牌（副露・抜き牌）は、それぞれの席の右手に出ます（自分は右下、下家は右上、上家は左下）。副露は、鳴いた牌の向きを変えて、出した席の側（上家からなら左端、下家からなら右端）に置きます。河の暗い牌はツモ切り、横向きの牌はリーチ宣言牌、いちばん新しい打牌には色の印が付きます。進んでいる途中に卓を押すと早送りします。</p>
-    <label class="field row" for="declsw"><input type="checkbox" id="declsw"><span>和了の申告を、順番に1段ずつ見せる（打点 → 祝儀 → サイコロ。途中で画面を押すと、残りをまとめて出します）</span></label>
-    <label class="field row" for="mnsw"><input type="checkbox" id="mnsw"><span>北は、はじめは自分で抜く（卓の左の「北」が、局の始まりで切になります。入の時も、么九牌が10種以上なら北を1枚残します。華牌は、いつも自動で抜きます）</span></label>
-    <label class="field row" for="swksw"><input type="checkbox" id="swksw"><span>卓の左の「和・鳴・北」の切り替えを、次の局へ持ち越す（切の時は、局ごとに元へ戻ります）</span></label>
-    <label class="field row" for="paisw"><input type="checkbox" id="paisw"><span>牌を、前の絵に戻す（標準は、立体の牌に太い図柄）</span></label>
+    <section class="mtab sx" data-t="set">
+    <div class="sx" data-ok="">
+    <div class="sxr"><span class="g"><b>相手の打牌の速さ</b></span><span class="sg" id="speedsg"></span><select id="speed" hidden><option value="250">速い</option><option value="400">ふつう</option><option value="700">ゆっくり</option><option value="0">見せない</option></select></div>
+    <label class="sxr" for="hintsw"><span class="g"><b>ヒント</b><small>ミオの選択・受け入れ枚数・放銃率の目安</small></span><input type="checkbox" class="sxc" id="hintsw"></label>
+    <label class="sxr" for="oadvsw"><span class="g"><b>オープンの案内</b><small>先制リーチで開けるかの目安。8枚以下は普通、10枚以上は開ける</small></span><input type="checkbox" class="sxc" id="oadvsw"></label>
+    <div class="sxr"><span class="g"><b>相手の打ち方</b><small id="polst">次の局から。2人いっしょに替わります</small></span><span class="sg" id="polsg"></span></div>
+    <div class="san"><button class="sxr oku" type="button" data-oku="kimari"><span class="g">細かい決まり<small>北・申告・相手を1人ずつ</small></span><span class="ar" aria-hidden="true">›</span></button><button class="sxr oku" type="button" data-oku="mitame"><span class="g">見た目と紹介<small>卓の色・牌の絵・3人の紹介</small></span><span class="ar" aria-hidden="true">›</span></button><button class="sxr oku" type="button" data-oku="kiroku"><span class="g">記録とログイン<small>コピー・通算を0に・端末・版</small></span><span class="ar" aria-hidden="true">›</span></button></div>
+    </div>
+    <div class="sx" data-ok="kimari"><div class="sxm"><button class="plain sxb" type="button" data-oku="">‹ 設定</button><h3>細かい決まり</h3></div>
+    <label class="sxr" for="declsw"><span class="g"><b>和了の申告を1段ずつ見せる</b><small>打点から順に。画面を押すと、残りをまとめて出します</small></span><input type="checkbox" class="sxc" id="declsw"></label>
+    <label class="sxr" for="mnsw"><span class="g"><b>北は、はじめは自分で抜く</b><small>切の時も、么九牌が10種以上なら北を1枚残します。華牌はいつも自動</small></span><input type="checkbox" class="sxc" id="mnsw"></label>
+    <label class="sxr" for="swksw"><span class="g"><b>「和・鳴・北」の切り替えを次の局へ持ち越す</b><small>切の時は、局ごとに元へ戻ります</small></span><input type="checkbox" class="sxc" id="swksw"></label>
+    <button class="sxr" id="orulesbtn" type="button"><span class="g"><b>オープンリーチの基準を見る</b></span><span class="ar" aria-hidden="true">›</span></button>
+    <label class="sxr" for="pol1"><span class="g"><b>レイ（下家）の打ち方</b><small>次の局から</small></span><select id="pol1"><option value="147">標準（いちばん強い）</option><option value="26">前の標準（機械学習なし）</option><option value="126">人に近い型（リーチを受けると2シャンテン以上はすぐ降りる。オープンは控えめ）</option><option value="23">前の標準（1.06.10 までの相手。2シャンテンで形を取る選びと、門前テンパイで外す・ダマにする選びをしない）</option><option value="22">前の標準（後付けのポンで、鳴く牌が自分の塔子につながっていてもポンする）</option><option value="21">その前の標準（テンパイで、待ちの枚数を減らしてまで翻を取ることがある）</option><option value="20">古い標準（テンパイ前に、紫の5を少し手放しやすい）</option><option value="19">古い標準（テンパイの待ちを選ぶとき、翻の高さを見ない）</option><option value="18">古い標準（オープンの基準を、役を数えないドラ類で見る）</option><option value="17">古い標準（2シャンテン以上で押すとき、リーチ者の危なさを少し重く見すぎる）</option><option value="16">古い標準（テンパイの打牌でリーチ者の危なさを見ない・フリテンでも1巡待てばリーチ）</option><option value="15">古い標準（フリテンでも即リーチ・オープンとバックが少し多い）</option><option value="14">古い標準（フリテンの待ちも選ぶ・ドラを少し残しすぎ）</option><option value="13">古い標準（テンパイでドラを残しすぎる）</option><option value="12">古い標準（1枚だけの萬子のドラも残す）</option><option value="11">古い標準（七対子の目を少し残さない）</option><option value="9">古い標準（待ちは見ない・七対子が多い）</option><option value="7">古い標準（役牌バックなし）</option><option value="8">鳴きを警戒する型（バックなし）</option><option value="0">押すだけの型（弱め）</option></select></label>
+    <label class="sxr" for="pol2"><span class="g"><b>ココ（上家）の打ち方</b><small>次の局から</small></span><select id="pol2"><option value="147">標準（いちばん強い）</option><option value="26">前の標準（機械学習なし）</option><option value="126">人に近い型（リーチを受けると2シャンテン以上はすぐ降りる。オープンは控えめ）</option><option value="23">前の標準（1.06.10 までの相手。2シャンテンで形を取る選びと、門前テンパイで外す・ダマにする選びをしない）</option><option value="22">前の標準（後付けのポンで、鳴く牌が自分の塔子につながっていてもポンする）</option><option value="21">その前の標準（テンパイで、待ちの枚数を減らしてまで翻を取ることがある）</option><option value="20">古い標準（テンパイ前に、紫の5を少し手放しやすい）</option><option value="19">古い標準（テンパイの待ちを選ぶとき、翻の高さを見ない）</option><option value="18">古い標準（オープンの基準を、役を数えないドラ類で見る）</option><option value="17">古い標準（2シャンテン以上で押すとき、リーチ者の危なさを少し重く見すぎる）</option><option value="16">古い標準（テンパイの打牌でリーチ者の危なさを見ない・フリテンでも1巡待てばリーチ）</option><option value="15">古い標準（フリテンでも即リーチ・オープンとバックが少し多い）</option><option value="14">古い標準（フリテンの待ちも選ぶ・ドラを少し残しすぎ）</option><option value="13">古い標準（テンパイでドラを残しすぎる）</option><option value="12">古い標準（1枚だけの萬子のドラも残す）</option><option value="11">古い標準（七対子の目を少し残さない）</option><option value="9">古い標準（待ちは見ない・七対子が多い）</option><option value="7">古い標準（役牌バックなし）</option><option value="8">鳴きを警戒する型（バックなし）</option><option value="0">押すだけの型（弱め）</option></select></label>
+    </div>
+    <div class="sx" data-ok="mitame"><div class="sxm"><button class="plain sxb" type="button" data-oku="">‹ 設定</button><h3>見た目と紹介</h3></div>
+    <label class="sxr" for="konsw"><span class="g"><b>卓の色を、前の緑に戻す</b><small>標準は濃紺</small></span><input type="checkbox" class="sxc" id="konsw"></label>
+    <label class="sxr" for="paisw"><span class="g"><b>牌を、前の絵に戻す</b><small>標準は、立体の牌に太い図柄</small></span><input type="checkbox" class="sxc" id="paisw"></label>
     <p class="small" id="paist" hidden>牌の絵を読めなかったので、前の絵で表示しています。開き直すと、もう一度読みます。</p>
-    <label class="field row" for="hintsw"><input type="checkbox" id="hintsw"><span>ヒントを出す（ミオの選択、受け入れ枚数、放銃率）。放銃率は、コンピュータどうしの対局で数えた目安です。ヒントを出して打った手は、記録に印がつきます。</span></label>
-    <label class="field row" for="oadvsw"><input type="checkbox" id="oadvsw"><span>リーチのとき、オープンにするかの判定と理由を出す（8枚以下は普通のリーチ、10枚以上はオープン。先制の時だけ。ミオの基準とは違います）。判定を見て打った手は、記録に印がつきます。</span></label>
-    <button class="plain" id="orulesbtn" type="button">オープンリーチの基準を見る</button>
-    <h3>相手の打ち方（次の局から）</h3>
-    <label class="field" for="pol1"><span>レイ（下家）</span>
-      <select id="pol1"><option value="147">標準（いちばん強い）</option><option value="26">前の標準（機械学習なし）</option><option value="126">人に近い型（リーチを受けると2シャンテン以上はすぐ降りる。オープンは控えめ）</option><option value="23">前の標準（1.06.10 までの相手。2シャンテンで形を取る選びと、門前テンパイで外す・ダマにする選びをしない）</option><option value="22">前の標準（後付けのポンで、鳴く牌が自分の塔子につながっていてもポンする）</option><option value="21">その前の標準（テンパイで、待ちの枚数を減らしてまで翻を取ることがある）</option><option value="20">古い標準（テンパイ前に、紫の5を少し手放しやすい）</option><option value="19">古い標準（テンパイの待ちを選ぶとき、翻の高さを見ない）</option><option value="18">古い標準（オープンの基準を、役を数えないドラ類で見る）</option><option value="17">古い標準（2シャンテン以上で押すとき、リーチ者の危なさを少し重く見すぎる）</option><option value="16">古い標準（テンパイの打牌でリーチ者の危なさを見ない・フリテンでも1巡待てばリーチ）</option><option value="15">古い標準（フリテンでも即リーチ・オープンとバックが少し多い）</option><option value="14">古い標準（フリテンの待ちも選ぶ・ドラを少し残しすぎ）</option><option value="13">古い標準（テンパイでドラを残しすぎる）</option><option value="12">古い標準（1枚だけの萬子のドラも残す）</option><option value="11">古い標準（七対子の目を少し残さない）</option><option value="9">古い標準（待ちは見ない・七対子が多い）</option><option value="7">古い標準（役牌バックなし）</option><option value="8">鳴きを警戒する型（バックなし）</option><option value="0">押すだけの型（弱め）</option></select></label>
-    <label class="field" for="pol2"><span>ココ（上家）</span>
-      <select id="pol2"><option value="147">標準（いちばん強い）</option><option value="26">前の標準（機械学習なし）</option><option value="126">人に近い型（リーチを受けると2シャンテン以上はすぐ降りる。オープンは控えめ）</option><option value="23">前の標準（1.06.10 までの相手。2シャンテンで形を取る選びと、門前テンパイで外す・ダマにする選びをしない）</option><option value="22">前の標準（後付けのポンで、鳴く牌が自分の塔子につながっていてもポンする）</option><option value="21">その前の標準（テンパイで、待ちの枚数を減らしてまで翻を取ることがある）</option><option value="20">古い標準（テンパイ前に、紫の5を少し手放しやすい）</option><option value="19">古い標準（テンパイの待ちを選ぶとき、翻の高さを見ない）</option><option value="18">古い標準（オープンの基準を、役を数えないドラ類で見る）</option><option value="17">古い標準（2シャンテン以上で押すとき、リーチ者の危なさを少し重く見すぎる）</option><option value="16">古い標準（テンパイの打牌でリーチ者の危なさを見ない・フリテンでも1巡待てばリーチ）</option><option value="15">古い標準（フリテンでも即リーチ・オープンとバックが少し多い）</option><option value="14">古い標準（フリテンの待ちも選ぶ・ドラを少し残しすぎ）</option><option value="13">古い標準（テンパイでドラを残しすぎる）</option><option value="12">古い標準（1枚だけの萬子のドラも残す）</option><option value="11">古い標準（七対子の目を少し残さない）</option><option value="9">古い標準（待ちは見ない・七対子が多い）</option><option value="7">古い標準（役牌バックなし）</option><option value="8">鳴きを警戒する型（バックなし）</option><option value="0">押すだけの型（弱め）</option></select></label>
-    <h3>端末</h3>
-    <div id="devrow"></div>
-    </section>
-    <section class="mtab" data-t="rec">
-    <h3>記録</h3>
+    <div class="charbtns" id="charbtns"></div>
+    </div>
+    <div class="sx" data-ok="kiroku"><div class="sxm"><button class="plain sxb" type="button" data-oku="">‹ 設定</button><h3>記録とログイン</h3></div>
     <p id="sync">記録：接続中</p>
     <div id="acct"></div>
     <button class="plain" id="copylog" type="button">この端末にある記録を全部コピー</button>
     <textarea id="logtext" hidden readonly aria-label="対局の記録"></textarea>
-    <button class="plain" id="reset" type="button">新しい対局を始める（通算を0に戻す）</button>
     <claude-share></claude-share>
+    <div id="devrow"></div>
     <p class="small appver" id="appver"></p>
+    <button class="plain" id="reset" type="button">新しい対局を始める（通算を0に戻す）</button>
+    </div>
     </section>
   </div>
-  <div class="foot"><button class="act primary big" id="menuclose" type="button">卓に戻る</button></div>
+  <div class="foot"><button class="act ghost" id="tolobby" type="button">‹ ロビーへ</button><button class="act primary big" id="menuclose" type="button">卓に戻る</button></div>
 </div>
 <div class="panel" id="ask" role="dialog" aria-label="解析の依頼">
   <div class="inner" id="askbody"></div>
@@ -1756,11 +1774,11 @@ html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.o
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.87-202612270127"></script>
-<script src="mio.js?v=1.06.87-202612270127"></script>
-<script src="engine.js?v=1.06.87-202612270127"></script>
-<script src="backend.js?v=1.06.87-202612270127"></script>
-<script src="app.js?v=1.06.87-202612270127"></script>
-<script src="kaisetsu.js?v=1.06.87-202612270127"></script>
+<script src="chara.js?v=1.06.89-202612270142"></script>
+<script src="mio.js?v=1.06.89-202612270142"></script>
+<script src="engine.js?v=1.06.89-202612270142"></script>
+<script src="backend.js?v=1.06.89-202612270142"></script>
+<script src="app.js?v=1.06.89-202612270142"></script>
+<script src="kaisetsu.js?v=1.06.89-202612270142"></script>
 </body>
 </html>
