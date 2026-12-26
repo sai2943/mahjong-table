@@ -793,33 +793,94 @@ body.drill .tilebtn.pick.botring::after { content: "いま・ミオ"; }
   /* 和了画面：左上のボタン避けはやめた（1.03） */
 }
 
-/* ロビー（12/12、1.03 でミオの立ち絵）：起動したときに出す。ミオ卓・ミオ先生・成績と設定・ほかのルール（準備中） */
-#lobby { z-index: 30; background: radial-gradient(130% 80% at 20% 0%, #23735a 0%, #12503b 50%, #0b3326 100%) fixed; color: var(--ink); }
-#lobby .inner { max-width: 720px; padding-bottom: 24px; }
-.lhead h2 { font-size: 22px; letter-spacing: .04em; }
-.lobby2 .lart { display: none; }
-.lobby2 .lmain { display: flex; flex-direction: column; gap: 10px; }
-.lsay { display: flex; align-items: flex-end; gap: 8px; }
-.lsay .mbust { width: 92px; height: 118px; }
-.lbub { position: relative; flex: 1; min-width: 0; margin-bottom: 10px; padding: 10px 12px; border-radius: 12px; background: #fbf8f1; color: var(--paper-ink); font-size: 14px; line-height: 1.55; box-shadow: 0 2px 10px rgba(0, 0, 0, .25); }
-.lbub b { color: #1d6f62; }
-.lbub::before { content: ""; position: absolute; left: -8px; bottom: 16px; border: 8px solid transparent; border-left: 0; border-right-color: #fbf8f1; }
-.lhead .small { color: var(--muted); }
-.lgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
-.lcard { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 88px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .2); background: rgba(0, 0, 0, .22); color: var(--ink); text-align: left; font: inherit; }
-.lcard.main { background: linear-gradient(135deg, #f5b83d 0%, #e3962a 100%); color: #2a2206; border-color: transparent; }
-.lcard.mio { padding-left: 74px; }
-.lcard.mio .mioface { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); }
-.lcard.sub { min-height: 64px; }
-.ltitle { font-size: 18px; font-weight: 700; }
-.lsub { font-size: 13px; opacity: .85; }
-.lnote { font-size: 12px; opacity: .8; }
+/* ロビー：左に入口の絵とレイ、右の上に卓の札（ルール）、その下に「習う・振り返る・打つ」。金色は「打つ」だけに使う。土台は縦の画面、横は下の @media */
+#lobby { z-index: 30; background: #0f1b26; color: #f3ead8; --gold: #e2b46a; --rbm: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif; }
+#lobby button { font: inherit; color: inherit; border: 0; background: none; text-align: left; }
+#lobby button:active { filter: brightness(.88); }
+#lobby > .inner.robi { max-width: none; min-height: 100%; padding: 0; gap: 0; display: flex; flex-direction: column; }
+.rbart { position: relative; flex: 1 1 140px; min-height: 140px; overflow: hidden; }
+.rbart .rbbg { position: absolute; width: 100%; height: 100%; object-fit: cover; object-position: 60% 20%; -webkit-user-drag: none; }
+.rbart::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, #0f1b26 3%, rgba(15, 27, 38, .8) 20%, rgba(15, 27, 38, 0) 46%); }
+#lobby .rbrei { position: absolute; top: 7%; left: 36%; height: 125%; aspect-ratio: 683 / 1024; transform: translateX(-50%); padding: 0; }
+#lobby .rbrei:active { filter: none; }
+/* 提灯の灯り（絵の上の、ゆっくり揺れる光）とレイの息づかい。動かすのは透明度と位置だけ */
+.rbhi { position: absolute; left: 78%; top: 36%; width: 300px; height: 300px; margin: -150px 0 0 -150px; pointer-events: none; background: radial-gradient(circle, rgba(255, 190, 100, .42), rgba(255, 170, 80, .14) 42%, rgba(255, 170, 80, 0) 68%); animation: rbhi 5.2s ease-in-out infinite; }
+@keyframes rbhi { 0%, 100% { opacity: .55; } 38% { opacity: 1; } 52% { opacity: .78; } 70% { opacity: .95; } }
+.rbrei img { animation: rbiki 5.6s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes rbiki { 0%, 100% { transform: none; } 50% { transform: translateY(-2px) scale(1.005); } }
+.rbmachi { position: absolute; z-index: 2; left: 0; right: 0; bottom: 18%; text-align: center; font: 15px/1.6 var(--rbm); animation: rbderu .5s 1.2s both; }
+/* 店に入った時の順番 */
+@keyframes rbderu { from { opacity: 0; } }
+@keyframes rbagaru { from { opacity: 0; transform: translateY(14px); } }
+@keyframes rbkuru { from { opacity: 0; transform: translateX(calc(-50% - 16px)); } }
+@keyframes rbtomoru { 0% { opacity: .8; } 22% { opacity: .55; } 30% { opacity: .85; } 48% { opacity: .3; } 56% { opacity: .5; } 100% { opacity: 0; } }
+.iri .rbart::before { content: ""; position: absolute; z-index: 1; inset: 0; pointer-events: none; background: #0b131b; opacity: 0; animation: rbtomoru .8s both; }
+.iri .rbrei { animation: rbkuru .65s .3s cubic-bezier(.2, .7, .3, 1) both; }
+.iri .rbplay { animation: rbagaru .45s .3s cubic-bezier(.2, .7, .3, 1) both; }
+.iri .rbhead { animation: rbagaru .45s .42s cubic-bezier(.2, .7, .3, 1) both; }
+.iri .rbcard, .iri .rbwarn { animation: rbagaru .45s .5s cubic-bezier(.2, .7, .3, 1) both; }
+.iri .rbcard + .rbcard { animation-delay: .58s; }
+.iri .rbgo::after { animation: rbfuchi .3s .8s ease-in-out; }
+@keyframes rbfuchi { 50% { box-shadow: inset 0 0 0 1.5px #ffe2a6, inset 0 0 26px rgba(255, 206, 122, .5); } }
+.iri .rbsay { animation: rbderu .5s .85s both; }
+.iri.mada *:not(.rbmachi), .iri.mada .rbart::before { animation-play-state: paused; }
+/* 席へ着く時の、のれん */
+.noren { position: fixed; inset: 0; z-index: 90; overflow: hidden; pointer-events: none; }
+.noren i { position: absolute; top: 0; bottom: 0; width: 50%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cpath d='M12-34A36 36 0 1 0 34 14 30 30 0 1 1 12-34z' fill='%23e9dcc0' opacity='.9'/%3E%3C/svg%3E") no-repeat, repeating-linear-gradient(90deg, #13273a 0 34px, #0f2031 60px, #182f44 92px, #13273a 120px); background-size: 46vmin 46vmin, auto; }
+.noren i:nth-of-type(1) { left: 0; background-position: calc(100% + 23vmin) 50%, 0 0; transform-origin: 0 0; animation: nrhi .5s .25s cubic-bezier(.5, 0, .3, 1) both; }
+.noren i:nth-of-type(2) { right: 0; background-position: -23vmin 50%, 0 0; transform-origin: 100% 0; animation: nrmi .5s .25s cubic-bezier(.5, 0, .3, 1) both; }
+.noren.naku i { animation-delay: .06s; }
+.nranna { position: absolute; z-index: 1; left: 22%; top: 6%; height: 118%; transform: translateX(-50%); animation: nranna .7s both; }
+@keyframes nranna { 0% { opacity: 0; transform: translateX(calc(-50% - 10px)); } 16%, 36% { opacity: 1; transform: translateX(-50%); } 74%, 100% { opacity: 0; transform: translateX(-120%); } }
+@media (orientation: portrait) { .nranna { left: 50%; top: 24%; height: 80%; } }
+@keyframes nrhi { 0%, 12% { transform: none; } 100% { transform: translateX(-104%) skewX(7deg); } }
+@keyframes nrmi { 0%, 12% { transform: none; } 100% { transform: translateX(104%) skewX(-7deg); } }
+.rbrei img { width: 100%; height: 100%; display: block; pointer-events: none; }
+.rbsay { position: absolute; z-index: 1; left: calc(var(--sal) + 16px); bottom: calc(var(--sab) + 14px); font: 18px/1.5 var(--rbm); text-shadow: 0 1px 6px #000, 0 0 14px #000; white-space: nowrap; pointer-events: none; }
+.rbsay b { display: block; margin-bottom: 1px; font-size: 27px; font-weight: 500; line-height: 1.3; letter-spacing: .06em; color: #fff6e2; }
+#lobby .rbset { flex: none; min-height: 44px; padding: 0 14px; border-radius: 10px; background: #1a2b38; font-size: 15px; }
+.rbmain { flex: none; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 4px 16px calc(var(--sab) + 16px); }
+.rbhead { flex: none; display: flex; align-items: center; gap: 10px; height: 50px; }
+.rbtaku { flex: 1; min-width: 0; display: flex; gap: 8px; height: 100%; overflow-x: auto; scrollbar-width: none; }
+.rbtaku::-webkit-scrollbar { display: none; }
+#lobby .rbfuda { flex: none; display: flex; align-items: center; gap: 9px; padding: 0 14px 0 10px; border-radius: 10px; background: #1a2b38; font-weight: 600; white-space: nowrap; color: #d5dadb; }
+.rbfuda svg { width: 26px; height: 26px; }
+#lobby .rbfuda[aria-pressed="true"] { background: #2a3b46; color: #fff; box-shadow: inset 0 0 0 2px var(--c); }
+.rbfuda small { display: block; font-size: 11.5px; font-weight: 400; line-height: 1.3; }
+#lobby .rbfuda.soon { padding: 0 11px 0 8px; gap: 7px; background: none; box-shadow: inset 0 0 0 1px #2b3c48; color: #9aa7ab; font-size: 14px; line-height: 1.3; }
+.rbfuda.soon svg { width: 21px; height: 21px; opacity: .75; }
+#lobby .rbwarn { flex: none; min-height: 40px; padding: 0 14px; border-radius: 10px; background: #3a2a1c; color: #ffd9a0; font-size: 13px; }
+#lobby .rbwarn[hidden] { display: none; }
+@media (max-width: 700px) { #lobby .rbfuda { padding: 0 9px 0 7px; gap: 6px; font-size: 14px; } #lobby .rbfuda.soon { padding: 0 7px 0 5px; gap: 5px; } .rbtaku { gap: 6px; } #lobby .rbset { padding: 0 9px; } .rbhead { gap: 6px; } .rbfuda.soon svg { width: 18px; height: 18px; } }
+.rbgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+#lobby .rbcard { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; min-height: 96px; padding: 10px 14px; border-radius: 12px; background: #182a37; }
+.rbcard b { font: 600 23px/1.3 var(--rbm); }
+.rbcard > span { font-size: 14px; line-height: 1.4; color: #e6e2d6; }
+.rbcard small { font-size: 12.5px; line-height: 1.4; color: #b9c2c4; }
+.rbcard { position: relative; overflow: hidden; }
+#lobby .rbcard > b, #lobby .rbcard > span:not(.rbkawa), #lobby .rbcard > small { position: relative; z-index: 1; text-shadow: 0 1px 4px #14232f; }
+.rbcard.hon::before { content: ""; position: absolute; right: 0; bottom: -38%; height: 235%; aspect-ratio: 3 / 2; transform: translateX(45%); background: url(bg_hitoyasumi.webp) 0 0 / 100% 100%; opacity: .85; }
+.rbcard.hon::after { content: ""; position: absolute; inset: 0; border-radius: 12px; background: linear-gradient(90deg, #182a37 44%, rgba(24, 42, 55, .72) 66%, rgba(24, 42, 55, 0)); }
+#lobby .rbkawa { --w: 21px; position: absolute; top: 12px; right: 12px; display: flex; flex-flow: row-reverse wrap; gap: 6px 1px; max-width: calc(100% - 124px); height: 29px; overflow: hidden; opacity: .88; }
+#lobby .rbkawa .t { --w: 21px; }
+.rbcard.new > span:not(.rbkawa) { color: #ffd76a; font-weight: 700; }
+.rbplay { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+#lobby .rbnew { flex: none; min-height: 44px; border-radius: 10px; background: #182a37; font-size: 15px; text-align: center; }
+.rbask { position: fixed; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(8, 14, 20, .72); }
+.rbask > div { max-width: 400px; padding: 18px 20px; border-radius: 14px; background: #fbf8f0; color: #1f2a30; }
+.rbask b { font-size: 18px; }
+.rbask p { margin: 8px 0 14px; font-size: 14px; line-height: 1.6; }
+#lobby .rbask .row { display: flex; gap: 10px; }
+#lobby .rbask .act { flex: 1; text-align: center; white-space: nowrap; font-size: 15px; }
+#lobby .rbask .act.pass { background: #e4e6e2; color: #1f2a30; }
+#lobby .rbask .act:not(.pass) { background: #1d6f62; color: #fff; }
+#lobby .rbgo { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 0; overflow: hidden; border-radius: 12px; background: #0d1822; position: relative; }
+#lobby .rbgo::after { content: ""; position: absolute; inset: 0; border-radius: 12px; pointer-events: none; box-shadow: inset 0 0 0 1.5px var(--c); }
+.rbgo > .rbe { flex: none; width: 100%; height: 130px; min-height: 0; display: block; object-fit: cover; object-position: 50% 78%; }
+.rbbar { flex: none; display: flex; flex-direction: column; justify-content: center; min-height: 64px; padding: 6px 8px; background: var(--gold); color: #1b1300; line-height: 1.3; text-align: center; }
+.rbbar b { font-size: 20px; }
+.rbbar span { font-size: 13px; }
 .phr { display: inline-block; }   /* 語のまとまりの途中で折り返さない（app.js の phr） */
-.lcard.sub.soon { min-height: 0; padding-top: 8px; padding-bottom: 8px; flex-direction: row; align-items: baseline; gap: 10px; }   /* 準備中のカードは1行 */
-.lcard.soon .ltitle { font-size: 14px; }
-.lcard.hasnew .lnote { color: #ffd76a; opacity: 1; font-weight: 700; }
-.lcard:disabled { opacity: .7; cursor: default; border-style: dashed; background: rgba(0, 0, 0, .12); }   /* 1.05：薄すぎて説明が読めなかった。押せないことは、影なし・枠の色で示す */
-.lcard:disabled .ltitle { opacity: .75; }
 .mioface { display: inline-block; flex: none; border-radius: 50%; overflow: hidden; background: var(--c, #ccc); box-shadow: 0 0 0 2px var(--c, #ccc); line-height: 0; }
 .mioface svg { width: 100%; height: 100%; display: block; }
 .mioface.xs { width: 34px; height: 34px; }
@@ -832,13 +893,31 @@ body.drill .tilebtn.pick.botring::after { content: "いま・ミオ"; }
 .mbub { padding: 8px 10px; border-radius: 10px; background: #f1ecdf; }
 .mchaps { display: flex; flex-direction: column; gap: 8px; }
 .mchap { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--paper-line); background: #fff; color: var(--paper-ink); text-align: left; font: inherit; }
-.mchap .mno { flex: none; min-width: 3.6em; font-weight: 700; color: var(--felt); }
+.mchap.nx { border-color: #1d6f62; box-shadow: inset 0 0 0 1px #1d6f62; }
+#mio .orules { max-width: 760px; }
+.omoi { display: flex; flex-direction: column; gap: 10px; max-width: 640px; }
+.omoi h2, .omoi p { margin: 0; }
+.omoi h2 { font-size: 19px; line-height: 1.45; }
+.omoi .row { gap: 10px; }
+.omoi .mnext { background: #1d6f62; color: #fff; }
+.omans { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.omans button { min-height: 60px; padding: 8px; border-radius: 12px; border: 1px solid var(--paper-line); background: #fff; color: var(--paper-ink); font: inherit; font-size: 16px; font-weight: 700; }
+.omans .ok { border: 2px solid #1d6f62; background: #e4f1ea; }
+.omans .ng { border: 2px solid #b5452f; background: #f9e7e1; }
+.yjo b { margin-right: .7em; font-size: 12px; color: #8a5a10; }
+.ntabs { display: none; gap: 6px; padding: calc(10px + var(--sat)) 16px 0; }
+#mio.ichiran .ntabs { display: flex; }
+.ntabs button { min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--paper-ink); font: inherit; font-weight: 700; }
+.ntabs button[aria-pressed="true"] { background: #fff; border-color: var(--paper-line); color: #1d6f62; }
+#mio .foot .mfrow2 { display: flex; gap: 8px; }
+#mio .foot .mfrow2 .act { flex: 1; }
+.mchap .mchn { flex: none; min-width: 3.6em; font-weight: 700; color: var(--felt); }
 .mchap .mct { flex: 1; display: flex; flex-direction: column; }
 .mchap .mct b { font-size: 15px; }
 .mchap .msub { font-size: 12px; color: #6b7a72; }
 .mchap .mmark { flex: none; font-size: 11px; color: #2f7a55; font-weight: 700; }
 .mtop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.mtop .mno { font-weight: 700; color: var(--felt); }
+.mtop .mchn { font-weight: 700; color: var(--felt); }
 .mtitle { font-size: 20px; }
 .msay { display: flex; gap: 8px; align-items: flex-start; }
 .mnote { margin: 0; padding: 8px 10px; border: 1px solid #c9a227; border-radius: 8px; background: #fff8dc; color: #5a4300; font-size: 13px; line-height: 1.5; }   /* 1.06：章の頭の注（数字と結論を確かめ直している） */
@@ -954,34 +1033,34 @@ body.drill .tilebtn.pick.botring::after { content: "いま・ミオ"; }
   #menu .mtab[data-t="st"] > h2 { display: none; }
   #mio > .inner { max-width: none; padding-left: max(calc(16px + var(--sal)), calc((100% - 1000px) / 2)); padding-right: max(calc(16px + var(--sar)), calc((100% - 1000px) / 2)); }
   .mchaps { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
-  /* ロビー（1.04）：左にミオの立ち絵、右の上に吹き出し（固定）、その下にカード2列（カードの枠だけ動く） */
-  #lobby { background: radial-gradient(130% 80% at 20% 0%, #23735a 0%, #12503b 50%, #0b3326 100%); }
-  #lobby > .inner.lobby2 { max-width: none; overflow: hidden; height: 100%; padding: 0 calc(14px + var(--sar)) 0 var(--sal); display: grid; grid-template-columns: min(calc((100vw - var(--sal) - var(--sar)) * .38), 82dvh) minmax(0, 1fr); column-gap: 8px; }   /* 安全域の内側の幅で割る */
-  .lobby2 .lart { display: flex; height: 100%; min-height: 0; align-items: flex-end; justify-content: flex-start; }
-  .lobby2 .lart svg { height: 100%; width: 100%; }
-  .lobby2 .lmain { min-height: 0; height: 100%; padding: 10px 0 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; max-width: 760px; }
-  .lobby2 .lsay { flex: none; }
-  .lobby2 .lsay .mbust { display: none; }
-  .lobby2 .lbub { margin-bottom: 0; font-size: 13px; line-height: 1.5; }
-  .lobby2 .lhead { display: none; }
-  .lobby2 .lscroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(10px + var(--sab)); }
-  .lgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .lcard { min-height: 64px; padding: 8px 12px; }
-  .lcard.sub { min-height: 64px; }
-  .lcard.sub.soon { min-height: 0; grid-column: 1 / -1; }
-  .ltitle { font-size: 16px; }
-  .lcard.mio { padding-left: 62px; }
-  .lcard.mio .mioface { width: 42px; height: 42px; left: 10px; }
-  .lcard.mio .ltitle { white-space: nowrap; font-size: 16px; }
-  .lobby2 .appver { margin-top: 8px; }
+  /* ロビー：横は、左に絵、右に札とカード。右の枠は画面の高さに合わせて伸び縮みし、動かさない */
+  #lobby > .inner.robi { height: 100%; overflow: hidden; display: block; }
+  .rbart { position: absolute; left: 0; top: 0; bottom: 0; width: 41%; min-height: 0; }
+  .rbart .rbbg { object-position: 52% 20%; }
+  .rbhi { left: 86%; top: 40%; }
+  .rbart::after { background: linear-gradient(90deg, rgba(15, 27, 38, 0) 80%, #0f1b26), linear-gradient(0deg, #0b141d 3%, rgba(11, 20, 29, .8) 20%, rgba(11, 20, 29, 0) 44%); }
+  #lobby .rbrei { left: 44%; height: 112%; }
+  .rbmain { position: absolute; left: 41%; right: 0; top: calc(var(--sat) + 12px); bottom: calc(var(--sab) + 12px); padding: 0 calc(var(--sar) + 16px) 0 12px; }
+  .rbgrid { flex: 1; min-height: 0; grid-template-columns: 1fr 1.02fr; grid-template-rows: 1fr 1fr; }
+  #lobby .rbcard { min-height: 0; overflow: hidden; }
+  .rbplay { grid-column: 2; grid-row: 1 / 3; min-height: 0; }
+  #lobby .rbgo { min-height: 0; }
+  .rbgo > .rbe { flex: 1; height: 0; object-position: 50% 62%; }
+  .rbgrid.hitotsu .rbplay { grid-column: 1 / 3; }
+  .rbmain::before { content: ""; position: absolute; left: 0; top: calc(var(--sat) * -1 - 12px); bottom: calc(var(--sab) * -1 - 12px); width: 1px; background: rgba(201, 162, 94, .3); }
+  @media (max-height: 345px) { .rbsay b { font-size: 22px; } .rbsay { font-size: 15px; } .rbcard b { font-size: 19px; } .rbcard > span { font-size: 13px; } .rbmain, .rbgrid { gap: 8px; } .rbhead { height: 44px; } .rbmain:has(.rbwarn:not([hidden])) .rbcard small { display: none; } }
+  /* 習う：左に項目、右に中身。頭の行は、左にロビー、右に「打つ」 */
+  #mio .foot .mfrow2 { width: 100%; justify-content: space-between; }
+  #mio .foot .mfrow2 .act { flex: none; }
+  #mio .foot #mioclose { background: none; border-color: transparent; padding: 0 8px; color: #1d6e62; font-size: 15px; font-weight: 600; }
+  #mio .foot #mioclose::before { content: "‹ "; }
+  #mio.ichiran.on { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  #mio.ichiran > .foot { grid-column: 1 / 3; grid-row: 1; }
+  #mio.ichiran .ntabs { grid-column: 1; grid-row: 2; flex-direction: column; gap: 4px; padding: 10px 6px 10px calc(10px + var(--sal)); border-right: 1px solid var(--paper-line); }
+  #mio.ichiran > .inner { grid-column: 2; grid-row: 2; padding-left: 16px; padding-right: calc(16px + var(--sar)); }
+  .ntabs button { min-width: 84px; text-align: left; }
+  .ntabs button[aria-pressed="true"] { box-shadow: inset 3px 0 0 #1d6f62; }
 }
-
-/* ---- 1.06.3（開発版の T2）卓の作り直し 1段め（横の配置だけ）：卓の上の表の牌を全部、捨て牌と同じ大きさ（--rw）に。捨て牌は詰めない（相手は4列、自分は3段めを右へ）。
-   抜き牌は種類ごとに1枚＋「×N」（花の列・北の列）。相手の鳴いた牌も同じ大きさで、列は下の段まで使う。列の幅はいつも同じ（局の途中で卓が動かない）。
-   直す所：牌の大きさがばらばら・流局まぎわに3段めが詰まる・誰が何を抜いたか分かりにくい・横が余っている ---- */
-html.land .table { column-gap: 3px;
-  grid-template-columns: calc(var(--rh) + 6px) calc(var(--rh) * 2 + 16px) calc(var(--rh) * 4 + 6px) var(--cs) calc(var(--rh) * 4 + 6px) calc(var(--rh) * 2 + 16px) calc(var(--rh) + 6px);
-  grid-template-areas: "eL pL rL ce rR pR eR" "eL bL bL me bR bR eR"; }
 html.land .river.left, html.land .river.right { width: calc(var(--rh) * 4 + 6px); }
 html.land .river.me, html.land .rrow, html.land .rcol { overflow: visible; }
 /* 宣言牌（向きの違う牌）がある列は、その分だけ長い。下家の列は終わりが画面の上の端に近いので、その列だけ牌の間を半分に詰める */
@@ -1376,7 +1455,7 @@ html.kon .center { background: #0f2030; border-color: #5b829d; }
 html.kon .wind:not(.dealer) { background: #2f4d66; }
 html.kon .top { border-bottom-color: #35506a; }
 html.kon #infobig { background: rgba(6, 14, 22, .8); } html.kon #infobig .ibig { background: #10202e; }
-html.kon #sheet.res, html.kon #lobby { background: radial-gradient(130% 70% at 15% 0%, #1a3044 0%, #152738 45%, #0c1a26 100%) fixed; }
+html.kon #sheet.res { background: radial-gradient(130% 70% at 15% 0%, #1a3044 0%, #152738 45%, #0c1a26 100%) fixed; }
 html.kon.land #sheet.res:not(.one) .rtop { background: #16293b; }
 html.kon .rhand, html.kon .rp { background: rgba(4, 13, 22, .5); } html.kon .rpanel, html.kon .rline, html.kon .rflow, html.kon .rdiff { background: rgba(4, 13, 22, .45); } html.kon .rdora { background: rgba(4, 13, 22, .32); } html.kon .rmore { background: rgba(4, 13, 22, .3); } html.kon .panel h3.rwho2 { background: rgba(4, 13, 22, .55); } html.kon .rmid.art .rpanel { background: linear-gradient(90deg, rgba(4, 13, 22, .2), rgba(4, 13, 22, .6) 22%); }
 html.kon #winart { background: rgba(6, 14, 22, .76); } html.kon .ans-scene, html.kon .mtiles { background: #1c3346; }
@@ -1546,7 +1625,7 @@ html.land:not(.pai) #tsw.open :is(.tsk, .tsu) { order: 2; }   /* 前の並びは
 html.land:not(.pai) .land:not(.review) .ibox > #info { height: calc(100% - min(28px, calc(var(--SH) * .066)) - 8px); }   /* 前の並び：箱の下の端に切り替えが乗るので、字はその上まで */
 html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.open { top: 4px; }   /* 新しい並びは左上、上の帯のすぐ下 */
 </style>
-<link rel="stylesheet" href="kaisetsu.css?v=1.06.85-202612262358">
+<link rel="stylesheet" href="kaisetsu.css?v=1.06.87-202612270127">
 <style>#kai { --vw: 100vw; --vh: 100dvh; } #info .rvw { display: inline-block; } #info .rvw, #info .rvev { text-indent: 0; }</style>
 </head>
 <body>
@@ -1608,7 +1687,7 @@ html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.o
   <div class="inner">
     <section class="mtab" data-t="st">
     <h2>成績と設定</h2>
-    <button class="plain" id="tolobby" type="button">ロビーへ（教えて！ミオ先生・ルールを選ぶ）</button>
+    <button class="plain" id="tolobby" type="button">ロビーへ</button>
     <div id="stats"></div>
     <h3>Claude からのメモ</h3>
     <p id="note"></p>
@@ -1664,23 +1743,24 @@ html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.o
   <div class="inner" id="askbody"></div>
   <div class="foot" id="askfoot"></div>
 </div>
-<div class="panel" id="lobby" role="dialog" aria-label="ロビー">
-  <div class="inner" id="lobbybody"></div>
+<div class="panel on" id="lobby" role="dialog" aria-label="ロビー">
+  <div class="inner robi iri mada" id="lobbybody"><div class="rbart"><img class="rbbg" src="robi_noren.webp" alt="" draggable="false"></div><p class="rbmachi">少々お待ちください</p></div>
 </div>
-<div class="panel" id="mio" role="dialog" aria-label="教えて！ミオ先生">
+<div class="panel" id="mio" role="dialog" aria-label="習う">
+  <nav class="ntabs" aria-label="習うの項目"><button type="button" data-t="omoi">思い出す</button><button type="button" data-t="youten">要点</button><button type="button" data-t="jugyo">授業</button><button type="button" data-t="open">オープンの<wbr>基準</button></nav>
   <div class="inner" id="miobody"></div>
-  <div class="foot"><button class="act primary big" id="mioclose" type="button">ロビーに戻る</button></div>
+  <div class="foot"><div class="mfrow2"><button class="act pass big" id="mioclose" type="button">ロビーへ</button><button class="act primary big" id="miogo" type="button">この卓で打つ</button></div></div>
 </div>
 <div id="winart" aria-live="polite"></div>
 <div class="panel" id="prof" role="dialog" aria-label="キャラクター">
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.85-202612262358"></script>
-<script src="mio.js?v=1.06.85-202612262358"></script>
-<script src="engine.js?v=1.06.85-202612262358"></script>
-<script src="backend.js?v=1.06.85-202612262358"></script>
-<script src="app.js?v=1.06.85-202612262358"></script>
-<script src="kaisetsu.js?v=1.06.85-202612262358"></script>
+<script src="chara.js?v=1.06.87-202612270127"></script>
+<script src="mio.js?v=1.06.87-202612270127"></script>
+<script src="engine.js?v=1.06.87-202612270127"></script>
+<script src="backend.js?v=1.06.87-202612270127"></script>
+<script src="app.js?v=1.06.87-202612270127"></script>
+<script src="kaisetsu.js?v=1.06.87-202612270127"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@
 // ミオ卓（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.85';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.87';      // アプリの版。直して公開するたびに 0.01 上げる
 const ENGINE_VER = 'c13b1';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -874,6 +874,7 @@ function syncText() {
 function drawSync() {
   const e = $('sync');
   if (e) e.textContent = syncText();
+  drawRobiWarn();
 }
 // ログインの欄（Supabase のときだけ）
 async function drawAcct() {
@@ -2802,8 +2803,11 @@ function openMenu() {
 function setup() {
   relayout();
   $('menubtn').addEventListener('click', () => { if (playing || ending) { flash('演出が終わってから開いてください'); return; } openLobby(); });   // 1.05：対局中のボタンは「ロビー」（機能はロビーに集める）
-  $('tolobby').addEventListener('click', () => { $('menu').classList.remove('on'); openLobby(); });
-  $('mioclose').addEventListener('click', () => { $('mio').classList.remove('on'); openLobby(); });
+  ['lobby', 'mio', 'menu'].forEach((id) => $(id).addEventListener('click', pageGuard, true));
+  $('tolobby').addEventListener('click', () => pageTo(openLobby));
+  $('mioclose').addEventListener('click', () => pageTo(openLobby));
+  $('miogo').addEventListener('click', toTable);
+  document.querySelectorAll('#mio .ntabs button').forEach((b) => b.addEventListener('click', () => { mioTab = b.dataset.t; omoi = null; drawMio(-1); }));
   $('menuclose').addEventListener('click', () => $('menu').classList.remove('on'));
   $('profclose').addEventListener('click', () => $('prof').classList.remove('on'));
   $('winart').addEventListener('click', () => { if (ending && Date.now() >= skipAt) skip = true; });
@@ -2811,6 +2815,7 @@ function setup() {
   // 1.06.4：守りの間の押下は、守りを 0.4 秒のばす（連打が止むまで効かない）。縦向きは「次へ」と次の枚の「次の局へ」が同じ位置なので、0.4 秒を越えた連打が受け渡しの枚を飛ばしていた
   $('sheet').addEventListener('click', (e) => { if (Date.now() < sheetAt) { sheetAt = Date.now() + 400; e.stopPropagation(); e.preventDefault(); } }, true);
   document.querySelector('.app').addEventListener('click', (e) => { if (renda(e)) { e.stopPropagation(); e.preventDefault(); } }, true);
+  document.querySelector('.app').addEventListener('pointerdown', renda, { capture: true, passive: true });   // 自動で北を抜いている間は、押しても click が来ない。押し始めでも連打と数えて、守りを延ばす（ここでは止めない）
   $('hintsw').addEventListener('change', (e) => { G.hint = e.target.checked; saveLocal(); if (S && S.status !== 0 && !playing) draw(); });
   $('speed').addEventListener('change', (e) => { G.speed = Number(e.target.value); saveLocal(); });
   $('mnsw').addEventListener('change', (e) => { G.mn = e.target.checked; if (G.swk) { G.sw.p = G.mn ? 0 : 1; G.hold = G.decs.length; swDraw(); } saveLocal(); flash(G.swk ? '「北」の切り替えを変えました' : '次の局から、「北」の切り替えがこの形で始まります'); });
@@ -4576,60 +4581,171 @@ function phr(text) {
   String(text).split('|').forEach((w) => { if (w) f.appendChild(el('span', 'phr', w)); });
   return f;
 }
-function lobbyCard(title, sub, note, fn, cls) {
-  const b = el('button', 'lcard' + (cls ? ' ' + cls : ''));
+// ---- ロビー：上でルール（卓の札）を選ぶと、その卓の「習う・振り返る・打つ」が並ぶ。設定だけはルールに関わらないので、札の行の右端に留める ----
+//   ルールを足す時は TAKU に1つ足す（並びは変わらず、札が横へ増える）。札ごとの違い：tag＝名前の下の一言、soon＝まだ打てない（押せない）、
+//   narau・furi＝習う・振り返るを出す、play＝打つを押した時の動き（無ければ今の卓へ）
+//   夜話（読み物）の入口は、レイの台詞（.rbsay）の所に置く：読める話がある時だけ、台詞を押せる札に替える。それまでは何も出さない
+const FUDA = { tri: '<path d="M16 6 27 26H5z"/>', dbl: '<circle cx="16" cy="16" r="11"/><circle cx="16" cy="16" r="4"/>', san: '<path transform="scale(1.333)" stroke-width="2.4" stroke-linecap="round" d="M3.7 16.2 10.3 6.8M8.7 17.7 15.3 8.3M13.7 19.2 20.3 9.8"/>' };   // 札の印（32×32 の線画）
+//   sosa＝選べる操作、ana＝落とし穴、q＝思い出す5問（ルールの違い3問、打ち方2問）、p＝打ち方の要点（h 見出し・w わけ・c 変わる条件）。答えと結論は研究ノートに合わせる
+const TAKU = [{ id: 'go5', name: 'ロケット五等', mark: 'tri', col: '#e2b46a', narau: true, furi: true,
+  q: [
+    { t: '子の満貫をツモ。1人からもらう枚数は？', a: ['ロンと同じ枚数', 'ロンの半分'], ok: 0, why: '2人から、ロンと同じ枚数を1人ずつもらいます。' },
+    { t: 'オープンリーチは、リーチ込みで何翻？', a: ['2翻', '3翻'], ok: 0, why: 'リーチ込みで2翻。チップは3枚です。' },
+    { t: '流局した時の、テンパイ料の合計は？', a: ['5枚', '10枚'], ok: 1, why: '合計10枚。子の満貫の8枚より大きいです。' },
+    { t: '最初のテンパイ。ずっとダマで構えるのと、優位なのは？', a: ['ずっとダマ', '即リー'], ok: 1, why: '待ちが悪くても、ずっとダマで構えるよりは、即リーが優位です。' },
+    { t: '先制で、相手の傾向は分からない。オープンは、見た目枚数で何枚から？', a: ['7枚以上', '10枚以上'], ok: 1, why: '10枚以上からです。9枚はどちらでも、8枚以下はふつうのリーチです。' },
+  ],
+  sosa: 'リーチ、オープンリーチ、ポン、カン、北を抜く、見逃し（リーチの後も）。チーはありません。北は、設定で自動にもできます。',
+  ana: '相手のオープンリーチの待ち牌は切れません。手牌がそれだけになると、手詰まり放銃で役満払いです。',
+  p: [
+    { h: 'テンパイしたら、即リーです', w: '待ちが悪くても、ずっとダマで構えるよりは、即リーが優位です。', c: '見た目枚数で待ちが3枚以下、相手のリーチは無し、崩せば進む牌が38枚以上。3つ揃ったら、聴牌を崩すほうが優位です。' },
+    { h: '先制のオープンは、見た目枚数で10枚から', w: '期待は当然ツモる事で、2人からチップを取りに行きます。', c: '2人とも、オープンにも現物で降りる人なら、見た目枚数で7枚から開けます。' },
+    { h: 'リーチ1件なら、早くは降りない', w: '降りていても、ツモられれば放銃と同じ枚数を払います。', c: '降りる目安は、一向聴なら自分のツモがあと1回、二向聴ならあと4回です。オープンリーチを受けた時は別です。' },
+  ] },
+{ id: 'duo', name: 'DUO', mark: 'dbl', col: '#83bdb5', tag: '準備中', soon: true },
+{ id: 'zan', name: 'ザン', mark: 'san', col: '#d18580', tag: '準備中', soon: true }];
+let takuNow = 'go5';
+const fudaSvg = (r) => `<svg viewBox="0 0 32 32" fill="none" stroke="${r.col}" stroke-width="3" stroke-linejoin="round" aria-hidden="true">${FUDA[r.mark]}</svg>`;
+// 画面が替わった直後の 0.35 秒は押しても効かない（二度押しの2打めが、次の画面の同じ場所に当たらないように）。キーボード（場所が 0,0）は受ける
+let pageAt = 0;
+function pageGuard(e) { if (performance.now() < pageAt && (e.clientX || e.clientY)) { e.stopPropagation(); e.preventDefault(); } }
+function pageTo(open) { ['lobby', 'mio', 'menu'].forEach((id) => $(id).classList.remove('on')); pageAt = performance.now() + 350; open(); }
+// 卓へ。「打つ」を押した場所に手牌が来るので、次の局へと同じ守り（renda）を掛ける
+function toTable(e) {
+  if (e && (e.clientX || e.clientY)) { tableX = e.clientX; tableY = e.clientY; renLast = performance.now(); tableAt = renLast + 1000; renEnd = renLast + REN_MAX; }
+  noren();
+  pageTo(() => { if (rv) reviewClose(false); else if (S) draw(); });
+}
+// 成績と設定を、決めた項目から開く（縦の画面は1本に並ぶので、その項目まで送る）
+function openMenuAt(t) {
+  pageTo(() => {
+    openMenu(); menuTab(t);
+    if (!matchMedia(LANDQ).matches) { const s = document.querySelector(`#menu .mtab[data-t="${t}"]`); if (t === 'st') $('menu').scrollTop = 0; else if (s) s.scrollIntoView(); }
+  });
+}
+// 途中の局がある（自分で1回でも決めた、まだ記録に入っていない局）
+function handHalf() { return !!S && !handSaved(G) && G.decs.some((c, i) => !swAutoAt(i)); }
+// 途中の局をやめて、同じ局数・親・本場から配り直す。やめた局は通算にも記録にも入らないので、先に1回だけ確かめる
+function newHandAsk() {
+  const w = el('div', 'rbask'), d = el('div', ''), row = el('div', 'row');
+  d.setAttribute('role', 'dialog');
+  d.appendChild(el('b', '', `${G.handNo}局目を途中でやめますか`));
+  d.appendChild(el('p', '', 'やめた局は、通算にも記録にも入りません。親・本場・供託はそのままで、配り直します。'));
+  const no = el('button', 'act pass', 'やめない'), ok = el('button', 'act', 'やめて新しく打つ');
+  no.type = ok.type = 'button';
+  no.addEventListener('click', () => w.remove());
+  ok.addEventListener('click', (e) => { toTable(e); G.handNo--; startHand(false); });
+  row.appendChild(no); row.appendChild(ok); d.appendChild(row); w.appendChild(d);
+  pageAt = performance.now() + 350;
+  $('lobbybody').appendChild(w); no.focus();
+}
+function openLobby() { swIn = false; pageAt = performance.now() + 350; drawLobby(); $('lobby').classList.add('on'); }
+// 入口の絵とレイ。描き直しても同じ絵を使い回す（読み直しでちらつかない）。読めない時は、絵なしで出す
+const robiE = (() => {
+  const c = {}, mk = (k, cls, src) => () => { if (!c[k]) { const i = (cls && document.querySelector('#lobby .' + cls)) || el('img', cls); if (!i.src) { i.alt = ''; i.draggable = false; i.src = artSrc({ src }); } i.addEventListener('error', () => { i.hidden = true; }); if (i.complete && !i.naturalWidth && i.getAttribute('src')) i.hidden = true; c[k] = i; } return c[k]; };
+  return { bg: mk('bg', 'rbbg', 'robi_noren.webp'), rei: mk('rei', '', 'rei_welcome.webp'), taku: mk('taku', 'rbe', 'robi_taku.webp'), anna: mk('anna', 'nranna', 'rei_guide.webp') };
+})();
+// 店に入った時だけ：灯りが入り、レイ、打つ、ほかの順に出る。出そろうのを待たずに押せる
+function robiIri() {
+  const b = $('lobbybody'), i = robiE.rei();
+  b.classList.add('iri', 'mada');
+  const go = () => { b.classList.remove('mada'); setTimeout(() => b.classList.remove('iri'), 1800); };
+  Promise.race([i.decode ? i.decode().catch(() => 0) : 0, new Promise((f) => setTimeout(f, 1200))]).then(go);
+}
+// 席へ着く時：レイが席を示し、のれんが左右に開く（0.75 秒）。見た目だけで、押下は受けず、卓の進みも待たせない
+function noren() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.querySelectorAll('.noren').forEach((x) => x.remove());
+  const n = el('div', 'noren');
+  n.setAttribute('aria-hidden', 'true');
+  n.innerHTML = '<i></i><i></i>';
+  const a = robiE.anna();   // レイが席へ手を向ける。絵が間に合っていない時は、のれんだけ
+  if (a.complete && a.naturalWidth) n.appendChild(a); else n.classList.add('naku');
+  document.body.appendChild(n);
+  setTimeout(() => n.remove(), 900);
+}
+// 前の局の、自分の最後の捨て牌（振り返るの札の飾り。記録が無ければ空）
+function lastKawa() {
+  const d = el('span', 'rbkawa'), h = ARCH.hands[ARCH.hands.length - 1];
+  d.setAttribute('aria-hidden', 'true');
+  if (h && Array.isArray(h.kd)) h.decs.filter((c, i) => h.kd[i] === 1 && c >= 0 && c < 3000).slice(-6).reverse().forEach((c) => d.appendChild(tileEl(c % 1000, 'mt')));
+  return d;
+}
+function robiCard(title, sub, note, fn, cls) {
+  const b = el('button', 'rbcard' + (cls ? ' ' + cls : ''));
   b.type = 'button';
-  b.appendChild(el('b', 'ltitle', title));
-  if (sub) { const x = el('span', 'lsub'); x.appendChild(phr(sub)); b.appendChild(x); }
-  if (note) { const x = el('span', 'lnote'); x.appendChild(phr(note)); b.appendChild(x); }
-  if (fn) b.addEventListener('click', fn); else b.disabled = true;
+  b.appendChild(el('b', '', title));
+  const x = el('span', ''); x.appendChild(phr(sub)); b.appendChild(x);
+  if (note) { const y = el('small', ''); y.appendChild(phr(note)); b.appendChild(y); }
+  b.addEventListener('click', fn);
   return b;
 }
-function openLobby() { swIn = false; drawLobby(); $('lobby').classList.add('on'); }
+// 記録を送れていない時だけ出す1行（つながる前と、送れている時は出さない）
+function drawRobiWarn() {
+  const w = $('robiwarn');
+  if (!w) return;
+  const t = dbState === 'err' ? '記録を送れていません。端末には残っています' : dbState === 'none' && BACKEND === 'sb' ? '記録はこの端末だけです。ログインする' : '';
+  w.hidden = !t; w.textContent = t;
+}
 function drawLobby() {
-  const box = $('lobbybody');
+  robiE.bg();   // 前の絵を、消す前に控える
+  const box = $('lobbybody'), r = TAKU.find((x) => x.id === takuNow) || TAKU[0];
   box.replaceChildren();
-  box.className = 'inner lobby2';
-  // 左：ミオの立ち絵（横向きだけ。画面の下の端にそろえる）。縦向きは、吹き出しの横に上半身
-  const art = el('div', 'lart');
-  if (typeof GUIDE !== 'undefined') art.innerHTML = charaSvgOf(GUIDE, false);
-  box.appendChild(art);
-  const main = el('div', 'lmain');
   const B = window.MIO_BOOK, n = B ? B.chapters.length : 0, rd = mioRead();
-  const nr = B ? B.chapters.filter((c, i) => rd[i]).length : 0;
-  const live = S && S.status > 0;
-  const tot = G.totals ? G.totals[G.human] | 0 : 0;
-  // ミオのあいさつと案内（読んでいない章があれば、そこから）
-  const say = el('div', 'lsay');
-  say.appendChild(mioBust(''));
-  const bub = el('div', 'lbub');
-  const hi = el('b', ''); hi.appendChild(phr('ミオ卓へ|ようこそ。')); bub.appendChild(hi);
-  bub.appendChild(phr(live ? `${G.handNo}局目の|つづきから|打てるよ。` : 'コンピュータ2人と、|1局ずつ|打てるよ。'));
-  if (n && nr === 0) bub.appendChild(phr('「教えて！ミオ先生」の|第一章から|読んでみてね。'));
-  else if (n && nr < n) bub.appendChild(phr(`「教えて！ミオ先生」は|${nr}／${n}章まで|読んだね。|迷った場面は、|期待値で|考えましょう。`));
-  else bub.appendChild(phr('迷った場面は、|期待値で|考えましょう。'));
-  say.appendChild(bub);
-  main.appendChild(say);
-  const hd = el('div', 'lhead');
-  hd.appendChild(el('h2', '', 'ロビー'));
-  hd.appendChild(el('p', 'small', 'あそぶものを選んでください。'));
-  main.appendChild(hd);
-  const grid = el('div', 'lgrid');
-  grid.appendChild(lobbyCard('ミオ卓', 'ロケット5等3麻', `${live ? `${G.handNo}局目の|つづき` : 'はじめる'}・|通算 ${signed(tot)}枚`, () => { $('lobby').classList.remove('on'); if (rv) reviewClose(false); else if (S) draw(); }, 'main'));
-  const mc = lobbyCard('教えて！ミオ先生', '打ち方の|要点', n ? `読んだ章 ${nr}／${n}` : '準備中', n ? () => { $('lobby').classList.remove('on'); openMio(-1); } : null, 'mio');
-  mc.prepend(mioFace('sm'));
-  grid.appendChild(mc);
-  const nd = drillCands().length, dn = drillDone();
-  const nleft = drillCands().filter((c) => !(drillIdOf(c) in dn)).length;
-  grid.appendChild(lobbyCard('あなたの局から何切る', 'ミオと違う選択を|した場面', nd ? `${nd}問・|まだ解いていない ${nleft}問` : 'まだ問題は|ありません', nd ? drillStart : null, 'sub'));
+  const nr = B ? B.chapters.filter((c, i) => rd[i]).length : 0, nx = B ? B.chapters.findIndex((c, i) => !rd[i]) : -1;
+  const mid = S && (G.handNo > 1 || G.decs.length > 0), half = handHalf(), tot = G.totals ? G.totals[G.human] | 0 : 0;
+  const mk = (tag, cls, fn, label) => { const b = el(tag, cls); if (tag === 'button') { b.type = 'button'; b.addEventListener('click', fn); } if (label) b.setAttribute('aria-label', label); return b; };
+  // 左：入口の絵とレイ（押すとプロフィール）。絵が読めない時は、絵なしで出す
+  const art = el('div', 'rbart');
+  art.appendChild(robiE.bg());
+  art.appendChild(el('span', 'rbhi'));
+  const rei = mk('button', 'rbrei', () => openProfile(1), 'レイのプロフィール');
+  rei.appendChild(robiE.rei());
+  art.appendChild(rei);
+  const say = el('p', 'rbsay');
+  const last = ARCH.hands.length ? Date.parse(ARCH.hands[ARCH.hands.length - 1].t) : NaN;
+  say.appendChild(el('b', '', '麻雀 月待'));
+  say.appendChild(document.createTextNode(half ? '卓はそのままにしてあるわ。' : last < Date.now() - 7 * 864e5 ? '久しぶりね。どうぞ。' : mid || ARCH.hands.length ? '席、空いてるわよ。' : '初めての方かしら。どうぞ。'));
+  art.appendChild(say);
+  box.appendChild(art);
+  // 右：卓の札 → 習う・振り返る・打つ
+  const main = el('div', 'rbmain'), head = el('div', 'rbhead'), top = el('div', 'rbtaku');
+  TAKU.forEach((x) => {
+    const b = x.soon ? mk('span', 'rbfuda soon') : mk('button', 'rbfuda', () => { takuNow = x.id; drawLobby(); });
+    b.style.setProperty('--c', x.col);
+    if (!x.soon) b.setAttribute('aria-pressed', String(x === r));
+    b.innerHTML = fudaSvg(x);
+    const t = el('span', '', x.name);
+    if (x.tag) t.appendChild(el('small', '', x.tag));
+    b.appendChild(t);
+    top.appendChild(b);
+  });
+  head.appendChild(top);
+  const set = mk('button', 'rbset', () => openMenuAt('set'));
+  set.textContent = '設定';
+  head.appendChild(set);
+  main.appendChild(head);
+  const warn = mk('button', 'rbwarn', () => openMenuAt('rec'));
+  warn.id = 'robiwarn'; warn.hidden = true;
+  main.appendChild(warn);
+  const grid = el('div', 'rbgrid' + (r.narau || r.furi ? '' : ' hitotsu'));
+  if (r.narau) grid.appendChild(robiCard('習う', nx < 0 ? '打ち方の|要点' : nr ? `次は|${B.chapters[nx].no}` : '打ち方を|第一章から', n ? (nx < 0 ? `${n}章とも|読んだ` : nr ? `${n}章のうち|${nr}章を|読んだ` : `全部で|${n}章`) : '', () => pageTo(() => openMio(-1)), 'hon'));
   const nNew = ASK.filter((a) => !a.follow && a.status === 'answered' && !a.seen).length;
-  grid.appendChild(lobbyCard('成績と設定', '', nNew ? `解析の返事が|${nNew}件|来ています` : '解析の依頼・|振り返り・|相手の型', () => { $('lobby').classList.remove('on'); openMenu(); }, 'sub' + (nNew ? ' hasnew' : '')));
-  grid.appendChild(lobbyCard('ほかのルール', '', '準備中', null, 'sub soon'));
-  const sc = el('div', 'lscroll');   // 横向きでは、カードの枠だけが動く
-  sc.appendChild(grid);
-  // 1.05：バージョンは「成績と設定」の中だけに出す（低い画面でロビーの下が切れていた）
-  main.appendChild(sc);
+  if (r.furi) grid.appendChild(robiCard('振り返る', nNew ? `解析の返事が|${nNew}件` : '前の局の|見直しと成績', `通算 ${signed(tot)}枚`, () => openMenuAt(nNew ? 'ask' : 'st'), nNew ? 'new' : '')).appendChild(lastKawa());
+  const go = mk('button', 'rbgo', r.play || toTable);
+  go.style.setProperty('--c', r.col);
+  go.appendChild(robiE.taku());
+  const bar = el('span', 'rbbar');
+  bar.appendChild(el('b', '', mid ? 'つづきから打つ' : 'この卓で打つ'));
+  bar.appendChild(el('span', '', mid ? (S.status > 0 ? `${G.handNo}局目の途中` : `${G.handNo}局目まで終了`) : '1局ずつ精算'));
+  go.appendChild(bar);
+  const play = el('div', 'rbplay');
+  play.appendChild(go);
+  if (half) { const b = mk('button', 'rbnew', newHandAsk); b.textContent = '新しく打つ'; play.appendChild(b); }
+  grid.appendChild(play);
+  main.appendChild(grid);
   box.appendChild(main);
+  drawRobiWarn();
 }
 // 牌の並びの文字（mio.js の 'tiles'）→ 牌番号の列（-1 は、かたまりの切れ目）
 function mioTiles(str) {
@@ -4712,26 +4828,80 @@ function mioBlock(b) {
   }
   return el('p', 'mp', String(a || ''));
 }
+// 「習う」：授業（章の一覧）とオープンの基準。章を開いている間は項目を隠し、本文を広く使う
+let mioTab = 'jugyo', omoi = null;   // omoi＝思い出す5問の途中 { i 何問め, a 選んだ答え }。覚えておくのはこの画面の間だけ
+const mioGo = (t) => () => { mioTab = t; pageAt = performance.now() + 350; drawMio(-1); };
+function mioBtn(cls, text, fn) { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; }
+function omoiEl(r) {
+  const d = el('div', 'omoi'), Q = r.q, go = el('div', 'row');
+  const start = () => { omoi = { i: 0, a: [] }; mioGo('omoi')(); };
+  if (!omoi) {
+    d.appendChild(el('h2', '', '5問で思い出す'));
+    d.appendChild(el('p', '', `「この卓のルール、打つ前におさらいできるよ。」（${CHARS[1].short}）`));
+    [['選べる操作', r.sosa], ['落とし穴', r.ana]].forEach(([t, x]) => { const y = el('p', 'yjo'); y.appendChild(el('b', '', t)); y.appendChild(document.createTextNode(x)); d.appendChild(y); });
+    d.appendChild(el('p', 'small', 'ルールの違いが3問、打ち方が2問です。答えは成績に入りません。'));
+    go.appendChild(mioBtn('act mnext', '5問を始める', start));
+    go.appendChild(mioBtn('act pass', '要点から読む', mioGo('youten')));
+  } else if (omoi.i >= Q.length) {
+    const ng = Q.filter((x, i) => omoi.a[i] !== x.ok);
+    d.appendChild(el('h2', '', ng.length ? `抜けていたのは${ng.length}つ` : '全部合っていました'));
+    ng.forEach((x) => { const c = el('div', 'mles'); c.appendChild(el('h3', '', x.t)); c.appendChild(el('p', '', x.why)); d.appendChild(c); });
+    go.appendChild(mioBtn('act mnext', '要点へ進む', mioGo('youten')));
+    go.appendChild(mioBtn('act pass', 'もう一度', start));
+  } else {
+    const x = Q[omoi.i], my = omoi.a[omoi.i];
+    d.appendChild(el('p', 'small', `${omoi.i + 1}／${Q.length}問め`));
+    d.appendChild(el('h2', '', x.t));
+    const an = el('div', 'omans');
+    x.a.forEach((t, k) => {
+      const b = mioBtn('' + (my === undefined ? '' : k === x.ok ? 'ok' : k === my ? 'ng' : ''), t, () => { if (omoi.a[omoi.i] !== undefined) return; omoi.a[omoi.i] = k; mioGo('omoi')(); });
+      if (my !== undefined) { b.disabled = true; if (k === x.ok) b.prepend('○ '); else if (k === my) b.prepend('× '); }
+      an.appendChild(b);
+    });
+    d.appendChild(an);
+    if (my !== undefined) {
+      d.appendChild(el('p', '', x.why));
+      go.appendChild(mioBtn('act mnext', omoi.i + 1 < Q.length ? '次の問題' : '結果を見る', () => { omoi.i++; mioGo('omoi')(); }));
+    }
+  }
+  if (go.childNodes.length) d.appendChild(go);
+  return d;
+}
+function youtenEl(r) {
+  const d = el('div', 'omoi');
+  d.appendChild(el('p', 'small', 'コンピュータどうしの対局で計算しています。'));
+  r.p.forEach((x, i) => {
+    const c = el('div', 'mles');
+    c.appendChild(el('h3', '', `${i + 1}．${x.h}`));
+    c.appendChild(el('p', '', x.w));
+    const y = el('p', 'yjo'); y.appendChild(el('b', '', '変わる条件')); y.appendChild(document.createTextNode(x.c)); c.appendChild(y);
+    d.appendChild(c);
+  });
+  const go = el('div', 'row');
+  go.appendChild(mioBtn('act mnext', '授業へ進む', mioGo('jugyo')));
+  d.appendChild(go);
+  return d;
+}
 function openMio(ci) { drawMio(ci); $('mio').classList.add('on'); }
 function drawMio(ci) {
   const B = window.MIO_BOOK, box = $('miobody');
   box.replaceChildren();
   box.scrollTop = 0;
   if (!B) { box.appendChild(el('p', 'small', '読み込めませんでした。ページを開き直してください。')); return; }
-  const rd = mioRead();
-  if (ci < 0 || ci >= B.chapters.length) {
-    const hd = el('div', 'mhead');
-    hd.appendChild(mioFace('lg'));
-    const tx = el('div', 'mhtext');
-    tx.appendChild(el('h2', '', '教えて！ミオ先生'));
-    tx.appendChild(rich('p', 'mbub', 'ロケット5等3麻で勝つための要点を、7つの章にまとめたよ。数字は、コンピュータどうしを数十万局打たせた打ち比べの「1回あたりの得（枚）」です。'));
-    hd.appendChild(tx);
-    box.appendChild(hd);
+  const rd = mioRead(), top0 = ci < 0 || ci >= B.chapters.length;
+  $('mio').classList.toggle('ichiran', top0);
+  document.querySelectorAll('#mio .ntabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.t === mioTab)));
+  const tk = TAKU.find((x) => x.id === takuNow) || TAKU[0];
+  if (top0 && mioTab === 'omoi') { box.appendChild(omoiEl(tk)); return; }
+  if (top0 && mioTab === 'youten') { box.appendChild(youtenEl(tk)); return; }
+  if (top0 && mioTab === 'open') { box.appendChild(openRulesEl()); return; }
+  if (top0) {
+    const nx = B.chapters.findIndex((c, i) => !rd[i]);
     const list = el('div', 'mchaps');
     B.chapters.forEach((c, i) => {
-      const b = el('button', 'mchap' + (rd[i] ? ' read' : ''));
+      const b = el('button', 'mchap' + (rd[i] ? ' read' : '') + (i === nx ? ' nx' : ''));
       b.type = 'button';
-      b.appendChild(el('span', 'mno', c.no));
+      b.appendChild(el('span', 'mchn', c.no));
       const t = el('span', 'mct');
       t.appendChild(el('b', '', c.title));
       t.appendChild(el('span', 'msub', c.sub));
@@ -4743,6 +4913,18 @@ function drawMio(ci) {
       list.appendChild(b);
     });
     box.appendChild(list);
+    const cs = drillCands(), dn = drillDone(), nleft = cs.filter((c) => !(drillIdOf(c) in dn)).length;
+    if (cs.length) {
+      const b = el('button', 'mchap'), t = el('span', 'mct');
+      b.type = 'button';
+      t.appendChild(el('b', '', 'あなたの局から何切る'));
+      t.appendChild(el('span', 'msub', 'ミオと違う選択をした場面'));
+      b.appendChild(t);
+      b.appendChild(el('span', 'mmark', nleft ? `残り ${nleft}／${cs.length}問` : `${cs.length}問 解いた`));
+      b.addEventListener('click', drillStart);
+      box.appendChild(b);
+    }
+    box.appendChild(el('p', 'small', '授業の数字は、コンピュータどうしを数十万局打たせた打ち比べの「1回あたりの得（枚）」です。'));
     return;
   }
   const c = B.chapters[ci];
@@ -4752,7 +4934,7 @@ function drawMio(ci) {
   back.type = 'button';
   back.addEventListener('click', () => drawMio(-1));
   top.appendChild(back);
-  top.appendChild(el('span', 'mno', c.no));
+  top.appendChild(el('span', 'mchn', c.no));
   box.appendChild(top);
   const board = el('div', 'mboard');
   const bt = el('div', 'mbtext');
@@ -4789,7 +4971,8 @@ async function main() {
   mioMigrate();
   setup();
   loadArchive();
-  try { await loadEngine(); } catch (e) { $('info').textContent = 'エンジンを読み込めませんでした。ページを開き直してください。'; return; }
+  robiE.rei(); robiE.taku();   // 入口の絵は、エンジンと一緒に読み始める
+  try { await loadEngine(); } catch (e) { $('lobby').classList.remove('on'); $('info').textContent = 'エンジンを読み込めませんでした。ページを開き直してください。'; return; }
   const v = loadLocal();
   if (v) {
     Object.assign(G, { sid: v.sid, handNo: v.handNo | 0, dealer: v.dealer | 0, honba: v.honba | 0, kyotaku: v.kyotaku | 0, totals: v.totals || [0, 0, 0], pol: v.pol || [23, 23, 23], polv: v.polv | 0, handPol: v.handPol || null,
@@ -4805,7 +4988,8 @@ async function main() {
     G.sid = newSid();
     startHand(false);
   }
-  openLobby();
+  openLobby(); robiIri();
+  setTimeout(robiE.anna, 600);
   connectDb();
   // 和了のカットインで使う表情差分を先に読んでおく（初めての和了で絵が遅れないように）
   setTimeout(() => { if (typeof ART_IMG !== 'undefined') ['rei_good', 'koko_good', 'koko_cutin', 'rei_riichi', 'koko_riichi'].forEach((k) => { if (ART_IMG[k]) { const im = new Image(); im.src = artSrc(ART_IMG[k]); } }); }, 2500);
