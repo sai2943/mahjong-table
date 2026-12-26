@@ -1047,7 +1047,7 @@ html.land .table > .dorabox.dflash { animation: dflash 1.5s ease-out 1; border-r
 #tmid { display: none; }
 html.land .top > #tmid { display: flex; flex: 1 1 auto; min-width: 0; justify-content: center; align-items: center; overflow: hidden; }
 html.land #tmid .cmid { position: static; transform: none; display: flex; flex-direction: row; flex-wrap: nowrap; align-items: baseline; column-gap: 12px; max-width: none; white-space: nowrap; }
-html.land #tmid .cmid b { font-size: 15px; }
+html.land #tmid .cmid b { font-size: 15px; font-variant-numeric: tabular-nums; }
 html.land #tmid .cmid > b:first-child { white-space: nowrap; }
 html.land #tmid .cmid .cleft { font-size: 13px; }
 html.land #tmid .cmid .csticks { display: inline; flex-basis: auto; font-size: 12px !important; }
@@ -1078,7 +1078,7 @@ html.land main > #handrow { padding-bottom: 3px; }
 html.land #bandL .bl1:empty { display: none; }
 /* T6d：対局中の割り付け。説明の箱は左下の枠いっぱい、「おまかせ」「戻す」は上の帯（ドラ表示の右。「ロビー」とは局の字をはさんで離す）、右下の枠は宣言のボタンだけ */
 html.land #bandL > .ibox { flex: 1 1 auto; align-self: stretch; min-height: 0; margin-top: max(0px, calc(var(--rw) / 3 - 7px)); }   /* 上家の捨て牌の宣言牌の段（rw/3 ほど下へ伸びる）に掛からない */
-html.land .top > #actl { order: -1; display: flex; flex: none; gap: 6px; flex-wrap: nowrap; align-items: center; }
+html.land .top > #actl { order: -1; display: flex; flex: none; gap: 6px; flex-wrap: nowrap; align-items: center; justify-content: flex-start; width: 58px; }   /* 幅は決めておく（「相談」「早送り」・何も無い時で、隣のドラ表示が動かない） */
 html.land .top:has(> #actl) > #tmid { justify-content: flex-end; padding-right: 6px; }   /* 局の字は「ロビー」の左に寄せて固定（表示牌が増えても動かない）。左から「おまかせ・戻す」「ドラ表示」 */
 html.land .top > #actl .act { min-height: 32px; min-width: 0; padding: 0 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: rgba(0, 0, 0, .22); }
 html.land body:not(.review) #bandR { padding-left: calc(var(--rw) / 3 + var(--rx, 0) * var(--rw) + min(var(--rx, 0) * 1000px, 6px)); }   /* T8：自分の河の宣言牌の段が伸びたぶんも空ける */
@@ -1294,8 +1294,9 @@ html.kon .t.rv.last { --ring: 0 0 0 2px #6fc3ff, 0 0 0 3px #0c1a26; }   /* 最�
    線は卓の端から端まで（上の帯の下〜手牌の下）。鳴いた牌と手牌の間は、牌の幅の半分以上空ける（app.js の lineSeat）。前の絵に戻した時は、並びも前のまま */
 html.land.pai { --men: .9; --LN: calc(var(--rh) + 6px); --NK: calc(var(--LN) + 14px); --so0: calc(var(--rw) * var(--atsu)); --pai4: calc(var(--rw) * var(--men) * 4);
   --LW: min(calc(var(--rw) * 1.6), calc((var(--SW) - var(--LN) * 2 - 14px) / 14.4), 72px); }
-/* 手牌を少し大きく：--KT＝手牌の幅が河の牌の何倍か（前は 1.6）。増えた高さのぶんだけ、河の牌の大きさ（--rw）を縮める（約1.7%） */
-html.land.pai { --KT: 1.75; --rw: min(56px, calc((var(--SH) - 20.5px) / (13.8 + (var(--KT) - 1.6) * 1.56)), calc((var(--SH) - 54.5px) / 12.4667), calc((var(--SW) - 78px) / 24.667)); --LW: min(calc(var(--rw) * var(--KT)), calc((var(--SW) - var(--LN) * 2 - 14px) / 14.4), 72px); }
+/* 手牌を少し大きく：--KT＝手牌の幅が河の牌の何倍か（前は 1.6）。増えた高さのぶんだけ、河の牌の大きさ（--rw）を縮める */
+html.land.pai { --KT: 1.80; --rw: min(56px, calc((var(--SH) - 20.5px) / (13.8 + (var(--KT) - 1.6) * 1.56)), calc((var(--SH) - 54.5px) / 12.4667), calc((var(--SW) - 78px) / 24.667)); --LW: min(calc(var(--rw) * var(--KT)), calc((var(--SW) - var(--LN) * 2 - 2px) / 14.4), 72px); }
+html.land.pai #handrow .rgt:not(:has(.meld)) { padding-left: calc(var(--LW) * 1.35); }   /* 鳴きが無い時は、手牌とツモ牌で横いっぱい */
 html.land.pai .table { width: 100%; justify-content: center; position: relative; --pup: 0px; }
 html.land.pai .table > .aband, html.land.pai #edgeL, html.land.pai #edgeR, html.land.pai #pullL, html.land.pai #pullR, html.land.pai #mypull { grid-area: auto; position: absolute; margin: 0; }
 /* 相手の線 */
@@ -1359,7 +1360,7 @@ html.land.pai .center > :is(.cside, .stick) { display: none; }
 .sybox .sy { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 46%; height: 36%; border-radius: 10px; background: rgba(12, 24, 40, .86); box-shadow: inset 0 0 0 1px rgba(176, 138, 76, .55); color: #f3ead6; line-height: 1.05; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; } .sybox .sy.oy { box-shadow: inset 0 0 0 1.5px #ffc566; }
 .sybox .left { left: 3%; top: 12%; } .sybox .right { right: 3%; top: 12%; } .sybox .bottom { left: 27%; bottom: 9%; }
 .sybox .k { font-size: calc(var(--rw) * .42); color: #d8cba9; } .sybox .v { font-size: calc(var(--rw) * .7); } .sybox .v.nagai { font-size: calc(var(--rw) * .6); } .sybox .v b { font-weight: 800; } .sybox .v small { font-size: calc(var(--rw) * .4); margin-left: 1px; } .sybox .v.m { color: #ff9d8f; } .sybox .v.p { color: #ffd970; }
-html.land.pai #tmid .cleft { display: none; } html.land.pai #tmid .cme { white-space: nowrap; margin-left: 10px; color: var(--muted); } html.land.pai #tmid .cme b { color: #ffe9a8; } html.land.pai #tmid .cten { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -.28em; margin-right: 1px; background: url("chip_ten.webp") 0 0 / 100% 100%; }
+html.land.pai #tmid .cleft { display: none; } html.land.pai #tmid .cme { white-space: nowrap; margin-left: 10px; color: var(--muted); } html.land.pai #tmid .cme b { color: #ffe9a8; display: inline-block; min-width: 4ch; text-align: right; } html.land.pai #tmid .cten { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -.28em; margin-right: 1px; background: url("chip_ten.webp") 0 0 / 100% 100%; }
 /* 手番の相手：顔の縁を明るく（リーチの赤い光とは別。リーチ中は赤い光を保って縁だけ） */
 html.land.pai .center .ficon.teban .fc { border-color: #fff4d6; outline: 1.5px solid rgba(255, 244, 214, .75); outline-offset: 1px; }
 /* リーチのチップ：その人の顔の下の札と1つにまとめる（リーチ＝1枚、オープン＝3枚を重ねる）。盤には置かない */
@@ -1564,10 +1565,10 @@ html.land.pai #tsw.open .tsk { order: -1; width: calc(100% - 6px); } html.land.p
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.39-202612261311"></script>
-<script src="mio.js?v=1.06.39-202612261311"></script>
-<script src="engine.js?v=1.06.39-202612261311"></script>
-<script src="backend.js?v=1.06.39-202612261311"></script>
-<script src="app.js?v=1.06.39-202612261311"></script>
+<script src="chara.js?v=1.06.41-202612261404"></script>
+<script src="mio.js?v=1.06.41-202612261404"></script>
+<script src="engine.js?v=1.06.41-202612261404"></script>
+<script src="backend.js?v=1.06.41-202612261404"></script>
+<script src="app.js?v=1.06.41-202612261404"></script>
 </body>
 </html>

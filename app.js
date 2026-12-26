@@ -2,7 +2,7 @@
 // ミオ卓（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.39';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.41';      // アプリの版。直して公開するたびに 0.01 上げる
 const ENGINE_VER = 'c12f4';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -725,6 +725,7 @@ const BLANK = { players: [0, 1, 2].map(() => ({ riichi: false, open: false, meld
 async function settle(prevE, from, keepSkip) {   // keepSkip：早送りの途中で自動の答えをはさんだ時は、早送りのまま続ける
   const lastE = S.ev;
   if (G.speed > 0 && lastE > prevE) {
+    nextDrawn = S.status === 1 && !S.pafter ? S.pdrawn : -1;   // この後の自分の番のツモ牌（局の初めは前の場面が無く、どれがツモ牌か分からないので、先に見ておく）
     playing = true; skip = !!keepSkip;
     let was = from || BLANK;
     try {   // 1.05：途中で何かが失敗しても playing を残さない（残ると、手牌を押しても何も起きなくなる）
@@ -1475,23 +1476,35 @@ function drawnNow() {
   if (S.status === 1) { if (S.pafter) return -1; if (S.pdrawn >= 0) return S.pdrawn; }
   else if (S.status === 0) { const w = (S.wins || []).find((x) => x.who === G.human && x.tsumo); return w && w.tile >= 0 ? w.tile : -1; }
   else if ((S.status === 3 || S.status === 4) && S.pdrawn >= 0) return S.pdrawn;   // ツモ和了・リーチ後の暗槓の問い
-  return h.includes(myDrawn) ? myDrawn : -1;
+  return h.includes(myDrawn) ? myDrawn : playing && h.includes(nextDrawn) ? nextDrawn : -1;
 }
 function trackDrawn(prev, cur) {
   const h = cur.players[G.human].hand;
   if (h.length % 3 !== 2) { myDrawn = -1; return; }
   const ph = prev && prev.players && prev.players[G.human].hand;
-  if (ph && ph.length === h.length - 1) {
-    const had = new Set(ph);
-    const nt = h.find((t) => !had.has(t));
-    myDrawn = nt === undefined ? -1 : nt;
-  }
+  if (!ph) return;
+  // 前の場面に無かった牌が1枚だけなら、それがツモ牌（抜いて補充した時は、枚数が同じまま1枚入れ替わる）
+  const had = new Set(ph), nt = h.filter((t) => !had.has(t));
+  if (nt.length === 1 && ph.length >= h.length - 1) myDrawn = nt[0];
 }
+// 手牌の並び。ふだんは牌の順。自分の番に北・華を1枚だけ抜いた時は並べ替えず、抜いた牌の場所へ前のツモ牌を入れ、補充の牌を右端に置く（残る牌は動かない）。次に切った時に、まとめて並べる。
+// 最初の打牌の前と、同じ番に2枚以上抜いた時は、順でない牌が増えて読みにくいので、抜くたびに前のツモ牌を牌の順の所へ入れる（補充の牌は右端のまま）
+let handSeq = { k: '', q: [], n: 0 };   // n＝この番に入れ替えた枚数
 function handOrder() {
   const me = S.players[G.human];
   const list = me.hand.map((t, j) => ({ t, o: S.opts ? S.opts.tiles[j] : null }));
   const drawn = drawnNow();
-  const rest = list.filter((x) => x.t !== drawn).sort((x, y) => x.t - y.t);
+  let rest = list.filter((x) => x.t !== drawn).sort((x, y) => x.t - y.t);
+  if (!rv && S.status !== 0) {
+    const k = [G.sid, G.handNo, me.river.length, me.melds.map((m) => m.tiles.length).join('')].join(':'), ids = rest.map((x) => x.t);
+    if (handSeq.k === k) {
+      const now = new Set(ids), old = new Set(handSeq.q), came = ids.filter((t) => !old.has(t)), q = [];
+      handSeq.q.forEach((t) => { if (now.has(t)) q.push(t); else if (came.length) { q.push(came.shift()); handSeq.n++; } });
+      handSeq.q = q.concat(came);
+      if (handSeq.n > 1 || !me.river.length || (handSeq.q.length % 3 === 1 && q.length !== handSeq.q.length)) handSeq.q = ids;   // 増えただけの時も、ふつうに並べる
+    } else handSeq = { k, q: ids, n: 0 };
+    const at = new Map(rest.map((x) => [x.t, x])); rest = handSeq.q.map((t) => at.get(t));
+  }
   const d = list.find((x) => x.t === drawn);
   return { rest, drawn: d || null, n: list.length };
 }
@@ -1530,8 +1543,10 @@ function drawHand() {
     b.setAttribute('aria-label', tileLabel(x.t));
     box.appendChild(b);
   };
-  rest.forEach((x) => add(x));
+  const tail = !rv && !drawn && n % 3 === 2 ? rest.length - 1 : -1;   // 鳴いた後・親の最初の手番：右端の1枚を、ツモ牌の場所に置く（切った後に、手牌の左端が動かない）
+  rest.forEach((x, i) => { if (i !== tail) add(x); });
   if (newSeat()) dmLink(box.children);
+  if (tail >= 0) add(rest[tail], ' drawn');
   if (drawn) add(drawn, ' drawn');
   if (drawn && newSeat() && !rv && S.status !== 0 && isDora(drawn.t)) {   // ツモって来たドラ：光が1度通る。途中で描き直しても、続きから
     const k = G.sid + ':' + G.handNo + ':' + drawn.t, now = performance.now();
@@ -1545,8 +1560,8 @@ function drawHand() {
     ph.setAttribute('aria-hidden', 'true');
     ph.appendChild(tileEl(rest[0].t, 'lg'));
     box.appendChild(ph);
-  } else if (rest.length) {
-    // 14枚目がツモ牌でないとき（鳴いたあと・親の最初の手番）：全部並べて、ツモ牌の前の隙間だけ空ける（並びの幅を変えない）
+  } else if (rest.length && tail < 0) {
+    // 振り返りで、14枚目がツモ牌でないとき（鳴いたあと・親の最初の手番）：全部並べて、ツモ牌の前の隙間だけ空ける（並びの幅を変えない）
     const gp = el('span', 'drawgap');
     gp.setAttribute('aria-hidden', 'true');
     box.appendChild(gp);
@@ -1612,7 +1627,8 @@ function drawActions() {
     if (!ending && !resMustSee()) right.appendChild(btn('次の局へ', 'call', () => { skip = true; startHand(false); }));
     return;
   }
-  if (playing) { left.appendChild(btn('早送り', 'ghost', () => { skip = true; })); return; }
+  // 左のボタンは、相手の番も出したままにする（出たり消えたりすると、隣のドラ表示が左右に揺れる）。早送りは、自分のリーチの後だけ
+  if (playing) { if (S.players[G.human].riichi) left.appendChild(btn('早送り', 'ghost', () => { skip = true; })); else if (db) left.appendChild(btn('相談', 'ghost', () => flash('相談は、自分の番に送れます'))); return; }
   if (S.status === 2) {
     info.appendChild(el('p', 'ask', `${seatName(S.pfrom)}の ${tileLabel(S.ptile)}`));
     if (G.hint) info.appendChild(el('p', 'hint', `bot なら：${S.sugPon ? 'ポン' : 'スルー'}`));
@@ -2902,6 +2918,7 @@ const EV_N = 200, EV_CHUNK = 20;
 let rv = null;                 // 振り返り中の情報（なければ null）
 let curStart = { d: 0, h: 0, k: 0, pol: [23, 23, 23], mn: 0 };   // いまの局の始まり（振り返りから戻るとき、いまの局を作り直すのに使う）
 let handSig = '', handChangedAt = 0;
+let nextDrawn = -1;
 let myDrawn = -1;               // 1手ずつ見せている途中の、自分のツモ牌（drawnNow を参照）
 function diffIdx(decs, sugs, kinds) {
   const out = [];
