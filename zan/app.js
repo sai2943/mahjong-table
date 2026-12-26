@@ -2707,7 +2707,7 @@ function openRulesEl() {
   list('使える場面', ['先制リーチの時だけ。追っかけリーチは、この決まりの対象外です。',
     'リーチするかどうか、どの牌を切るかは、この決まりでは決めません。決めた後の、普通のリーチかオープンかの2択だけです。',
     'フリテンでも、ダマでロンできる役がなくても、先制リーチをすると決めた後は同じ決まりを使います。それぞれに分けた時の期待値の差は、まだ確かめていません。',
-    '研究で指定した打ち方を相手にした計算で確かめた決まりです（ミオ卓の相手とは版が違います）。人が相手の時にも成り立つかは、まだ確認できていません。']);
+    '研究で指定した打ち方を相手にした計算で確かめた決まりです（月待の相手とは版が違います）。人が相手の時にも成り立つかは、まだ確認できていません。']);
   list('9枚をどちらでも正解にする理由', ['枚数だけの決まりを比べると、上位の2つは「9枚以上で開ける」と「10枚以上で開ける」でした。この2つで答えが分かれるのが9枚です。',
     'どちらの期待値が高いかは、研究では決まっていません（配牌と山を替えて計算し直すと首位が入れ替わり、調べた卓によって、有利なほうが逆になりました）。']);
   list('ミオの基準との違い', ['相手と、ヒントの手は、この決まりではなく、ミオの基準で打ちます。ミオの基準は、先制でリーチする場合、9枚以上はオープンにし、7〜8枚でも、親か子か・翻数・山の残り・本場の条件を選んでオープンにします。',
@@ -4577,7 +4577,7 @@ const drillIdOf = (c) => `${c.h.sid || G.sid}-${c.h.n}-${c.K}`;
 function drillStart() {
   if (playing || ending) { openLater(drillStart); return; }
   const all = drillCands();
-  if (!all.length) { flash('まだ問題がありません。ミオ卓でミオと違う選択をすると、ここに出ます'); return; }
+  if (!all.length) { flash('まだ問題がありません。月待でミオと違う選択をすると、ここに出ます'); return; }
   const done = drillDone();
   const ok = all.filter((c) => !(done[drillIdOf(c)] && done[drillIdOf(c)].bad));
   const fresh = ok.filter((c) => !(drillIdOf(c) in done));
@@ -6477,7 +6477,7 @@ function drawLobby() {
   const bub = el('div', 'lbub');
   const only = !!window.PSET_ONLY;
   const psReady = !!window.PSET && typeof psetOpen === 'function';
-  const hi = el('b', ''); hi.appendChild(phr(only ? 'ミオの問題集|（見本）だよ。' : 'ミオ卓へ|ようこそ。')); bub.appendChild(hi);
+  const hi = el('b', ''); hi.appendChild(phr(only ? 'ミオの問題集|（見本）だよ。' : '月待へ|ようこそ。')); bub.appendChild(hi);
   if (only) bub.appendChild(phr(psReady ? 'テーマを選んで、|少しずつ|解いてみてね。' : '問題集を|読み込んでいます。|しばらくしても|出ない時は、|開き直してください。'));
   else bub.appendChild(phr(live ? `${G.handNo}局目の|つづきから|打てるよ。` : '相手2人と|三麻が|打てるよ|（1局ごとに精算）。'));
   if (only) {   }
@@ -6497,7 +6497,7 @@ function drawLobby() {
   main.appendChild(hd);
   if (REC_OFF && !only) main.appendChild(el('p', 'small', 'このブラウザでは記録を残せません（打つ事はできます）'));
   const grid = el('div', 'lgrid');
-  if (!only) grid.appendChild(lobbyCard('ミオ卓', 'ロケット5等3麻', `${live ? `${G.handNo}局目の|つづき` : 'はじめる'}・|通算 ${signed(tot)}枚`, () => { $('lobby').classList.remove('on'); if (rv) reviewClose(false); else if (S) draw(); }, 'main'));
+  if (!only) grid.appendChild(lobbyCard('月待', 'ロケット5等3麻', `${live ? `${G.handNo}局目の|つづき` : 'はじめる'}・|通算 ${signed(tot)}枚`, () => { $('lobby').classList.remove('on'); if (rv) reviewClose(false); else if (S) draw(); }, 'main'));
   const mc = lobbyCard('教えて！|ミオ先生', '打ち方の|要点', n ? `読んだ章 ${nr}／${n}` : '準備中', n ? () => { $('lobby').classList.remove('on'); openMio(-1); } : null, 'mio');
   mc.prepend(mioFace('sm'));
   if (!only) grid.appendChild(mc);
