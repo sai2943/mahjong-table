@@ -80,9 +80,11 @@ const OTO = ((GAME) => {
     if (n % 4 === 2 || n % 8 === 5) tone(c, o, t + (n % 8 === 5 ? HAKU / 2 : 0), w[1 + (n * 7) % 3] * 2, 0.05, 1.3, 'triangle', 0.006);
   }
 
-  // ---- ここから下が、アプリとのつなぎ。音を差し替える時は、上の S・曲、koe/ の中身、次の2つの表だけを直す ----
+  // ---- ここから下が、アプリとのつなぎ。音を差し替える時は、上の S・曲、koe/ の中身、次の3つの表だけを直す ----
   // 声：人物ごとに、ある語だけ書く。無い語・無い人は効果音だけ（レイは仮の声）
   const KOE = { rei: ['pon', 'kan', 'riichi', 'open', 'ron', 'tsumo'], koko: ['pon', 'kan', 'riichi', 'open', 'ron', 'tsumo'] };
+  // 効果音の音声（koe/se_*.mp3）。打牌は3つを順に使う。ここに無い物（冬）は、上の S で合成する
+  const NAMA = { dahai: ['se_dahai1', 'se_dahai2', 'se_dahai3'], pon: ['se_pon'], kan: ['se_kan'], nuki: ['se_kita'], riichi: ['se_riichi'], open: ['se_open'], ron: ['se_ron'], tsumo: ['se_tsumo'] };
   const GO = { 'ポン': 'pon', 'カン': 'kan', '北': 'kita', 'リーチ': 'riichi', 'オープンリーチ': 'open', 'ロン': 'ron', 'ツモ': 'tsumo' };
   const NE = window.ZAN_SITE || '';   // ザンのページは、1つ上の oto.js と koe/ を一緒に使う
   const KEY = 'tsuki.oto.v1', MAE = 'rocket5_oto';   // MAE は 1.06.113 の名前（読むだけ）。ザンのページは tsuki. の名前だけ書ける。中身は {se, koe, kyoku}：0〜3（0＝切）で、別々に選べる
@@ -94,7 +96,7 @@ const OTO = ((GAME) => {
   } catch (e) { /* 読めない時は標準 */ }
   const RYO = [0, .3, .75, 1.1], KRYO = [0, .14, .3, .6];
   let c = null, seG, koG, kyG, hiku, ima = null, mae = null, owari = 0, saigo = {}, tick = 0, next = 0, ban = 0;
-  const buf = {}; let dame = 0;   // dame＝声を読めなかった回数。12回で諦める
+  const buf = {}; const dame = {};   // dame＝音ごとの、読めなかった回数。5秒・10秒・20秒…と空けて（長くて1分）、12回まで取り直す
   const vol = () => { if (!c) return; seG.gain.setTargetAtTime(RYO[v.se], c.currentTime, .02); koG.gain.setTargetAtTime(RYO[v.koe] * 1.2, c.currentTime, .02); kyG.gain.setTargetAtTime(KRYO[v.kyoku], c.currentTime, .15); };
   const zenbuKiri = () => KO.every((k) => !v[k]);
   // 出口：大きい所をならし、最後に山を丸める。何が重なっても 0.97 を超えない（圧縮器だけでは、音の頭が間に合わずに割れていた）
@@ -138,12 +140,11 @@ const OTO = ((GAME) => {
   // 声や宣言の間だけ、曲を引いて、ゆっくり戻す
   function hiite(t, end, k) { const g = hiku.gain; g.cancelScheduledValues(t); g.setTargetAtTime(k, t, .03); g.setTargetAtTime(1, end, .5); }
   function yomu() {
-    if (!c || !v.koe) return;
-    for (const h of Object.keys(KOE)) for (const w of KOE[h]) {
-      const f = h + '_' + w;
+    if (!c) return;
+    for (const f of [...(v.se ? Object.values(NAMA).flat() : []), ...(v.koe ? Object.keys(KOE).flatMap((h) => KOE[h].map((w) => h + '_' + w)) : [])]) {
       if (buf[f]) continue;
       buf[f] = 1;
-      fetch(NE + 'koe/' + f + '.mp3?v=' + (window.SITE_VER || '')).then((r) => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then((a) => new Promise((y, n) => { const q = c.decodeAudioData(a, y, n); if (q && q.catch) q.catch(() => {}); })).then((b) => { buf[f] = b; }).catch(() => { if (++dame < 12) delete buf[f]; });
+      fetch(NE + 'koe/' + f + '.mp3?v=' + (window.SITE_VER || '')).then((r) => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then((a) => new Promise((y, n) => { const q = c.decodeAudioData(a, y, n); if (q && q.catch) q.catch(() => {}); })).then((b) => { buf[f] = b; }).catch(() => { const n = dame[f] = (dame[f] || 0) + 1; if (n < 12) setTimeout(() => { delete buf[f]; }, Math.min(60, 2.5 * 2 ** n) * 1000); });
     }
   }
   const dete = () => c && c.state === 'running' && document.visibilityState !== 'hidden';
@@ -158,7 +159,8 @@ const OTO = ((GAME) => {
       const g = c.createGain(); g.connect(pan(r)); setTimeout(() => g.disconnect(), 4000);
       if (k !== 'dahai') { if (mae) mae.gain.setTargetAtTime(0, n, .02); mae = g; }
       if (k === 'riichi' || k === 'open') hiite(n, n + 1.1, .12);
-      S[k](c, g, n + .01);
+      const L = NAMA[k], b = L && buf[L[nan++ % L.length]];
+      if (b && b.duration) { const s = c.createBufferSource(); s.buffer = b; s.connect(g); s.start(n + .01); } else { S[k](c, g, n + .01); if (L) yomu(); }   // まだ読めていない時は、その場で合成し、取り直す
     } catch (e) { /* 鳴らせなくても続ける */ }
   }
   function koe(r, w) {
