@@ -1685,7 +1685,7 @@ html.land:not(.pai) #tsw.open :is(.tsk, .tsu) { order: 2; }   /* 前の並びは
 html.land:not(.pai) .land:not(.review) .ibox > #info { height: calc(100% - min(28px, calc(var(--SH) * .066)) - 8px); }   /* 前の並び：箱の下の端に切り替えが乗るので、字はその上まで */
 html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.open { top: 4px; }   /* 新しい並びは左上、上の帯のすぐ下 */
 </style>
-<link rel="stylesheet" href="kaisetsu.css?v=1.06.179-202612280431">
+<link rel="stylesheet" href="kaisetsu.css?v=1.06.181-202612280444">
 <style>#kai { --vw: 100vw; --vh: 100dvh; } #info .rvw { display: inline-block; } #info .rvw, #info .rvev { text-indent: 0; }</style>
 <style>
 /* 詳しく調べる：対局中の印は、切り替えの札の隣。打牌・リーチのボタンからは離す */
@@ -1722,6 +1722,25 @@ html:not(.land) body.land .cmid .clast { order: 9; padding: 0 4px; font-size: 10
 .lastr { display: flex; justify-content: space-between; gap: 10px; } .lastr .act.big { flex: 0 0 auto; width: auto; min-width: 124px; min-height: 46px; margin: 0; white-space: nowrap; }
 #sheet.res.owari .inner { display: flex; box-sizing: border-box; min-height: 100%; margin-bottom: 0; padding-bottom: calc(10px + var(--sab)); }
 @media (max-height: 420px) { .lastm { gap: 7px; } .lastm h2 { font-size: 20px; } .lasts > div { padding: 5px 14px; } }
+/* 対局中の、レイとココの大きい顔・縦の札・結果の画面のセリフ（enshutsu.js） */
+.enh { position: absolute; z-index: 7; box-sizing: border-box; width: 92px; height: 92px; display: flex; flex-direction: column; align-items: center; padding-top: 2px; pointer-events: none; color: #ffe8be; }
+.enh[hidden], html.land .callout.tate.tate.tate[hidden] { display: none; }
+.enh .fc { box-sizing: border-box; width: 72px; height: 72px; border-radius: 50%; overflow: hidden; background: #26394b; border: 2.5px solid var(--c); box-shadow: 0 0 0 1px #fff2cc, 0 0 16px 3px rgba(226, 180, 106, .45); }
+.enh .fc svg { width: 100%; height: 100%; display: block; }
+.enh b { font: 600 13px/16px "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif; text-shadow: 0 1px 3px #000, 0 0 3px #000; }
+.enh.s { width: 58px; height: 58px; } .enh.s .fc { width: 54px; height: 54px; } .enh.s b { display: none; }
+html.land.pai .center .ficon.enk :is(.fc, .nm) { opacity: 0; }
+html.land.pai .center .ficon .fc { transform-origin: 50% 100%; } html.land.pai .center .ficon[data-en="think"] .fc { transform: scale(1.12); } html.land.pai .center .ficon[data-en="good"] .fc { transform: scale(1.05); }
+@keyframes ensatsu { 0% { opacity: 0; } 8%, 90% { opacity: 1; } 100% { opacity: 0; } }
+html.land .callout.tate.tate.tate { box-sizing: border-box; min-width: 0; width: 34px; height: 86px; padding: 0; text-align: center; writing-mode: vertical-rl; border: 1px solid #e2b46a; border-radius: 8px; background: #0c1b28; color: #ffdda5; font: 700 18px/32px "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif; letter-spacing: 1px; animation-name: ensatsu; z-index: 8; }
+html.land .callout.tate.tate.tate.pull { height: 36px; line-height: 34px; writing-mode: horizontal-tb; letter-spacing: 0; } html.land .callout.tate.tate.tate.win { border-color: #fff2cc; background: linear-gradient(160deg, #ffe9b8, #e2b46a); color: #102333; font-size: 20px; letter-spacing: 0; animation-duration: 1.8s; }
+html.land .callout.tate.tate.tate.mini { width: 24px; height: 68px; font-size: 14px; line-height: 22px; letter-spacing: 0; } html.land .callout.tate.tate.tate.mini.pull { height: 26px; line-height: 24px; }
+html.land.pai .callout.bottom:not(.win) { border: 1px solid #e2b46a; background: #0c1b28; color: #ffdda5; }
+.ensay { box-sizing: border-box; display: flex; align-items: center; gap: 6px; min-width: 0; border: 1px solid var(--c); border-radius: 12px; background: #fff; color: #1f2b26; font-size: 15px; font-weight: 700; line-height: 1.35; pointer-events: none; animation: wafade .2s ease-out; }
+.ensay .fc { flex: none; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; background: #26394b; } .ensay .fc svg { width: 100%; height: 100%; display: block; }
+.ensay.yoko { flex: 0 1 auto; padding: 3px 11px 3px 4px; font-size: 13px; line-height: 1.25; } .ensay.yoko .tx { min-width: 0; }
+.rmid.art > .ensay { grid-area: art; align-self: start; justify-self: center; justify-content: center; margin-top: 126px; height: min(200px, calc(100% - 130px)); max-width: 86px; padding: 8px 5px; writing-mode: vertical-rl; } .rmid.art > .ensay .tx { max-height: 100%; word-break: keep-all; line-break: strict; text-wrap: balance; }
+@media (prefers-reduced-motion: reduce) { html.land .callout.tate.tate.tate, .ensay { animation: none; } }
 </style>
 </head>
 <body>
@@ -1799,6 +1818,7 @@ html:not(.land) body.land .cmid .clast { order: 9; padding: 0 4px; font-size: 10
     <section class="mtab sx" data-t="set">
     <div class="sx" data-ok="">
     <div class="sxr"><span class="g"><b>相手の打牌の速さ</b></span><span class="sg" id="speedsg"></span><select id="speed" hidden><option value="250">速い</option><option value="400">ふつう</option><option value="700">ゆっくり</option><option value="0">見せない</option></select></div>
+    <div class="sxr"><span class="g"><b>レイとココの表情とセリフ</b><small>対局中。「なし」でも、リーチやポンの札は出ます</small></span><span class="sg" id="ensg" role="group" aria-label="レイとココの表情とセリフ"></span></div>
     <label class="sxr" for="hintsw"><span class="g"><b>ヒント</b><small>ミオの選択・受け入れ枚数・放銃率の目安</small></span><input type="checkbox" class="sxc" id="hintsw"></label>
     <label class="sxr" for="oadvsw"><span class="g"><b>オープンの案内</b><small>先制リーチで開けるかの目安。8枚以下は普通、9枚はどちらでも、10枚以上は開ける</small></span><input type="checkbox" class="sxc" id="oadvsw"></label>
     <div class="sxr"><span class="g"><b>相手の打ち方</b><small id="polst">次の局から。2人いっしょに替わります</small></span><span class="sg" id="polsg"></span></div>
@@ -1909,15 +1929,16 @@ window.IRI = (() => {
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.179-202612280431"></script>
-<script src="mio.js?v=1.06.179-202612280431"></script>
-<script src="engine.js?v=1.06.179-202612280431"></script>
-<script src="backend.js?v=1.06.179-202612280431"></script>
-<script src="zanrobi.js?v=1.06.179-202612280431"></script>
-<script src="oto.js?v=1.06.179-202612280431"></script>
-<script src="shirabe.js?v=1.06.179-202612280431"></script>
-<script src="yobanashi.js?v=1.06.179-202612280431"></script>
-<script src="app.js?v=1.06.179-202612280431"></script>
-<script src="kaisetsu.js?v=1.06.179-202612280431"></script>
+<script src="chara.js?v=1.06.181-202612280444"></script>
+<script src="mio.js?v=1.06.181-202612280444"></script>
+<script src="engine.js?v=1.06.181-202612280444"></script>
+<script src="backend.js?v=1.06.181-202612280444"></script>
+<script src="zanrobi.js?v=1.06.181-202612280444"></script>
+<script src="oto.js?v=1.06.181-202612280444"></script>
+<script src="enshutsu.js?v=1.06.181-202612280444"></script>
+<script src="shirabe.js?v=1.06.181-202612280444"></script>
+<script src="yobanashi.js?v=1.06.181-202612280444"></script>
+<script src="app.js?v=1.06.181-202612280444"></script>
+<script src="kaisetsu.js?v=1.06.181-202612280444"></script>
 </body>
 </html>
