@@ -82,14 +82,16 @@ const OTO = ((GAME) => {
   const KOE = { rei: ['pon', 'kan', 'riichi', 'open', 'ron', 'tsumo'], koko: ['pon', 'kan', 'riichi', 'open', 'ron', 'tsumo'] };
   // 効果音の音声（koe/se_*.mp3）。打牌は6つから、直前と違う物を選ぶ。ここに無い物（冬）は、上の S で合成する
   const NAMA = { dahai: ['se_dahai1', 'se_dahai2', 'se_dahai3', 'se_dahai4', 'se_dahai5', 'se_dahai6'], riichi: ['se_riichi'], ron: ['se_ron'], tsumo: ['se_tsumo'], agarare: ['se_agarare'], yose: ['se_yose'] };
-  // 鳴きと抜き：牌がまとまって寄る音。打牌の「置く当たり」と区別がつくよう、当たりを並べず、短くこすれ続ける音にする。買った音なら、鳴きの録音の、牌を寄せる所だけを使う
+  // 鳴き：牌がまとまって寄る音。打牌の「置く当たり」と区別がつくよう、当たりを並べず、短くこすれ続ける音にする。買った音なら、鳴きの録音の、牌を寄せる所だけを使う
   // k＝大きさ、p＝高さ、kara・naga＝使う所の頭と長さ（秒）、iri・de＝大きくなる・消える秒、ue＝これより高い音を抑える（Hz）
   const YOSE = {
     pon: { k: .32, p: 1, kara: 0, naga: .2, iri: .006, de: .12, ue: 2800 },
     kan: { k: .32, p: .82, kara: 0, naga: .24, iri: .006, de: .14, ue: 2600 },
     kakan: { k: .29, p: .9, kara: .012, naga: .09, iri: .026, de: .035, ue: 2200 },   // 足す1枚
-    nuki: { k: .3, p: 1, kara: .01, naga: .09, iri: .028, de: .035, ue: 2200 },   // 横へ滑らせる1枚
   };
+  // 抜き：牌を1枚、横へそっと置く「コトッ」。打牌の当たりを軽く2つ、ごく近くに置く（こすれる音は使わない。こすれだけでは、ただのノイズに聞こえた）
+  // k＝置く当たりの大きさ、p＝その高さ、saki＝先に触れる小さい当たりの大きさ、sakiP＝その高さ、ma＝2つの間の秒、maru＝1.8kHz から上を下げる量（dB）
+  const NUKI = { k: .56, p: .94, saki: .27, sakiP: 1.04, ma: .046, maru: -4 };
   const YOSE_KARA = .112;   // 買った音の se_pon の中で、寄せる所が始まる秒
   // オープン：打牌と同じ音を、画面で表にした牌の数だけ並べる。k＝打牌に対する大きさ、hajime＝宣言牌から1枚目までの秒、maru＝1.8kHz から上を下げる量（dB）
   const OPEN = { k: 1.3, hajime: .28, maru: -2 };
@@ -104,7 +106,7 @@ const OTO = ((GAME) => {
     if (o && !o.han) { if (!('kyoku' in o)) v.kyoku = [0, 1, 2, 3].includes(o.ba) ? o.ba : 2; else if (!v.kyoku && (v.se || v.koe || o.ba)) v.kyoku = 2; }
   } catch (e) { /* 読めない時は標準 */ }
   const RYO = [0, .3, .75, 1.1], KRYO = [0, .14, .3, .6];
-  let c = null, seG, koG, kyG, hiku, yoG, ima = null, mae = null, owari = 0, saigo = {}, tick = 0, next = 0, ban = 0;
+  let c = null, kuchi, seG, koG, kyG, hiku, yoG, ima = null, mae = null, owari = 0, saigo = {}, tick = 0, next = 0, ban = 0;
   const buf = {}; const dame = {};   // dame＝音ごとの、読めなかった回数。5秒・10秒・20秒…と空けて（長くて1分）、12回まで取り直す
   const vol = () => { if (!c) return; seG.gain.setTargetAtTime(RYO[v.se], c.currentTime, .02); yoG.gain.setTargetAtTime(RYO[v.se], c.currentTime, .02); koG.gain.setTargetAtTime(RYO[v.koe] * 1.2, c.currentTime, .02); kyG.gain.setTargetAtTime(KRYO[v.kyoku], c.currentTime, .15); };
   const zenbuKiri = () => KO.every((k) => !v[k]);
@@ -113,12 +115,27 @@ const OTO = ((GAME) => {
     const k = c.createDynamicsCompressor(), g = c.createGain(), w = c.createWaveShaper(), n = 4096, HABA = 3, x = new Float32Array(n + 1);
     k.threshold.value = -10; k.ratio.value = 6; g.gain.value = .85 / HABA;
     for (let i = 0; i <= n; i++) { const a = (i / n * 2 - 1) * HABA, b = Math.abs(a); x[i] = Math.sign(a) * (b < .7 ? b : .7 + .27 * Math.tanh((b - .7) / .27)); }
-    w.curve = x; k.connect(g).connect(w).connect(c.destination); return k;
+    w.curve = x; kuchi = c.createGain(); k.connect(g).connect(w).connect(kuchi).connect(c.destination); return k;
+  }
+  // 音の口を休ませる・起こす。鳴っている途中で急に止めると、波の途中で切れて電子音のようなノイズになるので、先に出口を閉じてから止める
+  // 閉じる予約は音の側の時計に入れるので、この後アプリの処理がすぐ止められても、音は小さくなって終わる
+  const SHIME = .045;   // 閉じ切るまでの秒
+  let yasumi = 0;   // 0＝開いている。止める予約の番号、止めた後は -1
+  function yasumu() {
+    if (!c || yasumi) return;
+    const n = c.currentTime, a = kuchi.gain; a.cancelScheduledValues(n); a.setTargetAtTime(0, n, .008); a.setValueAtTime(0, n + SHIME);
+    yasumi = setTimeout(() => { yasumi = -1; const p = c.suspend(); if (p) p.catch(() => {}); }, SHIME * 1000 + 40);
+  }
+  function okiru() {
+    if (!c) return;
+    const tometa = yasumi === -1;   // 止める頼みがまだ済んでいない間は、state が running のままなので、必ず起こし直す
+    if (yasumi) { const n = c.currentTime, a = kuchi.gain; clearTimeout(yasumi); yasumi = 0; a.cancelScheduledValues(n); a.setTargetAtTime(1, n, .03); }
+    if (tometa || c.state !== 'running') { const p = c.resume(); if (p) p.catch(() => {}); }
   }
   // iPhone は、指で触るまで音を出せない。触った時に開き、電話や画面の切り替えで止まった後も、次に触った時に起こす
   function hiraku() {
     if (!tick) basho = doko();   // 曲が始まる前（切の間も）は、押した時の場所を覚える。最初に押したのがロビーの「設定」でも、ロビーの曲から始めるため
-    if (zenbuKiri()) { if (c && c.state === 'running') { const p = c.suspend(); if (p) p.catch(() => {}); } return; }   // 全部切なら音の口も休ませる
+    if (zenbuKiri()) { yasumu(); return; }   // 全部切なら音の口も休ませる
     try {
       if (!c) {
         const A = window.AudioContext || window.webkitAudioContext;
@@ -130,7 +147,7 @@ const OTO = ((GAME) => {
         seG.connect(k); koG.connect(k); kyG.connect(hiku); hiku.connect(k); yoG.connect(hibiki(c)).connect(k); vol();   // yoG＝店の響きへ送る口。打牌は送らない（響きの雑音が、短い音の後ろに「スー」と付く）
         yomu(); kauToku();
       }
-      if (c.state !== 'running') { const p = c.resume(); if (p) p.catch(() => {}); }
+      okiru();
       baKae();
     } catch (e) { c = null; }
   }
@@ -262,10 +279,15 @@ const OTO = ((GAME) => {
   }
   // オープンで倒した n 枚を並べる。間は0.06秒（6枚からは詰め、0.045秒より短くはしない）。同じ録音は続けて使わない
   function taosu(o, t, n) {
-    const ma = n > 5 ? Math.max(.045, .3 / (n - 1)) : .06, L = NAMA.dahai, i0 = Math.floor(Math.random() * L.length), q = c.createBiquadFilter();
-    q.type = 'highshelf'; q.frequency.value = 1800; q.gain.value = OPEN.maru; q.connect(o);
+    const ma = n > 5 ? Math.max(.045, .3 / (n - 1)) : .06, L = NAMA.dahai, i0 = Math.floor(Math.random() * L.length), q = marume(o, OPEN.maru);
     tsubu(q, t, L[(i0 + L.length - 1) % L.length], 1.9, .86);   // 宣言牌。低めに強く置く
     for (let i = 0; i < n; i++) tsubu(q, t + OPEN.hajime + i * ma, L[(i0 + i) % L.length], OPEN.k, .96 + .02 * (i % 3));
+  }
+  // 高い所を maru dB 下げてから o へ
+  const marume = (o, maru) => { const q = c.createBiquadFilter(); q.type = 'highshelf'; q.frequency.value = 1800; q.gain.value = maru; q.connect(o); return q; };
+  function nuku(o, t) {
+    const L = NAMA.dahai, i = Math.floor(Math.random() * L.length), q = marume(o, NUKI.maru);
+    tsubu(q, t, L[i], NUKI.saki, NUKI.sakiP); tsubu(q, t + NUKI.ma, L[(i + 1) % L.length], NUKI.k, NUKI.p);
   }
   function yoseru(o, t, { k, p, kara, naga, iri, de, ue }) {
     const g = c.createGain(), a = g.gain, kai = kb.se_pon, b = kai || buf.se_yose;
@@ -276,7 +298,7 @@ const OTO = ((GAME) => {
   }
   // 効果音。鳴き・リーチ・和了は1つずつ：次が来たら、前の残りは消す（重ねて大きくしない）
   function se(k, r, mai) {   // mai＝さらした枚数
-    if (!dete() || !v.se || !(S[k] || YOSE[k] || k === 'open')) return;
+    if (!dete() || !v.se || !(S[k] || YOSE[k] || k === 'open' || k === 'nuki')) return;
     const n = c.currentTime;
     if (n - (saigo[k] || -9) < .06) return;   // ダブロンなど、同じ音は1回だけ
     saigo[k] = n;
@@ -286,6 +308,7 @@ const OTO = ((GAME) => {
       if (k === 'riichi' || k === 'open') hiite(n, n + 1.1, .12);
       if (k === 'ron' || k === 'tsumo') hiite(n, n + .9, .4);
       if (k === 'open') { taosu(g, n + .03, mai || 0); return; }
+      if (k === 'nuki') { nuku(g, n + .03); return; }
       if (YOSE[k]) { yoseru(g, n + .01, YOSE[k === 'kan' && mai === 1 ? 'kakan' : k]); return; }
       const L = NAMA[k], f = L && L[erabu(k, L)], b = L && (kb[f] || buf[f]);
       if (b && b.duration) { const s = c.createBufferSource(); s.buffer = b; if (k === 'dahai') { s.playbackRate.value = 2 ** (yure(25) / 1200); g.gain.value = 10 ** (yure(1.5) / 20); } s.connect(g); s.start(n + .01); } else { S[k](c, g, n + .01); if (L) yomu(); }   // まだ読めていない時は、その場で合成し、取り直す
@@ -345,7 +368,8 @@ const OTO = ((GAME) => {
     d.append(g, ksel); return d;
   }
   ['pointerup', 'click', 'keydown'].forEach((e) => document.addEventListener(e, hiraku, { capture: true, passive: true }));
-  document.addEventListener('visibilitychange', () => { if (!c) return; const p = document.visibilityState === 'hidden' ? c.suspend() : zenbuKiri() ? null : c.resume(); if (p) p.catch(() => {}); });   // 戻った時に起こせなければ、次に触った時に起こす
+  const kakure = () => { if (document.visibilityState === 'hidden') yasumu(); else if (!zenbuKiri()) okiru(); };   // 戻った時に起こせなければ、次に触った時に起こす
+  document.addEventListener('visibilitychange', kakure); addEventListener('pageshow', kakure); addEventListener('pagehide', yasumu);
   return { sa, yobi, agari: (r, tsumo) => yobi(r, tsumo ? 'ツモ' : 'ロン', 'win'), fuyu: (n) => se(n ? 'atari' : 'mekuru', 0), settei };
 })(() => { try { return S && S.players && S.players.length === 3 ? S : null; } catch (e) { return null; } });   // app.js の S（今の場面）は、呼ぶ時に読む
 OTO.settei();
