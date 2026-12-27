@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.109';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.111';      // アプリの版。直して公開するたびに 0.01 上げる
 const ENGINE_VER = 'c13b1';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -2504,7 +2504,26 @@ let fyOsi = false, fyUke = 0, fyUkeMax = 0, fyOwari = false, fyTochu = { k: '', 
 try { fyAuto = localStorage.getItem(FY_KEY) === '1'; } catch (e) { /* 読めない時は手動 */ }
 const fyJibun = (w) => w.who === G.human, fyKagi = () => `${G.sid}:${G.handNo}:${resPage}`;
 const fyTe = () => { const z = $('sheet').querySelector('.wfy:not(.uchi)'); return !!z && fyJibun(z.fw) && !fyAuto; };   // 今、手動か
+// 当たりの手ごたえ。iPhone には振動の命令が無いが、画面のスイッチを指で押すと、端末が1回だけ軽く震える（iOS 17.4 から）。
+//   次の1枚が当たりで、押下を受ける間だけ、透明なスイッチを「めくる」と場面に重ねる。押すと「めくる」と同じに進む。オートでは震えない（指で押した時だけの仕組み）
+//   振動の命令がある端末（Android など）では、めくった時に命令で震わせる
+const FY_SW = 'switch' in HTMLInputElement.prototype;
+let fyAtaru = false;   // 次の1枚が当たりか。画面には出さない
+function fyShin() {
+  if (!FY_SW) return; const on = fyMachi === 3 && !fyOwari && fyAtaru && !declSkip && Date.now() >= fyUke && fyTe();
+  $('sheet').querySelectorAll('.rnext, .wfy:not(.uchi)').forEach((h) => {
+    const fuda = h.matches('.rnext'); let x = fuda ? h.nextElementSibling : h.lastElementChild; if (!x || !x.classList.contains('fysin')) { if (!on) return; x = document.createElement('input'); x.type = 'checkbox'; x.setAttribute('switch', ''); x.className = 'fysin'; x.tabIndex = -1; x.setAttribute('aria-hidden', 'true'); x.addEventListener('change', () => fyOsu()); if (fuda) h.after(x); else h.append(x); }   // ボタンの中には置けないので、すぐ上に同じ大きさで重ねる
+    if (fuda && on) Object.assign(x.style, { left: h.offsetLeft + 'px', top: h.offsetTop + 'px', width: h.offsetWidth + 'px', height: h.offsetHeight + 'px' });
+    x.classList.toggle('on', on);
+  });
+}
+// 当たりの瞬間：光って、枠が小さく揺れる。まとめて当たった数だけ強く（1・2・3以上）
+function fyHikari(z, n) {
+  z.classList.remove('hika'); void z.offsetWidth; z.style.setProperty('--tsuyo', String(Math.min(3, n))); z.classList.add('hika');
+  if (!FY_SW && navigator.vibrate) try { navigator.vibrate(20 + 15 * Math.min(3, n)); } catch (e) { /* 震えなくても進む */ }
+}
 function fyBotan() {
+  fyShin();
   const b = $('sheet').querySelector('.rnext'); if (!b) return; if (!b.dataset.moto) b.dataset.moto = b.textContent;
   const t = fyMachi === 1 ? '冬をめくる ▶' : !fyMachi ? b.dataset.moto : fyOwari ? '合計へ ▶' : fyTe() ? 'めくる ▶' : '全部めくる ▶'; if (b.textContent !== t) b.textContent = t;
   b.classList.toggle('fymada', fyMachi === 3 && fyOwari && Date.now() < fyUke);
@@ -2541,22 +2560,23 @@ async function fyMekuru(z, seq) {
   const te = [...s.querySelectorAll('.rhand .t')], nuki = [...s.querySelectorAll('.rdora .t')], shu = (e) => tileKind(e.hai >= 0 ? e.hai : [...e.parentElement.querySelectorAll('.t')].map((x) => x.hai).find((t) => t >= 0)); let sum = 0;   // shu＝暗槓の伏せた2枚も、その牌として数える
   const ato = y.querySelector('.fynk'); let nokori = fyKazu(); if (K.some((a) => a.length > 1)) z.classList.add('nimai');
   const tsugi = (i) => { y.querySelectorAll('.tsugi').forEach((e) => e.classList.remove('tsugi')); const c = i < fyKazu() && y.querySelectorAll('.yama')[i], u = c && c.querySelector('.ue'); if (u) u.classList.add('tsugi'); };
+  const tsugiAtari = (i) => !!K[i] && K[i].some((x) => x.n > 0);
   const hiraku = (i) => {
     const a = K[i], n = a.reduce((v, x) => v + x.n, 0), hana = a.some((x) => x.hana), ks = a.flatMap((x) => x.ks.map((v) => v[0])); sum += n;
     y.querySelectorAll('.ima').forEach((e) => e.classList.remove('ima')); a.forEach((x) => fyAkeru(y, x.retsu, x.dan, x.t, x.n)); nokori--; if (nokori > 0) fyNokori(ato, nokori); else ato.textContent = ''; tsugi(n ? i + 1 : Infinity);
     m.replaceChildren(...a.map((x) => fyHai(x.t, x.n)));
     r.replaceChildren(...a.flatMap((x) => [el('b', x.n ? '' : 'no', x.why), ...(x.n ? [fyAtari(x)] : [])])); if (n) r.append(el('em', '', `+${n} HIT`));
-    num.textContent = String(sum); fyTochu = { k: kagi, i: i + 1 };
+    num.textContent = String(sum); fyTochu = { k: kagi, i: i + 1 }; fyAtaru = tsugiAtari(i + 1); if (n && i >= i0 && !declSkip) fyHikari(z, n); else z.classList.remove('hika');
     te.forEach((e) => e.classList.toggle('fyhit', ks.includes(shu(e)))); nuki.forEach((e) => e.classList.toggle('fyhit', e.hai >= 0 && (tileKind(e.hai) >= 27 ? hana : ks.includes(tileKind(e.hai)) && !!e.closest('.nuki'))));
     return n ? FY_HIT : FY_MISS;
   };
-  const i0 = fyTochu.k === kagi ? Math.min(fyTochu.i, K.length) : 0; fyTochu = { k: kagi, i: i0 };
+  const i0 = fyTochu.k === kagi ? Math.min(fyTochu.i, K.length) : 0; fyTochu = { k: kagi, i: i0 }; fyAtaru = tsugiAtari(i0);
   fyOwari = false; fyMachi = 3; fyUke = Date.now() + 400;
   s.classList.add('urashown', 'fyon'); z.classList.add('deru'); if (fyJibun(w)) { s.append(fySousa()); fyOku(); } fyBotan();
   let ms = 700; if (!i0) { m.append(fyHai(-1)); tsugi(0); } else for (let i = 0; i < i0; i++) ms = hiraku(i);
   for (let i = i0; i < K.length; i++) { if (!await matsu(ms, true)) return false; ms = hiraku(i); }
   fyOwari = true; fyUke = fyUkeMax = Infinity; fyBotan(); if (!await matsu(ms)) return false;
-  if (fyKansou(d)) { ato.replaceChildren(el('span', '', '全部'), el('b', '', 'めくった')); z.querySelector('.fyt b').textContent = `${fyNa(d)} 完走`; r.replaceChildren(el('b', 'kan', '完走')); if (!await matsu(1300)) return false; }   // 特典のあるルールでは、ここに枚数を足して見せる（枚数はエンジンが決める）
+  if (fyKansou(d)) { ato.replaceChildren(el('span', '', '全部'), el('b', '', 'めくった')); z.querySelector('.fyt b').textContent = `${fyNa(d)} 完走`; r.replaceChildren(el('b', 'kan', '完走')); if (!declSkip) fyHikari(z, 3); if (!await matsu(1300)) return false; }   // 特典のあるルールでは、ここに枚数を足して見せる（枚数はエンジンが決める）
   if (fySaki(d) > 0) { r.replaceChildren(el('b', '', 'この先も当たり'), el('em', '', `+${fySaki(d)} HIT`)); num.textContent = String(d.fuyuHits); if (!await matsu(1100)) return false; }
   z.classList.add('owari'); z.append(fyShiki(w)); fyShown = kagi;
   fyUke = Date.now() + 700; fyUkeMax = Date.now() + 2500; return matsu(declSkip ? 1500 : 2600, true, false);

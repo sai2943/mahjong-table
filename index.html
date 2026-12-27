@@ -1356,6 +1356,12 @@ html:not(.kon) .wfy { background: #0a2a20; }
 .fyr .ph, .fyu .ph { display: inline-flex; align-items: center; gap: 1px; } .fyr .ph .t.yp { --w: 20px; border-radius: 2px; } .fyr .ph .pn { margin: 0 6px 0 2px; font-size: 13px; color: #fff; } .fyh { font-size: 13px; color: #fff; }
 .fyg { text-align: right; white-space: nowrap; } .fyg b { font-size: 46px; line-height: 50px; color: #ffd970; font-variant-numeric: tabular-nums; } .fyg span { margin-left: 5px; font-size: 20px; font-weight: 800; letter-spacing: .04em; color: #ffd970; }
 .ck1 .natu { margin-left: 2px; font-weight: 700; color: #fff; }
+/* 当たりの手ごたえ。.fysin＝iPhone を震わせる透明なスイッチ */
+.fysin { position: absolute; inset: 0; z-index: 6; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; } .fysin.on { pointer-events: auto; }
+.wfy.hika { isolation: isolate; } .wfy.hika::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 60% 120% at 42% 60%, rgba(255, 226, 140, .85), rgba(255, 200, 80, .28) 45%, rgba(255, 200, 80, 0) 75%); animation: fyhika .55s ease-out; } @keyframes fyhika { 0% { opacity: 0; } 12% { opacity: calc(.3 + .2 * var(--tsuyo)); } 100% { opacity: 0; } }
+.wfy.hika { animation: fyyure .3s linear; } @keyframes fyyure { 0%, 100% { translate: 0 0; } 20% { translate: calc(-1.5px * var(--tsuyo)) 1px; } 45% { translate: calc(1.3px * var(--tsuyo)) -1px; } 70% { translate: calc(-.7px * var(--tsuyo)) 0; } }
+.hika .fym .t.fyb { box-shadow: 0 0 calc(8px + 5px * var(--tsuyo)) rgba(255, 217, 112, .9); } .hika .fyg b { animation: fyhane .35s cubic-bezier(.2, .9, .3, 1.5); } @keyframes fyhane { from { scale: 1.35; } } .fyg b { display: inline-block; transform-origin: 100% 60%; }
+@media (prefers-reduced-motion: reduce) { .wfy.hika, .hika .fyg b { animation: none; } }
 /* めくり終わった後の式 */
 .wfy.owari .fym, .wfy.owari .fyr, .wfy.owari .fyg { display: none; } .fys { grid-column: 2 / -1; text-align: center; white-space: nowrap; } .fyq { font-size: 19px; line-height: 44px; font-weight: 700; color: #fff; } .fyq b { font-size: 32px; font-variant-numeric: tabular-nums; } .fyq b.mai { font-size: 40px; color: #ffd970; } .fyw { font-size: 14px; line-height: 20px; color: #cfdae1; }
 /* 次にめくる牌は、少し持ち上げておく */
@@ -1669,7 +1675,7 @@ html.land:not(.pai) #tsw.open :is(.tsk, .tsu) { order: 2; }   /* 前の並びは
 html.land:not(.pai) .land:not(.review) .ibox > #info { height: calc(100% - min(28px, calc(var(--SH) * .066)) - 8px); }   /* 前の並び：箱の下の端に切り替えが乗るので、字はその上まで */
 html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.open { top: 4px; }   /* 新しい並びは左上、上の帯のすぐ下 */
 </style>
-<link rel="stylesheet" href="kaisetsu.css?v=1.06.109-202612271053">
+<link rel="stylesheet" href="kaisetsu.css?v=1.06.111-202612271109">
 <style>#kai { --vw: 100vw; --vh: 100dvh; } #info .rvw { display: inline-block; } #info .rvw, #info .rvev { text-indent: 0; }</style>
 </head>
 <body>
@@ -1797,12 +1803,12 @@ html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.o
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.109-202612271053"></script>
-<script src="mio.js?v=1.06.109-202612271053"></script>
-<script src="engine.js?v=1.06.109-202612271053"></script>
-<script src="backend.js?v=1.06.109-202612271053"></script>
-<script src="zanrobi.js?v=1.06.109-202612271053"></script>
-<script src="app.js?v=1.06.109-202612271053"></script>
-<script src="kaisetsu.js?v=1.06.109-202612271053"></script>
+<script src="chara.js?v=1.06.111-202612271109"></script>
+<script src="mio.js?v=1.06.111-202612271109"></script>
+<script src="engine.js?v=1.06.111-202612271109"></script>
+<script src="backend.js?v=1.06.111-202612271109"></script>
+<script src="zanrobi.js?v=1.06.111-202612271109"></script>
+<script src="app.js?v=1.06.111-202612271109"></script>
+<script src="kaisetsu.js?v=1.06.111-202612271109"></script>
 </body>
 </html>
