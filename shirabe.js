@@ -7,9 +7,10 @@ const SB_KEY = 'tsuki.shirabe', SB_LOOK = [20000, 40000, 80000], SB_BLK = 500, S
 const SB = (() => { try { const o = JSON.parse(localStorage.getItem(SB_KEY) || 'null'); if (o && Array.isArray(o.L) && Array.isArray(o.M)) return o; } catch (e) { /* 読めない時は空から */ } return { L: [], M: [] }; })();   // L＝調べる物と答え、M＝印
 let sbObi = '';   // いま出している「詳しく調べました」の帯
 let sbRun = false, sbLock = null, sbKakenai = false;
+const SBH = { L: [], M: [] };   // ほかのログインの人の分。見せずに、書く時に一緒に残す（app.js の nushiWake）
 function sbSave() {
   sbKakenai = false;
-  try { localStorage.setItem(SB_KEY, JSON.stringify(SB)); } catch (e) { sbKakenai = true; }   // 書けなくても、開いている間は続ける
+  try { localStorage.setItem(SB_KEY, JSON.stringify({ L: SBH.L.concat(SB.L), M: SBH.M.concat(SB.M) })); } catch (e) { sbKakenai = true; }   // 書けなくても、開いている間は続ける
 }
 const sbHk = (h) => `${h.sid}|${h.n}|${h.seed.join()}`;
 const sbLive = () => ({ sid: G.sid, n: G.handNo, seed: G.seed });
@@ -116,6 +117,7 @@ function sbAdd(rec, K, a, b, q) {
   const me = S.players[S.human], d = S.status === 1 && !S.pafter ? S.pdrawn : -1;
   const j = { sid: rec.sid, n: rec.n, seed: rec.seed.slice(), K, t: rec.t, kd, a, b, na: sbName(a, kd), nb: sbName(b, kd), q: q || '', st: 'go', e: ENGINE_VER, c: 0, ms: 0, n0: 0, sd: 0, sq: 0, ch: [], cnt: new Array(16).fill(0), d48: new Array(48).fill(0),
     turn: me.river.length + (S.status === 1 || S.status === 4 || (S.status === 3 && S.pfrom < 0) ? 1 : 0), hai: me.hand.slice().sort((x, y) => x - y).filter((t) => t !== d).concat(d >= 0 ? [d] : []), tm: d >= 0, dora: S.dora.slice(), pt: S.status > 1 ? S.ptile : -1, pf: S.pfrom,
+    rk: S.players.filter((p, i) => i !== S.human && p.riichi && !p.open).length,
     ri: S.players.map((p, i) => (i !== S.human && p.riichi ? seatName(i) : '')).filter(Boolean),
     rec: { sid: rec.sid, n: rec.n, t: rec.t, seed: rec.seed, d: rec.d, h: rec.h, k: rec.k, hs: rec.hs, pol: rec.pol, mn: rec.mn, e: rec.e, fp: rec.fp, decs: rec.decs, sugs: rec.sugs, kd: rec.kd, adv: rec.adv, delta: rec.delta, tv: rec.tv } };
   const ng = sbNg(a, b, kd);
@@ -201,6 +203,8 @@ function sbNemuru() {
 setInterval(sbKick, 700);
 addEventListener('pagehide', () => { if (sbRun) sbSave(); });
 // ---- 言い方 ----
+// 伏せたリーチがある場面の断り：リーチした人の手の作り直しは、切った順を見ていない（待ちが現物でない事は見ている）。前に調べた物は rk が無いので、リーチの有無で決める
+const sbKiri = (j) => (j.rk === undefined ? j.ri.length : j.rk) > 0;
 function sbKotae(j) {   // 答えを1行で
   const v = sbSum(j), p = sbPair(j);
   return v.kind === 'say' ? `「${v.m > 0 ? p.a : p.b}」が優位` : v.kind === 'none' ? '差はほぼ無い' : 'どちらとも言えない';
@@ -265,6 +269,7 @@ function sbMiru(j) {
     const v = sbSum(j), sp = riSplit(j.d48, j.n0), o = el('p', 'sbo', v.kind === 'say' ? `${p.h ? `${p.h}なら、` : ''}「${v.m > 0 ? p.a : p.b}」のほうが優位です` : v.kind === 'none' ? 'どちらを選んでも、ほとんど同じです' : `${sbKai(j.c * EV_CHUNK)}比べても、どちらとも言えません`);
     o.appendChild(el('b', '', v.kind === 'say' ? `1局あたり ${sbHaba(j)}` : `差は ${sbHaba(j)}（「${v.m < 0 ? p.b : p.a}」から見て）`)); body.appendChild(o);
     if (j.say) body.appendChild(el('p', 'sbw', j.say));
+    if (sbKiri(j)) body.appendChild(el('p', 'sbw', 'リーチした人が牌を切った順番は、計算に入れていません。7をツモ切りした人の8（3なら2）だけは、この答えより当たりにくいと見てください。'));
     const T = el('table', 'sbt2'), tr = (c, x) => { const r = el('tr', c); x.forEach((z, i) => r.appendChild(el(i && c !== 'h' ? 'td' : 'th', '', z))); T.appendChild(r); }, pc = (x) => `${(100 * x / j.n0).toFixed(1)}%`;
     tr('h', ['', 'アガリ', 'アガリの平均', '放銃', 'ツモられ']);
     [[p.a, 0, sp.va], [p.b, 8, sp.vb]].forEach(([n, z, a], i) => tr((v.kind === 'say' && (v.m > 0) === !i) ? 'k' : '', [n, pc(j.cnt[z]), j.cnt[z] >= 30 ? `${Math.round(a)}枚` : '—', pc(j.cnt[z + 1]), pc(j.cnt[z + 2])]));

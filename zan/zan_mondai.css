@@ -1,0 +1,45 @@
+/* ザンの点差の問題集（zan/?mondai=1 の時だけ読む） */
+.mondai #tsw, .mondai #mystate, .mondai #mystate2 { display: none !important; }
+.mondai #info .monq { margin: 0; font-size: 13px; color: #e2b46a; font-weight: 700; }
+.mondai #info .mont { margin: 2px 0 0; font-size: 15px; line-height: 1.45; font-weight: 700; color: #f3ead8; }
+.monbtn { appearance: none; border: 1px solid rgba(226, 180, 106, .5); border-radius: 10px; min-height: 44px; padding: 0 16px; background: #182a37; color: #f3ead8; font: 700 15px/1.2 var(--font); white-space: nowrap; touch-action: manipulation; }
+.monbtn.main { background: #e2b46a; border-color: #f2cf91; color: #192736; }
+.monbtn:active { filter: brightness(.88); }
+.monbtn:focus-visible { outline: 2px solid #ffe0a7; outline-offset: 2px; }
+#monans { position: absolute; z-index: 12; left: 12px; right: 12px; bottom: 6px; min-height: 104px; box-sizing: border-box; display: flex; align-items: center; gap: 14px; padding: 9px 12px 9px 16px; border-radius: 12px; background: #13232f; border: 1px solid rgba(226, 180, 106, .55); color: #f3ead8; box-shadow: 0 6px 20px rgba(0, 0, 0, .45); }
+#monans .monbs { flex: none; display: flex; flex-direction: column; gap: 6px; }
+#monans .monbs .monbtn { padding: 0 12px; }
+#monans.tatamu { min-height: 0; padding: 5px 8px 6px; gap: 3px; flex-direction: column; align-items: stretch; box-shadow: none; }
+#monans.tatamu p, #monans.tatamu .monr, #monans.tatamu .monsa, #monans.tatamu .monbs .main { display: none; }
+#monans.tatamu .mona2 { flex: none; }
+#monans .mona2 { flex: 1; min-width: 0; }
+#monans .mona1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+#monans strong { font-size: 18px; color: #ffd98f; }
+#monans .monr { font-size: 14px; } #monans.ok .monr { color: #8fdcae; } #monans.ng .monr { color: #ffb3a4; }
+#monans .monsa { font-size: 13px; color: #c5ced0; }
+#monans p { margin: 3px 0 0; font-size: 14px; line-height: 1.5; }
+.mondai .tilebtn.monok { position: relative; z-index: 3; transform: translateY(-7px); outline: 3px solid #ff9d3c; outline-offset: -1px; border-radius: 6px; }
+.mondai .tilebtn:disabled { opacity: 1; }
+#monp { background: #0f1b26; color: #f3ead8; z-index: 22; box-sizing: border-box; padding: calc(var(--sat) + 12px) calc(var(--sar) + 24px) calc(var(--sab) + 12px) calc(var(--sal) + 24px); }
+#monp.on { display: flex; flex-direction: column; gap: 10px; }
+#monp .monh { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+#monp h2 { font-size: 21px; color: #ffd98f; }
+#monp p { font-size: 14px; line-height: 1.55; }
+#monp .mong { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+#monp .card { min-height: 84px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; white-space: normal; }
+#monp .card b { font-size: 20px; } #monp .card span { font-size: 13px; color: #b9c2c4; } #monp .card.done span { color: #8fdcae; }
+#monp .monnote { font-size: 13px; color: #b9c2c4; }
+#monp .monm { font-size: 16px; font-weight: 700; }
+#monp .mon2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex: 1; }
+#monp .moncol { background: #182a37; border-radius: 12px; padding: 8px 14px; display: flex; flex-direction: column; gap: 6px; }
+#monp h3 { margin: 0; font-size: 13px; color: #e2b46a; }
+#monp .monpt { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+#monp .monpt div { display: flex; flex-direction: column; } #monp .monpt span { font-size: 12.5px; color: #b9c2c4; } #monp .monpt b { font-size: 18px; font-variant-numeric: tabular-nums; } #monp .monpt .me b { color: #ffd98f; }
+#monp .moncol p { line-height: 1.5; }
+#monp .monkot { display: flex; align-items: center; gap: 12px; --w: 36px; } #monp .monkot > div { display: flex; flex-direction: column; } #monp .monkot b { font-size: 17px; } #monp .monkot div span { font-size: 13px; }
+#monp .ok { color: #8fdcae; } #monp .ng { color: #ffb3a4; }
+#monp .monf { display: flex; justify-content: flex-end; gap: 10px; }
+@media (max-height: 400px), (max-width: 400px) {
+  #monp { padding-top: calc(var(--sat) + 6px); padding-bottom: calc(var(--sab) + 6px); padding-left: calc(var(--sal) + 14px); padding-right: calc(var(--sar) + 14px); }
+  #monp.on { gap: 6px; } #monp h2 { font-size: 18px; } #monp .monm { font-size: 15px; line-height: 1.4; } #monp .moncol { padding: 6px 12px; gap: 4px; } #monp .moncol p { font-size: 13px; } #monp .monkot { --w: 28px; } #monp .monbtn { padding: 0 11px; } #monp .monbtn.card { min-height: 76px; }
+}

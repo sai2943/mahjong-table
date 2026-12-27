@@ -52,7 +52,7 @@ const zanGamen = (() => {
   }
   const TSUMO = { oya: { 2000: 1000, 3000: 2000, 6000: 3000, 12000: 6000, 18000: 9000, 24000: 12000, 36000: 18000, 48000: 24000 }, ko: { 1000: [1000, 1000], 2000: [1000, 1000], 4000: [1000, 3000], 8000: [3000, 5000], 12000: [4000, 8000], 16000: [6000, 10000], 24000: [8000, 16000], 32000: [12000, 20000] } };
   function uke(v, w) {
-    const hon = v.wins.length < 2 || v.wins[0] === w ? v.honba * (w.tsumo ? 2000 : 1000) : 0, oya = v.oya === w.seki, q = w.tsumo ? TSUMO[oya ? 'oya' : 'ko'][w.ten] : null;
+    const hon = v.wins.length < 2 ? (w.saki !== false ? v.honba * (w.tsumo ? 2000 : 1000) : 0) : v.wins[0] === w ? v.honba * (w.tsumo ? 2000 : 1000) : 0, oya = v.oya === w.seki, q = w.tsumo ? TSUMO[oya ? 'oya' : 'ko'][w.ten] : null;
     const daten = !q ? w.ten : oya ? q * 2 : q[0] + q[1], ji = !q ? ten(w.ten) : oya ? ten(q) + 'オール' : q[0] === q[1] ? ten(q[0]) + 'オール' : `${ten(q[0])}・${ten(q[1])}`;
     return { hon, daten, ji, kei: daten + hon + w.kyotaku };
   }
@@ -64,10 +64,10 @@ const zanGamen = (() => {
     v.chipUchi[w.seki].forEach((q) => li.append(E('nw', `${q.name} ${sgn(q.n)}`))); if (!li.childElementCount) li.append(E('ze', 'なし'));
     cp.append(li); if (c) cp.append(E('go ' + iro(c), `${sgn(c)}枚`)); const a = E(''); a.append(big, uc); t.append(a, cp); return t;
   }
-  const SAKI = { lobby: 0, yameru: 1, tsuzuku: 2, tsugi: 3 };
-  function botan(bs, act) { (act || []).filter((a) => !UE.includes(a.id)).sort((a, b) => SAKI[a.id] - SAKI[b.id]).forEach((a) => { const b = btn(a.text, a.go, a.id === 'tsugi' || a.id === 'tsuzuku'); b.dataset.id = a.id; bs.append(b); }); }
-  const UE = ['furikaeri', 'taku'];
-  function taku(z, act) { UE.forEach((id) => { const a = (act || []).find((q) => q.id === id); if (!a) return; const b = btn(a.text, a.go); b.classList.add('ko'); b.dataset.id = id; z.querySelector('.ztop').append(b); }); }
+  const SAKI = { lobby: 0, yameru: 1, tsuzuku: 2, tsugi: 3, owaru: 4 };
+  function botan(bs, act) { (act || []).filter((a) => !UE.includes(a.id)).sort((a, b) => SAKI[a.id] - SAKI[b.id]).forEach((a) => { const b = btn(a.text, a.go, a.id === 'owaru' || (!act.some((q) => q.id === 'owaru') && (a.id === 'tsugi' || a.id === 'tsuzuku'))); b.dataset.id = a.id; bs.append(b); }); }
+  const UE = ['furikaeri', 'last', 'taku'];
+  function taku(z, act) { UE.forEach((id) => { const a = (act || []).find((q) => q.id === id); if (!a) return; const b = btn(a.text, a.go); b.classList.add('ko'); if (a.on) b.classList.add('on'); b.dataset.id = id; z.querySelector('.ztop').append(b); }); }
   function zanResult(hako, v, act, page) {
     page = page || 0; const z = E('zg'), w = v.wins[page], ato = page + 1 < v.wins.length, bs = E('zbtns btn');
     if (ato) bs.append(btn('次の和了へ', () => zanResult(hako, v, act, page + 1), true)); else botan(bs, act);
@@ -75,10 +75,10 @@ const zanGamen = (() => {
       z.classList.add('kyo'); const from = w.from >= 0 ? `${v.seki[w.from]}から` : '', dr = E('dor'), g = (n, ts) => { if (!ts || !ts.length) return; const q = E('g', undefined, 'span'); q.append(E('', n, 'b'), ...ts.map((t) => tileEl(t, ''))); dr.append(q); };
       g('ドラ表示', v.dora); if (w.riichi) g('裏ドラ表示', v.ura); g('華牌', w.hana);
       if (w.pocchi && w.pocchiKind >= 0) { const q = E('g', undefined, 'span'); q.append(E('', '白ぽっちを', 'b'), tileEl(w.pocchiKind * 4, ''), E('', 'として', 'span')); dr.append(q); }
-      z.append(top(v, w.seki, w.tsumo ? 'ツモ' : 'ロン', [from, v.wins.length > 1 ? `${page + 1}人め／${v.wins.length}人` : ''].filter(Boolean).join('　')), w.hand ? tehai(w) : E('hai'), dr, yaku(w), tensu(v, w, !ato));
+      z.append(top(v, w.seki, w.tsumo ? 'ツモ' : 'ロン', [from, v.tez >= 0 ? `手詰まり放銃：${v.seki[v.tez]}へも役満払い` : '', v.wins.length > 1 ? `${page + 1}人め／${v.wins.length}人` : ''].filter(Boolean).join('　')), w.hand ? tehai(w) : E('hai'), dr, yaku(w), tensu(v, w, !ato));
     } else {
       z.classList.add('ryu'); const te = v.shurui === '手詰まり', na = v.nagashi >= 0;
-      z.append(top(v, null, na ? '流し役満' : te ? '手詰まり放銃' : '流局', na ? v.seki[v.nagashi] : te ? `${v.seki[v.houju]}が役満払い` : ''));
+      z.append(top(v, null, na ? '流し役満' : te ? '手詰まり放銃' : '流局', na ? v.seki[v.nagashi] : te ? `${v.seki[v.houju]}が${v.seki[v.tez]}へ役満払い` : ''));
     }
     if (w) { const a = E('ashi'); a.append(seki(v), bs); z.append(a); } else z.append(seki(v, true), bs); taku(z, act); hako.replaceChildren(z); fit(z); deta = performance.now(); return z;
   }

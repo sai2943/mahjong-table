@@ -18,6 +18,7 @@ let ZH = null;
 let zanCond = null;
 let zanEnd = null;
 let zanYes = false;
+let zanLast = false, zanLastAt = 0;
 if (ZANMODE) document.documentElement.classList.add('zan');
 if (ZANMODE) {
   const P = Storage.prototype, set = P.setItem, del = P.removeItem, ok = (o, k) => o !== window.localStorage || /^tsuki\./.test(k) || k === 'rocket5.orient.v1';
@@ -38,6 +39,9 @@ function zanName(t) {
   return k === 4 ? 'p5r' : k === 13 ? 's5r' : k === 23 ? 'north_gold' : null;
 }
 const zanLabel = (t) => (t >= 108 ? `華牌（${'春夏秋冬'[t - 108]}）` : (t >> 2) === 4 ? '赤5筒' : (t >> 2) === 13 ? '赤5索' : (t >> 2) === 23 ? '北' : null);
+const zanYobi = (t) => '春夏秋冬'[t - 108];   // 抜いた時の呼び名
+const ZAN_DOUKOU = false;   // 三色同刻は、ザンの役の一覧に無い
+const ZAN_ZENKAI = true;   // オープンリーチは、手牌を全部見せる
 const ZAN_CCAT = ['一発', '色の牌', '白ぽっち', '裏ドラ', '役満', '飛び賞'];
 const ZAN_HAN = { 'リーチ': 1, 'ダブルリーチ': 2, 'オープンリーチ': 1, '一発': 1, 'ツモ': 1, '平和': 1, '一盃口': 1, 'タンヤオ': 1, '海底・河底': 1, '嶺上開花': 1, '槍槓': 1, '七対子': 2, '対々和': 2, '三暗刻': 2,
   '三色同刻': 2, '三槓子': 2, '小三元': 2, '混老頭': 2, '一気通貫': [1, 2], '三連刻': 2, '三風': 2, '二盃口': 3, '混一色': [2, 3], 'チャンタ': [1, 2], '清一色': [5, 6], '純チャン': [2, 3], '小車輪': 6 };
@@ -60,14 +64,14 @@ function zanYaku(w, h, c) {
 }
 const three9 = Array.from({ length: 27 }, (_, k) => k);
 function zanKyoku(s, x, c, names, kiya) {
-  const three = [0, 1, 2], wins = (s.nagashi || s.tezumari ? [] : s.wins).map((w) => {
+  const three = [0, 1, 2], wins = (s.nagashi ? [] : s.wins.filter((w) => !s.tezumari || w.who !== s.tezWho)).map((w) => {
     const aka = w.det.red, hana = w.det.nFl, ura = w.ura, poc = w.almighty && (w.det.almKind === 4 || w.det.almKind === 13) ? 1 : 0;
     const p = s.players[w.who], hand = p.hand.filter((t) => t !== w.tile), h = { hand, melds: p.melds };
     return { hand: hand.slice(), melds: p.melds.map((m) => ({ type: m.type, from: m.from, tiles: m.tiles.slice() })), hana: p.pulled.slice(), seki: w.who, tsumo: !!w.tsumo, from: w.tsumo ? -1 : w.det.from, hai: w.tile, han: w.han, fu: null, rank: RANK_JA[w.rank] || '', ten: w.chips, yakuman: zanIsYm(w) ? Math.max(1, w.det.mult) : 0, yaku: zanYaku(w, h, c),
-      dora: { omote: w.dora - aka - hana - ura - poc, aka: aka + poc, hana, ura, kei: w.dora }, riichi: !!w.riichi, open: !!w.open, ippatsu: !!w.ippatsu, menzen: !!w.menzen, pocchi: !!w.almighty, pocchiKind: w.almighty ? w.det.almKind : -1, kyotaku: w.det.kyotaku };
+      dora: { omote: w.dora - aka - hana - ura - poc, aka: aka + poc, hana, ura, kei: w.dora }, riichi: !!w.riichi, open: !!w.open, ippatsu: !!w.ippatsu, menzen: !!w.menzen, pocchi: !!w.almighty, pocchiKind: w.almighty ? w.det.almKind : -1, kyotaku: w.det.kyotaku, saki: s.wins[0] === w };
   });
   return { v: 1, name: ZAN_KYOKU[c.ky], ky: c.ky, honba: c.h, kyotaku: c.k, oya: c.d, kiya: kiya | 0, seki: names || null, jibun: s.human,
-    shurui: s.tezumari ? '手詰まり' : s.nagashi ? '流し役満' : !wins.length ? '流局' : wins.length > 1 ? 'ダブロン' : wins[0].tsumo ? 'ツモ' : 'ロン',
+    tez: s.tezumari ? s.tezWho : -1, shurui: s.tezumari ? '手詰まり' : s.nagashi ? '流し役満' : !wins.length ? '流局' : wins.length > 1 ? 'ダブロン' : wins[0].tsumo ? 'ツモ' : 'ロン',
     wins, nagashi: s.nagashi ? s.winner[0] : -1, houju: s.loser, tenpai: s.tenpai.map((q) => !!q), machi: s.players.map((p, i) => (s.tenpai[i] ? three9.filter((k) => (p.tenpai >>> k) & 1) : [])),
     dora: s.dora.slice(), ura: s.ura.slice(),
     mae: c.pts.slice(), ugoki: s.delta.slice(), ato: three.map((i) => c.pts[i] + s.delta[i]), kyotakuAto: s.kyAfter,
@@ -110,6 +114,16 @@ function zanMamori() {
   start(); window.addEventListener('pointerdown', osu, true);
   requestAnimationFrame(() => requestAnimationFrame(() => { last = performance.now(); saigo = last + 8000; start(); koma(); }));
 }
+// ラストゲーム：この半荘が終わったら、次の半荘へ進まずに終える。印は打ちかけの控えにだけ持つ（終わった半荘の記録には入れない）
+function zanLastSet(on) { const l = ZH && ZH.live(); if (!l) return; zanLast = !!on; if (on) l.last = 1; else delete l.last; zanSave(); }
+function zanLastTap() {
+  const z = document.querySelector('.zg'), b = z && z.querySelector('[data-id="last"]'); if (z) delete z.dataset.osu;
+  const mae = zanLastAt; zanLastAt = performance.now();
+  if (!b || zanLastAt - mae < 700) return;   // 続けて押しても、1回だけ替わる
+  zanLastSet(!zanLast);
+  b.classList.toggle('on', zanLast);
+  flash(zanLast ? 'この半荘が終わったら、対局を終わります' : 'ラストゲームを取り消しました', 1800);
+}
 function zanBegin() {
   zanEnd = null;
   ZH.begin({ rule: 'zan', hs: 0, kiya: crypto.getRandomValues(new Uint32Array(1))[0] % 3, pol: [150, 150, 150], mn: 2 });
@@ -117,9 +131,18 @@ function zanBegin() {
 }
 function zanLoad(resume) {
   document.getElementById('infobig')?.remove();
-  closeSheet(); endSeq++; ending = false; skip = false; zanYes = false;
+  closeSheet(); endSeq++; ending = false; miseYame(); skip = false; zanYes = false;
   const { half, cur } = ZH.live(), last = half.hands[half.hands.length - 1], ui = cur.ui || {};
-  if (!ZH.enter()) { zanDeguchi('アプリの更新で、打ちかけの局の続きが合わなくなったようです。終わった局の記録は残ります。'); return; }
+  if (resume || !half.hands.length) zanLast = ZH.live().last === 1;
+  if (!ZH.enter()) {
+    if (resume && cur.decs.length && ui.e !== ENGINE_VER && ZH.haiRe()) {      // 新しい決まりでは出来ない手（食い替えなど）が入っていた：半荘は残し、この局だけ配り直す
+      zanLoad(false); flash('アプリの更新で、打ちかけの局を続けられなくなりました。この局は取り消して、同じ局を配り直しました', 8000); return;
+    }
+    zanDeguchi('アプリの更新で、打ちかけの局の続きが合わなくなったようです。終わった局の記録は残ります。'); return;
+  }
+  if (resume && cur.decs.length && ui.bm !== undefined && ui.e !== ENGINE_VER && ui.bm !== zanBamen(readState()) && ZH.haiRe()) {
+    zanLoad(false); flash('アプリの更新で、打ちかけの局の続きが前と変わりました。この局は取り消して、同じ局を配り直しました', 8000); return;
+  }
   const n = cur.decs.length, fill = (a, v) => (Array.isArray(a) && a.length === n ? a.slice() : cur.decs.map(() => v));
   const x = new Int32Array(ex.memory.buffer, ex.api_extra(), 12);
   zanCond = last ? JSON.parse(JSON.stringify(last.next)) : { ky: 0, d: half.kiya, h: 0, k: 0, pts: Array.from(x.slice(9, 12)) };
@@ -132,10 +155,22 @@ function zanLoad(resume) {
   S = readState();
   settle(resume ? S.ev : 0, resume ? S : null);
 }
+// 盤面の印（五等の bamen と同じ）：エンジンの版が替わった時に、打ち直した先が同じ盤面かを確かめる
+let zanBm, zanKake = false;   // zanKake＝打ちかけを残せていない事を、もう知らせた
+function zanBamen(s) {
+  let h = 2166136261;
+  const t = JSON.stringify([s.status, s.decpos, s.dora, s.players.map((p) => [p.hand, p.melds, p.pulled, p.river, p.riichi, p.open])]);
+  for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
 function zanSave() {
   const l = ZH && ZH.live();
   if (!l || !l.cur || String(l.cur.seed) !== String(G.seed)) return false;
-  return ZH.sync(G.decs, G.sugs, { turns: G.turns, kinds: G.kinds, adv: G.adv });
+  if (S && !rv && !playing) zanBm = zanBamen(S);
+  const ok = ZH.sync(G.decs, G.sugs, { turns: G.turns, kinds: G.kinds, adv: G.adv, e: ENGINE_VER, bm: zanBm });
+  if (!ok && WRITER && ZH.readOk() && !zanKake) flash('この端末の空きが足りず、打ちかけの局を残せていません。閉じると、前に残せた所まで戻ります', 6000);
+  zanKake = !ok;
+  return ok;
 }
 function zanFail() {
   const now = Date.now(); let f = [];
@@ -143,6 +178,9 @@ function zanFail() {
   if (f.length < 2) { flash('エンジンに異常が起きたので、開き直します', 3000); setTimeout(() => location.reload(), 1200); return; }
   zanDeguchi('エンジンの異常が続きました。');
 }
+// 打ちかけの半荘をやめる。前に終わった半荘をまだ記録に書けていない時は、やめない（false）。打ちかけの控えに、その半荘も入っているため
+const ZAN_YAMENAI = 'この端末の空きが足りず、前に終わった半荘を記録に書けていないので、やめられません。空きを作ってから、もう一度押してください';
+const zanYame = () => ZH.abandon() || !ZH.live();
 function zanDeguchi(why) {
   if (document.getElementById('zanfail')) return;
   const box = el('div', 'zanfail'), row = el('div', 'zfb'); box.id = 'zanfail'; box.setAttribute('role', 'alertdialog');
@@ -151,7 +189,8 @@ function zanDeguchi(why) {
   add('五等のロビーへ', () => zanGo(false));
   add('もう一度ためす', () => { try { sessionStorage.removeItem('tsuki.zan.fail'); } catch (e) {   } location.reload(); });
   add('この半荘をやめて始め直す', (b) => { if (b.dataset.armed !== '1') { b.dataset.armed = '1'; setText(b, 'もう一度押すと、やめます'); return; }
-    if (!(ZH && ZH.live() && ZH.abandon())) try { localStorage.removeItem(window.HALVES.KEY_LIVE); } catch (e) {   }
+    if (ZH && ZH.live() && !zanYame()) { setText(box.querySelector('p'), ZAN_YAMENAI); b.dataset.armed = ''; setText(b, 'この半荘をやめて始め直す'); return; }
+    try { localStorage.removeItem(window.HALVES.KEY_LIVE); } catch (e) {   }
     try { sessionStorage.removeItem('tsuki.zan.fail'); } catch (e) {   } location.reload(); });
   document.body.appendChild(box);
 }
@@ -162,7 +201,7 @@ function zanNext(yame) {
   const r = ZH.next(yame ? 1 : 0);
   if (!r) return;
   if (!r.saved) flash('この端末に記録を書けませんでした', 5000);
-  if (r.over) { zanEnd = r.half; zanShowEnd(); } else zanLoad(false);
+  if (r.over) { zanEnd = r.half; zanShowEnd(); } else { if (zanLast && r.saved) $('flash').classList.remove('on'); zanLoad(false); if (zanLast) zanLastSet(true); }
 }
 function zanState(s) {
   s.manual = false; s.sugPull = -1;
@@ -230,6 +269,7 @@ const zanTen = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toLocaleS
 function zanShowResult() {
   const v = zanKyoku(S, zanX(), zanCond, zanNames(), ZH.live().half.kiya), ask = ZH.askYame();
   const act = ask ? [{ id: 'yameru', text: v.wins.length ? '和了やめで終わる' : 'テンパイやめで終わる', go: () => zanNext(1) }, { id: 'tsuzuku', text: '続ける', go: () => zanNext(0) }] : [{ id: 'tsugi', text: '次へ', go: () => zanNext(0) }];
+  act.push({ id: 'last', text: 'ラストゲーム', on: zanLast, go: zanLastTap });
   act.push({ id: 'taku', text: '卓を見る', go: () => { closeSheet(); draw(); } });
   const nd = zanKaiOk() ? zanDiff().length : 0; if (nd) act.push({ id: 'furikaeri', text: `振り返り ${nd}手`, go: () => zanFurikaeri() });
   window.__zanKyoku = v;
@@ -240,6 +280,7 @@ function zanShowResult() {
 }
 function zanShowEnd() {
   const v = zanHan(zanEnd, zanNames()), act = [{ id: 'tsugi', text: '次の半荘', go: () => zanBegin() }, { id: 'lobby', text: 'ロビーへ', go: () => zanGo(false) }];
+  if (zanLast) act[1] = { id: 'owaru', text: 'ロビーへ', go: () => zanGo(false) };
   window.__zanHan = v;
   const box = zanSheet('zowari');
   if (typeof window.zanOwari === 'function') { window.zanOwari(box, v, act); return; }
@@ -249,13 +290,13 @@ function zanTable(box, title, lines, head, rows, act) {
   box.appendChild(el('h2', '', title)); lines.forEach((t) => box.appendChild(el('p', '', t)));
   const tb = document.createElement('table'), tr = (r, g) => { const e = document.createElement('tr'); r.forEach((c) => { const d = document.createElement(g); d.textContent = c; e.appendChild(d); }); tb.appendChild(e); };
   tb.className = 'zantb'; tr(head, 'th'); rows.forEach((r) => tr(r, 'td')); box.appendChild(tb);
-  const row = el('div', 'rbtns'); act.forEach((a) => row.appendChild(btn(a.text, a.id === 'tsugi' || a.id === 'tsuzuku' ? 'primary big' : 'pass big', () => { if (Date.now() >= sheetAt) a.go(); }))); $('sheetfoot').replaceChildren(row);
+  const row = el('div', 'rbtns'); act.forEach((a) => row.appendChild(btn(a.text, (zanLast && a.id === 'tsugi' ? false : ['tsugi', 'tsuzuku', 'owaru'].includes(a.id)) ? 'primary big' : 'pass big', () => { if (Date.now() >= sheetAt) a.go(); }))); $('sheetfoot').replaceChildren(row);
 }
 function zanMenu() {
   const box = zanSheet('zmenu'), v = ZH.stats('zan');
   const act = [{ id: 'tsugi', text: '卓に戻る', go: () => { closeSheet(); draw(); if (zanEnd) zanShowEnd(); } }, { id: 'lobby', text: 'ロビーへ（続きは残る）', go: () => zanGo(false) }];
   zanTable(box, 'ザン（試し）', [v.n ? `終わった半荘 ${v.n}、平均着順 ${v.rank.toFixed(2)}、途中でやめた半荘 ${v.quit}` : 'まだ終わった半荘はありません', '相手は、点差と着順を見ずに打ちます。ヒントと振り返りは、まだありません。'], [], [], act);
-  const q = btn('この半荘をやめる', 'pass big', () => { if (q.dataset.armed !== '1') { q.dataset.armed = '1'; setText(q, 'もう一度押すと、やめます'); return; } ZH.abandon(); zanGo(false); });
+  const q = btn('この半荘をやめる', 'pass big', () => { if (q.dataset.armed !== '1') { q.dataset.armed = '1'; setText(q, 'もう一度押すと、やめます'); return; } if (!zanYame()) { q.dataset.armed = ''; setText(q, 'この半荘をやめる'); flash(ZAN_YAMENAI, 8000); return; } zanGo(false); });
   if (!zanEnd) $('sheetfoot').firstChild.appendChild(q);
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = { zanKyoku, zanHan, zanYaku };

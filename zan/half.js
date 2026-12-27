@@ -24,6 +24,13 @@
         if (l && isHalf(l.half) && l.cur && ints(l.cur.decs) && ints(l.cur.seed, 2) && ints(l.cur.pol, 3)) live = l;
         else if (l) readOk = false;
       } catch (e) { readOk = false; }
+      if (live && live.nk) {
+        const nk = (Array.isArray(live.nk) ? live.nk : []).filter(isHalf);
+        nk.forEach((r) => { const i = arch.halves.findIndex((x) => x.id === r.id); if (i < 0) arch.halves.push(r); else if (newer(arch.halves[i], r) === r) arch.halves[i] = r; });
+        delete live.nk;
+        if (!put(KEY_ARCH, arch)) nokori = nk;
+        saveLive();
+      }
       if (!live) return null;
       const kept = arch.halves.find((r) => r.id === live.half.id), n = kept && newer(live.half, kept);
       if (n && n !== live.half && n === kept) {
@@ -38,7 +45,9 @@
       if (!mayWrite()) return false;
       try { if (v === null) store.removeItem(key); else store.setItem(key, JSON.stringify(v)); return true; } catch (e) { return false; }
     }
-    const saveLive = () => put(KEY_LIVE, live);
+    // 記録に書けなかった半荘は、打ちかけの控えに添えておき、次に開いた時に記録へ戻す（空きが足りない時に、終わった半荘を失わない）
+    let nokori = [];
+    const saveLive = () => put(KEY_LIVE, live && nokori.length ? Object.assign({}, live, { nk: nokori }) : live);
     function keep(half) {
       const i = arch.halves.findIndex((r) => r.id === half.id), r = copy(half);
       if (i < 0) arch.halves.push(r); else arch.halves[i] = r;
@@ -47,7 +56,19 @@
       if (over > 0) arch.halves = arch.halves.filter((x) => !(over > 0 && x.o && !arch.dirty[x.id] && x.id !== half.id && over--));
       over = arch.halves.length - CAP_ALL;
       if (over > 0) arch.halves = arch.halves.filter((x) => !(over > 0 && x.id !== half.id && over-- && (delete arch.dirty[x.id], true)));
-      return put(KEY_ARCH, arch);
+      const ok = put(KEY_ARCH, arch);
+      if (ok) nokori = []; else if (half.st !== 'open') nokori = nokori.filter((x) => x.id !== half.id).concat(r);
+      return ok;
+    }
+    // 記録に書けない時：打ちかけの控え（同じ半荘が入っている）を外して空きを作り、もう一度書く。だめなら控えを戻す
+    function akete() {
+      if (!mayWrite()) return false;
+      const raw = store.getItem(KEY_LIVE);
+      try { if (raw !== null) store.setItem(KEY_LIVE, raw); } catch (e) { return false; }   // 元の控えを書き戻せない時は、外さない
+      put(KEY_LIVE, null);
+      const ok = put(KEY_ARCH, arch);
+      if (ok) nokori = []; else if (raw !== null) try { store.setItem(KEY_LIVE, raw); } catch (e) {   }
+      return ok;
     }
     function condOf(half) {
       const p = half.hands[half.hands.length - 1];
@@ -89,6 +110,8 @@
       saveLive();
       return st;
     }
+    // 打ちかけの局だけを取り消して、同じ局を配り直す
+    function haiRe() { if (!live) return false; live.cur = freshHand(live.half); saveLive(); return enter(); }
     function undo() {
       if (!live.cur.decs.length) return status();
       live.cur.decs.pop(); live.cur.sugs.pop();
@@ -121,9 +144,10 @@
         half.st = 'done';
         half.end = { pts: r.pts, rank: r.rank, score: r.score, chip, why: rec.ya ? 'やめ' : x.slice(15, 18).some((v) => v) ? '飛び' : '最後の局' };
       }
-      const saved = keep(half);
+      let saved = keep(half);
+      if (!saved && r.over) saved = akete();
       live = r.over ? null : { half, cur: freshHand(half) };
-      saveLive();
+      if (saved || !r.over) saveLive();   // 書けなかった半荘の打ちかけは消さない（開き直すと、最後の局の結果から続けられる）
       if (live) enter();
       return { over: r.over, end: half.end || null, half, saved };
     }
@@ -131,6 +155,8 @@
       if (!live) return false;
       live.half.st = 'void';
       if (live.half.hands.length) keep(live.half);
+      if (nokori.length && !put(KEY_ARCH, arch) && !akete()) { live.half.st = 'open'; return false; }   // 前の半荘をまだ書けない
+      nokori = [];
       live = null;
       return saveLive();
     }
@@ -192,7 +218,7 @@
       const all = (list || arch.halves).filter((r) => r.rule === rule), done = all.filter((r) => r.st === 'done'), sum = (f) => done.reduce((a, r) => a + f(r), 0);
       return { n: done.length, quit: all.filter((r) => r.st === 'void').length, ranks: [0, 1, 2].map((k) => sum((r) => (r.end.rank[r.hs] === k ? 1 : 0))), rank: done.length ? sum((r) => r.end.rank[r.hs] + 1) / done.length : null, score: sum((r) => r.end.score[r.hs]), chip: sum((r) => r.end.chip[r.hs]) };
     }
-    return { load, begin, enter, leave, status, sync, decide, undo, askYame, next, abandon, verify, send, stats, live: () => live, halves: () => arch.halves, unsent: () => Object.keys(arch.dirty).length, readOk: () => readOk };
+    return { load, begin, haiRe, enter, leave, status, sync, decide, undo, askYame, next, abandon, verify, send, stats, live: () => live, halves: () => arch.halves, unsent: () => Object.keys(arch.dirty).length, readOk: () => readOk };
   }
   const api = { create, isHalf, newer, RULES, COLL, KEY_LIVE, KEY_ARCH };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HALVES = api;

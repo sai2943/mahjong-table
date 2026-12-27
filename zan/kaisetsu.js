@@ -110,7 +110,7 @@ function numRange(lo, hi) {
 }
 function handFact() {
   if (!S || S.status !== 0) return '';
-  if (S.tezumari) return `${seatName(S.loser)}の手詰まり`;
+  if (S.tezumari) return `${seatName(S.loser)}の手詰まり` + S.wins.filter((w) => w.who !== S.tezWho).map((w) => `と、${seatName(w.who)}のロン和了`).join('');
   if (S.nagashi) return `${seatName(S.winner[0])}の流し役満`;
   if (!S.wins.length) return '流局';
   return S.wins.map((w) => (w.tsumo ? `${seatName(w.who)}のツモ和了` : `${seatName(w.who)}が${seatName(S.loser)}からロン和了`)).join('、');
@@ -290,7 +290,7 @@ function riWin(c, k, wind, fix = []) {
     if (dup && !opened) y0.push(dup === 2 ? '二盃口' : '一盃口');
     if ([0, 9].some((o) => [0, 3, 6].every((d) => rs.includes(o + d)))) y0.push('一気通貫');
     if (!runs.length) y0.push('対々和');
-    if ((tri.includes(0) && tri.includes(9) && tri.includes(18)) || (tri.includes(8) && tri.includes(17) && tri.includes(19))) y0.push('三色同刻');
+    if (ZAN_DOUKOU && ((tri.includes(0) && tri.includes(9) && tri.includes(18)) || (tri.includes(8) && tri.includes(17) && tri.includes(19)))) y0.push('三色同刻');
     if (tri.some((t) => t < 18 && t % 9 < 7 && tri.includes(t + 1) && tri.includes(t + 2))) y0.push('三連刻');
     if ([20, 21, 22, 23].filter((t) => tri.includes(t) && (t !== 23 || RI.north)).length === 3) y0.push('三風刻');
     if (!has((i) => !end(i))) y0.push('混老頭');
@@ -381,7 +381,7 @@ function riFacts(codes, kind) {
   const me = S.players[S.human], called = me.melds.length, others = S.players.filter((p, i) => i !== S.human), rem = ex.api_remain ? Array.from(new Int32Array(ex.memory.buffer, ex.api_remain(), 27)) : riRemain(me);
   const seat = 20 + (S.human - S.dealer + 3) % 3, wind = RI.north ? [RI.round, seat, 23, 24, 25, 26] : [20, seat, 24, 25, 26], yaku = new Set(wind);
   const f = { ri: others.filter((p) => p.riichi).length, call: others.some((p) => p.melds.length >= 2), menzen: !me.melds.some((m) => m.type !== 2), kok: false, x: [], ask: kind >= 3 ? kind : 0, ron: S.pfrom >= 0, rii: !!me.riichi };
-  const all = riCnt(me.hand), koku = RI.north ? RI_KOK.filter((k) => all[k]).length >= KOKUSHI_FROM : S.manual, openHit = (k) => others.some((p) => p.riichi && p.open && ((p.tenpai >>> k) & 1));
+  const all = riCnt(me.hand), koku = RI.north ? RI_KOK.filter((k) => all[k]).length >= KOKUSHI_FROM : S.manual, openHit = (k, o) => !(o && o.can) && others.some((p) => p.riichi && p.open && ((p.tenpai >>> k) & 1));   // o.can＝エンジンが切れると言う牌（オープンした人がフリテンの間は、当たり牌でもロンされない）
   f.te = all; f.wind = wind;
   for (const [i, code] of codes.entries()) {
     const x = { code, name: describe(code, kind).replace('を切って', '切り').replace('リーチ', 'リーチ') };
@@ -401,15 +401,16 @@ function riFacts(codes, kind) {
     } else if (code < 3000) {
       const t = code % 1000, o = S.opts.tiles.find((v) => v.t === t) || S.opts.tiles.find((v) => tileKind(v.t) === tileKind(t)), c = all.slice(), k = tileKind(t);
       c[k]--;
-      Object.assign(x, { tile: riTile(t), fl: Math.floor(code / 1000), sh: o.shanten, uke: o.uke, waits: o.waits, pm: openHit(k) ? 1000 : o.pt, ohan: o.ohan, oyh: o.oyh, men: f.menzen, dead: northDead(o), nocount: noCountAfter(o) });
+      Object.assign(x, { tile: riTile(t), fl: Math.floor(code / 1000), sh: o.shanten, uke: o.uke, waits: o.waits, pm: openHit(k, o) ? 1000 : o.pt, ohan: o.ohan, oyh: o.oyh, men: f.menzen, dead: northDead(o), nocount: noCountAfter(o) });
       x.next = riNext(c, called, x.sh, rem);
       x.tega = x.sh <= 2 && !x.fl ? riTega(c, called, x.sh, x.uke, x.waits, rem) : null;
       Object.assign(x, riOpen(!f.menzen && x.sh === 0, c, me.melds, -1, wind, x.waits, rem));
+      x.furi = x.sh === 0 && furiAfter(t, x.waits);   // 切った後の待ちがフリテン：リーチでもダマでも、ロンできない
       x.str = x.sh === 0 && x.waits ? waitStrength(o, rem).v : null;
       x.pair = yaku.has(k) && all[k] === 2 ? k : -1;
       x.n = all[k];
       x.lone = all[k] === 1 && (k >= 18 || ![-2, -1, 1, 2].some((d) => { const j = k + d; return j >= 0 && j < 18 && (j < 9) === (k < 9) && all[j]; }));
-      x.safe = f.ri ? me.hand.filter((u) => u !== t && (S.opts.tiles.find((v) => v.t === u) || { pt: 999 }).pt <= 10 && !openHit(tileKind(u))).length : null;
+      x.safe = f.ri ? me.hand.filter((u) => { const q = S.opts.tiles.find((v) => v.t === u) || { pt: 999 }; return u !== t && q.pt <= 10 && !openHit(tileKind(u), q); }).length : null;
       if (f.menzen && koku && riShK(c) <= x.sh) f.kok = true;
       if (c[23] && !RI.north) x.nocount = true;
       Object.assign(x, riYaku(c, me.melds, x.sh === 0 ? x.waits : 0));
@@ -476,7 +477,7 @@ function riList(f) {
       else if (D && D >= hi * .1) add('spd', 'uke', v, D >= hi * .25, `待ちが、${N(x)}は${riKinds(x.part || x.waits)}の${x.win}枚${pt(x)}、${N(y)}は${riKinds(y.part || y.waits)}の${y.win}枚${pt(y)}です。`, '待ちの枚数', y.win ? '' : '和了れる形が残る');
       if (a.str && b.str && ua && ub && !a.part && !b.part && a.tile && b.tile) {
         const qa = a.str / ua, qb = b.str / ub, u = qa > qb ? 0 : 1, [p, r] = pair(u), Q = Math.max(qa, qb) / Math.min(qa, qb), R = p.str / r.str;
-        if (Q >= 1.1 && (R >= 1.1 || (R >= .95 && Q >= 1.2))) add('spd', 'str', u, R >= 1.25, `${p.win === r.win ? `待ちは、${N(p)}が${riKinds(p.waits)}、${N(r)}が${riKinds(r.waits)}で、どちらも${p.win}枚です。` : `待ちは、${N(p)}が${riKinds(p.waits)}の${p.win}枚、${N(r)}が${riKinds(r.waits)}の${r.win}枚です。`}${riKinds(p.waits)}の方が、切られやすい牌です。`, '待ちの出やすさ', '', R < 1.1);
+        if (!p.furi && Q >= 1.1 && (R >= 1.1 || (R >= .95 && Q >= 1.2))) add('spd', 'str', u, R >= 1.25, `${p.win === r.win ? `待ちは、${N(p)}が${riKinds(p.waits)}、${N(r)}が${riKinds(r.waits)}で、どちらも${p.win}枚です。` : `待ちは、${N(p)}が${riKinds(p.waits)}の${p.win}枚、${N(r)}が${riKinds(r.waits)}の${r.win}枚です。`}${riKinds(p.waits)}の方が、切られやすい牌です。`, '待ちの出やすさ', '', R < 1.1);
       }
     } else if (D >= 2 && D >= hi * .1) {
       const lost = x.only, got = y.only && y.onlyN, few = popN(lost) <= 5 && popN(y.only) <= 5;
@@ -493,7 +494,7 @@ function riList(f) {
     const p = yOf(a), r = yOf(b); if (a.sh || b.sh || !p || !r) return;
     const na = riCount(p.ym, f.rem), nb = riCount(r.ym, f.rem); if (na === nb) return;
     const v = na > nb ? 0 : 1, [x, y] = pair(v), X = yOf(x), Y = yOf(y), nm = [...X.yn].join('と');
-    const t = !ymAll(x) ? `${V(x)}、${riKinds(X.ym)}で和了れば${nm}です。` : nm === '四暗刻' ? `${V(x)}四暗刻の単騎待ちで、ロンでも役満です。` : `${V(x)}${nm}のテンパイで、どの待ちで和了っても役満です。`;
+    const t = !ymAll(x) ? `${V(x)}、${riKinds(X.ym)}で和了れば${nm}です。` : nm === '四暗刻' ? `${V(x)}四暗刻の単騎待ちで、${x.furi ? 'ツモれば' : 'ロンでも'}役満です。` : `${V(x)}${nm}のテンパイで、どの待ちで和了っても役満です。`;
     add('val', 'ym', v, true, `${t}${Y.ym ? `${V(y)}、${riKinds(Y.ym)}で和了った時だけです。` : Y.sm ? `${V(y)}、${riKinds(Y.sm)}をツモった時だけです。` : `${N(y)}では、${nm}になりません。`}`, '役満');
   };
   if (a.tile && b.tile) {
@@ -519,14 +520,14 @@ function riList(f) {
     }
     if (a.pair !== b.pair) { const v = a.pair < 0 ? 0 : 1, y = f.x[1 - v]; add('spd', 'pair', v, false, `${V(y)}役牌の${KIND_JA[y.pair]}の対子が崩れて、鳴いて役を付ける道が消えます。`, '役牌の対子'); }
     if (a.tile.k !== b.tile.k && a.fl !== b.fl && a.sh === 0 && b.sh === 0 && !(a.fl && b.fl)) {
-      const v = a.fl ? 0 : 1, [x, y] = pair(v), no = y.yok && y.yo && f.menzen ? (!y.yo.max ? 'ダマでは役が無く、ロンで和了れません。' : y.yo.no ? `ダマでは、${riKinds(y.yo.no)}ではロンで和了れません。` : '') : '';
+      const v = a.fl ? 0 : 1, [x, y] = pair(v), no = y.yok && y.yo && f.menzen && !x.furi ? (!y.yo.max ? 'ダマでは役が無く、ロンで和了れません。' : y.yo.no ? `ダマでは、${riKinds(y.yo.no)}ではロンで和了れません。` : '') : '';
       add('val', 'ri2', v, true, `${N(x)}はリーチをかけるので、1翻と、一発・裏ドラの分が付きます。${no ? `${N(y)}は、${no}` : ''}`, 'リーチの打点');
       if (no) add('spd', 'noron2', v, !y.yo.max, `${N(y)}は、${no}`, 'ロンで和了れる事');
     }
     if (a.tile.k === b.tile.k && a.fl !== b.fl) {
       const v = a.fl > b.fl ? 0 : 1, [x, y] = pair(v);
-      if (x.fl === 2 && y.fl === 1) { add('val', 'open', v, true, `オープンは1翻高く、リーチしていない人は当たり牌を切れないので、ツモの和了が増えます。待ちは${riKinds(x.waits)}の${x.uke}枚です。`, 'オープンの打点'); add('spd', 'hide', 1 - v, false, `ふつうのリーチなら、待ちが見えないので、ロンでも和了れます。`, 'ロンの出やすさ'); }
-      else { add('val', 'ri', v, true, `リーチをかけると、1翻と、一発・裏ドラの分が付きます。待ちは${riKinds(x.waits)}の${x.uke}枚です。`, 'リーチの打点'); if (x.oyh === 1) add('spd', 'noron', v, true, x.yok && !x.yo.max ? `ダマでは役が無く、ロンで和了れません。` : `ダマでは、ロンで和了れない待ちがあります${x.yok && x.yo.no ? `（${riKinds(x.yo.no)}は役なし）` : ''}。`, 'ロンで和了れる事'); else add('spd', 'dama', 1 - v, false, `${x.yok && x.yo.all && x.yo.all.length ? [...new Set(x.yo.all)].join('と') : '役'}があるので、ダマでもロンで和了れます。相手にも警戒されません。`, 'ダマの出やすさ');
+      if (x.fl === 2 && y.fl === 1) { add('val', 'open', v, true, `オープンは1翻高く、リーチしていない人は当たり牌を切れないので、ツモの和了が増えます。待ちは${riKinds(x.waits)}の${x.uke}枚です。`, 'オープンの打点'); if (!x.furi) add('spd', 'hide', 1 - v, false, `ふつうのリーチなら、待ちが見えないので、ロンでも和了れます。`, 'ロンの出やすさ'); }
+      else { add('val', 'ri', v, true, `リーチをかけると、1翻と、一発・裏ドラの分が付きます。待ちは${riKinds(x.waits)}の${x.uke}枚です。`, 'リーチの打点'); if (x.furi) { /* フリテン：リーチでもダマでもロンできないので、出アガリの話はしない */ } else if (x.oyh === 1) add('spd', 'noron', v, true, x.yok && !x.yo.max ? `ダマでは役が無く、ロンで和了れません。` : `ダマでは、ロンで和了れない待ちがあります${x.yok && x.yo.no ? `（${riKinds(x.yo.no)}は役なし）` : ''}。`, 'ロンで和了れる事'); else add('spd', 'dama', 1 - v, false, `${x.yok && x.yo.all && x.yo.all.length ? [...new Set(x.yo.all)].join('と') : '役'}があるので、ダマでもロンで和了れます。相手にも警戒されません。`, 'ダマの出やすさ');
         if (y.tega && y.tega.n3 >= 8) add('spd', 'tega', 1 - v, y.tega.n3 >= 12, `今の待ちは${x.uke}枚ですが、引くと待ちが3枚以上増える牌が${y.tega.n3}枚あります。リーチをかけると、手を替えられません。`, '手替わり'); add('safe', 'bound', 1 - v, true, `リーチをかけると、後から危ない牌を引いても止められません。`, '降りられる事'); }
     }
     if (f.ri || f.call) {
@@ -978,7 +979,8 @@ const MAYO_OPEN = 10;
 const MAYO_GAP = 30;
 const MAYO_PUSH = 50;
 const mayoBad = (x, o) => x.sh === 0 && !!x.win && (x.win <= 3 || !(o && o.machi && RI_RYOKEI.includes(o.machi.name)));
-const mayoDama = (x) => !!(x.yo && x.yok && x.yo.max && !x.yo.no);
+const mayoDama = (x) => !!(x.yo && x.yok && x.yo.max && !x.yo.no && !x.furi);
+const mayoDeru = (x) => (x.furi && x.win ? 'フリテンなので、ツモでしかアガれません。' : mayoDama(x) ? 'ダマでも出アガリできます。' : '');
 const mayoYu = (a, u) => `${a}が${u < 3 ? 'わずかに' : u >= 7 ? 'はっきり' : ''}優位です。`;
 const mayoHo = (a, u) => mayoYu(`${a}ほう`, u);
 const mayoDo = (u, small, say) => (u < 3 ? mayoHo(small, u) : say);
@@ -1035,7 +1037,7 @@ function riMayoi(w, i) {
   if (same && !!x.fl !== !!y.fl) {
     const bad = mayoBad(x, ox), m = ktMachi(x, ox);
     if (x.fl) { const q = bad ? `${m}ですが、` : mayoDama(y) && u < 7 ? 'ダマでも出アガリできますが、' : ''; return out('ri', q, yaru(x.fl === 2 ? '開けてリーチする' : 'リーチの', x.fl === 2 ? '開けてリーチを打ちましょう。' : '即リーです。'), q ? dt : ''); }
-    return bad && u >= 3 ? out('ri', '', `先制でも、この${m}はまだダマです。`, dt || (mayoDama(x) ? 'ダマでも出アガリできます。' : ''), true) : out('ri', '', yaru('ダマの', 'ダマです。'), dt || (mayoDama(x) ? 'ダマでも出アガリできます。' : ''));
+    return bad && u >= 3 ? out('ri', '', `先制でも、この${m}はまだダマです。`, dt || mayoDeru(x), true) : out('ri', '', yaru('ダマの', 'ダマです。'), dt || mayoDeru(x));
   }
   if (!cut && !x.kan && !y.kan && !x.odd && !y.odd) {
     const q = f.menzen ? '鳴いて早くアガるか、門前でリーチを見るか。' : '';
@@ -1045,7 +1047,8 @@ function riMayoi(w, i) {
   if (!!x.kan !== !!y.kan) return x.kan ? out('kan', oya ? '親リーチでも、' : f.ri ? 'リーチを受けていても、' : '', yaru('槓する', '槓しましょう。'), f.ri && g > 0 && r0 > 0 ? `槓ドラは${oya && !two ? '親' : '相手'}にも乗りますが、こちらに乗った時の得のほうが大きいです。` : dt) : out('kan', '', yaru('槓しない', mayoHo('槓しない', u)));
   if (!cut) return out('', '', yu(A));
   const s4 = (z) => riYkm(z) || riYkmT(z);
-  if (s4(x) !== s4(y)) return out('ykm', s4(x) ? '' : '四暗刻は惜しいですが、', mayoHo(s4(x) ? '四暗刻を見る' : kiru, u), undefined, s4(x));
+  const ymNa = (z) => (riYkm(z) ? [...riYkmOf(z).yn].join('と') : '四暗刻');   // 見ている役満の名前（ロンでも役満なら、その役。ほかは、ツモれば四暗刻）
+  if (s4(x) !== s4(y)) return out('ykm', s4(x) ? '' : `${ymNa(y)}は惜しいですが、`, mayoHo(s4(x) ? `${ymNa(x)}を見る` : kiru, u), undefined, s4(x));
   if (y.sh === 0 && x.sh > 0) return out('hazu', '聴牌は取れますが、', u < 3 || !v ? mayoHo(`${At}を切って外す`, u) : `${At}を切って、いったん外しましょう。`);
   if (x.sh === 0 && y.sh === 0 && x.yok && y.yok && x.yo && y.yo && x.win !== y.win) {
     const [n, m] = x.win < y.win ? [x, y] : [y, x], z = (n.yo.all || []).filter((q) => !(m.yo.all || []).includes(q)), e = (m.yo.all || []).filter((q) => !(n.yo.all || []).includes(q));

@@ -1,7 +1,7 @@
 // 記録の保存先（Claude の artifact の外で開いたとき）。artifact の中では使わない（window.claude の保存機能が先）。
 // Supabase の表 docs（owner・coll・id・data）に、artifact の保存機能と同じ形（doc／collection）で読み書きする。
 // url と key は、ページに入れて公開してよい値（publishable key）。表は、ログインした人の行だけ読み書きできる（RLS）。
-window.SITE_VER = '1.06.127-202612271554';   // GitHub Pages に書き出すとき、tools/build_site.sh が版（日時）を入れる
+window.SITE_VER = '1.06.179-202612280431';   // GitHub Pages に書き出すとき、tools/build_site.sh が版（日時）を入れる
 window.MJ_BACKEND = { url: 'https://amcgciobmvhnmggpnuqw.supabase.co', key: 'sb_publishable_lEW-BXXu7nwZ8J3COFFJJA_AdUmSFUK' };
 
 (function () {
@@ -33,9 +33,9 @@ window.MJ_BACKEND = { url: 'https://amcgciobmvhnmggpnuqw.supabase.co', key: 'sb_
   // artifact の保存機能と同じ使い方：db.doc('coll/id').get()/set()/update()、db.collection('coll').get()
   function makeDb(s, uid) {
     const row = (coll, id, data) => ({ owner: uid, coll, id, data, updated_at: new Date().toISOString() });
-    const snap = (r) => ({ exists: !!r, id: r ? r.id : undefined, data: () => (r ? r.data : undefined) });
+    const snap = (r) => ({ exists: !!r, id: r ? r.id : undefined, data: () => (r ? r.data : undefined), ver: r ? r.updated_at : undefined });   // ver＝読んだ時の版（setIf に渡す）
     async function getRow(coll, id) {
-      const { data, error } = await s.from(T).select('id,data').eq('owner', uid).eq('coll', coll).eq('id', id).maybeSingle();
+      const { data, error } = await s.from(T).select('id,data,updated_at').eq('owner', uid).eq('coll', coll).eq('id', id).maybeSingle();
       if (error) throw error;
       return data;
     }
@@ -43,13 +43,29 @@ window.MJ_BACKEND = { url: 'https://amcgciobmvhnmggpnuqw.supabase.co', key: 'sb_
       const { error } = await s.from(T).upsert(row(coll, id, data), { onConflict: 'owner,coll,id' });
       if (error) throw error;
     }
+    // 読んだ時から変わっていなければ書く（読んで合わせてから書くまでの間に、ほかの端末やタブが書いた物を上書きしない）。
+    //   ver＝読んだ時の版（updated_at）。行が無かった時は挿入だけ。書けた＝true、その間に変わっていた＝false。
+    //   新しい版は、前の版より必ず後の時刻にする（端末の時計が遅れていても、同じ版にならないように）
+    async function putIf(coll, id, data, ver) {
+      if (!ver) {
+        const { error } = await s.from(T).insert(row(coll, id, data));
+        if (error && error.code !== '23505') throw error;   // 23505＝もう行がある
+        return !error;
+      }
+      const at = new Date(Math.max(Date.now(), (Date.parse(ver) || 0) + 1)).toISOString();
+      const { data: rows, error } = await s.from(T).update({ data, updated_at: at }).eq('owner', uid).eq('coll', coll).eq('id', id).eq('updated_at', ver).select('id');
+      if (error) throw error;
+      return Array.isArray(rows) && rows.length > 0;
+    }
     return {
+      owner: uid,
       doc(path) {
         const i = path.indexOf('/');
         const coll = path.slice(0, i), id = path.slice(i + 1);
         return {
           async get() { return snap(await getRow(coll, id)); },
           async set(body) { await put(coll, id, body); },
+          async setIf(body, ver) { return putIf(coll, id, body, ver); },
           async update(part) {
             const r = await getRow(coll, id);
             await put(coll, id, Object.assign({}, r ? r.data : {}, part));

@@ -63,6 +63,7 @@ const OTO = ((GAME) => {
     open: (c, o, t) => { sengen(c, o, t); kane(c, o, t + 0.03, 784, 0.24, 0.55); [0, 1, 2, 3, 4, 5].forEach((i) => hai(c, o, t + 0.2 + i * 0.05, 0.75 - (i % 2) * 0.15, 0.92 + i * 0.03)); },   // 牌が順に倒れる
     ron: (c, o, t) => { oku(c, o, t, 1.2, 0.75, 1.8); kane(c, o, t + 0.01, 392, 0.24, 0.6); kane(c, o, t + 0.01, 587, 0.24, 0.6); },
     tsumo: (c, o, t) => { ki(c, o, t, 0.8, 0.85, 1.6); kane(c, o, t + 0.01, 523, 0.24, 0.65, 0.014); kane(c, o, t + 0.07, 659, 0.24, 0.6, 0.014); },
+    agarare: (c, o, t) => { ki(c, o, t, 0.5, 0.72, 1.6); kane(c, o, t + 0.01, 440, 0.14, 0.5, 0.014); },   // 相手のアガリ。自分の時より控えめに
     mekuru: (c, o, t) => { hiss(c, o, t, 1500, 0.7, 0.16, 0.07, 0.03, 2600); ki(c, o, t + 0.11, 0.7, 1.1, 0.9); },   // 冬：端を起こす擦れと、置く音
     atari: (c, o, t) => { S.mekuru(c, o, t); kane(c, o, t + 0.12, 988, 0.24, 0.8); },
   };
@@ -72,7 +73,7 @@ const OTO = ((GAME) => {
     for (let i = 0; i < n; i++) { y += 0.3 * (z[i] - y); d[i] = i < c.sampleRate * 0.006 ? 0 : y * Math.exp(-6 * i / n); }
     const v = c.createConvolver(); v.buffer = b; return v;
   };
-  // 前の曲：ゆっくりした4つの和音。設定で選んだ時と、曲の音声（koe/kyoku.mp3）を読めなかった時に、その場で合成する
+  // 代わりの曲：ゆっくりした4つの和音。曲の音声（koe/kyoku.mp3）を読めなかった時だけ、その場で合成する
   const WA = [[220, 262, 330, 392], [175, 220, 262, 330], [147, 220, 262, 349], [165, 208, 294, 392]], HAKU = 60 / 76;
   function haku(c, o, t, n) {   // n 拍めの分を置く
     const w = WA[Math.floor(n / 4) % 4];
@@ -83,22 +84,21 @@ const OTO = ((GAME) => {
   // ---- ここから下が、アプリとのつなぎ。音を差し替える時は、上の S・曲、koe/ の中身、次の3つの表だけを直す ----
   // 声：人物ごとに、ある語だけ書く。無い語・無い人は効果音だけ（レイは仮の声）
   const KOE = { rei: ['pon', 'kan', 'riichi', 'open', 'ron', 'tsumo'], koko: ['pon', 'kan', 'riichi', 'open', 'ron', 'tsumo'] };
-  // 効果音の音声（koe/se_*.mp3）。打牌は3つを順に使う。ここに無い物（冬）は、上の S で合成する
-  const NAMA = { dahai: ['se_dahai1', 'se_dahai2', 'se_dahai3'], pon: ['se_pon'], kan: ['se_kan'], nuki: ['se_kita'], riichi: ['se_riichi'], open: ['se_open'], ron: ['se_ron'], tsumo: ['se_tsumo'] };
+  // 効果音の音声（koe/se_*.mp3）。打牌は6つから、直前と違う物を選ぶ。ここに無い物（冬）は、上の S で合成する
+  const NAMA = { dahai: ['se_dahai1', 'se_dahai2', 'se_dahai3', 'se_dahai4', 'se_dahai5', 'se_dahai6'], pon: ['se_pon'], kan: ['se_kan'], nuki: ['se_kita'], riichi: ['se_riichi'], open: ['se_open'], ron: ['se_ron'], tsumo: ['se_tsumo'], agarare: ['se_agarare'] };
   const GO = { 'ポン': 'pon', 'カン': 'kan', '北': 'kita', 'リーチ': 'riichi', 'オープンリーチ': 'open', 'ロン': 'ron', 'ツモ': 'tsumo' };
   const NE = window.ZAN_SITE || '';   // ザンのページは、1つ上の oto.js と koe/ を一緒に使う
   const KEY = 'tsuki.oto.v1', MAE = 'rocket5_oto';   // MAE は 1.06.113 の名前（読むだけ）。ザンのページは tsuki. の名前だけ書ける。中身は {se, koe, kyoku}：0〜3（0＝切）で、別々に選べる
-  const KO = ['se', 'koe', 'kyoku'], v = { se: 2, koe: 2, kyoku: 2, uta: 0 };   // uta：曲の種類。0＝新しい曲（音声）、1＝前の曲（合成）
+  const KO = ['se', 'koe', 'kyoku'], v = { se: 2, koe: 2, kyoku: 2 };
   try {
     const o = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(MAE) || 'null'); if (o) KO.forEach((k) => { if ([0, 1, 2, 3].includes(o[k])) v[k] = o[k]; });
-    if (o && o.uta === 1) v.uta = 1;
     // 前の版の設定：1.06.117 までは曲の音量が ba。1.06.119 は曲が初めから切で、選んだ切と区別できないので、全部切の人のほかは標準にする
     if (o && !o.han) { if (!('kyoku' in o)) v.kyoku = [0, 1, 2, 3].includes(o.ba) ? o.ba : 2; else if (!v.kyoku && (v.se || v.koe || o.ba)) v.kyoku = 2; }
   } catch (e) { /* 読めない時は標準 */ }
   const RYO = [0, .3, .75, 1.1], KRYO = [0, .14, .3, .6];
-  let c = null, seG, koG, kyG, hiku, ima = null, mae = null, owari = 0, saigo = {}, tick = 0, next = 0, ban = 0;
+  let c = null, seG, koG, kyG, hiku, yoG, ima = null, mae = null, owari = 0, saigo = {}, tick = 0, next = 0, ban = 0;
   const buf = {}; const dame = {};   // dame＝音ごとの、読めなかった回数。5秒・10秒・20秒…と空けて（長くて1分）、12回まで取り直す
-  const vol = () => { if (!c) return; seG.gain.setTargetAtTime(RYO[v.se], c.currentTime, .02); koG.gain.setTargetAtTime(RYO[v.koe] * 1.2, c.currentTime, .02); kyG.gain.setTargetAtTime(KRYO[v.kyoku], c.currentTime, .15); };
+  const vol = () => { if (!c) return; seG.gain.setTargetAtTime(RYO[v.se], c.currentTime, .02); yoG.gain.setTargetAtTime(RYO[v.se], c.currentTime, .02); koG.gain.setTargetAtTime(RYO[v.koe] * 1.2, c.currentTime, .02); kyG.gain.setTargetAtTime(KRYO[v.kyoku], c.currentTime, .15); };
   const zenbuKiri = () => KO.every((k) => !v[k]);
   // 出口：大きい所をならし、最後に山を丸める。何が重なっても 0.97 を超えない（圧縮器だけでは、音の頭が間に合わずに割れていた）
   function deguchi(c) {
@@ -117,8 +117,9 @@ const OTO = ((GAME) => {
         if (navigator.audioSession) navigator.audioSession.type = 'ambient';   // ほかの音楽を止めない。マナーモードでは鳴らない
         c = new A({ latencyHint: 'interactive' });
         const k = deguchi(c);
-        [seG, koG, kyG, hiku] = KO.concat('').map(() => c.createGain()); [seG, koG, kyG].forEach((g) => { g.gain.value = 0; });
-        seG.connect(k); koG.connect(k); kyG.connect(hiku); hiku.connect(k); seG.connect(hibiki(c)).connect(k); vol(); yomu();
+        [seG, koG, kyG, yoG, hiku] = KO.concat('', '').map(() => c.createGain()); [seG, koG, kyG, yoG].forEach((g) => { g.gain.value = 0; });
+        seG.connect(k); koG.connect(k); kyG.connect(hiku); hiku.connect(k); yoG.connect(hibiki(c)).connect(k); vol();   // yoG＝店の響きへ送る口。打牌は送らない（響きの雑音が、短い音の後ろに「スー」と付く）
+        yomu(); kauToku();
       }
       if (c.state !== 'running') { const p = c.resume(); if (p) p.catch(() => {}); }
       baKae();
@@ -145,8 +146,8 @@ const OTO = ((GAME) => {
     tick = setInterval(() => {
       if (!dete()) return;
       if (!taku()) { ban = 0; next = 0; kyokuTome(); return; }
-      const b = buf.kyoku, n = c.currentTime, yomeru = !v.uta && b && b.duration;
-      if (!v.uta && !yomeru && !kyDame) { kyokuYomu(); return; }   // 読めるまでは鳴らさない
+      const b = buf.kyoku, n = c.currentTime, yomeru = b && b.duration;
+      if (!yomeru && !kyDame) { kyokuYomu(); return; }   // 読めるまでは鳴らさない
       if (next < n) next = n + .05;
       try {
         if (yomeru) { if (next < n + .35) { kyokuOku(b, next); next += MAWARI; } } else while (next < n + .35) { haku(c, kyG, next, ban++); next += HAKU; }
@@ -172,8 +173,54 @@ const OTO = ((GAME) => {
       toru(f).catch(() => { const n = dame[f] = (dame[f] || 0) + 1; if (n < 12) setTimeout(() => { delete buf[f]; }, Math.min(60, 2.5 * 2 ** n) * 1000); });
     }
   }
+  // 買った音：設定で選んだファイル（JSON：{tsukimachi_oto:1, sum, F:{se_dahai1: base64 の mp3 …}}）を、この端末の IndexedDB にだけ置き、効果音の代わりに鳴らす。
+  // 外へ送る処理は無い。無い時・読めない時・消えた時は kb が空のままなので、いつもの音（buf）で続く。中身は {on, F}。on が false なら、置いたまま使わない
+  const KNA = Object.values(NAMA).flat(), kb = {};
+  let kau = null, kmsg = '', kban = 0, kzumi = null;
+  const kdb = (mode, f) => new Promise((y, n) => {
+    setTimeout(() => n('jikan'), 5000);   // 返事が来ないまま止まる端末があるので、待ち続けない
+    const q = indexedDB.open('tsuki.oto', 1);
+    q.onupgradeneeded = () => q.result.createObjectStore('taba');
+    q.onerror = q.onblocked = () => n('db');
+    q.onsuccess = () => { const d = q.result; try { const t = d.transaction('taba', mode), e = f(t.objectStore('taba')); t.oncomplete = () => { d.close(); y(e.result); }; t.onerror = t.onabort = () => { d.close(); n('db'); }; } catch (e) { d.close(); n(e); } };
+  });
+  const tadashii = (o) => !!(o && o.F && typeof o.F === 'object' && Object.keys(o.F).length && Object.entries(o.F).every(([f, a]) => KNA.includes(f) && a instanceof ArrayBuffer));
+  const toku = (x, a) => new Promise((y, n) => { const q = x.decodeAudioData(a.slice(0), y, n); if (q && q.catch) q.catch(n); });
+  function kaeru(o) { kau = o; kban++; kzumi = null; Object.keys(kb).forEach((f) => delete kb[f]); kauToku(); }
+  function kauToku() {   // 音の口が開いてから、鳴らせる形にする
+    if (!c || !kau || !kau.on || kzumi === c) return;
+    const n = kban; kzumi = c;
+    Object.entries(kau.F).forEach(([f, a]) => toku(c, a).then((b) => { if (n === kban) kb[f] = b; }).catch(() => { /* この音だけ、いつもの音 */ }));
+  }
+  async function kauIreru(file) {
+    const Q = window.OfflineAudioContext || window.webkitOfflineAudioContext, F = {}; let o;
+    try {
+      if (file.size > 4e6) throw 0;
+      o = JSON.parse(await file.text()); if (o.tsukimachi_oto !== 1) throw 0;
+      let h = 0; const L = Object.entries(o.F);
+      for (const [f, t] of L) {
+        if (!KNA.includes(f)) throw 0;
+        const u = Uint8Array.from(atob(t), (x) => x.charCodeAt(0)); u.forEach((x) => { h = (h * 31 + x) >>> 0; }); F[f] = u.buffer;
+      }
+      if (!L.length || h !== o.sum) throw 0;
+      const x = new Q(1, 1, 44100);
+      for (const f in F) if (!((await toku(x, F[f])).duration < 4)) throw 0;   // 全部を鳴らせると分かってから入れる
+    } catch (e) { return 'このファイルは音の束ではないか、壊れています。音は前のままです'; }
+    let ok = true;
+    try { await kdb('readwrite', (s) => s.put({ on: true, F }, 'ima')); ok = tadashii(await kdb('readonly', (s) => s.get('ima'))); } catch (e) { ok = false; }
+    kaeru({ on: true, F });
+    if (ok) try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* 頼めなくても使える */ }   // 空きが減った時に消されにくくする
+    return ok ? '入れました' : '鳴らせますが、この端末に残せませんでした。次に開くと、いつもの音に戻ります';
+  }
+  try { kdb('readonly', (s) => s.get('ima')).then((o) => { if (!kau && tadashii(o)) { kaeru({ on: o.on !== false, F: o.F }); settei(); } }).catch(() => { /* いつもの音 */ }); } catch (e) { /* いつもの音 */ }
+  const ksel = document.createElement('input'); ksel.type = 'file'; ksel.hidden = true; ksel.id = 'otofile';
+  ksel.addEventListener('change', () => { const f = ksel.files[0]; if (!f) return; kmsg = '読んでいます…'; settei(); kauIreru(f).then((m) => { kmsg = m; ksel.value = ''; settei(); setTimeout(() => se('dahai', 0), 300); }); });
+
+  let mdahai = 0;   // 直前の打牌の番号。高さは±25セント、大きさは±1.5dB だけ揺らす（音だけの乱数で、対局の乱数には触らない）
+  const erabu = (k, L) => { if (k !== 'dahai') return 0; mdahai = (mdahai + 1 + Math.floor(Math.random() * (L.length - 1))) % L.length; return mdahai; };
+  const yure = (h) => (Math.random() * 2 - 1) * h;
   const dete = () => c && c.state === 'running' && document.visibilityState !== 'hidden';
-  const pan = (r) => { if (!r || !c.createStereoPanner) return seG; const p = c.createStereoPanner(); p.pan.value = r === 1 ? .55 : -.55; p.connect(seG); setTimeout(() => p.disconnect(), 4000); return p; };   // 下家は右、上家は左から
+  const pan = (r, yo) => { const p = r && c.createStereoPanner ? c.createStereoPanner() : c.createGain(); if (p.pan) p.pan.value = r === 1 ? .55 : -.55; p.connect(seG); if (yo) p.connect(yoG); setTimeout(() => p.disconnect(), 4000); return p; };   // 下家は右、上家は左から
   // 効果音。鳴き・リーチ・和了は1つずつ：次が来たら、前の残りは消す（重ねて大きくしない）
   function se(k, r) {
     if (!dete() || !v.se || !S[k]) return;
@@ -181,11 +228,12 @@ const OTO = ((GAME) => {
     if (n - (saigo[k] || -9) < .06) return;   // ダブロンなど、同じ音は1回だけ
     saigo[k] = n;
     try {
-      const g = c.createGain(); g.connect(pan(r)); setTimeout(() => g.disconnect(), 4000);
+      const g = c.createGain(); g.connect(pan(r, k !== 'dahai')); setTimeout(() => g.disconnect(), 4000);
       if (k !== 'dahai') { if (mae) mae.gain.setTargetAtTime(0, n, .02); mae = g; }
       if (k === 'riichi' || k === 'open') hiite(n, n + 1.1, .12);
-      const L = NAMA[k], b = L && buf[L[nan++ % L.length]];
-      if (b && b.duration) { const s = c.createBufferSource(); s.buffer = b; s.connect(g); s.start(n + .01); } else { S[k](c, g, n + .01); if (L) yomu(); }   // まだ読めていない時は、その場で合成し、取り直す
+      if (k === 'ron' || k === 'tsumo') hiite(n, n + .9, .4);
+      const L = NAMA[k], f = L && L[erabu(k, L)], b = L && (kb[f] || buf[f]);
+      if (b && b.duration) { const s = c.createBufferSource(); s.buffer = b; if (k === 'dahai') { s.playbackRate.value = 2 ** (yure(25) / 1200); g.gain.value = 10 ** (yure(1.5) / 20); } s.connect(g); s.start(n + .01); } else { S[k](c, g, n + .01); if (L) yomu(); }   // まだ読めていない時は、その場で合成し、取り直す
     } catch (e) { /* 鳴らせなくても続ける */ }
   }
   function koe(r, w) {
@@ -201,7 +249,7 @@ const OTO = ((GAME) => {
   // ロン・ツモは、声が終わった直後に1回だけ。声が続く時（ダブロン）は、最後の声の後。その間にロビーへ移ったら鳴らさない
   function yobi(r, text, cls) {
     const w = na(text);
-    if (w === 'ron' || w === 'tsumo') { koe(r, w); clearTimeout(owari); owari = setTimeout(() => { if (taku()) se(w, r); }, c && ima ? Math.max(0, (ima.end - c.currentTime) * 1000) : 0); return; }
+    if (w === 'ron' || w === 'tsumo') { koe(r, w); clearTimeout(owari); owari = setTimeout(() => { if (taku()) se(r ? 'agarare' : w, r); }, c && ima ? Math.max(0, (ima.end - c.currentTime) * 1000) : 0); return; }
     if (w) { se(SE[w], r); koe(r, w); } else if (/pull/.test(cls || '')) se('nuki', r);   // 春夏秋冬は声なし、抜いた音だけ
   }
   // 前の場面と比べて、河が増えていれば打牌の音（1回の差で1つだけ）
@@ -209,15 +257,26 @@ const OTO = ((GAME) => {
   function settei() {
     const box = document.getElementById('otoset');
     if (!box) return;
-    box.replaceChildren(...[['se', '効果音', '打牌・鳴き・リーチ・和了'], ['koe', '声', '相手の掛け声。レイの声は仮'], ['kyoku', '曲', '対局中に小さく流れ、声の間は引く'], ['uta', '曲の種類', '対局中に押すと、すぐ替わる', ['新しい曲', '前の曲']]].map(([k, n, m, kotoba]) => {
+    box.replaceChildren(...[['se', '効果音', '打牌・鳴き・リーチ・和了'], ['koe', '声', '相手の掛け声'], ['kyoku', '曲', '対局中に小さく流れ、声の間は引く']].map(([k, n, m]) => {
       const d = document.createElement('div'); d.className = NE ? 'field' : 'sxr';
       d.innerHTML = NE ? `<span>${n}（${m}）</span>` : `<span class="g"><b>${n}</b><small>${m}</small></span>`;
       const g = document.createElement('div'); g.className = NE ? 'segs' : 'sg'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', n);
-      (kotoba || ['切', '小', '中', '大']).forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.className = (NE ? 'seg ' : '') + (v[k] === i ? 'on' : ''); b.setAttribute('aria-pressed', v[k] === i);
-        b.addEventListener('click', () => { if (k === 'uta' && v.uta !== i && c) { kyokuTome(); next = 0; ban = 0; } v[k] = i; try { localStorage.setItem(KEY, JSON.stringify({ ...v, ba: 0, han: 121 })); } catch (e) { /* この画面の間だけ */ } hiraku(); yomu(); if (c) { vol(); baKae(); } settei(); if (i && (k === 'se' || k === 'koe')) setTimeout(() => (k === 'se' ? se('pon', 0) : koe(2, 'pon')), 60); });
+      ['切', '小', '中', '大'].forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.className = (NE ? 'seg ' : '') + (v[k] === i ? 'on' : ''); b.setAttribute('aria-pressed', v[k] === i);
+        b.addEventListener('click', () => { v[k] = i; try { localStorage.setItem(KEY, JSON.stringify({ ...v, ba: 0, han: 121 })); } catch (e) { /* この画面の間だけ */ } hiraku(); yomu(); if (c) { vol(); baKae(); } settei(); if (i && (k === 'se' || k === 'koe')) setTimeout(() => (k === 'se' ? se('pon', 0) : koe(2, 'pon')), 60); });
         g.append(b); });
       d.append(g); return d;
-    }));
+    }), kauFuda());
+  }
+  function kauFuda() {   // 設定の「買った音」の行
+    const d = document.createElement('div'), g = document.createElement('div'), aru = !!kau, on = aru && kau.on;
+    const m = kmsg || (on ? '入っています。効果音をこの音で鳴らします' : aru ? '外しています。いつもの音で鳴らします' : '音の束のファイルを選ぶと、この端末の中にだけ入ります。外へは送りません');
+    d.className = NE ? 'field' : 'sxr'; d.id = 'otokau';
+    d.innerHTML = NE ? `<span>買った音（${m}）</span>` : `<span class="g"><b>買った音</b><small aria-live="polite">${m}</small></span>`;
+    g.className = NE ? 'segs' : 'sg'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', '買った音');
+    const b = (t, f) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; if (NE) x.className = 'seg'; x.addEventListener('click', f); g.append(x); };
+    b(aru ? '入れ直す' : '入れる', () => { kmsg = ''; ksel.click(); });
+    if (aru) b(on ? '外す' : '戻す', () => { const o = { on: !on, F: kau.F }; kmsg = ''; kaeru(o); settei(); kdb('readwrite', (s) => s.put(o, 'ima')).catch(() => {}); setTimeout(() => se('dahai', 0), 300); });
+    d.append(g, ksel); return d;
   }
   ['pointerup', 'click', 'keydown'].forEach((e) => document.addEventListener(e, hiraku, { capture: true, passive: true }));
   document.addEventListener('visibilitychange', () => { if (!c) return; const p = document.visibilityState === 'hidden' ? c.suspend() : zenbuKiri() ? null : c.resume(); if (p) p.catch(() => {}); });   // 戻った時に起こせなければ、次に触った時に起こす

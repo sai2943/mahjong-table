@@ -1585,7 +1585,7 @@ html.land.pai #center .cwait .t { --w: min(18px, var(--wt)); } html.land.pai #ce
 .ban .oya.sita { left: 16%; right: 16%; bottom: 1%; height: 2.3%; } .ban .oya.hidari { top: 17%; bottom: 13%; left: 1%; width: 2.3%; } .ban .oya.migi { top: 17%; bottom: 13%; right: 1%; width: 2.3%; }
 .ban .oya::before { border-radius: 99px; filter: drop-shadow(0 0 5px rgba(255, 196, 96, .55)) drop-shadow(0 0 2px rgba(255, 196, 96, .55)); background: linear-gradient(90deg, transparent, #ffc65e 10%, #fff3cf 34%, #fffbea 50%, #fff3cf 66%, #ffc65e 90%, transparent); } .ban .oya:is(.hidari, .migi)::before { background: linear-gradient(transparent, #ffc65e 10%, #fff3cf 34%, #fffbea 50%, #fff3cf 66%, #ffc65e 90%, transparent); }
 .ban .oya.sita::after { inset: auto 0 0 0; height: 560%; background: radial-gradient(ellipse 50% 100% at 50% 100%, rgba(255, 190, 90, .8), transparent); } .ban .oya.hidari::after { inset: 0 auto 0 0; width: 560%; background: radial-gradient(ellipse 100% 50% at 0 50%, rgba(255, 190, 90, .8), transparent); } .ban .oya.migi::after { inset: 0 0 0 auto; width: 560%; background: radial-gradient(ellipse 100% 50% at 100% 50%, rgba(255, 190, 90, .8), transparent); }
-.center.ten .ban .bw, .center.ten .ban .nokori span { display: none; }
+.center.ten .ban .bw { display: none; } .center.ten .ban .nokori span { font-size: calc(var(--rw) * .42); }
 .center.ten .ban svg { transform: scale(.80); } .center.ten .ban .nokori { transform: translateY(-50%) scale(.86); }
 .ban .dp { position: absolute; z-index: 2; display: flex; flex-direction: column; align-items: center; line-height: 1.02; color: #f3ead6; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; text-shadow: 0 1px 2px #0b1626, 0 0 4px #0b1626; }
 .ban .dp i { font-style: normal; font-size: calc(var(--rw) * .42); color: #cbbf9f; } .ban .dp.oy i { color: #ffc566; } .ban .dp b { font-size: calc(var(--rw) * .64); } .ban .dp.naga b { font-size: calc(var(--rw) * .53); } .ban .dp.p b { color: #ffd970; } .ban .dp.m b { color: #ff9d8f; }
@@ -1641,8 +1641,8 @@ html.zan #sheetfoot .act.pass { background: #fff; border-color: var(--paper-line
 .zanfail { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; background: #0e1a24; color: #fff; text-align: center; } .zanfail b { font-size: 18px; } .zanfail p { margin: 0; font-size: 14px; } .zfb { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; } .zfb button { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #5b7286; background: #1d3344; color: #fff; font-size: 14px; }
 .zantb { width: 100%; border-collapse: collapse; margin: 10px 0; } .zantb th, .zantb td { padding: 6px 8px; text-align: right; } .zantb :is(th, td):first-child { text-align: left; }
 </style>
-<link rel="stylesheet" href="kaisetsu.css?v=c13e-4be6faaff8">
-<link rel="stylesheet" href="zan_gamen.css?v=c13e-4be6faaff8">
+<link rel="stylesheet" href="kaisetsu.css?v=c14b-7e2c374637">
+<link rel="stylesheet" href="zan_gamen.css?v=c14b-7e2c374637">
 </head>
 <body>
 <div class="app">
@@ -1653,7 +1653,7 @@ html.zan #sheetfoot .act.pass { background: #fff; border-color: var(--paper-line
     <span class="total" id="total"></span>
     <span class="seatlbl" id="seatlbl"></span>
     <span id="mystate2"></span>
-    <button class="iconbtn" id="menubtn" type="button">ロビー</button>
+    <button class="iconbtn" id="menubtn" type="button">メニュー</button>
   </header>
   <main>
     <div class="table" id="table">
@@ -1784,16 +1784,18 @@ html.zan #sheetfoot .act.pass { background: #fff; border-color: var(--paper-line
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=c13e-4be6faaff8"></script>
-<script src="engine.js?v=c13e-4be6faaff8"></script>
-<script src="backend.js?v=c13e-4be6faaff8"></script>
-<script src="zanrobi.js?v=c13e-4be6faaff8"></script>
+<script src="chara.js?v=c14b-7e2c374637"></script>
+<script src="engine.js?v=c14i-e5be172871"></script>
+<script src="backend.js?v=c14b-7e2c374637"></script>
+<script src="zanrobi.js?v=c14b-7e2c374637"></script>
 <script>window.ZAN_SITE = "../";</script>
-<script src="half.js?v=c13e-4be6faaff8"></script>
-<script src="zan_gamen.js?v=c13e-4be6faaff8"></script>
-<script src="zan.js?v=c13e-4be6faaff8"></script>
-<script src="../oto.js?v=1.06.127"></script>
-<script src="app.js?v=c13e-4be6faaff8-117"></script>
-<script src="kaisetsu.js?v=c13e-4be6faaff8"></script>
+<script src="half.js?v=c14b-7e2c374637"></script>
+<script src="zan_gamen.js?v=c14i-b475272765"></script>
+<script src="zan.js?v=c14i-538d16302d"></script>
+<script src="zan_mondai_data.js?v=2"></script>
+<script src="zan_mondai.js?v=2"></script>
+<script src="../oto.js?v=1.06.143"></script>
+<script src="app.js?v=c14i-37c6ce7946"></script>
+<script src="kaisetsu.js?v=c14i-5f703a61a0"></script>
 </body>
 </html>
