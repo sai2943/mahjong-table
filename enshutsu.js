@@ -1,4 +1,4 @@
-// 対局中の、レイとココの顔・掛け声・セリフ（1.06.183）。app.js から、下の return にある口だけで呼ぶ
+// 対局中の、レイとココの顔・掛け声・セリフ（1.06.197）。app.js から、下の return にある口だけで呼ぶ
 //   守る事：対局を待たせない（待ち時間は足さない）／全員に見えている出来事だけに反応する（あなたの手・相手の伏せた手・計算の値は読まない）／
 //   局の始めのセリフは、配牌の前に、牌の乱数とは別のくじで決める／ためておいて後から出さない
 //   設定（なし・表情だけ・全部）は、この端末の中に覚える。掛け声の文字は「なし」でも出す（何が起きたかを伝える物なので。絵は付けない）
@@ -153,7 +153,19 @@ window.EN = (() => {
   //   その時だけ、丸の顔が少し大きい絵になり、文字が肩に重なった1枚の絵のように、席の所に出る。長さは声の長さ（音を切っていても同じ）。短い声も、読める0.6秒は出す
   const NAGASA = { 'オープン': [920, 990] };   // [レイ, ココ]。ほかの声は0.37〜0.6秒
   const E = { 'リーチ': 'riichi', 'オープン': 'riichi', '手詰まり': 'sad', 'ロン': 'cutin', 'ツモ': 'cutin' };
-  const ICHI = {};   // 人物と文字が1枚になった絵（横4：縦3）。{ rei: { 'リーチ': 'koe_rei_riichi.webp' }, koko: { … } } と足せば、その語は下の組み立ての代わりに、その絵で出る
+  // 人物と文字が1枚になった絵（koe_rei_riichi.webp など。横4：縦3）。me＝あなた（文字だけの絵、450×294）。
+  //   先に読んでおき、読み終えた絵だけを使う。まだの時・読めない時は、下の組み立て（あなたは文字）で出す
+  const GO = { 'リーチ': 'riichi', 'オープン': 'open', 'オープンリーチ': 'open', 'ポン': 'pon', 'カン': 'kan', 'ロン': 'ron', 'ツモ': 'tsumo' };
+  const ICHI = {};   // 'rei_riichi' など → { x：絵, ok：読み終えた }
+  function yomu() {
+    if (!mode()) return;   // 「なし」では絵を出さない
+    ['rei', 'koko', 'me'].forEach((w) => new Set(Object.values(GO)).forEach((g) => {
+      const k = w + '_' + g; if (ICHI[k]) return;
+      const x = new Image(), o = ICHI[k] = { x, ok: false };
+      x.alt = ''; x.draggable = false; x.src = artSrc({ src: `koe_${k}.webp` });
+      x.decode().then(() => { o.ok = true; }, () => { delete ICHI[k]; });   // 読めなかった絵は、次の掛け声の時にもう一度読んでみる
+    }));
+  }
   // 文字を出す所はここだけ。1字ずつ置く（--i：何番目か）。縁は、同じ字を後ろに重ねて描く（index.html の .moji i::before）
   function moji(t) {
     const cs = Array.from(t), m = el('span', 'moji n' + cs.length);
@@ -164,16 +176,18 @@ window.EN = (() => {
     const t = r ? text.replace(/\n?リーチ$/, (m, k) => (k ? '' : m)) : text, ms = r && NAGASA[t] ? NAGASA[t][r - 1] : t.length > 3 ? 1000 : 600;
     c.classList.add('koe');
     c.style.setProperty('--d', ms + 'ms');
-    if (r && mode()) {
-      const w = CHARS[r], g = (ICHI[w.id] || {})[t], e = el('span', 'kao');
-      if (g) { const x = new Image(); x.src = artSrc({ src: g }); x.alt = ''; e.append(x); c.classList.add('ichi'); }
+    const w = CHARS[r], g = mode() && GO[t] && ICHI[(r ? w.id : 'me') + '_' + GO[t]], ichi = !!g && g.ok;
+    yomu();
+    if (mode() && (r || ichi)) {
+      const e = el('span', 'kao');
+      if (ichi) { e.append(g.x); c.classList.add('ichi'); }
       else {
         const [x, y, z] = charaImg(w, E[t] || 'good').face;
         e.innerHTML = charaSvg(r, true, E[t] || 'good').replace(/viewBox="[^"]*"/, `viewBox="${x - z * .14} ${y - z * .1} ${z * 1.28} ${z * 1.32}"`);   // 丸の顔より広く、肩まで
       }
       e.setAttribute('aria-hidden', 'true');
-      c.style.setProperty('--c', w.color);
-      c.classList.add('ari');
+      if (r) c.style.setProperty('--c', w.color);
+      c.classList.add(r ? 'ari' : 'me');
       c.append(e);
     }
     c.append(moji(t));   // 1枚の絵の時も入れておく（場所が無くて文字だけにする時と、読み上げのため）
@@ -357,5 +371,5 @@ window.EN = (() => {
       b.addEventListener('click', () => { v.m = i; save(); if (i < 2) { yame(); mae = null; matsu = null; } if (!i) ['left', 'right'].forEach(kesu); settei(); }); return b;
     }));
   }
-  return { mode, kyoku, hajime, dekigoto, owari, kekka, kao, kaoK, kakegoe, oku, yame, settei };
+  return { mode, kyoku, hajime, dekigoto, owari, kekka, kao, kaoK, kakegoe, yomu, oku, yame, settei };
 })();

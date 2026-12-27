@@ -1653,7 +1653,7 @@ html.land:not(.pai) .land:not(.review) .ibox > #info { height: calc(100% - min(2
 html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.open { top: 4px; }   /* 新しい並びは左上、上の帯のすぐ下 */
 html.land.pai #tsw.rest { left: calc(var(--EC, 36px) + 12px); }   /* 局の終わりは、開いた左の席の手牌（伏せた牌より太い）を避ける */
 </style>
-<link rel="stylesheet" href="kaisetsu.css?v=1.06.195-202612280801">
+<link rel="stylesheet" href="kaisetsu.css?v=1.06.197-202612280827">
 <style>#kai { --vw: 100vw; --vh: 100dvh; } #info .rvw { display: inline-block; } #info .rvw, #info .rvev { text-indent: 0; }</style>
 <style>
 /* 詳しく調べる：対局中の印は、切り替えの札の隣。打牌・リーチのボタンからは離す */
@@ -1707,6 +1707,7 @@ html.land .callout.seki.seki.pull.mini { width: 24px; height: 26px; font-size: 1
 @keyframes mojide { 0% { transform: rotate(-8deg) scale(1.3); } 20%, 100% { transform: rotate(-8deg); } }
 .callout.koe.koe.koe { --k: 1; box-sizing: border-box; min-width: 0; max-width: none; width: max-content; height: auto; padding: 4px 8px; border: 0; border-radius: 0; background: none; box-shadow: none; animation: koede var(--d) ease-out both; }
 .callout.koe.koe.koe.ari:not(.ji):not(.mini) { width: calc(156px * var(--k)); height: calc(118px * var(--k)); padding: 0; } .callout.koe.koe.koe.ari.s { --k: .8; } .callout.koe.koe.koe.ari.s.ss { --k: .66; }
+.callout.koe.koe.koe.me:not(.ji):not(.mini) { width: calc(122px * var(--k)); height: calc(80px * var(--k)); padding: 0; } .callout.koe.koe.koe.me.s { --k: .8; }
 .koe .kao { position: absolute; inset: 0; } .koe .kao img { width: 100%; height: 100%; object-fit: contain; }
 .koe .kao:not(:has(img))::before { content: ''; position: absolute; left: calc(6px * var(--k)); top: calc(16px * var(--k)); width: calc(98px * var(--k)); height: calc(98px * var(--k)); border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff3cf, #e2b46a 55%, color-mix(in srgb, var(--c) 55%, #0c1b28)); box-shadow: 0 0 14px rgba(226, 180, 106, .5); }
 .koe .kao svg { position: absolute; left: 0; top: 0; width: calc(114px * var(--k)); height: calc(117px * var(--k)); -webkit-mask: linear-gradient(#000 80%, transparent); mask: linear-gradient(#000 80%, transparent); filter: drop-shadow(0 0 1.5px #0c1b28); }
@@ -1914,17 +1915,17 @@ window.IRI = (() => {
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.195-202612280801"></script>
-<script src="mio.js?v=1.06.195-202612280801"></script>
-<script src="engine.js?v=1.06.195-202612280801"></script>
-<script src="backend.js?v=1.06.195-202612280801"></script>
-<script src="zanrobi.js?v=1.06.195-202612280801"></script>
-<script src="oto.js?v=1.06.195-202612280801"></script>
-<script src="enshutsu.js?v=1.06.195-202612280801"></script>
-<script src="shirabe.js?v=1.06.195-202612280801"></script>
-<script src="ugoku.js?v=1.06.195-202612280801"></script>
-<script src="yobanashi.js?v=1.06.195-202612280801"></script>
-<script src="app.js?v=1.06.195-202612280801"></script>
-<script src="kaisetsu.js?v=1.06.195-202612280801"></script>
+<script src="chara.js?v=1.06.197-202612280827"></script>
+<script src="mio.js?v=1.06.197-202612280827"></script>
+<script src="engine.js?v=1.06.197-202612280827"></script>
+<script src="backend.js?v=1.06.197-202612280827"></script>
+<script src="zanrobi.js?v=1.06.197-202612280827"></script>
+<script src="oto.js?v=1.06.197-202612280827"></script>
+<script src="enshutsu.js?v=1.06.197-202612280827"></script>
+<script src="shirabe.js?v=1.06.197-202612280827"></script>
+<script src="ugoku.js?v=1.06.197-202612280827"></script>
+<script src="yobanashi.js?v=1.06.197-202612280827"></script>
+<script src="app.js?v=1.06.197-202612280827"></script>
+<script src="kaisetsu.js?v=1.06.197-202612280827"></script>
 </body>
 </html>

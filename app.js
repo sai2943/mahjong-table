@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.195';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.197';      // アプリの版。直して公開するたびに 0.01 上げる
 const ENGINE_VER = 'c13b4';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -3645,7 +3645,7 @@ function reOut() {
     if (x.classList.contains('callout') && !x.classList.contains('bottom') && /^オープン\n?リーチ$/.test(x.textContent)) setText(x, isLand() ? 'オープン\nリーチ' : 'オープンリーチ');
   });
   if (window.EN) EN.oku();   // 縦に回した時は、大きい顔をしまう
-  if (!newLand()) return;
+  if (!newLand()) { xs.forEach((x) => { if (x.classList.contains('bottom') && x.classList.contains('ichi')) meIchi(x); }); return; }
   xs.sort((a, b) => a.classList.contains('bubble') - b.classList.contains('bubble')).forEach((x) => {   // 知らせが先（セリフは知らせを避けて置く）
     const pos = ['right', 'left', 'bottom'].find((q) => x.classList.contains(q));
     if (pos === 'bottom') meOut(x); else if (pos && !x.classList.contains('seki')) sideOut(x, pos);
@@ -3657,8 +3657,21 @@ function reOut() {
 //   手牌・自分の抜き牌と鳴いた牌にかからない所を探して置く（1.15 倍の大きさで調べる）。入らなければ小さい札（.mini）に。
 //   それでも入らなければ札は出さず、抜き・ポン・カンは手牌の右の列（抜いた牌・鳴いた牌）を短く光らせる（.meflash）。
 //   リーチは自分で押した宣言で、場の箱のリーチ棒と横にした宣言牌で分かるので、何も足さない（568x320 の「リーチ」だけがこれ）
+// 小さい横・縦の画面の、自分の掛け声の絵：場の箱と手牌の間の、牌・ボタン・ドラ表示にかからない所に。小さい絵、文字だけ、小さい文字の順に試し、どれも入らなければ、文字だけを前の場所に
+function meIchi(c) {
+  const R = vRect, a = R(document.querySelector('.app')), cb = R($('center')), hr = R($('handrow')), hard = [];
+  document.querySelectorAll('.app .t, .app button, .app .ibox, .app .lbl').forEach((e) => { if (e.offsetWidth) hard.push(R(e)); });
+  c.style.left = c.style.top = c.style.right = c.style.margin = '';
+  const kata = (k) => { ['s', 'ji', 'mini'].forEach((x) => c.classList.toggle(x, x === k)); c.style.width = ''; };
+  for (const k of ['', 's', 'ji', 'mini']) {
+    kata(k);
+    const W = c.offsetWidth, H = c.offsetHeight, f = spotFind(W, H, { x0: a.left + 4, x1: a.right - 4, y0: cb.bottom, y1: hr.top - 2, hard, xP: (cb.left + cb.right - W) / 2, yP: (cb.bottom + hr.top - H) / 2 });
+    if (f) { spotPut(c, f.p, R($('table'))); return; }
+  }
+  kata('ji');
+}
 function meOut(c) {
-  if (!newLand()) return;
+  if (!newLand()) { if (c.classList.contains('ichi')) meIchi(c); return; }
   // T6d：対局中は左下の枠に説明の箱が入るので、札は右下の枠（宣言のボタンの上）に置く
   const inR = !!document.querySelector('#bandL > .ibox'), band = $(inR ? 'bandR' : 'bandL'), top = band && band.querySelector('.bl1'), act = $(inR ? 'actr' : 'actl'), app = document.querySelector('.app');
   if (!band || !app || (!inR && !top)) return;
@@ -3670,8 +3683,9 @@ function meOut(c) {
   // 決まった所：左下の枠の真ん中、ドラ表示の段とボタンの段の間
   const ya = top ? R(top).bottom : bd.top, yb = act && act.offsetHeight ? R(act).top : bd.bottom;
   c.hidden = false;
-  for (const mini of [false, true]) {
-    c.classList.toggle('mini', mini);
+  const dan = c.classList.contains('ichi') ? ['', 's', 'ji', 'mini'] : ['', 'mini'], kata = (k) => ['s', 'ji', 'mini'].forEach((x) => c.classList.toggle(x, x === k));   // 掛け声の絵は、小さい絵、文字だけの順にも試す
+  for (const k of dan) {
+    kata(k);
     const W = c.offsetWidth, H = c.offsetHeight;
     const f = spotFind(W, H, { x0, x1, y0, y1, hard, k: 1.15, xP: (bd.left + bd.right) / 2 - W / 2, yP: (ya + yb) / 2 - H / 2 });
     if (f) { spotPut(c, f.p, t); return; }
@@ -3681,8 +3695,8 @@ function meOut(c) {
   if (cb && hr) {
     const hard2 = hard.slice();
     document.querySelectorAll('#table .t, #bandR button, .aband .ibox, .callout:not(.bottom)').forEach((e) => { if (e.offsetWidth && !e.hidden) hard2.push(R(e)); });
-    for (const mini of [false, true]) {
-      c.classList.toggle('mini', mini);
+    for (const k of dan) {
+      kata(k);
       const W = c.offsetWidth, H = c.offsetHeight;
       const f = spotFind(W, H, { x0: inR ? R($('bandL')).left : x0, x1: br ? br.right : a.right - 4, y0: cb.bottom, y1: hr.top - 2, hard: hard2, k: 1.15, xP: bd.right, yP: (cb.bottom + hr.top) / 2 - H / 2 });
       if (f) { spotPut(c, f.p, t); return; }
@@ -5604,7 +5618,7 @@ async function main() {
   setTimeout(robiE.anna, 600);
   connectDb();
   // 和了のカットインで使う表情差分を先に読んでおく（初めての和了で絵が遅れないように）
-  setTimeout(() => { if (typeof ART_IMG !== 'undefined') ['rei_good', 'koko_good', 'koko_cutin', 'rei_riichi', 'koko_riichi', 'rei', 'koko', 'rei_think', 'koko_think', 'rei_sad', 'koko_sad', 'koko_surprise'].forEach((k) => { if (ART_IMG[k]) { const im = new Image(); im.src = artSrc(ART_IMG[k]); } }); }, 2500);
+  setTimeout(() => { if (typeof ART_IMG !== 'undefined') ['rei_good', 'koko_good', 'koko_cutin', 'rei_riichi', 'koko_riichi', 'rei', 'koko', 'rei_think', 'koko_think', 'rei_sad', 'koko_sad', 'koko_surprise'].forEach((k) => { if (ART_IMG[k]) { const im = new Image(); im.src = artSrc(ART_IMG[k]); } }); if (window.EN) EN.yomu(); }, 2500);
 }
 main();
 // 画面の向きが変わったら描き直す（抜き牌の列の折り返しが、縦と横でちがう）
