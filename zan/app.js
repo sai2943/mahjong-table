@@ -1631,6 +1631,7 @@ function windOf(i) { return ['東', '南', '西'][(i - S.dealer + 3) % 3]; }
 function signed(n) { return (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function callout(i, text, cls, ms) {
+  if (i >= 0 && window.OTO_ON) OTO.yobi(rel(i), text, cls);
   const pos = i < 0 ? 'mid' : ['bottom', 'right', 'left'][rel(i)];
   document.querySelectorAll('.callout.' + pos).forEach((x) => x.remove());
   const c = el('div', 'callout ' + pos + ' ' + cls, text);
@@ -1642,6 +1643,7 @@ function callout(i, text, cls, ms) {
 function announce(a, b) {
   let big = false;
   if (!a || !b || a.players.length !== 3) return false;
+  if (window.OTO_ON) OTO.sa(a, b);
   for (let i = 0; i < 3; i++) {
     const pa = a.players[i], pb = b.players[i];
     if (!pa.riichi && pb.riichi) { callout(i, pb.open ? (rel(i) && isLand() ? 'オープン\nリーチ' : 'オープンリーチ') : 'リーチ', 'riichi'); if (rel(i)) bubble(i, CHARS[rel(i)].lines.riichi); big = true; }
@@ -4052,6 +4054,7 @@ function meOut(c) {
   if (g && !c.dataset.flashed) { c.dataset.flashed = '1'; g.classList.remove('meflash'); void g.offsetWidth; g.classList.add('meflash'); setTimeout(() => g.classList.remove('meflash'), 900); }
 }
 function showWinArt(r, tsumo) {
+  if (window.OTO_ON) OTO.agari(r, tsumo);
   const w = $('winart'), c = CHARS[r], base = typeof ART_IMG !== 'undefined' ? ART_IMG[c.id] : null;
   const im = base ? charaImg(c, 'cutin') : null;
   w.replaceChildren();

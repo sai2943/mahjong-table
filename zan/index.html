@@ -1725,6 +1725,9 @@ html.zan #sheetfoot .act.pass { background: #fff; border-color: var(--paper-line
     <div class="field"><span id="speedlbl">相手の打牌を見せる速さ</span>
       <div class="segs" id="speedset" role="group" aria-labelledby="speedlbl"><button type="button" class="seg" data-speed="250">速い</button><button type="button" class="seg" data-speed="400">普通</button><button type="button" class="seg" data-speed="700">ゆっくり</button><button type="button" class="seg" data-speed="0">見せない</button></div>
       <p class="small">見せない：自分の番まで、まとめて進めます。</p></div>
+    <h3>音と声</h3>
+    <div id="otoset"></div>
+    <p class="small">五等の卓と同じ設定です。ほかのアプリの音楽は止めません。iPhone がマナーモードの時は鳴りません。</p>
     <div class="field"><span id="ukelbl">受付（アプリを開いた時）</span>
       <div class="segs" id="ukeset" role="group" aria-labelledby="ukelbl"><button type="button" class="seg" data-uke="auto">ときどき</button><button type="button" class="seg" data-uke="always">毎回</button><button type="button" class="seg" data-uke="off">出さない</button></div>
       <p class="small">開いた時に、レイが受付で迎えます。「ときどき」は、初めての時と、その後は3回に1回です。打ちかけの局から開いた時は出ません。</p></div>
@@ -1788,7 +1791,8 @@ html.zan #sheetfoot .act.pass { background: #fff; border-color: var(--paper-line
 <script src="half.js?v=c13e-4be6faaff8"></script>
 <script src="zan_gamen.js?v=c13e-4be6faaff8"></script>
 <script src="zan.js?v=c13e-4be6faaff8"></script>
-<script src="app.js?v=c13e-4be6faaff8"></script>
+<script src="../oto.js?v=1.06.117"></script>
+<script src="app.js?v=c13e-4be6faaff8-117"></script>
 <script src="kaisetsu.js?v=c13e-4be6faaff8"></script>
 </body>
 </html>

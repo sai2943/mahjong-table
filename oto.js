@@ -87,19 +87,20 @@ const OTO = ((GAME) => {
   }
 
   // ---- ここから下が、アプリとのつなぎ。音を差し替える時は、上の S と場の音、koe/ の中身、次の3つの表だけを直す ----
-  // 声：人物ごとに、ある語だけ書く。無い語・無い人は効果音だけ（レイは声が決まってから足す）
-  const KOE = { koko: ['pon', 'kan', 'riichi', 'open', 'ron', 'tsumo'] };
+  // 声：人物ごとに、ある語だけ書く。無い語・無い人は効果音だけ（レイは仮の声）
+  const KOE = { rei: ['pon', 'kan', 'riichi', 'open', 'ron', 'tsumo'], koko: ['pon', 'kan', 'riichi', 'open', 'ron', 'tsumo'] };
   const GO = { 'ポン': 'pon', 'カン': 'kan', '北': 'kita', 'リーチ': 'riichi', 'オープンリーチ': 'open', 'ロン': 'ron', 'ツモ': 'tsumo' };
-  const KEY = 'rocket5_oto';   // {se, koe, ba}：0〜3（0＝切）。効果音・声・場の音は別々
-  let v = { se: 2, koe: 2, ba: 1 };
-  try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o) ['se', 'koe', 'ba'].forEach((k) => { if ([0, 1, 2, 3].includes(o[k])) v[k] = o[k]; }); } catch (e) { /* 読めない時は標準 */ }
-  const RYO = [0, .3, .75, 1.4], BRYO = [0, .14, .3, .6];
+  const NE = window.ZAN_SITE || '';   // ザンのページは、1つ上の oto.js と koe/ を一緒に使う
+  const KEY = 'tsuki.oto.v1', MAE = 'rocket5_oto';   // MAE は 1.06.113 の名前（読むだけ）。ザンのページは tsuki. の名前だけ書ける。中身は   // {se, koe, ba}：0〜3（0＝切）。効果音・声・場の音は別々
+  let v = { se: 2, koe: 2, ba: 2 };
+  try { const o = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(MAE) || 'null'); if (o) ['se', 'koe', 'ba'].forEach((k) => { if ([0, 1, 2, 3].includes(o[k])) v[k] = o[k]; }); } catch (e) { /* 読めない時は標準 */ }
+  const RYO = [0, .3, .75, 1.1], BRYO = [0, .14, .3, .6];
   let c = null, seG, koG, baG, ima = null, saigo = {}, tick = 0, next = 0, ban = 0;
   const buf = {}; let dame = 0;   // dame＝声を読めなかった回数。12回で諦める
   const vol = () => { if (!c) return; seG.gain.setTargetAtTime(RYO[v.se], c.currentTime, .02); koG.gain.setTargetAtTime(RYO[v.koe] * 1.2, c.currentTime, .02); baG.gain.setTargetAtTime(BRYO[v.ba], c.currentTime, .15); };
   // iPhone は、指で触るまで音を出せない。触った時に開き、電話や画面の切り替えで止まった後も、次に触った時に起こす
   function hiraku() {
-    if (!v.se && !v.koe && !v.ba) return;
+    if (!v.se && !v.koe && !v.ba) { if (c && c.state === 'running') { const p = c.suspend(); if (p) p.catch(() => {}); } return; }   // 全部切なら音の口も休ませる
     try {
       if (!c) {
         const A = window.AudioContext || window.webkitAudioContext;
@@ -133,7 +134,7 @@ const OTO = ((GAME) => {
       const f = h + '_' + w;
       if (buf[f]) continue;
       buf[f] = 1;
-      fetch('koe/' + f + '.mp3?v=' + (window.SITE_VER || '')).then((r) => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then((a) => new Promise((y, n) => { const q = c.decodeAudioData(a, y, n); if (q && q.catch) q.catch(() => {}); })).then((b) => { buf[f] = b; }).catch(() => { if (++dame < 12) delete buf[f]; });
+      fetch(NE + 'koe/' + f + '.mp3?v=' + (window.SITE_VER || '')).then((r) => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then((a) => new Promise((y, n) => { const q = c.decodeAudioData(a, y, n); if (q && q.catch) q.catch(() => {}); })).then((b) => { buf[f] = b; }).catch(() => { if (++dame < 12) delete buf[f]; });
     }
   }
   const dete = () => c && c.state === 'running' && document.visibilityState !== 'hidden';
@@ -161,18 +162,18 @@ const OTO = ((GAME) => {
   function settei() {
     const box = document.getElementById('otoset');
     if (!box) return;
-    box.replaceChildren(...[['se', '効果音', '打牌・鳴き・リーチ・和了'], ['koe', '声', '相手の掛け声。いまはココだけ'], ['ba', '場の音', '対局中に小さく流れ、リーチで曲が替わる']].map(([k, n, m]) => {
-      const d = document.createElement('div'); d.className = 'sxr';
-      d.innerHTML = `<span class="g"><b>${n}</b><small>${m}</small></span>`;
-      const g = document.createElement('span'); g.className = 'sg'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', n);
-      ['切', '小', '中', '大'].forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.className = v[k] === i ? 'on' : ''; b.setAttribute('aria-pressed', v[k] === i);
+    box.replaceChildren(...[['se', '効果音', '打牌・鳴き・リーチ・和了'], ['koe', '声', '相手の掛け声。レイの声は仮'], ['ba', '場の音', '対局中に小さく流れ、リーチで曲が替わる']].map(([k, n, m]) => {
+      const d = document.createElement('div'); d.className = NE ? 'field' : 'sxr';
+      d.innerHTML = NE ? `<span>${n}（${m}）</span>` : `<span class="g"><b>${n}</b><small>${m}</small></span>`;
+      const g = document.createElement('div'); g.className = NE ? 'segs' : 'sg'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', n);
+      ['切', '小', '中', '大'].forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.className = (NE ? 'seg ' : '') + (v[k] === i ? 'on' : ''); b.setAttribute('aria-pressed', v[k] === i);
         b.addEventListener('click', () => { v[k] = i; try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* この画面の間だけ */ } hiraku(); yomu(); if (c) { vol(); baKae(); } settei(); if (i && k !== 'ba') setTimeout(() => (k === 'se' ? se('ponA', 0) : koe(2, 'pon')), 60); });
         g.append(b); });
       d.append(g); return d;
     }));
   }
   ['pointerup', 'click', 'keydown'].forEach((e) => document.addEventListener(e, hiraku, { capture: true, passive: true }));
-  document.addEventListener('visibilitychange', () => { if (!c) return; const p = document.visibilityState === 'hidden' ? c.suspend() : c.resume(); if (p) p.catch(() => {}); });   // 戻った時に起こせなければ、次に触った時に起こす
+  document.addEventListener('visibilitychange', () => { if (!c) return; const p = document.visibilityState === 'hidden' ? c.suspend() : v.se || v.koe || v.ba ? c.resume() : null; if (p) p.catch(() => {}); });   // 戻った時に起こせなければ、次に触った時に起こす
   return { sa, yobi, agari: (r, tsumo) => yobi(r, tsumo ? 'ツモ' : 'ロン', 'win'), settei };
 })(() => { try { return S && S.players && S.players.length === 3 ? S : null; } catch (e) { return null; } });   // app.js の S（今の場面）は、呼ぶ時に読む
 OTO.settei();
