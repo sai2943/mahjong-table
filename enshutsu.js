@@ -1,10 +1,10 @@
-// 対局中の、レイとココの顔・札・セリフ（1.06.181）。app.js から、下の return にある口だけで呼ぶ
+// 対局中の、レイとココの顔・掛け声・セリフ（1.06.183）。app.js から、下の return にある口だけで呼ぶ
 //   守る事：対局を待たせない（待ち時間は足さない）／全員に見えている出来事だけに反応する（あなたの手・相手の伏せた手・計算の値は読まない）／
 //   局の始めのセリフは、配牌の前に、牌の乱数とは別のくじで決める／ためておいて後から出さない
-//   設定（なし・表情だけ・全部）は、この端末の中に覚える。掛け声の札は「なし」でも出す（何が起きたかを伝える物なので）
-//   大きい顔と縦の札は、横長の新しい並び（newSeat）だけ。ほかの画面は、前の札とセリフのまま
+//   設定（なし・表情だけ・全部）は、この端末の中に覚える。掛け声の文字は「なし」でも出す（何が起きたかを伝える物なので。絵は付けない）
+//   置き場所を卓の空きから探すのは、横長の新しい並び（newSeat）だけ。ほかの画面は、決まった場所に出す
 window.EN = (() => {
-  const KEY = 'tsuki.en.v1', REI = 1, KOKO = 2, CHUN = 26, HARU = 27, KITA = 23;   // REI・KOKO＝席（下家・上家）
+  const KEY = 'tsuki.en.v1', REI = 1, KOKO = 2, CHUN = 26, HARU = 27, NATSU = 28, FUYU = 30, KITA = 23;   // REI・KOKO＝席（下家・上家）
   // 番号: [セリフ, 顔]。REI の番号は 23 まで、KOKO は 24 から
   const L = {
     1: ['どうぞ。始めましょう。', ''],
@@ -13,6 +13,7 @@ window.EN = (() => {
     4: ['リーチ。覚悟はできて？', 'riichi'],
     5: ['リーチ。……押してみる？', 'riichi'],
     6: ['リーチ。……さあ、押してこられる？', 'riichi'],
+    7: ['チューリップ。……咲いたわね。', 'good'],
     8: ['追いかけるわ。リーチ。', 'riichi'],
     9: ['オープン。隠す気はないわ。', 'riichi'],
     10: ['中は、もらっておくわ。', 'good'],
@@ -34,6 +35,7 @@ window.EN = (() => {
     26: ['この親、3回は続けるよ！', 'riichi'],
     27: ['リーチ！ 押せ押せー！', 'riichi'],
     28: ['いっくよー！ リーチ！', 'riichi'],
+    29: ['チューリップ、チューリップ', 'good'],
     30: ['ココも行くよ！ リーチ！', 'riichi'],
     31: ['オープン！ ぜんぶ見せちゃう！', 'good'],
     32: ['それ、もらうね！', 'riichi'],
@@ -83,13 +85,13 @@ window.EN = (() => {
   // ---- 卓の上のセリフ（上の帯の空き）----
   let ts = [], hana = 0;   // ts＝これから言う分、hana＝いま出ているセリフの番号
   const ato = (ms, f) => ts.push(setTimeout(f, ms));
-  function yame() { ts.forEach(clearTimeout); ts = []; hana = 0; document.querySelectorAll('.bandsay').forEach((x) => x.remove()); ['left', 'right'].forEach((p) => { if (kaoE[p] && kaoE[p].bust) kesu(p); }); }
+  function yame() { ts.forEach(clearTimeout); ts = []; hana = 0; document.querySelectorAll('.bandsay').forEach((x) => x.remove()); ['left', 'right'].forEach((p) => { kesu(p); }); }
   function iu(id, owari) {   // owari＝局の終わりの演出の間に言う物
     if (!ok(id) || !taku() || !newSeat() || !(S.status > 0 || owari)) return false;
     const ms = nagasa(id), r = who(id);
     if (!bandSay(r, L[id][0], ms, L[id][1])) return false;   // 空きに入らなければ、言わない（言った数にも入れない）
     hana = id; tsukau(id);
-    if ([1, 2, 24, 25, 26, 11, 12, 13, 33, 34].includes(id)) okii(r, '', ms, true);
+    if ([1, 2, 24, 25, 26, 11, 12, 13, 33, 34, 7, 29].includes(id)) okii(r, ms, [7, 29].includes(id) ? L[id][1] : '');
     return true;
   }
   function tsuzuke(ids, at) { let t = at; for (const id of ids) { ato(t, () => iu(id)); t += nagasa(id) + 180; } }
@@ -136,7 +138,7 @@ window.EN = (() => {
     if (S.status === 0) {
       const w = S.wins.find((x) => x.who === i), katta = w || (S.nagashi && S.winner[0] === i);
       if (katta) return w && w.ippatsu && r === KOKO ? 'surprise' : 'good';
-      if (ending && now() < endAt + 1000) return p.riichi ? 'riichi' : '';   // 先にアガった人、次に払う人
+      if (ending && now() < endAt + 600) return p.riichi ? 'riichi' : '';   // 先にアガった人、次に払う人
       if ((S.rtype >= 2 || S.tezumari) && S.loser === i) return 'sad';
       if (S.wins.length || S.nagashi || S.tezumari) return S.delta[i] < 0 ? (r === KOKO ? 'surprise' : 'think') : '';
       return r === KOKO && S.tenpai[i] ? 'think' : '';
@@ -147,55 +149,108 @@ window.EN = (() => {
   }
   const kaoK = (r) => (mode() && toki[r] && now() < toki[r].t && S.status > 0 ? toki[r].k : '');
 
-  // ---- 大きい顔と縦の札 ----
-  const kaoE = {};   // 席ごとの、いま出ている大きい顔 { e, bust, t }
+  // ---- 掛け声（リーチ・オープン・ポン・カン・ロン・ツモ）----
+  //   その時だけ、丸の顔が少し大きい絵になり、文字が肩に重なった1枚の絵のように、席の所に出る。長さは声の長さ（音を切っていても同じ）。短い声も、読める0.6秒は出す
+  const NAGASA = { 'オープン': [920, 990] };   // [レイ, ココ]。ほかの声は0.37〜0.6秒
+  const E = { 'リーチ': 'riichi', 'オープン': 'riichi', '手詰まり': 'sad', 'ロン': 'cutin', 'ツモ': 'cutin' };
+  const ICHI = {};   // 人物と文字が1枚になった絵（横4：縦3）。{ rei: { 'リーチ': 'koe_rei_riichi.webp' }, koko: { … } } と足せば、その語は下の組み立ての代わりに、その絵で出る
+  // 文字を出す所はここだけ。1字ずつ置く（--i：何番目か）。縁は、同じ字を後ろに重ねて描く（index.html の .moji i::before）
+  function moji(t) {
+    const cs = Array.from(t), m = el('span', 'moji n' + cs.length);
+    cs.forEach((x, i) => { const k = el('i', '', x); k.dataset.t = x; k.style.setProperty('--i', i); m.append(k); });
+    return m;
+  }
+  function kakegoe(c, r, text) {   // c に中身を入れて、出しておく長さ（ミリ秒）を返す
+    const t = r ? text.replace(/\n?リーチ$/, (m, k) => (k ? '' : m)) : text, ms = r && NAGASA[t] ? NAGASA[t][r - 1] : t.length > 3 ? 1000 : 600;
+    c.classList.add('koe');
+    c.style.setProperty('--d', ms + 'ms');
+    if (r && mode()) {
+      const w = CHARS[r], g = (ICHI[w.id] || {})[t], e = el('span', 'kao');
+      if (g) { const x = new Image(); x.src = artSrc({ src: g }); x.alt = ''; e.append(x); c.classList.add('ichi'); }
+      else {
+        const [x, y, z] = charaImg(w, E[t] || 'good').face;
+        e.innerHTML = charaSvg(r, true, E[t] || 'good').replace(/viewBox="[^"]*"/, `viewBox="${x - z * .14} ${y - z * .1} ${z * 1.28} ${z * 1.32}"`);   // 丸の顔より広く、肩まで
+      }
+      e.setAttribute('aria-hidden', 'true');
+      c.style.setProperty('--c', w.color);
+      c.classList.add('ari');
+      c.append(e);
+    }
+    c.append(moji(t));   // 1枚の絵の時も入れておく（場所が無くて文字だけにする時と、読み上げのため）
+    return ms;
+  }
+
+  // ---- 話す時の大きい絵 ----
+  const kaoE = {};   // 席ごとの、いま出ている大きい絵 { e, t }
   const POS = ['', 'right', 'left'];
   function kesu(p) { const o = kaoE[p]; if (!o) return; clearTimeout(o.t); o.e.remove(); delete kaoE[p]; const f = document.querySelector('#center .ficon.' + p); if (f) f.classList.remove('enk'); }
-  function okii(r, m, ms, bust) {
+  function okii(r, ms, m) {
     if (!mode() || !newSeat()) return;
     const p = POS[r]; kesu(p);
-    const e = el('div', 'enh ' + p + (bust ? ' bust' : '')), f = el('span', 'fc');
+    const e = el('div', 'enh bust ' + p), f = el('span', 'fc');
     e.setAttribute('aria-hidden', 'true');
-    e.style.setProperty('--c', CHARS[r].color);
-    f.innerHTML = bust ? charaSvg(r, false, '').replace(/viewBox="[^"]*" preserveAspectRatio="[^"]*"/, `viewBox="${r === KOKO ? '86 0 510 532' : '110 0 476 497'}" preserveAspectRatio="xMidYMid slice"`) : charaSvg(r, true, m);
+    const [x, y, z] = charaImg(CHARS[r], m).face;
+    f.innerHTML = m ? charaSvg(r, true, m).replace(/viewBox="[^"]*"/, `viewBox="${x - z * .2} ${y - z * .2} ${z * 1.4} ${z * 1.4}"`) : charaSvg(r, false, '').replace(/viewBox="[^"]*" preserveAspectRatio="[^"]*"/, `viewBox="${r === KOKO ? '86 0 510 532' : '110 0 476 497'}" preserveAspectRatio="xMidYMid slice"`);
     e.append(f, el('b', '', CHARS[r].short));
     e.hidden = true;
     $('table').appendChild(e);
-    kaoE[p] = { e, bust: !!bust, t: setTimeout(() => kesu(p), ms) };
+    kaoE[p] = { e, t: setTimeout(() => kesu(p), ms) };
     outSoon();
   }
-  // 出ている大きい顔と札を、いまの卓の空きに置く。大きい形、小さい形の順に試し、どちらも入らなければ出さない（卓を描き直すたびに、描かれる前に呼ばれる）
+  const kata = (c, k) => { c.hidden = false; ['s', 'ss', 'ji', 'mini'].forEach((x) => c.classList.toggle(x, k.includes(x))); c.style.width = ''; };
+  // 新しい並びでない画面（小さい横・縦・前の牌の絵）の掛け声：盤の横の空きに。どの大きさも入らなければ、小さい字だけを前の札の場所に
+  function hoka(c, p) {
+    const R = vRect, t = R($('table')), cr = R($('center')), a = R(document.querySelector('.app')), hr = R($('handrow')), hard = [], soft = [];
+    document.querySelectorAll('#table .t, #handrow .t, :is(#bandL, #bandR) :is(button, .t, .lbl, .ibox), #tsw button, #center, .app > .top').forEach((e) => { const q = R(e); if (q.width) (e.getAttribute('aria-label') === '伏せた牌' ? soft : hard).push({ left: q.left - 3, right: q.right + 3, top: q.top, bottom: q.bottom }); });   // 3＝斜めの字の縁の分
+    kata(c, []);
+    const q = R(c), o = { x0: Math.max(0, p === 'left' ? a.left : cr.right), x1: p === 'left' ? cr.left : a.right, y0: Math.max(0, t.top), y1: Math.min(t.bottom, hr.top), hard, soft };
+    for (const k of [...(c.classList.contains('ari') ? [[], ['s'], ['s', 'ss']] : []), ['ji'], ['ji', 'mini']]) {
+      kata(c, k);
+      const W = c.offsetWidth, H = c.offsetHeight, g = spotFind(W, H, { ...o, xP: (q.left + q.right - W) / 2, yP: q.top });
+      if (g) { spotPut(c, g.p, t); return; }
+    }
+    c.style.left = c.style.top = c.style.right = c.style.margin = '';
+  }
+  // 出ている大きい絵・掛け声・抜いた牌の札を、いまの卓の空きに置く。大きい形、小さい形の順に試し、どれも入らなければ出さない（卓を描き直すたびに、描かれる前に呼ばれる）
   function oku() {
     const tb = $('table');
     for (const p of ['left', 'right']) {
       const o = kaoE[p], c = tb.querySelector(':scope > .callout.' + p), fi = document.querySelector('#center .ficon.' + p);
-      if (fi) fi.classList.remove('enk');
+      if (fi) fi.classList.remove('enk', 'kg');
       if (!o && !c) continue;
       const app = document.querySelector('.app');
-      if (!fi || !newSeat()) { if (o) o.e.hidden = true; continue; }
+      if (!fi || !newSeat()) { if (o) o.e.hidden = true; if (c && c.classList.contains('koe')) hoka(c, p); continue; }
       const R = vRect, a = R(app), t = R(tb), cs = getComputedStyle(app), cr = R($('center')), top = document.querySelector('.app > .top'), mig = p === 'right';
       const x0 = mig ? cr.right + 3 : a.left + (parseFloat(cs.paddingLeft) || 0) + 2, x1 = mig ? a.right - (parseFloat(cs.paddingRight) || 0) - 2 : cr.left - 3;
       const y0 = Math.max(a.top + (parseFloat(cs.paddingTop) || 0) + 2, top && top.offsetHeight ? R(top).bottom + 2 : 0), y1 = Math.min(a.bottom - 2, vH() - 2, R($('handrow')).top - 2);
       const hard = [], soft = [], add = (q, s) => { if (q.width && q.right > x0 - 4 && q.left < x1 + 4) (s ? soft : hard).push(q); };
       document.querySelectorAll('#table .t, #handrow .t').forEach((e) => add(R(e), e.getAttribute('aria-label') === '伏せた牌'));
       document.querySelectorAll('.edge.hout .ehand .cell.bk').forEach((e) => add(R(e), true));
-      document.querySelectorAll('#center .cwait > *, #center .ficon.' + p + ' .frc:not(:empty)').forEach((e) => add(R(e)));
+      document.querySelectorAll('#center .cwait > *').forEach((e) => add(R(e)));
+      const frc = fi.querySelector('.frc:not(:empty)');   // 顔の下のリーチの札。その人の掛け声の絵だけは、重なってよい
       ['center', 'tsw'].forEach((id) => { const e = $(id); if (e && e.offsetWidth) add(R(e)); });
       document.querySelectorAll('#tsw button, :is(#bandL, #bandR) :is(button, .t, .lbl, .ibox, .rvstrip)').forEach((e) => { if (e.offsetWidth) add(R(e)); });   // 下の左右の枠は、中に出ている物だけを避ける。「迷った」は枠の外に付く
       const f = R(fi.querySelector('.fc')), cx = (f.left + f.right) / 2, cy = (f.top + f.bottom) / 2, base = { x0, x1, y0, y1, hard, soft };
+      const soba = (W, H, lim) => { const g = spotFind(W, H, { ...base, xP: cx - W / 2, yP: cy - H / 2 }); return g && Math.abs(g.p[0] + W / 2 - cx) < lim && Math.abs(g.p[1] + H / 2 - cy) < lim ? g : null; };   // 丸の顔のすぐ近く
+      const koe = !!c && c.classList.contains('koe');
+      if (koe && c.classList.contains('ari') && [[], ['s'], ['s', 'ss']].some((k) => {   // 絵と文字の1組：丸の顔に替わって出る
+        kata(c, k);
+        const g = soba(c.offsetWidth, c.offsetHeight, 60);
+        if (g) { spotPut(c, g.p, t); fi.classList.add('enk', 'kg'); if (o) o.e.hidden = true; }
+        return !!g;
+      })) continue;
+      if (frc) add(R(frc));
       let h = null;
       if (o) {
-        for (const s of o.bust ? [false] : [false, true]) {
-          o.e.hidden = false; o.e.classList.toggle('s', s);
-          const W = o.e.offsetWidth, H = o.e.offsetHeight, g = spotFind(W, H, { ...base, xP: cx - W / 2, yP: cy - H / 2 });
-          if (g && Math.abs(g.p[0] + W / 2 - cx) < 44 && Math.abs(g.p[1] + H / 2 - cy) < 44) { spotPut(o.e, g.p, t); h = { left: g.p[0], top: g.p[1], right: g.p[0] + W, bottom: g.p[1] + H }; break; }
-        }
-        if (h) { hard.push(h); fi.classList.add('enk'); } else o.e.hidden = true;
+        o.e.hidden = false;
+        const W = o.e.offsetWidth, H = o.e.offsetHeight, g = soba(W, H, 44);
+        if (g) { spotPut(o.e, g.p, t); h = { left: g.p[0], top: g.p[1], right: g.p[0] + W, bottom: g.p[1] + H }; hard.push(h); fi.classList.add('enk'); } else o.e.hidden = true;
       }
       if (!c) continue;
-      const fr = h || R(fi), done = [[false, 1], [true, 1], [true, 0]].some(([s, y]) => {
+      const fr = h || R(fi);
+      const done = [[[], 1], [['mini'], 1], [['mini'], 0]].some(([k, y]) => {   // 文字（札）だけを、顔の横に
         if (h && !y) return false;
-        c.hidden = false; c.classList.toggle('mini', s); c.style.width = '';
+        kata(c, koe ? ['ji', ...k] : k);
         const W = c.offsetWidth, H = c.offsetHeight, g = spotFind(W, H, { ...base, hard: h || !y ? hard : hard.concat(fr), xP: mig ? fr.left - W - 4 : fr.right + 4, yP: cy - H / 2 });
         if (g) spotPut(c, g.p, t);
         return !!g;
@@ -217,8 +272,8 @@ window.EN = (() => {
       x.mou = v.seen.includes(key);
       if (!x.mou) { v.seen.push(key); kae = true; if (x.r && x.k === 'reach') v.rc[x.r - 1]++; if (x.r && x.k === 'pon') v.pc[x.r - 1]++; }
       if (!mode()) continue;
-      if (x.k === 'reach' || x.k === 'open') { if (x.r) okii(x.r, 'riichi', hayai ? 460 : 920); else [REI, KOKO].forEach((r) => katte(r, 'think', 1500, 'think')); }
-      else if (x.r && (x.k !== 'pull' || x.t === HARU)) katte(x.r, 'good', 900, 'good');
+      if (x.k === 'reach' || x.k === 'open') { if (!x.r) [REI, KOKO].forEach((r) => katte(r, 'think', 1500, 'think')); }
+      else if (x.r && (x.k !== 'pull' || x.t === HARU || x.t === NATSU || (x.t === FUYU && x.fuyu === 2))) katte(x.r, 'good', 900, 'good');
     }
     if (kae) save();
     if (mode() !== 2 || hayai) return;
@@ -232,29 +287,28 @@ window.EN = (() => {
   function kouho(x) {
     const rei = x.r === REI, g = [];
     if (x.k === 'open') g.push([rei ? 9 : 31]);
-    if (x.k === 'reach') g.push([...(x.oi ? [rei ? 8 : 30] : []), ...(v.rc[x.r - 1] === 1 ? [rei ? 3 + v.d % 4 : 27 + v.d % 2] : [])]);   // 2回目からは、声と札だけ
+    if (x.k === 'reach') g.push([...(x.oi ? [rei ? 8 : 30] : []), ...(v.rc[x.r - 1] === 1 ? [rei ? 3 + v.d % 4 : 27 + v.d % 2] : [])]);   // 2回目からは、掛け声だけ
     if (x.k === 'pon' && rei && x.t === CHUN) { g.push([10]); if (v.st === 2 && !v.rep) { v.rep = 1; g.push([37]); } }
     if (x.k === 'pon' && !rei && v.pc[1] === 1) g.push([32]);
     if (x.k === 'pull' && x.t === HARU) {
       if (v.st === 25 && !v.rep) { v.rep = 1; g.push(...(rei ? [[12, 11], [35]] : [[34, 33], [13]])); } else g.push([rei ? 11 : 33]);
     }
+    if (x.k === 'pull' && x.t === FUYU && x.fuyu === 2) g.push([rei ? 7 : 29]);
     if (x.k === 'pull' && !rei && x.t === KITA && x.kita === 4) g.push([36]);
     return g;
   }
 
   // ---- 局の終わりと、結果の画面 ----
   let matsu = null;   // 結果の画面で言う分 { id, page }
-  function owari(hold) {
+  function owari() {
     yame(); mae = null; matsu = null; toki = {};
     ['left', 'right'].forEach(kesu);
     endAt = now();
     if (rv || !newSeat() || !mode()) return;
-    const lo = S.rtype >= 2 && !S.tezumari ? rel(S.loser) : 0;
-    S.wins.forEach((w) => { const r = rel(w.who); if (r) okii(r, kao(w.who), lo ? 1000 : hold); });
-    ato(1000, () => { if (!ending || !taku()) return; drawFaces(); if (lo) okii(lo, 'sad', hold); });
+    ato(600, () => { if (ending && taku()) drawFaces(); });   // 掛け声の後で、払う人の顔が替わる
     if (mode() !== 2) return;
     matsu = kecchaku();
-    if (matsu && matsu.id === 43) ato(1000, () => { if (ending) iu(43, true); });
+    if (matsu && matsu.id === 43) ato(650, () => { if (ending) iu(43, true); });
   }
   function kecchaku() {
     const me = S.wins.find((w) => w.who === G.human), w = me || S.wins[0], g = [], lo = S.rtype >= 2 && !S.tezumari ? rel(S.loser) : -1;
@@ -303,5 +357,5 @@ window.EN = (() => {
       b.addEventListener('click', () => { v.m = i; save(); if (i < 2) { yame(); mae = null; matsu = null; } if (!i) ['left', 'right'].forEach(kesu); settei(); }); return b;
     }));
   }
-  return { mode, kyoku, hajime, dekigoto, owari, kekka, kao, kaoK, oku, yame, settei };
+  return { mode, kyoku, hajime, dekigoto, owari, kekka, kao, kaoK, kakegoe, oku, yame, settei };
 })();

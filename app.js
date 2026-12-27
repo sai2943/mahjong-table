@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.181';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.183';      // アプリの版。直して公開するたびに 0.01 上げる
 const ENGINE_VER = 'c13b4';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -55,7 +55,7 @@ const setText = (e, t) => { e.textContent = t; };
 //   本場・供託・オープンの待ち・自分のリーチの札は drawCenter() が中央の枠に描く
 // 卓の並び（1.06.15）：横向きで新しい牌の時は、3席とも同じ並び（手牌の線の右手の端に鳴いた牌、内側に抜き牌の8枠）。形は index.html の「卓の並び」
 function newSeat() { return newLand() && document.documentElement.classList.contains('pai'); }
-const enS = () => !!window.EN && newSeat();   // 顔・縦の札・セリフの新しい出し方（enshutsu.js）を使う画面
+const enS = () => !!window.EN && newSeat();   // 顔・掛け声・セリフの新しい出し方（enshutsu.js）を使う画面
 // 相手1席の線：鳴いた牌と手牌の間を牌の幅の半分以上空けて、線の長さに入れる。入らない時は、手牌を詰め（1枚 8px まで）、それでも足りない時だけ、この席の鳴いた牌を縮める（4組の中にカンがある時など）
 function lineSeat(box, hand, melds, side) {
   const U = vRect($('center')).width / 6 + 1 / 6, L = vRect(box).height - (side === 'right' ? 5.5 : 0), up = [...hand.children].filter((c) => !c.classList.contains('bk')).length, bk = hand.children.length - up, men = .9, so = .28 * U, gap = melds.children.length ? U * .5 : 0;
@@ -988,20 +988,16 @@ async function endOfHand() {
   let hold = 1800;
   ending = true; skip = false; skipAt = Date.now() + 600;   // 1.05：打牌を押した指がそのまま演出を飛ばさないように、出はじめの 0.6 秒は押しても飛ばさない
   try {   // 1.05：演出の途中で失敗しても、結果の画面までは必ず進む（ending を残さない）
-  if (window.EN) EN.owari(!S.nagashi && S.wins.some((w) => rel(w.who) !== 0 && w.who !== S.tezWho) ? 1700 : 1800);
+  if (window.EN) EN.owari();
   draw();
-  const rw = S.nagashi ? [] : S.wins.filter((w) => rel(w.who) !== 0 && w.who !== S.tezWho);   // ロン・ツモを言う相手（手詰まりで当てられた人は、言わない）
-  if (rw.length) hold = 1700;
-  const ow = !enS() && !(window.EN && !EN.mode()) ? rw[0] : null;
-  if (ow) showWinArt(rel(ow.who), !!ow.tsumo);
-  if (S.tezumari) { callout(S.loser, '手詰まり', 'win', hold); S.wins.forEach((w) => { if (w.who !== S.tezWho && w !== ow) callout(w.who, 'ロン', 'win', hold); }); }
-  else if (S.nagashi) callout(S.winner[0], '流し役満', 'win', hold);
-  else if (S.wins.length) S.wins.forEach((w) => { if (!(ow && w.who === ow.who)) callout(w.who, w.tsumo ? 'ツモ' : 'ロン', 'win', hold); });   // カットインを出す人には、席の側の「ロン／ツモ」は出さない（重なるため）
+  if (S.wins.length && !S.tezumari && !S.nagashi) hold = 1200;   // 掛け声（0.6秒ほど）の後、開いた手を見てから結果へ
+  if (S.tezumari) { callout(S.loser, '手詰まり', 'win'); S.wins.forEach((w) => { if (w.who !== S.tezWho) callout(w.who, 'ロン', 'win'); }); }   // 手詰まりで当てられた人は、言わない
+  else if (S.nagashi) callout(S.winner[0], '流し役満', 'win');
+  else if (S.wins.length) S.wins.forEach((w) => callout(w.who, w.tsumo ? 'ツモ' : 'ロン', 'win'));
   else callout(-1, '流局', 'call', hold);
   const t0 = Date.now();
   while (Date.now() - t0 < hold && !skip && seq === endSeq) await sleep(40);
   } catch (err) { console.error('endOfHand', err); }
-  hideWinArt();
   if (seq !== endSeq) return;   // 待っている間に、次の局が始まった
   ending = false;
   drawActions();   // 演出の間は出していない「次の局へ」を戻す（結果画面が出せない時にも、卓から次の局へ進めるように）
@@ -1066,14 +1062,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // リーチ・ポン・カンを、その席の側に大きく出す（前の場面と比べて、変わったところ）
 function callout(i, text, cls, ms) {
   if (i >= 0 && window.OTO_ON) OTO.yobi(rel(i), text, cls);   // 音と声（oto.js）
-  const pos = i < 0 ? 'mid' : ['bottom', 'right', 'left'][rel(i)], tate = enS() && i >= 0 && rel(i);   // 新しい並びの横の席：縦の札（置き場は、卓を描いた後に EN.oku が決める）
-  if (tate) text = text.replace(/\n?リーチ$/, (m, k) => (k ? '' : m));
+  const pos = i < 0 ? 'mid' : ['bottom', 'right', 'left'][rel(i)];
+  const koe = !!window.EN && i >= 0 && !/pull/.test(cls);   // 掛け声：その人の絵と文字の1組を、声の長さだけ出す（抜いた牌の字と「流局」は、今までの札）
+  const seki = i >= 0 && rel(i) && (koe || enS());   // 横の席の置き場は、卓を描いた後に EN.oku が決める
   document.querySelectorAll('.callout.' + pos).forEach((x) => x.remove());   // 同じ席の前の知らせは、消してから出す
-  const c = el('div', 'callout ' + pos + ' ' + cls + (tate ? ' tate' : ''), text);
+  const c = el('div', 'callout ' + pos + ' ' + cls + (seki ? ' seki' : ''), koe ? '' : text);
+  if (koe) ms = EN.kakegoe(c, rel(i), text);
   $('table').appendChild(c);
-  if (pos === 'bottom') meOut(c); else if (pos !== 'mid' && !tate) sideOut(c, pos);
+  if (pos === 'bottom') meOut(c); else if (pos !== 'mid' && !seki) sideOut(c, pos);
   outSoon();
-  setTimeout(() => c.remove(), ms || 1300);
+  setTimeout(() => { c.remove(); if (seki) EN.oku(); }, ms || 1300);
 }
 function announce(a, b) {
   let big = false;
@@ -1086,7 +1084,7 @@ function announce(a, b) {
     if (!pa.riichi && pb.riichi) { callout(i, pb.open ? (rel(i) && isLand() ? 'オープン\nリーチ' : 'オープンリーチ') : 'リーチ', 'riichi'); if (rel(i) && !enS()) bubble(i, CHARS[rel(i)].lines.riichi); big = true; xs.push({ i, k: pb.open ? 'open' : 'reach', oi: a.players.some((q, j) => j !== i && q.riichi) }); }
     else if (pb.melds.length > pa.melds.length) { const m = pb.melds[pb.melds.length - 1]; callout(i, m.type === 0 ? 'ポン' : 'カン', 'call', 900); xs.push({ i, k: m.type === 0 ? 'pon' : 'kan', n: pb.melds.length, t: tileKind(m.tiles[0]) }); }
     else if (pb.melds.some((m, j) => pa.melds[j] && m.type !== pa.melds[j].type)) { callout(i, 'カン', 'call', 900); xs.push({ i, k: 'kan', n: 'k' + pb.melds.filter((m) => m.type).length }); }
-    else if (pb.pulled && pa.pulled && pb.pulled.length > pa.pulled.length) { const t = tileKind(pb.pulled[pb.pulled.length - 1]); callout(i, KIND_SHORT[t], 'call pull', 800); xs.push({ i, k: 'pull', n: pb.pulled.length, t, kita: pb.pulled.filter((q) => tileKind(q) === NORTH_KIND).length }); }   // 北・華牌を抜いた（春夏秋冬・北）
+    else if (pb.pulled && pa.pulled && pb.pulled.length > pa.pulled.length) { const t = tileKind(pb.pulled[pb.pulled.length - 1]); callout(i, KIND_SHORT[t], 'call pull', 800); xs.push({ i, k: 'pull', n: pb.pulled.length, t, kita: pb.pulled.filter((q) => tileKind(q) === NORTH_KIND).length, fuyu: pb.pulled.filter((q) => tileKind(q) === 30).length }); }   // 北・華牌を抜いた（春夏秋冬・北）
   }
   if (window.EN) EN.dekigoto(xs, a.players[G.human].riichi);
   return big;
@@ -3374,7 +3372,6 @@ function setup() {
   document.querySelectorAll('#mio .ntabs button').forEach((b) => b.addEventListener('click', () => { mioTab = b.dataset.t; omoi = null; drawMio(-1); }));
   $('menuclose').addEventListener('click', () => { menuClose(); if (!rv && S) draw(); });
   $('profclose').addEventListener('click', () => $('prof').classList.remove('on'));
-  $('winart').addEventListener('click', () => { if (ending && Date.now() >= skipAt) skip = true; });
   // 1.05：結果の画面の出はじめ 0.4 秒は、押しても効かない（カットインを飛ばした指で「次の局へ」を押してしまわないように）
   // 1.06.4：守りの間の押下は、守りを 0.4 秒のばす（連打が止むまで効かない）。縦向きは「次へ」と次の枚の「次の局へ」が同じ位置なので、0.4 秒を越えた連打が受け渡しの枚を飛ばしていた
   $('sheet').addEventListener('click', (e) => { if (Date.now() < sheetAt) { sheetAt = Math.min(Date.now() + 400, sheetEnd); e.stopPropagation(); e.preventDefault(); } }, true);
@@ -3652,7 +3649,7 @@ function reOut() {
   if (!newLand()) return;
   xs.sort((a, b) => a.classList.contains('bubble') - b.classList.contains('bubble')).forEach((x) => {   // 知らせが先（セリフは知らせを避けて置く）
     const pos = ['right', 'left', 'bottom'].find((q) => x.classList.contains(q));
-    if (pos === 'bottom') meOut(x); else if (pos && !x.classList.contains('tate')) sideOut(x, pos);
+    if (pos === 'bottom') meOut(x); else if (pos && !x.classList.contains('seki')) sideOut(x, pos);
   });
 }
 // 1.06（4a）横向き：自分の知らせは、左下の枠の「ドラ表示・ロビー」の段より下に出す（重なると、出ている間ドラが読めない）。
@@ -3697,33 +3694,6 @@ function meOut(c) {
   const g = !c.classList.contains('riichi') && document.querySelector('#handrow .rgt');
   if (g && !c.dataset.flashed) { c.dataset.flashed = '1'; g.classList.remove('meflash'); void g.offsetWidth; g.classList.add('meflash'); setTimeout(() => g.classList.remove('meflash'), 900); }   // 置き直しのたびには光らせない
 }
-// 和了のカットイン（12/11）：斜めの帯が横から入り、帯の中にキャラの上半身、反対側に「ロン／ツモ」。卓を押すと飛ばせる
-function showWinArt(r, tsumo) {
-  if (window.OTO_ON) OTO.agari(r, tsumo);
-  const w = $('winart'), c = CHARS[r], base = typeof ART_IMG !== 'undefined' ? ART_IMG[c.id] : null;
-  const im = base ? charaImg(c, 'cutin') : null;
-  w.replaceChildren();
-  w.className = 'cut';
-  w.style.setProperty('--c', c.color);
-  // 顔の位置（絵の幅・高さに対する割合）：顔の中心が画面の左3割、顔の上が帯の上端の少し下に来るように置く
-  w.style.setProperty('--fx', im ? ((im.face[0] + im.face[2] / 2) / im.w).toFixed(3) : '0.5');
-  w.style.setProperty('--fy', im ? (im.face[1] / im.h).toFixed(3) : '0.08');
-  w.style.setProperty('--ah', im ? (0.4 / (im.face[2] / im.h)).toFixed(3) : '2.3');
-  w.style.setProperty('--ar', im ? (im.w / im.h).toFixed(4) : '.6667');
-  const band = el('div', 'band');
-  band.appendChild(el('div', 'lines'));
-  const a = el('div', 'cart');
-  a.innerHTML = charaSvg(r, false, 'cutin');
-  band.appendChild(a);
-  const t = el('div', 'ctext');
-  t.appendChild(el('div', 'ckind', tsumo ? 'ツモ' : 'ロン'));
-  t.appendChild(el('div', 'cwho', c.short));
-  band.appendChild(t);
-  w.appendChild(band);
-  void w.offsetWidth;   // アニメーションを毎回はじめから
-  w.classList.add('on');
-}
-function hideWinArt() { $('winart').classList.remove('on'); }
 function openProfile(r) {
   const c = typeof r === 'object' ? r : CHARS[r], b = $('profbody');
   b.replaceChildren();

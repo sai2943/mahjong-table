@@ -35,10 +35,10 @@ body { background: var(--felt-deep); color: var(--ink); font-family: var(--font)
 button, select, textarea { font: inherit; }
 button { touch-action: manipulation; }
 /* ボタンでない押せる所（早送り・結果の段送りで続けて押す）も、2度押しで拡大させない。拡大が残ると、押してからの反応が遅れる端末がある */
-#table, #winart, #sheet, #sheetbody, .ibox { touch-action: manipulation; }
+#table, #sheet, #sheetbody, .ibox { touch-action: manipulation; }
 /* 長押しで文字の選択と「コピー／調べる／翻訳」の吹き出しを出さない：卓（説明の全文と待ちの拡大も）・結果画面・勝ちの絵・知らせ・ロビーと、どの画面でもボタン。
    読む画面（質問と返事・教えて！ミオ先生・成績と設定・キャラクター）の文と、入力欄は選べるまま */
-.app, #sheet, #winart, #flash, #lobby, #infobig, #edgeov, button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.app, #sheet, #flash, #lobby, #infobig, #edgeov, button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea { -webkit-user-select: text; user-select: text; }
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
@@ -339,37 +339,7 @@ body.review .ficon { top: 26px; }
 .bubble { position: absolute; z-index: 7; max-width: 62%; padding: 6px 10px; border-radius: 12px; background: #fff; color: #1f2b26; font-size: 14px; font-weight: 700; line-height: 1.35; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); pointer-events: none; }
 .bubble.left { left: calc(var(--eh) + 8px); top: 56px; }
 .bubble.right { right: calc(var(--eh) + 8px); top: 56px; }
-/* 和了の立ち絵 */
-#winart { position: fixed; inset: 0; z-index: 30; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(8, 24, 17, .74); }
-#winart.on { display: flex; animation: wafade .25s ease-out; }
-#winart .art { height: min(60vh, 460px); aspect-ratio: var(--ar, .6667); filter: drop-shadow(0 6px 16px rgba(0, 0, 0, .45)); animation: waslide .35s ease-out; }
-#winart .art svg { width: 100%; height: 100%; }
-#winart .say { max-width: 86%; padding: 10px 16px; border-radius: 14px; background: #fff; color: #1f2b26; font-size: 18px; font-weight: 700; text-align: center; border: 3px solid var(--c); }
-#winart .kind { font-size: 34px; font-weight: 800; color: var(--amber); letter-spacing: .08em; text-shadow: 0 2px 8px rgba(0, 0, 0, .5); }
-#winart .who { color: var(--ink); font-size: 13px; }
 @keyframes wafade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes waslide { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { #winart.on, #winart .art { animation: none; } }
-/* 和了のカットイン（12/11） */
-#winart.cut { display: none; overflow: hidden; background: rgba(0, 0, 0, .32); --bh: min(38vh, 330px); }
-#winart.cut.on { display: block; animation: wafade .15s ease-out; }
-#winart.cut .band { position: absolute; left: -12vw; width: 124vw; top: 50%; height: var(--bh); margin-top: calc(var(--bh) / -2); overflow: hidden;
-  transform: skewY(-6deg); background: linear-gradient(100deg, color-mix(in srgb, var(--c) 70%, #fff) 0%, var(--c) 42%, color-mix(in srgb, var(--c) 55%, #000) 100%);
-  border-top: 4px solid #fff; border-bottom: 4px solid #fff; box-shadow: 0 12px 34px rgba(0, 0, 0, .5); animation: cutband .22s cubic-bezier(.2, .9, .25, 1) both; }
-#winart.cut .lines { position: absolute; inset: 0; background: repeating-linear-gradient(105deg, rgba(255, 255, 255, 0) 0 26px, rgba(255, 255, 255, .17) 26px 30px, rgba(255, 255, 255, 0) 30px 47px, rgba(255, 255, 255, .09) 47px 49px);
-  animation: cutlines .45s linear infinite; }
-#winart.cut .cart { position: absolute; height: calc(var(--bh) * var(--ah, 2.3)); aspect-ratio: var(--ar, .6667); left: calc(40vw - var(--fx) * var(--ah, 2.3) * var(--ar, .6667) * var(--bh)); top: calc(var(--bh) * (0.07 - var(--fy) * var(--ah, 2.3)));
-  transform: skewY(6deg); filter: drop-shadow(6px 0 0 rgba(255, 255, 255, .55)) drop-shadow(0 8px 14px rgba(0, 0, 0, .35)); animation: cutart .34s cubic-bezier(.2, .9, .25, 1) .05s both; }
-#winart.cut .cart svg { width: 100%; height: 100%; display: block; }
-#winart.cut .ctext { position: absolute; right: calc(16vw + var(--sar, 0px) + 10px);   /* 1.05：横向きで「ロン」が右の安全域（カメラの側）に掛かっていた */ top: 50%; transform: translateY(-50%) skewY(6deg); text-align: center; animation: cuttext .3s cubic-bezier(.2, 1.4, .4, 1) .12s both; }
-#winart.cut .ckind { font-size: min(18vw, 120px); line-height: 1; font-weight: 900; color: #fff; letter-spacing: .02em;
-  -webkit-text-stroke: 3px color-mix(in srgb, var(--c) 45%, #000); paint-order: stroke fill; text-shadow: 0 5px 0 color-mix(in srgb, var(--c) 40%, #000), 0 10px 18px rgba(0, 0, 0, .45); }
-#winart.cut .cwho { margin-top: 6px; display: inline-block; padding: 2px 12px; border-radius: 999px; background: rgba(0, 0, 0, .35); color: #fff; font-size: 14px; font-weight: 700; letter-spacing: .1em; }
-@keyframes cutband { from { transform: skewY(-6deg) translateX(105%); } to { transform: skewY(-6deg) translateX(0); } }
-@keyframes cutart { from { transform: skewY(6deg) translateX(-35%); opacity: 0; } to { transform: skewY(6deg) translateX(0); opacity: 1; } }
-@keyframes cuttext { from { transform: translateY(-50%) skewY(6deg) scale(1.9); opacity: 0; } to { transform: translateY(-50%) skewY(6deg) scale(1); opacity: 1; } }
-@keyframes cutlines { from { background-position: 0 0; } to { background-position: -98px 0; } }
-@media (prefers-reduced-motion: reduce) { #winart.cut .band, #winart.cut .cart, #winart.cut .ctext, #winart.cut .lines { animation: none; } }
 /* 和了画面（12/11 作り直し、雀魂の並びにならう）：1画面に収める。上から だれが・ロン → 手牌 → ドラ → 立ち絵と ① 打点 → ② 祝儀 → ③ サイコロ → 収支 */
 #sheet.res { background: radial-gradient(130% 70% at 15% 0%, #23735a 0%, #12503b 45%, #0b3326 100%) fixed; color: var(--ink); }
 #sheet.res .inner { padding: 8px 10px 84px; gap: 6px; }
@@ -814,8 +784,6 @@ body.drill .tilebtn.pick.botring::after { content: "いま・ミオ"; }
   #sheet.res.one.withart .rhand { --rsw: min(26px, calc((58vw - 40px) / 17)); }
   #sheet.res .rpanel .rpts b { font-size: 40px; }
   /* カットイン：帯を太く、字は帯に収める */
-  #winart.cut { --bh: min(58vh, 330px); }
-  #winart.cut .ckind { font-size: min(18vw, 120px, calc(var(--bh) * .5)); }
   /* 和了画面：左上のボタン避けはやめた（1.03） */
 }
 
@@ -1052,7 +1020,6 @@ body.drill .tilebtn.pick.botring::after { content: "いま・ミオ"; }
   #ask.ansmode .ans-top { flex-direction: row; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; min-height: 0; max-height: 44px; padding-bottom: 6px; }   /* 頭は1行（44px 以下） */
   #ask.ansmode .ans-top .ans-wl { display: none; }
   /* 和了のカットインの間は、下のボタン（結果を見る・次の局へ）を出さない */
-  body:has(#winart.on) #actl, body:has(#winart.on) #actr { visibility: hidden; }
   #ask.ansmode .ans-hero { grid-area: hero; min-height: 0; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; align-self: start; }   /* 低い画面で結論の札が長いときは、左の枠の中で動く */
   #ask.ansmode .ans-art { width: 96px; height: 124px; }
   #ask.ansmode .ans-verdict { font-size: 16px; }
@@ -1518,7 +1485,7 @@ html.kon #infobig { background: rgba(6, 14, 22, .8); } html.kon #infobig .ibig {
 html.kon #sheet.res { background: radial-gradient(130% 70% at 15% 0%, #1a3044 0%, #152738 45%, #0c1a26 100%) fixed; }
 html.kon.land #sheet.res:not(.one) .rtop { background: #16293b; }
 html.kon .rhand, html.kon .rp { background: rgba(4, 13, 22, .5); } html.kon .rpanel, html.kon .rline, html.kon .rflow, html.kon .rdiff { background: rgba(4, 13, 22, .45); } html.kon .rdora { background: rgba(4, 13, 22, .32); } html.kon .rmore { background: rgba(4, 13, 22, .3); } html.kon .panel h3.rwho2 { background: rgba(4, 13, 22, .55); } html.kon .rmid.art .rpanel { background: linear-gradient(90deg, rgba(4, 13, 22, .2), rgba(4, 13, 22, .6) 22%); }
-html.kon #winart { background: rgba(6, 14, 22, .76); } html.kon .ans-scene, html.kon .mtiles { background: #1c3346; }
+html.kon .ans-scene, html.kon .mtiles { background: #1c3346; }
 html.kon.land .ibox.more::after { background: rgba(16, 32, 46, .94); }
 html.kon #sheet.res .foot { background: linear-gradient(to top, #0c1a26 70%, rgba(12, 26, 38, 0)); }
 html.kon.land .pxn { color: #0c1a26; } html.kon.land #mypull.tightp.tight0 .pxn { background: #0c1a26; color: #ffd76a; }
@@ -1684,8 +1651,9 @@ html.land #tsw { --rh: clamp(34px, calc(var(--SH) * .097), 44px); position: abso
 html.land:not(.pai) #tsw.open :is(.tsk, .tsu) { order: 2; }   /* 前の並びは下の端に置くので、「たたむ」の段もいちばん下 */
 html.land:not(.pai) .land:not(.review) .ibox > #info { height: calc(100% - min(28px, calc(var(--SH) * .066)) - 8px); }   /* 前の並び：箱の下の端に切り替えが乗るので、字はその上まで */
 html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.open { top: 4px; }   /* 新しい並びは左上、上の帯のすぐ下 */
+html.land.pai #tsw.rest { left: calc(var(--EC, 36px) + 12px); }   /* 局の終わりは、開いた左の席の手牌（伏せた牌より太い）を避ける */
 </style>
-<link rel="stylesheet" href="kaisetsu.css?v=1.06.181-202612280444">
+<link rel="stylesheet" href="kaisetsu.css?v=1.06.183-202612280615">
 <style>#kai { --vw: 100vw; --vh: 100dvh; } #info .rvw { display: inline-block; } #info .rvw, #info .rvev { text-indent: 0; }</style>
 <style>
 /* 詳しく調べる：対局中の印は、切り替えの札の隣。打牌・リーチのボタンからは離す */
@@ -1722,25 +1690,43 @@ html:not(.land) body.land .cmid .clast { order: 9; padding: 0 4px; font-size: 10
 .lastr { display: flex; justify-content: space-between; gap: 10px; } .lastr .act.big { flex: 0 0 auto; width: auto; min-width: 124px; min-height: 46px; margin: 0; white-space: nowrap; }
 #sheet.res.owari .inner { display: flex; box-sizing: border-box; min-height: 100%; margin-bottom: 0; padding-bottom: calc(10px + var(--sab)); }
 @media (max-height: 420px) { .lastm { gap: 7px; } .lastm h2 { font-size: 20px; } .lasts > div { padding: 5px 14px; } }
-/* 対局中の、レイとココの大きい顔・縦の札・結果の画面のセリフ（enshutsu.js） */
+/* 対局中の、レイとココの大きい絵・掛け声・結果の画面のセリフ（enshutsu.js） */
 .enh { position: absolute; z-index: 7; box-sizing: border-box; width: 92px; height: 92px; display: flex; flex-direction: column; align-items: center; padding-top: 2px; pointer-events: none; color: #ffe8be; }
-.enh[hidden], html.land .callout.tate.tate.tate[hidden] { display: none; }
+.enh[hidden], .callout.koe[hidden], html.land .callout.seki[hidden] { display: none; }
 .enh .fc { box-sizing: border-box; width: 72px; height: 72px; border-radius: 50%; overflow: hidden; background: #26394b; border: 2.5px solid var(--c); box-shadow: 0 0 0 1px #fff2cc, 0 0 16px 3px rgba(226, 180, 106, .45); }
 .enh .fc svg { width: 100%; height: 100%; display: block; }
 .enh b { font: 600 13px/16px "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif; text-shadow: 0 1px 3px #000, 0 0 3px #000; }
-.enh.s { width: 58px; height: 58px; } .enh.s .fc { width: 54px; height: 54px; } .enh.s b { display: none; }
-html.land.pai .center .ficon.enk :is(.fc, .nm) { opacity: 0; }
+html.land.pai .center .ficon.enk :is(.fc, .nm), html.land.pai .center .ficon.kg .frc { opacity: 0; }
 html.land.pai .center .ficon .fc { transform-origin: 50% 100%; } html.land.pai .center .ficon[data-en="think"] .fc { transform: scale(1.12); } html.land.pai .center .ficon[data-en="good"] .fc { transform: scale(1.05); }
 @keyframes ensatsu { 0% { opacity: 0; } 8%, 90% { opacity: 1; } 100% { opacity: 0; } }
-html.land .callout.tate.tate.tate { box-sizing: border-box; min-width: 0; width: 34px; height: 86px; padding: 0; text-align: center; writing-mode: vertical-rl; border: 1px solid #e2b46a; border-radius: 8px; background: #0c1b28; color: #ffdda5; font: 700 18px/32px "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif; letter-spacing: 1px; animation-name: ensatsu; z-index: 8; }
-html.land .callout.tate.tate.tate.pull { height: 36px; line-height: 34px; writing-mode: horizontal-tb; letter-spacing: 0; } html.land .callout.tate.tate.tate.win { border-color: #fff2cc; background: linear-gradient(160deg, #ffe9b8, #e2b46a); color: #102333; font-size: 20px; letter-spacing: 0; animation-duration: 1.8s; }
-html.land .callout.tate.tate.tate.mini { width: 24px; height: 68px; font-size: 14px; line-height: 22px; letter-spacing: 0; } html.land .callout.tate.tate.tate.mini.pull { height: 26px; line-height: 24px; }
-html.land.pai .callout.bottom:not(.win) { border: 1px solid #e2b46a; background: #0c1b28; color: #ffdda5; }
+/* 抜いた牌の札（北・春夏秋冬） */
+html.land .callout.seki.seki.pull { box-sizing: border-box; min-width: 0; width: 34px; height: 36px; padding: 0; border: 1px solid #e2b46a; border-radius: 8px; background: #0c1b28; color: #ffdda5; font: 700 18px/34px "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif; animation-name: ensatsu; }
+html.land .callout.seki.seki.pull.mini { width: 24px; height: 26px; font-size: 14px; line-height: 24px; }
+/* 掛け声：月を背にした絵の肩に、文字を重ねた1組（.ari）。入らない時は .s、文字だけは .ji、さらに小さく .mini。--d は声の長さ、--k は大きさ */
+@keyframes koede { 0% { opacity: 0; transform: scale(.86); } 14% { opacity: 1; transform: none; } 86% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes mojide { 0% { transform: rotate(-8deg) scale(1.3); } 20%, 100% { transform: rotate(-8deg); } }
+.callout.koe.koe.koe { --k: 1; box-sizing: border-box; min-width: 0; max-width: none; width: max-content; height: auto; padding: 4px 8px; border: 0; border-radius: 0; background: none; box-shadow: none; animation: koede var(--d) ease-out both; }
+.callout.koe.koe.koe.ari:not(.ji):not(.mini) { width: calc(156px * var(--k)); height: calc(118px * var(--k)); padding: 0; } .callout.koe.koe.koe.ari.s { --k: .8; } .callout.koe.koe.koe.ari.s.ss { --k: .66; }
+.koe .kao { position: absolute; inset: 0; } .koe .kao img { width: 100%; height: 100%; object-fit: contain; }
+.koe .kao:not(:has(img))::before { content: ''; position: absolute; left: calc(6px * var(--k)); top: calc(16px * var(--k)); width: calc(98px * var(--k)); height: calc(98px * var(--k)); border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff3cf, #e2b46a 55%, color-mix(in srgb, var(--c) 55%, #0c1b28)); box-shadow: 0 0 14px rgba(226, 180, 106, .5); }
+.koe .kao svg { position: absolute; left: 0; top: 0; width: calc(114px * var(--k)); height: calc(117px * var(--k)); -webkit-mask: linear-gradient(#000 80%, transparent); mask: linear-gradient(#000 80%, transparent); filter: drop-shadow(0 0 1.5px #0c1b28); }
+.koe:is(.ji, .mini) .kao, .koe.ichi:not(.ji):not(.mini) .moji { display: none; }
+.moji { --a: #fff; --b: #ffe2a0; --f: #7d1f16; --z: 36px; position: relative; z-index: 0; display: block; font: 700 var(--z)/1.1 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif; font-weight: 900; white-space: nowrap; transform: rotate(-8deg); animation: mojide var(--d) cubic-bezier(.2, .9, .3, 1) both; }
+.moji i { position: relative; display: inline-block; font-style: normal; color: var(--b); background: linear-gradient(var(--a) 35%, var(--b) 75%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.moji i::before { content: attr(data-t); position: absolute; z-index: -1; inset: 0; color: var(--f); -webkit-text-fill-color: var(--f); -webkit-text-stroke: .2em var(--f); text-shadow: 0 .06em .14em rgba(0, 0, 0, .75); }
+.moji:is(.n4, .n7) { --z: 28px; } .koe.mini .moji { --z: 19px; }
+.koe.call .moji { --b: #bfe6d6; --f: #123f38; } .koe.win .moji { --a: #fffbe8; --b: #ffc95c; --f: #5a1a08; }
+/* 2字は肩の横に、段を付けて斜めに。3字から先は、胸の前を右上がりに */
+.koe.ari:not(.ji):not(.mini) .moji { position: absolute; inset: 0; } .koe.ari:not(.ji):not(.mini) .moji i { position: absolute; line-height: 1; }
+.koe.ari:not(.ji):not(.mini) .n2 { --z: calc(56px * var(--k)); } .koe.ari:not(.ji):not(.mini) .n2 i { right: calc((3px + var(--i) * 10px) * var(--k)); top: calc((8px + var(--i) * 48px) * var(--k)); }
+.koe.ari:not(.ji):not(.mini) .n3 { --z: calc(50px * var(--k)); } .koe.ari:not(.ji):not(.mini) .n3 i { left: calc((4px + var(--i) * 45px) * var(--k)); top: calc((64px - var(--i) * 5px) * var(--k)); }
+.koe.ari:not(.ji):not(.mini) .n4 { --z: calc(40px * var(--k)); } .koe.ari:not(.ji):not(.mini) .n4 i { left: calc((4px + var(--i) * 35px) * var(--k)); top: calc((74px - var(--i) * 3px) * var(--k)); }
+html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1b28; color: #ffdda5; }
 .ensay { box-sizing: border-box; display: flex; align-items: center; gap: 6px; min-width: 0; border: 1px solid var(--c); border-radius: 12px; background: #fff; color: #1f2b26; font-size: 15px; font-weight: 700; line-height: 1.35; pointer-events: none; animation: wafade .2s ease-out; }
 .ensay .fc { flex: none; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; background: #26394b; } .ensay .fc svg { width: 100%; height: 100%; display: block; }
 .ensay.yoko { flex: 0 1 auto; padding: 3px 11px 3px 4px; font-size: 13px; line-height: 1.25; } .ensay.yoko .tx { min-width: 0; }
 .rmid.art > .ensay { grid-area: art; align-self: start; justify-self: center; justify-content: center; margin-top: 126px; height: min(200px, calc(100% - 130px)); max-width: 86px; padding: 8px 5px; writing-mode: vertical-rl; } .rmid.art > .ensay .tx { max-height: 100%; word-break: keep-all; line-break: strict; text-wrap: balance; }
-@media (prefers-reduced-motion: reduce) { html.land .callout.tate.tate.tate, .ensay { animation: none; } }
+@media (prefers-reduced-motion: reduce) { html.land .callout.seki.seki.pull, .callout.koe.koe.koe, .moji, .ensay { animation: none; } }
 </style>
 </head>
 <body>
@@ -1924,21 +1910,20 @@ window.IRI = (() => {
   <div class="inner" id="miobody"></div>
   <div class="foot"><div class="mfrow2"><button class="act pass big" id="mioclose" type="button">ロビーへ</button><button class="act primary big" id="miogo" type="button">この卓で打つ</button></div></div>
 </div>
-<div id="winart" aria-live="polite"></div>
 <div class="panel" id="prof" role="dialog" aria-label="キャラクター">
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.181-202612280444"></script>
-<script src="mio.js?v=1.06.181-202612280444"></script>
-<script src="engine.js?v=1.06.181-202612280444"></script>
-<script src="backend.js?v=1.06.181-202612280444"></script>
-<script src="zanrobi.js?v=1.06.181-202612280444"></script>
-<script src="oto.js?v=1.06.181-202612280444"></script>
-<script src="enshutsu.js?v=1.06.181-202612280444"></script>
-<script src="shirabe.js?v=1.06.181-202612280444"></script>
-<script src="yobanashi.js?v=1.06.181-202612280444"></script>
-<script src="app.js?v=1.06.181-202612280444"></script>
-<script src="kaisetsu.js?v=1.06.181-202612280444"></script>
+<script src="chara.js?v=1.06.183-202612280615"></script>
+<script src="mio.js?v=1.06.183-202612280615"></script>
+<script src="engine.js?v=1.06.183-202612280615"></script>
+<script src="backend.js?v=1.06.183-202612280615"></script>
+<script src="zanrobi.js?v=1.06.183-202612280615"></script>
+<script src="oto.js?v=1.06.183-202612280615"></script>
+<script src="enshutsu.js?v=1.06.183-202612280615"></script>
+<script src="shirabe.js?v=1.06.183-202612280615"></script>
+<script src="yobanashi.js?v=1.06.183-202612280615"></script>
+<script src="app.js?v=1.06.183-202612280615"></script>
+<script src="kaisetsu.js?v=1.06.183-202612280615"></script>
 </body>
 </html>
