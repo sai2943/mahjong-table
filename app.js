@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.107';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.109';      // アプリの版。直して公開するたびに 0.01 上げる
 const ENGINE_VER = 'c13b1';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -1985,7 +1985,7 @@ function declSteps(w) {
   }
   const pts = oru ? `${w.chips}点オール` : `${w.chips}点`;
   const oya = dealer ? '親の' : '';
-  const natsuWord = d.natsu >= 2 ? '夏夏' : '夏';
+  const natsuWord = d.natsu >= 2 ? `夏×${d.natsu}` : '夏';
   let p3;
   if (special || yakuman || w.riinomi || d.rank0 >= 1) {
     const base = special || w.riinomi ? '役満' : yakuman && d.mult > 1 ? `${d.mult}倍役満` : RANK_JA[d.rank0];
@@ -2084,7 +2084,7 @@ function hanInfo(w) {
   const oru = d.from < 0;
   const pre = [], post = [];
   let natsu = null;
-  const natsuWord = d.natsu >= 2 ? '夏夏' : '夏';
+  const natsuWord = d.natsu >= 2 ? `夏×${d.natsu}` : '夏';
   const isAki = (t) => tileKind(t) === 29;
   const akiPre = Math.min(2, S.players[who].pulled.filter(isAki).length + S.dora.filter(isAki).length);
   const akiHanPre = (akiPre >= 1 ? d.g5p + d.g5s : 0) + (akiPre >= 2 ? d.b5 + d.norths : 0);
@@ -2204,6 +2204,7 @@ function rowPai(w, r) {
   if (f === 'iro') return { lab: r.name[0], ts: of(k).filter((t) => (t & 3) === (r.name[0] === '金' ? 2 : 3)) };
   if (f === 'nuki') return { lab: '抜きドラ', ts: p.pulled.filter((t) => tileKind(t) === 23).sort((a, b) => a - b).slice(0, 1) };   // 色は「抜き牌」と「色牌」に出る。ここは北1枚と翻
   if (f === 'yon') return { lab: '', ts: p.pulled.filter((t) => tileKind(t) === 23).slice(0, 1), tail: '4枚' };
+  if (f === 'hana' && k === 28) return { lab: '', ts: p.pulled.concat(S.dora, w.riichi ? S.ura : []).filter((t) => tileKind(t) === 28).slice(0, 1), tail: el('span', 'natu', r.name.slice(1)) };   // 夏は、色が違っても1枚の絵に「×2」
   if (f === 'hana') return { lab: r.name.includes('裏') ? '裏' : '', ts: (r.name.includes('裏') ? S.ura : p.pulled.concat(S.dora, w.riichi ? S.ura : [])).filter((t) => tileKind(t) === k).slice(0, 2) };
   return null;
 }
@@ -2261,8 +2262,8 @@ function yomiage(w, hi) {
   } else {
     const yk = d.yakuHan.map((x) => (x.y === 8 ? yakuhaiNames(w, x.han) : x.y === 9 ? (w.tsumo ? '海底' : '河底') : YAKU_JA[x.y]));
     const base = yakuman && d.mult > 1 ? `${d.mult}倍役満` : w.riinomi ? '役満' : RANK_JA[d.rank0], pts = `${w.chips}枚から`, up = d.natsu > 0 && w.rank > d.rank0 && (yakuman || d.rank0 >= 1);
-    const fin = d.rank0 >= 1 || yakuman || w.riinomi ? base + (up ? `。夏で${RANK_JA[w.rank]}` : '') + 'なので、' + pts
-      : (d.natsu ? `夏で${w.han}ハン。` : '') + (w.rank < 1 || w.han < 5 ? `${w.fu}符${w.han}ハンは` : '') + (w.rank ? RANK_JA[w.rank] + 'なので、' : '') + pts;
+    const natsu = d.natsu >= 2 ? `夏×${d.natsu}` : '夏', fin = d.rank0 >= 1 || yakuman || w.riinomi ? base + (up ? `。${natsu}で${RANK_JA[w.rank]}` : '') + 'なので、' + pts
+      : (d.natsu ? `${natsu}で${w.han}ハン。` : '') + (w.rank < 1 || w.han < 5 ? `${w.fu}符${w.han}ハンは` : '') + (w.rank ? RANK_JA[w.rank] + 'なので、' : '') + pts;
     const aki = (hi.post.find((r) => r.name === '秋（裏）') || { han: 0 }).han, ura = yakuman ? [] : [].concat(...d.ura.map((x) => many(nm(x.k), x.n)), Array(aki).fill('秋'));
     o.ten = { v: w.chips, side: 0 };
     if (w.riinomi) { o.ten.a = 'リーチのみの1ハンから'; o.ten.b = `裏なし。リーのみで${fin}`; }
@@ -2469,13 +2470,14 @@ function fyBa(w) {
 const fyKazu = () => Math.floor(S.left / 2);
 // 最後の1枚まで当たり続けて、めくりきったか（記録は10枚まで。その先は分からないので言わない）
 const fyKansou = (d) => d.flips.length > 0 && d.flips.length === fyKazu() && d.flips[d.flips.length - 1].n > 0 && !fySaki(d);
-// 残りの山：左からドラ表示牌、めくる列。まだめくっていない牌の中身は、画面にも持たせない
+// 残りの山：左からドラ表示牌、めくる列。初めから上下2段で見せ、めくれる最後の1枚（ここまで行けば完走）には金の縁を付ける。まだめくっていない牌の中身は、画面にも持たせない
 function fyYama() {
   const y = el('div', 'fyy'), g = el('span', 'fyd'), n = Math.ceil(S.left / 2), ton = (cls, ue) => { const c = el('span', 'fyton' + cls); c.append(tileEl(-1, 'fyz shita')); if (ue !== undefined) c.append(tileEl(ue, 'fyz ue')); return c; };
   y.style.setProperty('--n', String(n + S.dora.length)); S.dora.forEach((t) => g.append(ton('', t))); y.append(g);
-  for (let i = 0; i < n; i++) y.append(ton(' yama', i < fyKazu() ? -1 : undefined));
-  y.append(el('span', 'fynk', `あと${fyKazu()}枚めくれる`)); return y;
+  for (let i = 0; i < n; i++) y.append(ton(' yama' + (i === fyKazu() - 1 ? ' goal' : ''), i < fyKazu() ? -1 : undefined));
+  const k = el('span', 'fynk'); fyNokori(k, fyKazu()); y.append(k); return y;
 }
+const fyNokori = (e, n) => e.replaceChildren(el('span', '', '完走まで'), el('b', '', `あと${n}枚`));
 // 山の1枚を表にする。retsu＝ドラ表示牌の隣から何列目か（0から）、dan＝'ue'（上の段）か 'shita'（下の段）
 function fyAkeru(y, retsu, dan, t, n) {
   const c = y.querySelectorAll('.yama')[retsu], u = c && c.querySelector('.' + dan); if (!u) return;
@@ -2490,7 +2492,7 @@ function fyOku() {
     const s = z.closest('.w3s'), Q = (e) => e.getBoundingClientRect(), o = z.offsetParent; if (!o) return;
     const u = Q(s.querySelector('.rdora')), h = Q(s.querySelector('.rhand')), nx = Q($('sheet').querySelector('.rnext')), b = Q(o);
     const c = s.querySelector('.fyc'); if (c) { const yo = isLand(); c.style.left = h.left - b.left - o.clientLeft + 'px'; c.style.width = (yo ? nx.left - 10 - h.left : h.width) + 'px'; c.style.top = (yo ? nx.top : u.bottom + 5 + 300 + 8) - b.top - o.clientTop + o.scrollTop + 'px'; c.style.height = (yo ? nx.height : 48) + 'px'; }
-    z.style.left = h.left - b.left - o.clientLeft + 'px'; z.style.width = h.width + 'px'; z.style.top = u.bottom + 5 - b.top - o.clientTop + o.scrollTop + 'px'; if (isLand()) { const t = nx.top - 5 - u.bottom - 5; z.style.height = t + 'px'; z.classList.toggle('hikui', t < 158); z.classList.toggle('yamanashi', t < 114); z.style.setProperty('--fyh', Math.floor((t - (t < 114 ? 14 : z.classList.contains('nimai') ? 76 : 62)) * .75) + 'px'); }   // --fyh＝高さに入る牌の幅
+    z.style.left = h.left - b.left - o.clientLeft + 'px'; z.style.width = h.width + 'px'; z.style.top = u.bottom + 5 - b.top - o.clientTop + o.scrollTop + 'px'; if (isLand()) { const t = nx.top - 5 - u.bottom - 5; z.style.height = t + 'px'; z.classList.toggle('hikui', t < 158); z.classList.toggle('semai', t < 134); z.classList.toggle('hosoi', t >= 66 && t < 118); z.classList.toggle('yamanashi', t < 66); z.style.setProperty('--fyh', Math.floor((t - (t < 66 ? 14 : t < 134 ? 63 : 79)) * .75) + 'px'); }   // --fyh＝高さに入る牌の幅
   });
 }
 // 1枚ずつめくる。手動（初めの形）は、押すたびに1枚。オートは、当たりの所で少し長く止まる。相手の和了は、いつもオート。「全部めくる」で、いつでも終わりまで開く
@@ -2541,7 +2543,7 @@ async function fyMekuru(z, seq) {
   const tsugi = (i) => { y.querySelectorAll('.tsugi').forEach((e) => e.classList.remove('tsugi')); const c = i < fyKazu() && y.querySelectorAll('.yama')[i], u = c && c.querySelector('.ue'); if (u) u.classList.add('tsugi'); };
   const hiraku = (i) => {
     const a = K[i], n = a.reduce((v, x) => v + x.n, 0), hana = a.some((x) => x.hana), ks = a.flatMap((x) => x.ks.map((v) => v[0])); sum += n;
-    y.querySelectorAll('.ima').forEach((e) => e.classList.remove('ima')); a.forEach((x) => fyAkeru(y, x.retsu, x.dan, x.t, x.n)); nokori--; ato.textContent = n && nokori > 0 ? `あと${nokori}枚めくれる` : ''; tsugi(n ? i + 1 : Infinity);
+    y.querySelectorAll('.ima').forEach((e) => e.classList.remove('ima')); a.forEach((x) => fyAkeru(y, x.retsu, x.dan, x.t, x.n)); nokori--; if (nokori > 0) fyNokori(ato, nokori); else ato.textContent = ''; tsugi(n ? i + 1 : Infinity);
     m.replaceChildren(...a.map((x) => fyHai(x.t, x.n)));
     r.replaceChildren(...a.flatMap((x) => [el('b', x.n ? '' : 'no', x.why), ...(x.n ? [fyAtari(x)] : [])])); if (n) r.append(el('em', '', `+${n} HIT`));
     num.textContent = String(sum); fyTochu = { k: kagi, i: i + 1 };
@@ -2554,7 +2556,7 @@ async function fyMekuru(z, seq) {
   let ms = 700; if (!i0) { m.append(fyHai(-1)); tsugi(0); } else for (let i = 0; i < i0; i++) ms = hiraku(i);
   for (let i = i0; i < K.length; i++) { if (!await matsu(ms, true)) return false; ms = hiraku(i); }
   fyOwari = true; fyUke = fyUkeMax = Infinity; fyBotan(); if (!await matsu(ms)) return false;
-  if (fyKansou(d)) { ato.textContent = '全部めくりました'; z.querySelector('.fyt b').textContent = `${fyNa(d)} 完走`; r.replaceChildren(el('b', 'kan', '完走')); if (!await matsu(1300)) return false; }   // 特典のあるルールでは、ここに枚数を足して見せる（枚数はエンジンが決める）
+  if (fyKansou(d)) { ato.replaceChildren(el('span', '', '全部'), el('b', '', 'めくった')); z.querySelector('.fyt b').textContent = `${fyNa(d)} 完走`; r.replaceChildren(el('b', 'kan', '完走')); if (!await matsu(1300)) return false; }   // 特典のあるルールでは、ここに枚数を足して見せる（枚数はエンジンが決める）
   if (fySaki(d) > 0) { r.replaceChildren(el('b', '', 'この先も当たり'), el('em', '', `+${fySaki(d)} HIT`)); num.textContent = String(d.fuyuHits); if (!await matsu(1100)) return false; }
   z.classList.add('owari'); z.append(fyShiki(w)); fyShown = kagi;
   fyUke = Date.now() + 700; fyUkeMax = Date.now() + 2500; return matsu(declSkip ? 1500 : 2600, true, false);
