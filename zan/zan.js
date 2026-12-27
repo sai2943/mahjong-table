@@ -84,7 +84,7 @@ function zanBoot() {
   REC_OFF = true;
   let set = null;
   try { set = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch (e) {   }
-  Object.assign(G, { speed: set && Number.isFinite(set.speed) ? set.speed : 400, hint: false, oadv: false, decl: false, pol: [143, 143, 143], polv: 143, human: 0, sid: 'zan', swk: true });
+  Object.assign(G, { speed: set && Number.isFinite(set.speed) ? set.speed : 400, hint: false, oadv: false, decl: false, pol: [150, 150, 150], polv: 150, human: 0, sid: 'zan', swk: true });
   ZH = window.HALVES.create({ ex: new Proxy({}, { get: (_, k) => ex[k] }), store: localStorage, ver: ENGINE_VER, now: () => new Date().toISOString(), rand: () => crypto.getRandomValues(new Uint32Array(1))[0],
     canWrite: () => WRITER, db: () => null, owner: () => '' });
   LOADED = true; swIn = true;
@@ -112,7 +112,7 @@ function zanMamori() {
 }
 function zanBegin() {
   zanEnd = null;
-  ZH.begin({ rule: 'zan', hs: 0, kiya: crypto.getRandomValues(new Uint32Array(1))[0] % 3, pol: [143, 143, 143], mn: 2 });
+  ZH.begin({ rule: 'zan', hs: 0, kiya: crypto.getRandomValues(new Uint32Array(1))[0] % 3, pol: [150, 150, 150], mn: 2 });
   zanLoad(false);
 }
 function zanLoad(resume) {

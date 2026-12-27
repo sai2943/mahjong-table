@@ -1,7 +1,7 @@
 'use strict';
 const APP_VER = '1.06';
 const APP_DEV = '';
-const ENGINE_VER = 'c13d';
+const ENGINE_VER = 'c13e';
 const RULE = 'rocket5';
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
   SUG_TILE: 24, SUG_FLAGS: 25, SUG_KAN: 26, SUG_PON: 27, NDECS: 28, NKANS: 29, RTYPE: 30, NWIN: 31, WINNER: 32, LOSER: 34, NEXT_DEALER: 35, NEXT_HONBA: 36,
@@ -881,7 +881,7 @@ function stableStr(v) {
 const handBare = (h) => { const r = JSON.parse(JSON.stringify(h)); delete r.sid; delete r.c; delete r.o; delete r.u; return r; };
 const handCore = (h) => { const r = Object.assign({}, h); delete r.ae; return stableStr(r); };
 const handKey = (h) => (Number.isFinite(h.n) && Array.isArray(h.seed) ? `${h.n}|${h.seed[0]}|${h.seed[1]}` : 'x' + handCore(h));
-const EV_L7 = [140, 141, 143, 146, 147];
+const EV_L7 = [140, 141, 143, 146, 147, 150];
 const evPolOf = (pol, human) => { const o = (pol || []).filter((x, i) => i !== human); return o.some((x) => EV_L7.includes(x)) && o.every((x) => x === 26 || EV_L7.includes(x)) ? 26 : -1; };
 const EV_SEAT = 23;
 const evSeatPol = (pol, hs, decs) => pol.map((x, i) => (i === hs && EV_L7.includes(x) && !(decs || []).includes(9999) ? EV_SEAT : x));
