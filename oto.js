@@ -128,7 +128,7 @@ const OTO = ((GAME) => {
   // 曲：ロビーと卓で1つずつ。同時には鳴らさず、替わる時は前の曲を消してから次を始める。音声を1周ごとに重ねて置き、つなぎ目を作らない。卓の曲は、声と効果音を読み終えてから読むので、対局は待たせない
   const taku = () => { const l = document.getElementById('lobby'); return !(l && l.classList.contains('on')) && !!GAME(); };
   // 曲の表：f＝koe/ の音声、mawari＝1周の秒、k＝大きさをそろえる倍率
-  const KYOKU = { taku: { f: 'kyoku', mawari: 50.66, k: .22 }, robi: { f: 'kyoku_robi', mawari: 37.93, k: .28 } }, KESU = .7;   // KESU＝前の曲を消し切るまでの秒
+  const KYOKU = { taku: { f: 'kyoku', mawari: 50.66, k: .22 }, robi: { f: 'kyoku_robi', mawari: 45.01, k: .18 } }, KESU = .7;   // KESU＝前の曲を消し切るまでの秒
   let kyoku = null, basho = null;   // kyoku＝今の1周 { g, L：鳴らしている音 }。basho＝今の場所（KYOKU の名前、曲の無い場所は null）
   // 今の場所。成績・設定・習う・プロフィールは、開く前の場所の曲を続ける
   function doko() {
