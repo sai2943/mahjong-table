@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.117';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.119';      // アプリの版。直して公開するたびに 0.01 上げる
 const ENGINE_VER = 'c13b1';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -2568,7 +2568,7 @@ async function fyMekuru(z, seq) {
     y.querySelectorAll('.ima').forEach((e) => e.classList.remove('ima')); a.forEach((x) => fyAkeru(y, x.retsu, x.dan, x.t, x.n)); nokori--; if (nokori > 0) fyNokori(ato, nokori); else ato.textContent = ''; tsugi(n ? i + 1 : Infinity);
     m.replaceChildren(...a.map((x) => fyHai(x.t, x.n)));
     r.replaceChildren(...a.flatMap((x) => [el('b', x.n ? '' : 'no', x.why), ...(x.n ? [fyAtari(x)] : [])])); if (n) r.append(el('em', '', `+${n} HIT`));
-    num.textContent = String(sum); fyTochu = { k: kagi, i: i + 1 }; fyAtaru = tsugiAtari(i + 1); if (n && i >= i0 && !declSkip) fyHikari(z, n); else z.classList.remove('hika');
+    num.textContent = String(sum); fyTochu = { k: kagi, i: i + 1 }; fyAtaru = tsugiAtari(i + 1); if (n && i >= i0 && !declSkip) fyHikari(z, n); else z.classList.remove('hika'); if (i >= i0 && !declSkip && window.OTO_ON) OTO.fuyu(n);
     te.forEach((e) => e.classList.toggle('fyhit', ks.includes(shu(e)))); nuki.forEach((e) => e.classList.toggle('fyhit', e.hai >= 0 && (tileKind(e.hai) >= 27 ? hana : ks.includes(tileKind(e.hai)) && !!e.closest('.nuki'))));
     return n ? FY_HIT : FY_MISS;
   };
