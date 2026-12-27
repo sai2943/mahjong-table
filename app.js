@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.185';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.189';      // アプリの版。直して公開するたびに 0.01 上げる
 const ENGINE_VER = 'c13b4';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -2593,26 +2593,20 @@ function resWinW(w, hi, sec) {
     t.append(yo(y.honba.a)); R.append(rw(t, ++resStep, 600));
   }
   if (y.sai) { const t = dan('sai', '③ サイコロ', y.sai, '枚', waki(y.sai)); t.append(yo(y.sai.a)); mida(t, chips(y.sai.items.map(([n, ts]) => { const e = sp('ck1', n); if (ts.length) { const h = sp('ph'); ts.forEach((x) => h.append(tileEl(x, 'yp'))); e.append(h); } return e; }))); R.append(rw(t, ++resStep, 900)); }
-  // 合計と払う人
-  const tot = el('div', 'wtot'), big = el('div', 'wbig'), ps = el('div', 'wps');
+  // 合計（申告の言葉だけ）
+  const tot = el('div', 'wtot'), big = el('div', 'wbig');
   const gk = y.goukei, mai = (n) => sp('num', n); const gyo = (...a) => { const e = sp('nw', ''); e.append(...a); return e; }; big.append(...(gk.side ? [gyo('「放銃者から', mai(gk.v), '枚、'), gyo('脇から', mai(gk.side), '枚です」')] : [gyo('「', mai(gk.v), c.ron ? '枚です」' : '枚オールです」')])); if (gk.side) big.classList.add('naga2');   // 最後に1回だけ言う、いちばん大きい数
-  c.pay.filter((p) => p.v || !c.ron).forEach((p) => {
-    const q = sp('wp'); q.append(sp('n', seatName(p.o)), sp('x', p.v + '枚')); ps.append(q);
-  });
-  ps.append(sp('kei', `受け取り ${c.total}枚`)); if (c.kyo) ps.append(sp('kei kyo', `供託 ${c.kyo}枚`));   // 供託は口に出さず、卓から最後に取る。申告する数には入れない
-  tot.append(big, ps); sec.append(L, R, rw(tot, ++resStep, 900));
-  const ex = [['和了', c.total], ['供託', c.kyo], ['リーチ棒', c.stick], ['途中の春', c.haru], ['相手への支払い', -c.out]].filter((x) => x[1]);
-  if (ex.length > 1) { const p = el('div', 'wzo'); p.append(sp('nw', `局の増減 ${signed(c.delta)}枚`)); ex.forEach(([n, v], i) => p.append(sp('nw', (i ? (v < 0 ? '−' : '＋') : '＝') + n + Math.abs(v)))); sec.append(rw(p, resStep, 900)); }
+  tot.append(big); sec.append(L, R, rw(tot, ++resStep, 900));   // 受け取り・供託・局の増減は、最後のページの収支に出す（wakeLine）
 }
 // 大きさ合わせ：手牌は横いっぱい（鳴きが増えると、その分だけ小さい）。横の画面では、右の段は合計の上まで、左の段は画面の下まで。入らない時だけ、余白 → 字の順に詰める
 function fitWin() {
   const sh = $('sheet'), s = sh && sh.querySelector('.w3s'); if (!s) return;
-  const h = s.querySelector('.rhand'), L = s.querySelector('.wyk'), R = s.querySelector('.wrt'), nx = sh.querySelector('.rnext'), tot = s.querySelector('.wtot'), zo = s.querySelector('.wzo'); if (!h || !nx || !h.offsetWidth) return;
+  const h = s.querySelector('.rhand'), L = s.querySelector('.wyk'), R = s.querySelector('.wrt'), nx = sh.querySelector('.rnext'), tot = s.querySelector('.wtot'); if (!h || !nx || !h.offsetWidth) return;
   const w0 = 20; h.style.setProperty('--rsw', w0 + 'px');
   const cs = getComputedStyle(h), wide = h.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), used = () => { const a = h.firstElementChild, b = h.lastElementChild; return b.offsetLeft + b.offsetWidth - a.offsetLeft; };
   const u0 = used(); h.style.setProperty('--rsw', w0 * 2 + 'px'); const per = (used() - u0) / w0; h.style.setProperty('--rsw', Math.min(64, Math.floor((w0 + (wide - u0) / per) * 4) / 4) + 'px');   // per＝牌の幅 1px あたりの、全体の幅
   const Q = (e) => e.getBoundingClientRect(), yoko = isLand(), fz = [...R.querySelectorAll('.fz')], base = Q(nx);
-  if (yoko) { const x0 = Q(R).left - Q(tot.offsetParent).left, w = base.left - 8 - Q(R).left; tot.style.left = x0 + 'px'; tot.style.width = w + 'px'; if (zo) { zo.style.left = x0 + 'px'; zo.style.width = Q(R).width + 'px'; } }
+  if (yoko) { const x0 = Q(R).left - Q(tot.offsetParent).left, w = base.left - 8 - Q(R).left; tot.style.left = x0 + 'px'; tot.style.width = w + 'px'; }
   const bottom = Q(sh).bottom - (parseFloat(getComputedStyle(sh.querySelector('.inner')).paddingBottom) || 0);
   // 見出しの行に入らない内訳は、見出しの下の行へ
   fz.filter((e) => !e.classList.contains('hon')).forEach((e) => { const f = e.firstElementChild, k = e.querySelector('.ck'), v = f.lastElementChild; if (k && k.parentElement === f && (k.scrollWidth > k.clientWidth + .5 || Q(v).right > Q(f).right + .5)) f.after(k); });
@@ -2631,12 +2625,11 @@ function fitWin() {
     if (a === 99) { L.style.maxHeight = bottom - Q(L).top + 'px'; L.classList.add('naga'); }   // それでも入らない時だけ、中で動かす
     if (b === 99) { R.style.maxHeight = lim - Q(R).top + 'px'; R.classList.add('naga'); }
   } else { [L, R].forEach((x) => tsume(x, () => false)); const m = s.querySelector('.rmid.art'); if (m) { m.style.height = '0px'; const z = Q($('sheetfoot')).top - Q(s).bottom - 6; m.style.height = z > 150 ? Math.min(z, 330) + 'px' : ''; m.hidden = z <= 150; } }
-  // 最後の申告は小さくしない：横に入らない時は2行にして、下の小さい行（内訳は「局の増減」に出る）を外す。小さい行だけが入らない時は、払う人の名前を外す
-  const big = tot.querySelector('.wbig'), ps = tot.querySelector('.wps'), deru = (e) => Q(e.lastElementChild).right > Q(tot).right - 7;
-  tot.classList.remove('nidan', 'semai', 'chii'); big.style.fontSize = ''; if (deru(big)) tot.classList.add('nidan'); else if (deru(ps)) tot.classList.add('semai');
+  // 最後の申告は小さくしない：横に入らない時は2行にする
+  const big = tot.querySelector('.wbig'), deru = (e) => Q(e.lastElementChild).right > Q(tot).right - 7;
+  tot.classList.remove('nidan', 'chii'); big.style.fontSize = ''; if (deru(big)) tot.classList.add('nidan');
   if (tot.classList.contains('nidan')) for (let k = 12.5; k > 9 && [...big.children].some((e) => Q(e).right > Q(tot).right - 6); k -= .5) { tot.classList.add('chii'); big.style.fontSize = k + 'px'; }   // 2行にしても入らない時だけ、少し小さく
   const hf = R.querySelectorAll('.hon > .fh'); if (hf.length === 2) { const g = hf[0].parentElement; g.classList.remove('tsumaru'); const [p, q] = [hf[0].lastElementChild, hf[1].lastElementChild].map(Q); if (Math.abs(p.top - q.top) < 5 && (p.right > Q(hf[1].firstElementChild).left - 3 || q.right > Q(g).right - 5)) g.classList.add('tsumaru'); }   // 本場と懸賞が1行に並んで、字が触れる時
-  if (zo) for (let k = 11; k > 7 && yoko && zo.scrollWidth > zo.clientWidth; k -= .5) zo.style.fontSize = k - .5 + 'px';
   s.dataset.fit = [a, b, h.style.getPropertyValue('--rsw')].join(' ');
   fyFit(s); fyOku();
 }
@@ -2989,8 +2982,13 @@ function lastOut() {
   drawLobby();
 }
 function resLast() { return !S.wins.length || resPage >= S.wins.length; }
+// 和了した人の収支の内訳：「あなたの内訳 和了28 ＋供託1 −リーチ棒1 −途中の春4」。足すと、上の札の枚数になる。和了の受け取りだけの時は、札と同じなので出さない
+function wakeLine(w) {
+  const c = winCalc(w), ex = [['和了', c.total], ['供託', c.kyo], ['リーチ棒', c.stick], ['途中の春', c.haru], ['相手への支払い', -c.out]].filter((x) => x[1]); if (ex.length < 2) return null;
+  const p = el('div', 'rfwake'), nw = (t) => p.append(el('span', 'nw', t)); nw(`${seatName(w.who)}の内訳`); ex.forEach(([n, v], i) => nw((i ? (v < 0 ? '−' : '＋') : '') + n + Math.abs(v))); return p;
+}
 function resFlow() {
-  const box = el('div', 'rflow'), me = G.human, L = (me + 2) % 3, R = (me + 1) % 3;
+  const box = el('div', 'rflow'), wake = el('div', 'rfwakes'), me = G.human, L = (me + 2) % 3, R = (me + 1) % 3;
   const pot = [0, 1, 2].map((i) => (S.cat[i] && S.cat[i][10]) || 0), d = [0, 1, 2].map((i) => S.delta[i] - pot[i]);
   const pos = [0, 1, 2].filter((i) => d[i] > 0), neg = [0, 1, 2].filter((i) => d[i] < 0), flows = [];
   if (pos.length === 1) neg.forEach((n) => flows.push([n, pos[0], -d[n]])); else if (neg.length === 1) pos.forEach((q) => flows.push([neg[0], q, d[q]]));
@@ -3002,8 +3000,9 @@ function resFlow() {
     c.appendChild(el('span', 'rfarr', fl[0] === a ? g1 : g2)); c.appendChild(el('span', 'rfn', fl[2] + '枚')); return c; };
   box.appendChild(card(L, 'cl')); box.appendChild(arrow(L, R, 'at', '→', '←')); box.appendChild(card(R, 'cr'));
   box.appendChild(arrow(L, me, 'al', '↘', '↖')); box.appendChild(card(me, 'me')); box.appendChild(arrow(R, me, 'ar', '↙', '↗'));
-  const notes = [0, 1, 2].filter((i) => pot[i]).map((i) => `供託：${seatName(i)} ${signed(pot[i])}枚`);
-  box.appendChild(el('div', 'rfnote', (notes.length ? notes.join('　') + '　' : '') + '矢印は差し引きの枚数' + (notes.length ? '（供託を除く）' : '')));
+  S.wins.forEach((w) => { const p = wakeLine(w); if (p) wake.append(p); }); if (wake.childElementCount) box.appendChild(wake);
+  const kari = pot.some((x) => x), notes = [0, 1, 2].filter((i) => pot[i] && !S.wins.some((w) => w.who === i)).map((i) => `供託：${seatName(i)} ${signed(pot[i])}枚`);
+  box.appendChild(el('div', 'rfnote', (notes.length ? notes.join('　') + '　' : '') + '矢印は差し引きの枚数' + (kari ? '（供託を除く）' : '')));
   return box;
 }
 function resDiffStat() { return AUTO.hand !== G.handNo || !AUTO.done ? '打ち比べ中…' : AUTO.neg.length ? '' : '速報では、怪しい手は見つかりませんでした'; }

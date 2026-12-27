@@ -1289,9 +1289,7 @@ html:not(.kon) .w3s .fz, html:not(.kon) .w3s .wtot { background: rgba(4, 22, 16,
 .w3s .wtot { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 2px 8px 3px; min-height: 44px; box-sizing: border-box; box-shadow: inset 0 0 0 1px rgba(255, 217, 112, .45); }
 .w3s .wbig { font-size: 15px; line-height: 24px; font-weight: 700; color: #fff; white-space: nowrap; } .w3s .wbig .num { font-size: 24px; font-weight: 800; color: #ffd970; letter-spacing: -.5px; font-variant-numeric: tabular-nums; margin: 0 1px; }
 .w3s .wbig.naga2 { font-size: 12.5px; }
-.w3s .wtot.nidan .wbig { font-size: 13px; line-height: 19px; white-space: normal; } .w3s .wtot.nidan .wbig .nw { display: block; } .w3s .wtot.nidan .wbig .num { font-size: 20px; } .w3s .wtot.nidan .wps, .w3s .wtot.semai .wp { display: none; }
-.w3s .wps { display: flex; gap: 8px; font-size: 11px; line-height: 14px; color: #cfdae1; white-space: nowrap; } .w3s .wp .x { margin-left: 3px; } .w3s .wps .kei { color: #9fb3c0; }
-.w3s .wzo { display: flex; flex-wrap: wrap; gap: 0 4px; font-size: 11px; line-height: 14px; color: #b9c9d3; }
+.w3s .wtot.nidan .wbig { font-size: 13px; line-height: 19px; white-space: normal; } .w3s .wtot.nidan .wbig .nw { display: block; } .w3s .wtot.nidan .wbig .num { font-size: 20px; }
 /* 入らない時の詰め方（fitWin） */
 .w3s .ts2 .fz { padding: 3px 10px; } .w3s .ts2 { gap: 4px; } .w3s .ts2 .yo { margin: 0 0 2px; line-height: 1.3; } .w3s .ts2 .ura { margin: 2px 0 0; } .w3s .wyk.ts2 .fh, .w3s .wrt.ts2 .fh { min-height: 21px; } .w3s .ts2 .fh .v { line-height: 21px; }
 .w3s .ts2 .ck1 { padding: 0 4px; font-size: 11px; line-height: 18px; } .w3s .ts2 .ck { gap: 2px 3px; } .w3s .ts3 .gr > .ck, .w3s .ts3 .shu > .ck, .w3s .wrt.ts4 .shu .ck { display: none; }
@@ -1304,17 +1302,17 @@ html:not(.kon) .w3s .fz, html:not(.kon) .w3s .wtot { background: rgba(4, 22, 16,
   #sheet.w3 .w3s .rhand { --rsw: 22px; border-radius: 12px 12px 0 12px; } #sheet.w3 .rdora { min-width: 0; margin-top: -5px; }
   #sheet.w3 .panel h3.rwho2, #sheet.w3 h3.rwho2 { grid-area: who; margin: 0; padding: 2px 10px; font-size: 14px; line-height: 20px; }
   .w3s .wyk { grid-area: wy; } .w3s .wrt { grid-area: wr; }
-  .w3s .wtot { position: absolute; bottom: calc(14px + var(--sab)); height: 44px; } .w3s .wzo { position: absolute; bottom: var(--sab); flex-wrap: nowrap; }
+  .w3s .wtot { position: absolute; bottom: calc(14px + var(--sab)); height: 44px; }
 }
 @media not all and (orientation: landscape) and (min-aspect-ratio: 13/10) {
-  .w3s .yo { font-size: 16px; } .w3s .wtot { padding: 6px 10px; } .w3s .wbig { font-size: 19px; line-height: 38px; } .w3s .wbig.naga2 { font-size: 17px; } .w3s .wbig .num { font-size: 36px; } .w3s .wps { font-size: 13px; line-height: 20px; gap: 12px; } .w3s .wzo { padding: 0 10px; font-size: 12px; line-height: 18px; }
+  .w3s .yo { font-size: 16px; } .w3s .wtot { padding: 6px 10px; } .w3s .wbig { font-size: 19px; line-height: 38px; } .w3s .wbig.naga2 { font-size: 17px; } .w3s .wbig .num { font-size: 36px; }
   .w3s .rmid.art { min-height: 0; justify-content: center; overflow: hidden; } .w3s .rmid.art .rart { position: static; height: 100%; }
 }
 /* 幅の狭い横の画面（667 など）は、立ち絵の分も字に使う */
 @media (orientation: landscape) and (min-aspect-ratio: 13/10) and (max-width: 740px) {
   #sheet.res.one.w3.withart .inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "top top" "who who" "hand hand" "dora wr" "wy wr"; } #sheet.res.one.w3.withart .rmid.art { display: none; }
 }
-.w3s .ts4 .yo .nw { white-space: normal; } .w3s .wzo { letter-spacing: -.02em; }
+.w3s .ts4 .yo .nw { white-space: normal; }
 /* 冬をめくる場面。手牌・ドラ・抜き牌はそのまま上に残し、その下に重ねる。何枚続いても、大きさと並びは変わらない */
 .wfy { position: absolute; z-index: 3; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1.25fr) 84px minmax(0, 1.5fr) minmax(0, 1fr); grid-template-rows: 58px minmax(0, 1fr); align-items: center; gap: 5px 12px; padding: 8px 14px; border-radius: 12px; background: #0b1b29; overflow: hidden; }
 .wfy:not(.deru, .uchi) { visibility: hidden; }
@@ -1370,8 +1368,10 @@ html:not(.land) body:not(.review) #actr > .act.suru.pass.act { min-width: 91.6px
 .w3s .wtot.nidan .wbig .nw { width: max-content; } .w3s .wtot.chii .wbig .num { font-size: 1.5em; }
 .w3s .hon.tsumaru { grid-template-columns: auto auto; justify-content: space-between; column-gap: 6px; } .w3s .hon.tsumaru .fh { gap: 3px; } .w3s .hon.tsumaru .k { font-size: 12px; } .w3s .hon.tsumaru .sd { font-size: 10px; margin: 0; } .w3s .hon.tsumaru .fh .v { font-size: 17px; }
 .rpg { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 8px; }
-.rflow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(64px, .7fr) minmax(0, 1fr); grid-template-areas: "cl at cr" "al me ar" "nt nt nt"; gap: 6px 4px; align-items: center; padding: 10px; border-radius: 10px; background: rgba(4, 22, 16, .45); }
+.rflow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(64px, .7fr) minmax(0, 1fr); grid-template-areas: "cl at cr" "al me ar" "wk wk wk" "nt nt nt"; gap: 6px 4px; align-items: center; padding: 10px; border-radius: 10px; background: rgba(4, 22, 16, .45); }
 .rflow .cl { grid-area: cl; } .rflow .cr { grid-area: cr; } .rflow .me { grid-area: me; } .rflow .at { grid-area: at; } .rflow .al { grid-area: al; } .rflow .ar { grid-area: ar; } .rflow .rfnote { grid-area: nt; font-size: 11px; color: var(--muted); text-align: center; }
+.rfwakes { grid-area: wk; } .rfwake { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 5px; font-size: 13px; line-height: 18px; color: #e3ebef; font-variant-numeric: tabular-nums; } .rfwake .nw { white-space: nowrap; } .rfwake .nw:first-child { margin-right: 4px; color: var(--muted); }
+@media (orientation: landscape) and (max-width: 740px) { #sheet.res.pay .rflow { padding: 5px 10px; row-gap: 4px; } #sheet.res.pay .rfc { padding: 2px 8px; } #sheet.res.pay .rfc .v { font-size: 19px; line-height: 22px; } }
 .rfc { padding: 6px 10px; border-radius: 8px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .12); text-align: center; }
 .rfc.win { border-color: var(--amber); }
 .rfc .nm { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; }
@@ -1385,7 +1385,7 @@ html.land #sheet.res.pay .rtop { grid-area: top; } html.land #sheet.res.pay .rfl
 html.land #sheet.res.pay .rafter summary { display: none; }
 html.land #sheet.res.pay .rtop .rwho { flex: none; white-space: nowrap; }
 html.land #sheet.res.pay .rdiff details.rmore { margin-top: auto; flex: none; max-height: 55%; overflow: auto; } html.land #sheet.res.pay .rdiff details.rmore summary { min-height: 30px; display: flex; align-items: center; }
-html.land #sheet.res.pay .inner > * { min-width: 0; } html.land #sheet.res.pay .rafter table.receipt { width: 100%; margin: 0; font-size: 12px; } html.land #sheet.res.pay .rafter table.receipt th, html.land #sheet.res.pay .rafter table.receipt td { padding: 2px 6px; }
+html.land #sheet.res.pay .inner > * { min-width: 0; } html.land #sheet.res.pay .rafter table.receipt { width: 100%; margin: 0; font-size: 12px; } html.land #sheet.res.pay .rafter table.receipt th, html.land #sheet.res.pay .rafter table.receipt td { padding: 1px 6px; line-height: 16px; }
 html.land #sheet.res.pay .rflow { padding: 6px 10px; } html.land #sheet.res.pay .rfc { padding: 3px 8px; } html.land #sheet.res.pay .rfc .v { font-size: 19px; }
 /* ---- Y2（横向き）：相手の席。手牌は卓の外の空きに立てて並べる（app.js が .hout を付ける）。卓の中の列は鳴いた牌だけ。下家の抜き牌は右手の端（画面の上）、顔はその下。
    抜き牌の2枚めは、ずらして重ねた牌の縁と、牌の外の数字で見せる（前は牌の右下の角の「×2」で、上家の季節の字・北の字の端を隠した） ---- */
@@ -1653,7 +1653,7 @@ html.land:not(.pai) .land:not(.review) .ibox > #info { height: calc(100% - min(2
 html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.open { top: 4px; }   /* 新しい並びは左上、上の帯のすぐ下 */
 html.land.pai #tsw.rest { left: calc(var(--EC, 36px) + 12px); }   /* 局の終わりは、開いた左の席の手牌（伏せた牌より太い）を避ける */
 </style>
-<link rel="stylesheet" href="kaisetsu.css?v=1.06.185-202612280625">
+<link rel="stylesheet" href="kaisetsu.css?v=1.06.189-202612280709">
 <style>#kai { --vw: 100vw; --vh: 100dvh; } #info .rvw { display: inline-block; } #info .rvw, #info .rvev { text-indent: 0; }</style>
 <style>
 /* 詳しく調べる：対局中の印は、切り替えの札の隣。打牌・リーチのボタンからは離す */
@@ -1914,17 +1914,17 @@ window.IRI = (() => {
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.185-202612280625"></script>
-<script src="mio.js?v=1.06.185-202612280625"></script>
-<script src="engine.js?v=1.06.185-202612280625"></script>
-<script src="backend.js?v=1.06.185-202612280625"></script>
-<script src="zanrobi.js?v=1.06.185-202612280625"></script>
-<script src="oto.js?v=1.06.185-202612280625"></script>
-<script src="enshutsu.js?v=1.06.185-202612280625"></script>
-<script src="shirabe.js?v=1.06.185-202612280625"></script>
-<script src="ugoku.js?v=1.06.185-202612280625"></script>
-<script src="yobanashi.js?v=1.06.185-202612280625"></script>
-<script src="app.js?v=1.06.185-202612280625"></script>
-<script src="kaisetsu.js?v=1.06.185-202612280625"></script>
+<script src="chara.js?v=1.06.189-202612280709"></script>
+<script src="mio.js?v=1.06.189-202612280709"></script>
+<script src="engine.js?v=1.06.189-202612280709"></script>
+<script src="backend.js?v=1.06.189-202612280709"></script>
+<script src="zanrobi.js?v=1.06.189-202612280709"></script>
+<script src="oto.js?v=1.06.189-202612280709"></script>
+<script src="enshutsu.js?v=1.06.189-202612280709"></script>
+<script src="shirabe.js?v=1.06.189-202612280709"></script>
+<script src="ugoku.js?v=1.06.189-202612280709"></script>
+<script src="yobanashi.js?v=1.06.189-202612280709"></script>
+<script src="app.js?v=1.06.189-202612280709"></script>
+<script src="kaisetsu.js?v=1.06.189-202612280709"></script>
 </body>
 </html>
