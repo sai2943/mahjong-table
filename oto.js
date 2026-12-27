@@ -81,10 +81,19 @@ const OTO = ((GAME) => {
   // 声：人物ごとに、ある語だけ書く。無い語・無い人は効果音だけ（レイは仮の声）
   const KOE = { rei: ['pon', 'kan', 'riichi', 'open', 'ron', 'tsumo'], koko: ['pon', 'kan', 'riichi', 'open', 'ron', 'tsumo'] };
   // 効果音の音声（koe/se_*.mp3）。打牌は6つから、直前と違う物を選ぶ。ここに無い物（冬）は、上の S で合成する
-  const NAMA = { dahai: ['se_dahai1', 'se_dahai2', 'se_dahai3', 'se_dahai4', 'se_dahai5', 'se_dahai6'], riichi: ['se_riichi'], ron: ['se_ron'], tsumo: ['se_tsumo'], agarare: ['se_agarare'] };
-  // 牌をさらす音（鳴き・抜き・オープン）：打牌と同じ音を、実際に動かした牌の数だけ並べる。n＝数が分からない時の枚数、k＝打牌に対する大きさ、tome＝最後の1枚を強く置く倍率、hajime＝1枚目までの秒（オープンは宣言牌の後）
-  const SARASU = { pon: { n: 3, k: 1.5, tome: 1.35, hajime: 0 }, kan: { n: 4, k: 1.5, tome: 1.35, hajime: 0 }, nuki: { n: 1, k: 1.15, tome: 1, hajime: 0 }, open: { n: 0, k: 1.3, tome: 1, hajime: .28 } };
-  const MAE_NA = ['se_pon', 'se_kan', 'se_kita', 'se_open'];   // 1.06.189 までの名前。買った音のファイルに入っていても受け取る（鳴らさない）
+  const NAMA = { dahai: ['se_dahai1', 'se_dahai2', 'se_dahai3', 'se_dahai4', 'se_dahai5', 'se_dahai6'], riichi: ['se_riichi'], ron: ['se_ron'], tsumo: ['se_tsumo'], agarare: ['se_agarare'], yose: ['se_yose'] };
+  // 鳴きと抜き：牌がまとまって寄る音。打牌の「置く当たり」と区別がつくよう、当たりを並べず、短くこすれ続ける音にする。買った音なら、鳴きの録音の、牌を寄せる所だけを使う
+  // k＝大きさ、p＝高さ、kara・naga＝使う所の頭と長さ（秒）、iri・de＝大きくなる・消える秒、ue＝これより高い音を抑える（Hz）
+  const YOSE = {
+    pon: { k: .32, p: 1, kara: 0, naga: .2, iri: .006, de: .12, ue: 2800 },
+    kan: { k: .32, p: .82, kara: 0, naga: .24, iri: .006, de: .14, ue: 2600 },
+    kakan: { k: .29, p: .9, kara: .012, naga: .09, iri: .026, de: .035, ue: 2200 },   // 足す1枚
+    nuki: { k: .3, p: 1, kara: .01, naga: .09, iri: .028, de: .035, ue: 2200 },   // 横へ滑らせる1枚
+  };
+  const YOSE_KARA = .112;   // 買った音の se_pon の中で、寄せる所が始まる秒
+  // オープン：打牌と同じ音を、画面で表にした牌の数だけ並べる。k＝打牌に対する大きさ、hajime＝宣言牌から1枚目までの秒、maru＝1.8kHz から上を下げる量（dB）
+  const OPEN = { k: 1.3, hajime: .28, maru: -2 };
+  const MAE_NA = ['se_pon', 'se_kan', 'se_kita', 'se_open'];   // 1.06.189 までの名前。買った音のファイルに入っていても受け取る（使うのは se_pon だけ）
   const GO = { 'ポン': 'pon', 'カン': 'kan', '北': 'kita', 'リーチ': 'riichi', 'オープンリーチ': 'open', 'ロン': 'ron', 'ツモ': 'tsumo' };
   const NE = window.ZAN_SITE || '';   // ザンのページは、1つ上の oto.js と koe/ を一緒に使う
   const KEY = 'tsuki.oto.v1', MAE = 'rocket5_oto';   // MAE は 1.06.113 の名前（読むだけ）。ザンのページは tsuki. の名前だけ書ける。中身は {se, koe, kyoku}：0〜3（0＝切）で、別々に選べる
@@ -251,24 +260,33 @@ const OTO = ((GAME) => {
     }
     s.start(Math.max(c.currentTime, t - atama(b) / p));
   }
-  // 牌を n 枚さらす。間は0.06秒（6枚からは詰め、0.045秒より短くはしない）。同じ録音は続けて使わない
-  function sarasu(o, t, k, n) {
-    const { k: tsuyo, tome, hajime } = SARASU[k], ma = n > 5 ? Math.max(.045, .3 / (n - 1)) : .06, L = NAMA.dahai, i0 = Math.floor(Math.random() * L.length);
-    if (hajime) tsubu(o, t, L[(i0 + L.length - 1) % L.length], 1.9, .86);   // オープンの宣言牌。低めに強く置く
-    for (let i = 0; i < n; i++) { const owari = n > 1 && i === n - 1 && tome > 1; tsubu(o, t + hajime + i * ma + (owari ? .02 : 0), L[(i0 + i) % L.length], tsuyo * (i === n - 1 ? tome : 1), .96 + .02 * (i % 3)); }
+  // オープンで倒した n 枚を並べる。間は0.06秒（6枚からは詰め、0.045秒より短くはしない）。同じ録音は続けて使わない
+  function taosu(o, t, n) {
+    const ma = n > 5 ? Math.max(.045, .3 / (n - 1)) : .06, L = NAMA.dahai, i0 = Math.floor(Math.random() * L.length), q = c.createBiquadFilter();
+    q.type = 'highshelf'; q.frequency.value = 1800; q.gain.value = OPEN.maru; q.connect(o);
+    tsubu(q, t, L[(i0 + L.length - 1) % L.length], 1.9, .86);   // 宣言牌。低めに強く置く
+    for (let i = 0; i < n; i++) tsubu(q, t + OPEN.hajime + i * ma, L[(i0 + i) % L.length], OPEN.k, .96 + .02 * (i % 3));
+  }
+  function yoseru(o, t, { k, p, kara, naga, iri, de, ue }) {
+    const g = c.createGain(), a = g.gain, kai = kb.se_pon, b = kai || buf.se_yose;
+    a.value = 0; a.setValueAtTime(0, t); a.linearRampToValueAtTime(k, t + iri); a.setValueAtTime(k, t + naga - de); a.linearRampToValueAtTime(0, t + naga); g.connect(o);
+    if (!b || !b.duration) { hiss(c, g, t, 1100 * p, .9, 1.6, naga, .004); yomu(); return; }   // 読めない時は、こすれる音をその場で作る
+    const s = c.createBufferSource(), q = c.createBiquadFilter(); s.buffer = b; s.playbackRate.value = p; q.type = 'lowpass'; q.frequency.value = ue; q.Q.value = -3; s.connect(q); q.connect(g);
+    s.start(t, (kai ? YOSE_KARA : 0) + kara); s.stop(t + naga + .02);
   }
   // 効果音。鳴き・リーチ・和了は1つずつ：次が来たら、前の残りは消す（重ねて大きくしない）
   function se(k, r, mai) {   // mai＝さらした枚数
-    if (!dete() || !v.se || !(S[k] || SARASU[k])) return;
+    if (!dete() || !v.se || !(S[k] || YOSE[k] || k === 'open')) return;
     const n = c.currentTime;
     if (n - (saigo[k] || -9) < .06) return;   // ダブロンなど、同じ音は1回だけ
     saigo[k] = n;
     try {
-      const g = c.createGain(); g.connect(pan(r, k !== 'dahai' && !SARASU[k])); setTimeout(() => g.disconnect(), 4000);
+      const g = c.createGain(); g.connect(pan(r, ['riichi', 'ron', 'tsumo', 'agarare', 'mekuru', 'atari'].includes(k))); setTimeout(() => g.disconnect(), 4000);
       if (k !== 'dahai') { if (mae) mae.gain.setTargetAtTime(0, n, .02); mae = g; }
       if (k === 'riichi' || k === 'open') hiite(n, n + 1.1, .12);
       if (k === 'ron' || k === 'tsumo') hiite(n, n + .9, .4);
-      if (SARASU[k]) { sarasu(g, n + .03, k, mai === undefined ? SARASU[k].n : mai); return; }
+      if (k === 'open') { taosu(g, n + .03, mai || 0); return; }
+      if (YOSE[k]) { yoseru(g, n + .01, YOSE[k === 'kan' && mai === 1 ? 'kakan' : k]); return; }
       const L = NAMA[k], f = L && L[erabu(k, L)], b = L && (kb[f] || buf[f]);
       if (b && b.duration) { const s = c.createBufferSource(); s.buffer = b; if (k === 'dahai') { s.playbackRate.value = 2 ** (yure(25) / 1200); g.gain.value = 10 ** (yure(1.5) / 20); } s.connect(g); s.start(n + .01); } else { S[k](c, g, n + .01); if (L) yomu(); }   // まだ読めていない時は、その場で合成し、取り直す
     } catch (e) { /* 鳴らせなくても続ける */ }
