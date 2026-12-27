@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.183';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.185';      // アプリの版。直して公開するたびに 0.01 上げる
 const ENGINE_VER = 'c13b4';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -3371,7 +3371,7 @@ function setup() {
   $('miogo').addEventListener('click', toTable);
   document.querySelectorAll('#mio .ntabs button').forEach((b) => b.addEventListener('click', () => { mioTab = b.dataset.t; omoi = null; drawMio(-1); }));
   $('menuclose').addEventListener('click', () => { menuClose(); if (!rv && S) draw(); });
-  $('profclose').addEventListener('click', () => $('prof').classList.remove('on'));
+  $('profclose').addEventListener('click', () => { pageAt = performance.now() + 350; $('prof').classList.remove('on'); });   // 続けて押した指が、下のロビーに当たらないように
   // 1.05：結果の画面の出はじめ 0.4 秒は、押しても効かない（カットインを飛ばした指で「次の局へ」を押してしまわないように）
   // 1.06.4：守りの間の押下は、守りを 0.4 秒のばす（連打が止むまで効かない）。縦向きは「次へ」と次の枚の「次の局へ」が同じ位置なので、0.4 秒を越えた連打が受け渡しの枚を飛ばしていた
   $('sheet').addEventListener('click', (e) => { if (Date.now() < sheetAt) { sheetAt = Math.min(Date.now() + 400, sheetEnd); e.stopPropagation(); e.preventDefault(); } }, true);
@@ -5347,6 +5347,7 @@ function drawLobby() {
   grid.appendChild(play);
   main.appendChild(grid);
   box.appendChild(main);
+  if (typeof ugNoseru === 'function') ugNoseru(rei);
   drawRobiWarn();
 }
 // 牌の並びの文字（mio.js の 'tiles'）→ 牌番号の列（-1 は、かたまりの切れ目）

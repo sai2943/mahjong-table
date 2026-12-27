@@ -788,6 +788,7 @@ body.drill .tilebtn.pick.botring::after { content: "いま・ミオ"; }
 }
 
 /* ロビー：左に入口の絵とレイ、右の上に卓の札（ルール）、その下に「習う・振り返る・打つ」。金色は「打つ」だけに使う。土台は縦の画面、横は下の @media */
+#prof { z-index: 35; }   /* ロビーの上に出す（下に隠れて、押しても出ないように見えていた） */
 #lobby { z-index: 30; background: #0f1b26; color: #f3ead8; --gold: #e2b46a; --rbm: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif; }
 #lobby button { font: inherit; color: inherit; border: 0; background: none; text-align: left; }
 #lobby button:active { filter: brightness(.88); }
@@ -799,9 +800,8 @@ body.drill .tilebtn.pick.botring::after { content: "いま・ミオ"; }
 #lobby .rbrei:active { filter: none; }
 /* 卓灯の灯り（絵の上の、ゆっくり揺れる光）とレイの息づかい。動かすのは透明度と位置だけ */
 .rbhi { position: absolute; left: 78%; top: 36%; width: 300px; height: 300px; margin: -150px 0 0 -150px; pointer-events: none; background: radial-gradient(circle, rgba(255, 190, 100, .42), rgba(255, 170, 80, .14) 42%, rgba(255, 170, 80, 0) 68%); animation: rbhi 5.2s ease-in-out infinite; }
-@keyframes rbhi { 0%, 100% { opacity: .55; } 38% { opacity: 1; } 52% { opacity: .78; } 70% { opacity: .95; } }
-.rbrei img { animation: rbiki 5.6s ease-in-out infinite; transform-origin: 50% 100%; }
-@keyframes rbiki { 0%, 100% { transform: none; } 50% { transform: translateY(-2px) scale(1.005); } }
+@keyframes rbhi { 0%, 100% { opacity: .8; } 38% { opacity: .92; } 52% { opacity: .85; } 70% { opacity: .9; } }   /* 卓灯の明滅は弱く：強いと、絵全体が浮いて見える */
+.rbrei canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .rbrei:not(.ugoku) canvas { visibility: hidden; } .rbrei.ugoku img { opacity: 0; }
 .rbmachi { position: absolute; z-index: 2; left: 0; right: 0; bottom: 18%; text-align: center; font: 15px/1.6 var(--rbm); animation: rbderu .5s 1.2s both; }
 /* 店に入った時の順番 */
 @keyframes rbderu { from { opacity: 0; } }
@@ -1653,7 +1653,7 @@ html.land:not(.pai) .land:not(.review) .ibox > #info { height: calc(100% - min(2
 html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.open { top: 4px; }   /* 新しい並びは左上、上の帯のすぐ下 */
 html.land.pai #tsw.rest { left: calc(var(--EC, 36px) + 12px); }   /* 局の終わりは、開いた左の席の手牌（伏せた牌より太い）を避ける */
 </style>
-<link rel="stylesheet" href="kaisetsu.css?v=1.06.183-202612280615">
+<link rel="stylesheet" href="kaisetsu.css?v=1.06.185-202612280625">
 <style>#kai { --vw: 100vw; --vh: 100dvh; } #info .rvw { display: inline-block; } #info .rvw, #info .rvev { text-indent: 0; }</style>
 <style>
 /* 詳しく調べる：対局中の印は、切り替えの札の隣。打牌・リーチのボタンからは離す */
@@ -1914,16 +1914,17 @@ window.IRI = (() => {
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.183-202612280615"></script>
-<script src="mio.js?v=1.06.183-202612280615"></script>
-<script src="engine.js?v=1.06.183-202612280615"></script>
-<script src="backend.js?v=1.06.183-202612280615"></script>
-<script src="zanrobi.js?v=1.06.183-202612280615"></script>
-<script src="oto.js?v=1.06.183-202612280615"></script>
-<script src="enshutsu.js?v=1.06.183-202612280615"></script>
-<script src="shirabe.js?v=1.06.183-202612280615"></script>
-<script src="yobanashi.js?v=1.06.183-202612280615"></script>
-<script src="app.js?v=1.06.183-202612280615"></script>
-<script src="kaisetsu.js?v=1.06.183-202612280615"></script>
+<script src="chara.js?v=1.06.185-202612280625"></script>
+<script src="mio.js?v=1.06.185-202612280625"></script>
+<script src="engine.js?v=1.06.185-202612280625"></script>
+<script src="backend.js?v=1.06.185-202612280625"></script>
+<script src="zanrobi.js?v=1.06.185-202612280625"></script>
+<script src="oto.js?v=1.06.185-202612280625"></script>
+<script src="enshutsu.js?v=1.06.185-202612280625"></script>
+<script src="shirabe.js?v=1.06.185-202612280625"></script>
+<script src="ugoku.js?v=1.06.185-202612280625"></script>
+<script src="yobanashi.js?v=1.06.185-202612280625"></script>
+<script src="app.js?v=1.06.185-202612280625"></script>
+<script src="kaisetsu.js?v=1.06.185-202612280625"></script>
 </body>
 </html>
