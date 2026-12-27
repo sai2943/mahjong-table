@@ -829,7 +829,7 @@ body.drill .tilebtn.pick.botring::after { content: "いま・ミオ"; }
 .rbart::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, #0f1b26 3%, rgba(15, 27, 38, .8) 20%, rgba(15, 27, 38, 0) 46%); }
 #lobby .rbrei { position: absolute; top: 7%; left: 36%; height: 125%; aspect-ratio: 683 / 1024; transform: translateX(-50%); padding: 0; }
 #lobby .rbrei:active { filter: none; }
-/* 提灯の灯り（絵の上の、ゆっくり揺れる光）とレイの息づかい。動かすのは透明度と位置だけ */
+/* 卓灯の灯り（絵の上の、ゆっくり揺れる光）とレイの息づかい。動かすのは透明度と位置だけ */
 .rbhi { position: absolute; left: 78%; top: 36%; width: 300px; height: 300px; margin: -150px 0 0 -150px; pointer-events: none; background: radial-gradient(circle, rgba(255, 190, 100, .42), rgba(255, 170, 80, .14) 42%, rgba(255, 170, 80, 0) 68%); animation: rbhi 5.2s ease-in-out infinite; }
 @keyframes rbhi { 0%, 100% { opacity: .55; } 38% { opacity: 1; } 52% { opacity: .78; } 70% { opacity: .95; } }
 .rbrei img { animation: rbiki 5.6s ease-in-out infinite; transform-origin: 50% 100%; }
@@ -850,6 +850,13 @@ body.drill .tilebtn.pick.botring::after { content: "いま・ミオ"; }
 @keyframes rbfuchi { 50% { box-shadow: inset 0 0 0 1.5px #ffe2a6, inset 0 0 26px rgba(255, 206, 122, .5); } }
 .iri .rbsay, .iri .rbsaki { animation: rbderu .5s .85s both; }
 .iri.mada *:not(.rbmachi), .iri.mada .rbart::before { animation-play-state: paused; }
+/* 店の入口（その日の最初だけ） */
+#iriguchi { position: fixed; inset: 0; z-index: 95; overflow: hidden; background: #0b131b; touch-action: none; }
+#iriguchi img { width: 100%; height: 100%; pointer-events: none; -webkit-touch-callout: none; object-fit: cover; object-position: 50% 22%; opacity: 0; transition: opacity .3s; } #iriguchi.deta img { opacity: 1; }
+#iriguchi.hairu { opacity: 0; transition: opacity .32s .46s; } #iriguchi.hairu img { transition: transform .8s cubic-bezier(.5, 0, .4, 1); }
+#iriguchi.nuku { opacity: 0; transition: opacity .12s; }
+@media (orientation: portrait) { #iriguchi img { object-position: 41% 50%; } }
+.irikara .iri .rbart::before { display: none; } .irikara .rbmachi { visibility: hidden; }
 /* 席へ着く時の、のれん */
 .noren { position: fixed; inset: 0; z-index: 90; overflow: hidden; pointer-events: none; }
 .noren i { position: absolute; top: 0; bottom: 0; width: 50%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cpath d='M12-34A36 36 0 1 0 34 14 30 30 0 1 1 12-34z' fill='%23e9dcc0' opacity='.9'/%3E%3C/svg%3E") no-repeat, repeating-linear-gradient(90deg, #13273a 0 34px, #0f2031 60px, #182f44 92px, #13273a 120px); background-size: 46vmin 46vmin, auto; }
@@ -862,7 +869,7 @@ body.drill .tilebtn.pick.botring::after { content: "いま・ミオ"; }
 @keyframes nrhi { 0%, 12% { transform: none; } 100% { transform: translateX(-104%) skewX(7deg); } }
 @keyframes nrmi { 0%, 12% { transform: none; } 100% { transform: translateX(104%) skewX(-7deg); } }
 .rbrei img { width: 100%; height: 100%; display: block; pointer-events: none; }
-/* レイの台詞の吹き出し：提灯の下に置き、先（.rbsaki）を口元へ向ける。--sx は先の横の位置（レイの置き場所に合わせる）。店の名前は背景の絵に入れる */
+/* レイの台詞の吹き出し：提灯の下に置き、先（.rbsaki）を口元へ向ける。--sx は先の横の位置（レイの置き場所に合わせる）。*/
 .rbart { --sx: 42%; }
 .rbsay { position: absolute; z-index: 1; left: min(calc(var(--sx) + 12px), calc(100% - 164px)); top: min(61%, calc(100% - 80px)); width: 156px; padding: 5px 0 8px 12px; border-radius: 14px; background: #fbf8f0; color: #1f2a30; font-size: 15px; font-weight: 600; line-height: 1.45; pointer-events: none; }
 .rbsaki { position: absolute; z-index: 1; left: var(--sx); top: 44%; width: 44px; height: 18%; background: #fbf8f0; clip-path: polygon(0 0, 100% 100%, 58% 100%); pointer-events: none; }
@@ -1090,16 +1097,18 @@ body.drill .tilebtn.pick.botring::after { content: "いま・ミオ"; }
   .ntabs button { min-width: 84px; text-align: left; }
   .ntabs button[aria-pressed="true"] { box-shadow: inset 3px 0 0 #1d6f62; }
 }
-/* 暖簾の「月待」と提灯の間にレイを置く。位置は絵の高さ --u の割合で決める（--p 左の余白、--rc レイの真ん中）。枠が細い時は、提灯の月まで入るように絵とレイを縮める（空いた下は暗がり） */
+/* レイの大きさ --u、左の余白 --p、レイの真ん中 --rc。受付の絵は、卓灯（絵の 51.1%, 53.5%）がレイの右に出る大きさ --h にして、枠の外へ切れる時は左へずらす（--l） */
 @supports (width: 1cqh) {
   .rbart { container-type: size; background: #0b141d; }
-  .rbart > * { --u: max(80cqh, min(100cqh, 122cqw)); --p: clamp(8px, calc(50cqw - 41cqh), 40px); --rc: calc(var(--p) + var(--u) * .363); --sx: calc(var(--rc) + var(--u) * .04); }
-  /* カメラが左の時は、「月待」をカメラの右へ逃がし、その分だけ絵を縮める */
+  .rbart > * { --u: max(80cqh, min(100cqh, 122cqw)); --p: clamp(8px, calc(50cqw - 41cqh), 40px); --rc: calc(var(--p) + var(--u) * .363); --sx: calc(var(--rc) + var(--u) * .04); --h: max(100cqh, 66.7cqw, calc((var(--rc) + var(--u) * .34) / .767)); --l: min(0px, calc(100cqw - var(--h) * .84)); --t: calc((100cqh - var(--h)) * .5); }
+  /* カメラが左の時は、レイをカメラの右へ逃がし、その分だけ縮める */
   html.land.caml .rbart > * { --u: max(80cqh, min(100cqh, calc((100cqw - var(--sal) + 6px) * 1.22))); --p: max(clamp(8px, calc(50cqw - 41cqh), 40px), var(--sal)); }
-  .rbart > .rbbg { height: var(--u); object-position: calc(var(--p) - var(--u) * .325) 20%; }
+  .rbart > .rbbg { left: var(--l); top: var(--t); width: calc(var(--h) * 1.5); height: var(--h); max-width: none; }
+  .rbart > .rbhi { left: calc(var(--l) + var(--h) * .767); top: calc(var(--t) + var(--h) * .535); }
   #lobby .rbart > .rbrei { left: var(--rc); top: 9%; height: calc(var(--u) * 1.06); }
   .rbart > .rbsaki { top: calc(8% + var(--u) * .36); height: calc(54% - var(--u) * .36); }
-  @container (min-aspect-ratio: 1414/1000) { .rbart > * { --rc: 51.5cqw; } .rbart > .rbbg { object-position: 50% 20%; } }
+  @container (min-aspect-ratio: 1414/1000) { .rbart > * { --rc: 51.5cqw; --t: calc((100cqh - var(--h)) * .7); } }
+  @container (min-aspect-ratio: 11/10) and (max-aspect-ratio: 1413/1000) { .rbart > * { --h: max(112cqh, calc((var(--rc) + var(--u) * .34) / .767)); --t: calc(100cqh - var(--h)); } }   /* 縦の画面：名札が吹き出しの上に出るよう、絵を上へ寄せる */
 }
 html.land .river.left, html.land .river.right { width: calc(var(--rh) * 4 + 6px); }
 html.land .river.me, html.land .rrow, html.land .rcol { overflow: visible; }
@@ -1675,7 +1684,7 @@ html.land:not(.pai) #tsw.open :is(.tsk, .tsu) { order: 2; }   /* 前の並びは
 html.land:not(.pai) .land:not(.review) .ibox > #info { height: calc(100% - min(28px, calc(var(--SH) * .066)) - 8px); }   /* 前の並び：箱の下の端に切り替えが乗るので、字はその上まで */
 html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.open { top: 4px; }   /* 新しい並びは左上、上の帯のすぐ下 */
 </style>
-<link rel="stylesheet" href="kaisetsu.css?v=1.06.113-202612271209">
+<link rel="stylesheet" href="kaisetsu.css?v=1.06.115-202612271222">
 <style>#kai { --vw: 100vw; --vh: 100dvh; } #info .rvw { display: inline-block; } #info .rvw, #info .rvev { text-indent: 0; }</style>
 </head>
 <body>
@@ -1795,8 +1804,46 @@ html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.o
   <div class="foot" id="askfoot"></div>
 </div>
 <div class="panel on" id="lobby" role="dialog" aria-label="ロビー">
-  <div class="inner robi iri mada" id="lobbybody"><div class="rbart"><img class="rbbg" src="robi_noren.webp" alt="" draggable="false"></div><p class="rbmachi">少々お待ちください</p></div>
+  <div class="inner robi iri mada" id="lobbybody"><div class="rbart"><img class="rbbg" src="robi_uketsuke.webp" alt="" draggable="false"></div><p class="rbmachi">少々お待ちください</p></div>
 </div>
+<script>
+// 店の入口。その日の最初に開いた時だけ出し、支度ができたら、暖簾の間の灯りへ近づいて受付に入る。触ればすぐ消える。
+//   動きを減らす設定の時と、支度ができた時に絵がまだ届いていない時は出さない（絵を待たせない）
+window.IRI = (() => {
+  const KEY = 'tsuki.iriguchi', KYO = new Date().toLocaleDateString('sv'), root = document.documentElement;
+  let box = null, img = null, t0 = 0, tobu = null;
+  const owari = () => { if (box) { box.remove(); box = null; } if (tobu) { tobu(); tobu = null; } };
+  const oboeru = () => { try { localStorage.setItem(KEY, KYO); } catch (e) { /* 覚えられない時は、次も出る */ } };
+  // 触った時：すぐ見えなくする。ただし指が離れるまでは上に残し、下のボタンが押されないようにする
+  const nuku = () => { if (!box || box.classList.contains('nuku')) return; oboeru(); box.classList.add('nuku'); if (tobu) { tobu(); tobu = null; } else root.classList.remove('irikara'); };   // 支度の前なら「少々お待ちください」を出す
+  try {
+    if (localStorage.getItem(KEY) !== KYO && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      box = document.createElement('div'); box.id = 'iriguchi'; box.setAttribute('aria-hidden', 'true');
+      img = new Image(); img.alt = ''; img.draggable = false; img.onload = () => { t0 = performance.now(); if (box) box.classList.add('deta'); }; img.src = 'robi_iriguchi.webp'; box.append(img);
+      box.addEventListener('pointerdown', nuku); box.addEventListener('click', owari);
+      ['pointerup', 'pointercancel'].forEach((t) => box.addEventListener(t, () => setTimeout(owari, 400)));
+      addEventListener('keydown', () => { nuku(); owari(); }, { once: true });
+      document.body.append(box); root.classList.add('irikara');
+    }
+  } catch (e) { /* 保存を読めない端末では出さない */ }
+  // 支度ができた。返した約束が済んだら、ロビーの札とレイを出し始める
+  const hairu = () => new Promise((f) => {
+    if (!box || box.classList.contains('nuku')) { f(); return; }
+    if (!t0) { owari(); root.classList.remove('irikara'); f(); return; }
+    tobu = f; oboeru();
+    setTimeout(() => {
+      if (!box || box.classList.contains('nuku')) return;
+      // 入口の灯り（絵の 728,558、半径23）を、受付の卓灯の場所と大きさに重ねる
+      const w = innerWidth, h = innerHeight, s = Math.max(w / 1536, h / 1024), [px, py] = getComputedStyle(img).objectPosition.split(' ').map((v) => parseFloat(v) / 100), x = (w - 1536 * s) * px + 728 * s, y = (h - 1024 * s) * py + 558 * s;
+      const b = document.querySelector('.rbbg'), r = b && !b.hidden && b.naturalWidth ? b.getBoundingClientRect() : null;
+      img.style.transformOrigin = `${x}px ${y}px`;
+      img.style.transform = r ? `translate(${r.left + r.width * .511 - x}px, ${r.top + r.height * .535 - y}px) scale(${Math.max(1.6, r.width * .0425 / (23 * s))})` : 'scale(2.2)';
+      box.classList.add('hairu'); setTimeout(() => { if (tobu) { tobu(); tobu = null; } }, 480); setTimeout(() => { if (box && !box.classList.contains('nuku')) owari(); }, 800);   // 触っている指があれば、離れるまで残す
+    }, Math.max(0, 450 - (performance.now() - t0)));
+  });
+  return { hairu, owari };
+})();
+</script>
 <div class="panel" id="mio" role="dialog" aria-label="習う">
   <nav class="ntabs" aria-label="習うの項目"><button type="button" data-t="omoi">思い出す</button><button type="button" data-t="youten">要点</button><button type="button" data-t="jugyo">授業</button><button type="button" data-t="open">オープンの<wbr>基準</button></nav>
   <div class="inner" id="miobody"></div>
@@ -1807,13 +1854,13 @@ html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.o
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.113-202612271209"></script>
-<script src="mio.js?v=1.06.113-202612271209"></script>
-<script src="engine.js?v=1.06.113-202612271209"></script>
-<script src="backend.js?v=1.06.113-202612271209"></script>
-<script src="zanrobi.js?v=1.06.113-202612271209"></script>
-<script src="oto.js?v=1.06.113-202612271209"></script>
-<script src="app.js?v=1.06.113-202612271209"></script>
-<script src="kaisetsu.js?v=1.06.113-202612271209"></script>
+<script src="chara.js?v=1.06.115-202612271222"></script>
+<script src="mio.js?v=1.06.115-202612271222"></script>
+<script src="engine.js?v=1.06.115-202612271222"></script>
+<script src="backend.js?v=1.06.115-202612271222"></script>
+<script src="zanrobi.js?v=1.06.115-202612271222"></script>
+<script src="oto.js?v=1.06.115-202612271222"></script>
+<script src="app.js?v=1.06.115-202612271222"></script>
+<script src="kaisetsu.js?v=1.06.115-202612271222"></script>
 </body>
 </html>

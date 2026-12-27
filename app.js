@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.113';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.115';      // アプリの版。直して公開するたびに 0.01 上げる
 const ENGINE_VER = 'c13b1';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -4891,17 +4891,17 @@ function newHandAsk() {
   $('lobbybody').appendChild(w); no.focus();
 }
 function openLobby() { swIn = false; pageAt = performance.now() + 350; drawLobby(); $('lobby').classList.add('on'); }
-// 入口の絵とレイ。描き直しても同じ絵を使い回す（読み直しでちらつかない）。読めない時は、絵なしで出す
+// 受付の絵とレイ。描き直しても同じ絵を使い回す（読み直しでちらつかない）。読めない時は、絵なしで出す
 const robiE = (() => {
   const c = {}, mk = (k, cls, src) => () => { if (!c[k]) { const i = (cls && document.querySelector('#lobby .' + cls)) || el('img', cls); if (!i.src) { i.alt = ''; i.draggable = false; i.src = artSrc({ src }); } i.addEventListener('error', () => { i.hidden = true; }); if (i.complete && !i.naturalWidth && i.getAttribute('src')) i.hidden = true; c[k] = i; } return c[k]; };
-  return { bg: mk('bg', 'rbbg', 'robi_noren.webp'), rei: mk('rei', '', 'rei_welcome.webp'), taku: mk('taku', 'rbe', 'robi_taku.webp'), anna: mk('anna', 'nranna', 'rei_guide.webp') };
+  return { bg: mk('bg', 'rbbg', 'robi_uketsuke.webp'), rei: mk('rei', '', 'rei_welcome.webp'), taku: mk('taku', 'rbe', 'robi_taku.webp'), anna: mk('anna', 'nranna', 'rei_guide.webp') };
 })();
 // 店に入った時だけ：灯りが入り、レイ、打つ、ほかの順に出る。出そろうのを待たずに押せる
 function robiIri() {
   const b = $('lobbybody'), i = robiE.rei();
   b.classList.add('iri', 'mada');
   const go = () => { b.classList.remove('mada'); setTimeout(() => b.classList.remove('iri'), 1800); };
-  Promise.race([i.decode ? i.decode().catch(() => 0) : 0, new Promise((f) => setTimeout(f, 1200))]).then(go);
+  Promise.race([i.decode ? i.decode().catch(() => 0) : 0, new Promise((f) => setTimeout(f, 1200))]).then(() => IRI.hairu()).then(go);   // その日の最初は、入口の絵から中へ入る
 }
 // 席へ着く時：レイが席を示し、のれんが左右に開く（0.75 秒）。見た目だけで、押下は受けず、卓の進みも待たせない
 function noren() {
@@ -5233,7 +5233,7 @@ async function main() {
   setup();
   loadArchive();
   robiE.rei(); robiE.taku();   // 入口の絵は、エンジンと一緒に読み始める
-  try { await loadEngine(); } catch (e) { $('lobby').classList.remove('on'); $('info').textContent = 'エンジンを読み込めませんでした。ページを開き直してください。'; return; }
+  try { await loadEngine(); } catch (e) { IRI.owari(); $('lobby').classList.remove('on'); $('info').textContent = 'エンジンを読み込めませんでした。ページを開き直してください。'; return; }
   const v = loadLocal();
   if (v) {
     Object.assign(G, { sid: v.sid, handNo: v.handNo | 0, dealer: v.dealer | 0, honba: v.honba | 0, kyotaku: v.kyotaku | 0, totals: v.totals || [0, 0, 0], pol: v.pol || [23, 23, 23], polv: v.polv | 0, handPol: v.handPol || null,
