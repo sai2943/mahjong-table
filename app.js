@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.111';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.113';      // アプリの版。直して公開するたびに 0.01 上げる
 const ENGINE_VER = 'c13b1';
 const RULE = 'rocket5';       // ルール（1.04 から記録・依頼に入れる。古い行に印が無ければ rocket5 と読む）  // エンジンの版（記録に入れて、打ち直しに使う。エンジンを変えたときだけ上げる）
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
@@ -844,6 +844,7 @@ function signed(n) { return (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n); 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // リーチ・ポン・カンを、その席の側に大きく出す（前の場面と比べて、変わったところ）
 function callout(i, text, cls, ms) {
+  if (i >= 0 && window.OTO_ON) OTO.yobi(rel(i), text, cls);   // 音と声（oto.js）
   const pos = i < 0 ? 'mid' : ['bottom', 'right', 'left'][rel(i)];
   document.querySelectorAll('.callout.' + pos).forEach((x) => x.remove());   // 同じ席の前の知らせは、消してから出す
   const c = el('div', 'callout ' + pos + ' ' + cls, text);
@@ -855,6 +856,7 @@ function callout(i, text, cls, ms) {
 function announce(a, b) {
   let big = false;
   if (!a || !b || a.players.length !== 3) return false;
+  if (window.OTO_ON) OTO.sa(a, b);   // 打牌の音
   // 1.05：横の席のオープンリーチは2行にして幅を詰める（河の宣言牌に重ねない）
   for (let i = 0; i < 3; i++) {
     const pa = a.players[i], pb = b.players[i];
@@ -3354,6 +3356,7 @@ function meOut(c) {
 }
 // 和了のカットイン（12/11）：斜めの帯が横から入り、帯の中にキャラの上半身、反対側に「ロン／ツモ」。卓を押すと飛ばせる
 function showWinArt(r, tsumo) {
+  if (window.OTO_ON) OTO.agari(r, tsumo);
   const w = $('winart'), c = CHARS[r], base = typeof ART_IMG !== 'undefined' ? ART_IMG[c.id] : null;
   const im = base ? charaImg(c, 'cutin') : null;
   w.replaceChildren();
