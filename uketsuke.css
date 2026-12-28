@@ -1,0 +1,114 @@
+/* 受付（ロビー）と「卓を替える」。寸法は美術見本（912×420・667×375・420×912）に合わせる。
+   受付：部屋の絵の上に、レイ・卓の札（.rbza）・夜話の札（.rbsay）・入口の札（.rbiri）を置く。卓：手を向けるレイと、卓ごとの暖簾 */
+#lobby {
+  --uiv: #fff6e8; --serif: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", "Noto Serif JP", serif; --sans: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans CJK JP", sans-serif;
+  --grain: repeating-linear-gradient(178deg, transparent 0 2px, #e3b47b06 2.5px 3px, transparent 3px 4px, #0e05080a 5px 6px, transparent 7px 8px), repeating-linear-gradient(1deg, #fff0cb03 0 1px, #16090c06 2px 3px, transparent 4px 6px);
+  --weft: repeating-linear-gradient(0deg, #ffe9be05 0 .9px, transparent .94px 2px), repeating-linear-gradient(90deg, #10081206 0 .7px, #fff1d706 .7px 1.25px, transparent 1.35px 2.9px);
+  --wood: var(--grain), radial-gradient(ellipse at 35% -70%, #9f603a59 0%, transparent 80%), linear-gradient(178deg, #3d2118, #261815 70%, #201212);
+  --edge: inset 0 0 0 1px #b0814eb3, inset 0 0 0 4px #23151478, inset 0 0 0 5px #dbb77b4d, inset 0 1px 6px #ffdb924d, 0 3px 0 #0f0909b3, 0 8px 14px #0905096b;
+  background: #0a101a; color: var(--uiv); overflow: hidden;
+}
+#lobby > .inner.robi { position: relative; display: block; width: 100%; max-width: none; height: 100%; min-height: 0; padding: 0; overflow: hidden; }
+#lobby.panel.on { overflow: hidden; }
+.rbart { position: absolute; inset: 0; overflow: hidden; background: #0a101a; pointer-events: none; }
+.rbart > .rbbg { position: absolute; -webkit-user-drag: none; width: 95%; height: auto; left: 0; top: 62%; transform: translateY(-63%); -webkit-mask-image: linear-gradient(90deg, #000 0 83%, transparent 99.9%); mask-image: linear-gradient(90deg, #000 0 83%, transparent 99.9%); }
+.rbart::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, #080b13db, transparent 24%), linear-gradient(90deg, #140d0b10, transparent 27% 57%, #0d111935); }
+.rbhi { position: absolute; left: 48.5%; top: 49%; width: min(40vw, 360px); height: min(40vw, 360px); transform: translate(-50%, -50%); background: radial-gradient(circle, #ffca5635, transparent 68%); border-radius: 50%; animation: rbhi 5.2s ease-in-out infinite; }
+@keyframes rbhi { 0%, 100% { opacity: .8; } 38% { opacity: .92; } 52% { opacity: .85; } 70% { opacity: .9; } }   /* 卓灯の明滅は弱く：強いと、絵全体が浮いて見える */
+.rbhi::before { content: ""; position: absolute; left: 50%; top: 50%; width: 1px; height: 1px; border-radius: 50%; color: #ffdd98; background: currentColor; opacity: .5; box-shadow: -65px 26px 1px 1px currentColor, 46px -55px 1px 1px currentColor, 4px -83px 1px currentColor, -59px -44px 1px 1px currentColor, -91px -18px 1px currentColor, 70px -34px 1px currentColor, -29px -78px 1px currentColor, 12px -93px 0 .5px currentColor, 76px 5px 1px 1px currentColor, -71px 18px 1px currentColor, 68px -65px .5px .5px currentColor; }
+/* 部品を置く枠。左右はカメラの分、上下は少しの余白 */
+.rboki { --pad: clamp(14px, 2.4vw, 32px); --top: max(var(--sat), clamp(10px, 3.8vh, 28px)); --bottom: clamp(60px, 17.9cqh, 84px); position: absolute; inset: var(--top) max(var(--sar), var(--pad)) max(var(--sab), var(--top)) max(var(--sal), var(--pad)); container-type: size; }
+.rboki > * { --bottom: clamp(60px, 17.9cqh, 84px); }
+#lobby .rbrei { position: absolute; z-index: 0; top: -1.8%; left: 21.8%; height: min(176cqh, 79vw); aspect-ratio: 683 / 1024; transform: translateX(-50%); padding: 0; filter: drop-shadow(6px 5px 9px #09060b4d); }
+#lobby .rbrei:active { filter: drop-shadow(6px 5px 9px #09060b4d); }
+.rbrei img { width: 100%; height: 100%; display: block; pointer-events: none; }
+.rbrei canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .rbrei:not(.ugoku) canvas { visibility: hidden; } .rbrei.ugoku img { opacity: 0; }
+/* 夜話の札（読める話がある時だけ、yobanashi.js が入れる） */
+.rbsay:empty { display: none; }
+.rbsay { position: absolute; z-index: 3; bottom: 1.85%; left: 17.8%; transform: translateX(-50%); width: clamp(149px, 19vw, 203px); height: clamp(49px, 14%, 60px); margin: 0; }
+#lobby .rbyoba { width: 100%; height: 100%; min-height: 44px; border-radius: 3px; text-align: center; color: #ffefd9; background: var(--grain), linear-gradient(170deg, #52383c, #302030 75%, #281d25); box-shadow: var(--edge); text-shadow: 0 2px 3px #0008; font: 600 clamp(16px, 2vw, 20px)/1.4 var(--serif); letter-spacing: .08em; white-space: nowrap; }
+/* 卓の札 */
+.rbza { position: absolute; z-index: 2; right: 0; top: 1.25%; width: 29.5%; height: calc(94% - var(--bottom)); display: flex; flex-direction: column; border: 1px solid #bc915a; border-radius: 4px; background: #0e1823; box-shadow: 0 7px 27px #0008, 0 0 0 2px #392318, 0 0 0 3px #b47b434a; }
+#lobby .rbgo { position: relative; flex: 1; min-height: 0; width: 100%; padding: 0; display: flex; flex-direction: column; overflow: hidden; isolation: isolate; border-radius: 3px 3px 0 0; color: var(--uiv); text-align: center; }
+.rbgo > .rbe { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 55%; pointer-events: none; }
+.rbgo::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(#0e1925 1%, #0c1622f7 20%, #0c162295 30%, #07111a00 48%, #0e172420 63%, #0e1724 86%); }
+.rbna { flex: 1; min-height: 0; padding: 12px 6px 0; display: flex; flex-direction: column; align-items: center; gap: 8px; text-shadow: 0 2px 5px #08060b, 0 0 12px #03040a; }
+.rbna b { font: 600 clamp(20px, 2.72vw, 30px)/1.34 var(--serif); letter-spacing: .095em; white-space: nowrap; }
+.rbna span { display: flex; align-items: center; justify-content: center; gap: 10px; max-width: 100%; font: 500 14px/1.45 var(--sans); letter-spacing: .04em; color: #f5dbaf; white-space: nowrap; }
+.rbna span::before, .rbna span::after { content: ""; flex: 0 1 auto; width: 21px; height: 1px; background: linear-gradient(90deg, transparent, #d7a263); } .rbna span::after { transform: scaleX(-1); }
+.rbna.naga span { font-size: 12.5px; letter-spacing: 0; } .rbna.naga span::before, .rbna.naga span::after { display: none; }
+.rbbar { flex: none; margin: 0 10px 1px; min-height: clamp(50px, 12.6vh, 64px); display: flex; align-items: center; justify-content: center; border: 1px solid #d6a460; border-radius: 3px; color: #352007; background: repeating-linear-gradient(0deg, #ffe2a900 0 1px, #77421108 1px 2px), linear-gradient(113deg, #dfa559 2%, #ffdfa6 45%, #f1c986 69%, #e2ab61); box-shadow: 0 3px 6px #030109b3, inset 0 0 0 1px #ffe7a7, inset 0 0 0 3px #e2af72aa, inset 0 0 0 4px #7b461779; font: 700 clamp(18px, 2.35vw, 25px)/1.3 var(--serif); letter-spacing: .1em; white-space: nowrap; }
+.rbbar.naga { letter-spacing: .02em; }
+.rbkae { flex: none; display: flex; height: 49px; }
+#lobby .rbkae button { flex: 1; min-width: 0; min-height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; gap: 7px; text-align: center; color: #f5dfbc; font: 600 16px var(--serif); letter-spacing: .09em; white-space: nowrap; }
+.rbkae button::before, .rbkae button::after { content: ""; flex: 0 1 auto; width: clamp(12px, 2.75vw, 36px); height: 1px; background: linear-gradient(90deg, transparent, #deae7588); } .rbkae button::after { transform: rotate(180deg); }
+.rbkae button:not(:only-child)::before, .rbkae button:not(:only-child)::after { display: none; } #lobby .rbkae button:not(:only-child) { font-size: 15px; letter-spacing: .03em; }
+/* 入口の札：習う・振り返る・設定 */
+.rbiri { position: absolute; z-index: 3; right: 0; bottom: 0; width: 58.5%; height: var(--bottom); display: grid; grid-template-columns: 30% 40% 30%; padding: 6px 7px; border-radius: 3px; background: var(--wood); box-shadow: var(--edge); text-shadow: 0 2px 3px #0008; }
+#lobby .rbiri button { position: relative; min-width: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #fff2dd; white-space: nowrap; }
+.rbiri button + button::before { content: ""; position: absolute; left: 0; top: 19.5%; width: 1px; height: 61%; background: linear-gradient(transparent, #f3bf79aa 28% 72%, transparent); }
+.rbiri b { font: 600 clamp(17px, 2.28vw, 24px)/1.35 var(--serif); letter-spacing: .13em; }
+.rbiri small { font: 12px/1.2 var(--sans); letter-spacing: .04em; color: #ffda95; }
+.rbiri button:disabled b { font-size: 16px; color: #e2d0c3; } .rbiri button:disabled small { letter-spacing: .08em; color: #d0bda6; } #lobby .rbiri button:disabled { opacity: 1; }
+/* 知らせ（記録・ログイン）と、試しの卓の断り。受付の台の前に、字だけで出す */
+.rbshi { position: absolute; z-index: 2; left: 41.5%; right: 31.5%; bottom: calc(var(--bottom) + 1.5%); min-height: 44px; display: flex; flex-direction: column; justify-content: flex-end; font: 500 12.5px/1.5 var(--sans); color: #f5dbaf; text-align: center; text-shadow: 0 1px 2px #000, 0 0 4px #000, 0 0 9px #000; background: radial-gradient(closest-side, #05070ba6 45%, transparent); }
+.rbshi p { margin: 0; } .rbmemo > * { display: block; } #lobby .rbwarn { width: 100%; min-height: 44px; padding: 0; display: flex; flex-flow: row wrap; align-content: flex-end; justify-content: center; font: inherit; text-align: center; color: #ffda95; } #lobby .rbwarn[hidden], .rbshi:not(:has(> :not([hidden]))) { display: none; } .rbwarn:not([hidden]) + p { display: none; }
+/* 卓を替える */
+.tkbg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 46% 53%; }
+.taku .rbart::after { background: linear-gradient(0deg, #050d19e6, transparent 50%), linear-gradient(90deg, #05091118 24%, #08142169 40%, #071522d6 90%); }
+.tkrei { position: absolute; left: 15.1%; top: 8%; height: 99%; transform: translateX(-50%); pointer-events: none; -webkit-mask-image: linear-gradient(#000 0 71%, transparent 98%); mask-image: linear-gradient(#000 0 71%, transparent 98%); }
+.tkmen { position: absolute; left: 33.9%; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; }
+.tkkami { flex: none; display: flex; align-items: center; gap: 18px; height: 52px; }
+.tkkami h1 { margin: 0; color: #fff1d7; font: 700 clamp(22px, 2.95vw, 30px)/1.2 var(--serif); letter-spacing: .13em; text-shadow: 0 2px 4px #0008; white-space: nowrap; }
+.tkkami i { flex: 1; height: 1px; background: linear-gradient(90deg, #e2b6808f, #d4ac751c); }
+#lobby .tkmodo { position: relative; flex: none; min-width: 112px; height: 46px; padding: 0; text-align: center; color: #f7e3bc; font: 600 15px var(--serif); letter-spacing: .08em; text-shadow: 0 2px 3px #030712; background: linear-gradient(90deg, transparent, #9c6d3d1a 30% 70%, transparent); }
+.tkmodo::before, .tkmodo::after { content: ""; position: absolute; top: 3px; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, #daba827d 27% 73%, transparent); } .tkmodo::after { top: auto; bottom: 3px; }
+.tkrow { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(6px, .86vw, 11px); align-items: center; padding-bottom: 1%; }
+#lobby .tkno { --tint: #ead4ff; --dye: #513c61; --base: #281e35; --cloth: #302238; position: relative; width: 100%; padding: 0; display: flex; flex-direction: column; align-items: center; isolation: isolate; color: #fff8ec; text-align: center; filter: drop-shadow(0 8px 9px #02010777); }
+#lobby .tkno.duo { --tint: #b2e2cf; --dye: #294a49; --base: #14282d; --cloth: #1c3738; } #lobby .tkno.zan { --tint: #f1c39e; --dye: #60382f; --base: #321e21; --cloth: #47292b; }
+.tkno img { display: block; position: relative; z-index: 1; width: 100%; aspect-ratio: 4 / 3; filter: drop-shadow(0 4px 3px #0906106b); pointer-events: none; }
+.tknu { position: relative; isolation: isolate; box-sizing: border-box; width: 94.9%; margin-top: -23%; padding: 31% 0 12%; display: flex; flex-direction: column; align-items: center; text-shadow: 0 1px 4px #0b0611aa; clip-path: polygon(0 0, 100% 0, 100% 98.3%, 90% 99.3%, 78% 99.9%, 67% 99.6%, 53% 98.6%, 50% 92.5%, 47% 98.6%, 29% 99.8%, 19% 99.7%, 9% 99.2%, 0 98.4%); background: var(--weft), linear-gradient(90deg, #0e04172e, #ffe6bd14 7%, #09031019 14%, #fbe3c307 32%, #07051621 49.8%, #ffe7bb11 50.6%, transparent 72%, #06041717 86%, #ffffe609 93%, #01000b24), linear-gradient(to bottom, var(--cloth), var(--dye) 38%, var(--base) 98%); }
+.tknu::before { content: ""; position: absolute; z-index: -1; inset: 1px 5px 8px; opacity: .21; border: dashed var(--tint); border-width: 0 1px; }
+.tknu::after { content: ""; position: absolute; bottom: 5.8%; width: 93%; height: 1px; opacity: .3; background: linear-gradient(90deg, var(--tint) 44%, transparent 44% 56%, var(--tint) 56%); }
+.tknu b { font: 700 clamp(16px, 2.2vw, 24px)/1.5 var(--serif); letter-spacing: .055em; white-space: nowrap; }
+.tknu span { margin-top: 5px; max-width: 96%; font: 500 clamp(13px, 1.6vw, 16px)/1.5 var(--sans); letter-spacing: .04em; white-space: nowrap; color: #f5ebdc; } .tknu span.naga { font-size: 12px; line-height: calc(1.5 * clamp(13px, 1.6vw, 16px)); letter-spacing: 0; }
+.tknu small { position: relative; margin-top: 12px; padding: 9px 0 4px; width: 78%; min-height: 31px; font: 500 clamp(13px, 1.5vw, 16px)/1.5 var(--sans); letter-spacing: .08em; white-space: nowrap; color: var(--tint); } .tknu small:empty::after { content: "　"; }
+.tknu small::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--tint); opacity: .31; }
+.tkno[aria-pressed="true"] small { color: #ffda95; font-weight: 700; } .tkno[aria-pressed="true"] small::before { background: #e8c789; opacity: .67; }
+.tkno[aria-pressed="true"] .tknu { box-shadow: inset 1px 0 #ffe09488, inset -1px 0 #ffe09488, inset 0 -11px 20px -12px #ffda7e2e; } .tkno[aria-pressed="true"] .tknu::before { border-style: solid; border-color: #ffdc8b; opacity: .53; } .tkno[aria-pressed="true"] .tknu::after { opacity: .65; background: linear-gradient(90deg, #eac594 44%, transparent 44% 56%, #eac594 56%); }
+#lobby .tkno[aria-pressed="true"] { filter: drop-shadow(0 5px 7px #1007139c) drop-shadow(0 2px 8px #ffbb5929); } #lobby .tkno:disabled { opacity: 1; filter: saturate(.5) brightness(.75); }
+#lobby button:focus-visible { outline: 3px solid #fffbe2; outline-offset: -4px; }
+@media (min-width: 860px) and (min-aspect-ratio: 192/100) { .rboki { --pad: max(68px, 7.46vw); } }
+@media (min-width: 912px) and (max-height: 450px) { .rboki { --pad: 69px; } }
+@media (min-width: 980px) and (max-height: 450px) and (orientation: landscape) { .tkrow { width: min(100%, 151vh); align-self: center; } .tknu { padding: 30% 0 9%; } .tknu small { margin-top: 8px; padding-top: 7px; } }
+@media (orientation: landscape) and (max-width: 825px) {
+  .rboki { --top: max(9px, var(--sat)); } .rboki > * { --bottom: clamp(54px, 17.8cqh, 68px); }
+  .rbart > .rbbg { width: 96%; } .rbhi { left: 49%; top: 50%; }
+  #lobby .rbrei { left: 23.1%; top: 2%; height: min(166cqh, 77vw); }
+  .rbza { width: 30%; top: 1.8%; height: calc(92% - var(--bottom)); } .rbsay { left: 21%; width: 146px; } .rbiri { width: 56%; } .rbshi { left: 44%; right: 31%; font-size: 11.5px; letter-spacing: -.01em; }
+  .rbna { padding-top: 9px; gap: 6px; } .rbna b { font-size: clamp(17px, 3vw, 21px); letter-spacing: .055em; } .rbna span { font-size: 13px; gap: 6px; } .rbna span::before, .rbna span::after { width: 14px; } .rbna.naga span { font-size: 11.5px; }
+  .rbbar { min-height: 46px; margin: 0 7px 1px; letter-spacing: .06em; } .rbkae { height: 46px; } #lobby .rbkae button { font-size: 15px; } #lobby .rbkae button:not(:only-child) { font-size: 14px; letter-spacing: 0; } .rbiri b { letter-spacing: .06em; }
+  .tkrei { height: 93%; top: 10%; left: 15.5%; } .tkmen { left: 34.8%; } .tkkami { height: 48px; gap: 13px; } #lobby .tkmodo { min-width: 105px; }
+  .tknu { padding: 34% 0 14%; } .tknu b { font-size: clamp(15px, 2.42vw, 19px); } .tknu small { font-size: 13px; letter-spacing: .02em; } .tknu span.naga { font-size: 11px; }
+}
+@media (orientation: landscape) and (max-width: 610px) { .rbiri { padding: 5px 7px; } .rbshi { left: 42%; right: 32.5%; font-size: 11px; } .rbart > .rbbg { width: 94%; } #lobby .rbrei { left: 23.5%; } .rbza { width: 32%; } .rbna b { font-size: 17px; } .rbbar { font-size: 17px; margin: 0 5px 1px; letter-spacing: 0; } #lobby .rbkae button:not(:only-child) { font-size: 13px; } }
+@media (orientation: landscape) and (max-height: 360px) { .rbza { height: calc(94% - var(--bottom)); } .rbna { gap: 1px; padding-top: 6px; } .tknu { padding: 28% 0 10%; } .tknu small { margin-top: 5px; padding-top: 5px; } }
+@media (orientation: landscape) and (min-width: 826px) and (max-aspect-ratio: 17/10) { #lobby .rbrei { top: 4%; } }
+@media (orientation: portrait) {
+  .rboki { --pad: clamp(14px, 4.4vw, 30px); --top: max(var(--sat), 12px); bottom: max(var(--sab), 18px); }
+  .rbart { background: radial-gradient(ellipse at 46% 28%, #20222a 0%, #0d121b 49%, #091423); }
+  .rbart > .rbbg { width: 101%; left: 27%; top: 36%; -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 19%), linear-gradient(transparent 0%, #000 30% 87%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0%, #000 19%), linear-gradient(transparent 0%, #000 30% 87%, transparent 100%); -webkit-mask-composite: source-in; mask-composite: intersect; }
+  .rbart::after { background: linear-gradient(0deg, #0b0f16 6%, #0b1220a3 40%, transparent 54%); } .rbhi { left: 78%; top: 33%; }
+  #lobby .rbrei { --rh: min(77cqh, 142.5vw); top: 9%; height: var(--rh); left: calc(93% - var(--rh) * .3335); -webkit-mask-image: linear-gradient(#000 0 68%, transparent 76%); mask-image: linear-gradient(#000 0 68%, transparent 76%); }
+  .rbsay { left: auto; right: 0; transform: none; bottom: 48.6%; width: 145px; height: 46px; }
+  .rbza { width: min(92%, 412px); right: 50%; transform: translateX(50%); top: 54%; height: 33%; } .rbna b { font-size: 24px; } .rbbar { min-height: 55px; margin: 0 12px 4px; font-size: 22px; } .rbkae { height: 48px; }
+  .rbiri { width: min(100%, 450px); left: 50%; right: auto; transform: translateX(-50%); bottom: 1%; height: 8%; min-height: 56px; }
+  .rbshi { left: 0; right: 0; top: 0; bottom: auto; background: none; justify-content: flex-start; font-size: 13px; }
+  .tkbg { height: 63%; object-position: 38% 60%; } .taku .rbart { background: #091522; } .taku .rbart::after { background: linear-gradient(0deg, #091522 0%, #091522 44%, #091522bc 49%, transparent 65%); }
+  .tkrei { left: 45%; top: 0; height: calc((47% - 11px) * 1.1); } .tkmen { left: 0; top: auto; height: clamp(376px, 53cqh, 510px); justify-content: center; gap: clamp(15px, 3vh, 33px); padding-bottom: 2vh; box-sizing: border-box; } .tkkami { gap: 12px; } .tkkami h1 { font-size: 24px; } #lobby .tkmodo { min-width: 108px; }
+  .tkrow { flex: 0 0 auto; gap: 5px; } .tknu { padding: 37% 0 20%; } .tknu b { font-size: clamp(14px, 3.9vw, 20px); letter-spacing: .025em; } .tknu span { margin-top: 9px; font-size: clamp(13px, 3.5vw, 16px); } .tknu span.naga { font-size: 11px; line-height: calc(1.5 * clamp(13px, 3.5vw, 16px)); letter-spacing: -.02em; } .tknu small { width: 86%; margin-top: 19px; padding-top: 12px; font-size: clamp(12px, 3.2vw, 16px); letter-spacing: .015em; }
+}
+@media (orientation: portrait) and (min-height: 781px) { .tkmen { justify-content: flex-start; padding-top: clamp(20px, 4.25vh, 45px); gap: clamp(20px, 4vh, 40px); } .tknu { padding: 39% 0 25%; } .tknu small { margin-top: clamp(19px, 3.8vh, 35px); padding-top: 15px; } }
+@media (orientation: portrait) and (min-width: 530px) { .tkmen { justify-content: center; padding-top: 0; gap: min(2vh, 18px); } .tkrow { width: min(100%, 64vh, 620px); align-self: center; } .tknu { padding: 32% 0 16%; } .tknu small { margin-top: 13px; padding-top: 10px; } }
+@media (orientation: portrait) and (max-height: 810px) { .rbza { top: 52%; height: 35.8%; } .rbsay { bottom: 50.6%; } .rbna { padding-top: 7px; gap: 3px; } .rbna b { font-size: 21px; } .rbbar { min-height: 48px; font-size: 20px; } .rbiri { bottom: 0; } }
+@media (prefers-reduced-motion: reduce) { .rbhi { animation: none; } }

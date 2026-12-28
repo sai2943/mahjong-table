@@ -64,7 +64,7 @@ window.YOBA = (() => {
     const yomu = mk('div', 'yb'), bun = mk('div', 'ybbun'), e = mk('div', 'ybe'), x = mk('button', 'ybx', 'ロビーへ');
     P.setAttribute('aria-label', `夜話「${h.dai}」`);
     e.style.backgroundImage = `url(${h.e})`; e.setAttribute('aria-hidden', 'true');
-    bun.append(mk('small', '', '月待の夜話'), mk('h2', '', h.dai), ...h.bun.map((t) => (t ? mk('p', /^「.*」$/.test(t) ? 'hana' : '', t) : mk('hr'))));
+    bun.append(mk('small', '', 'レイの夜話'), mk('h2', '', h.dai), ...h.bun.map((t) => (t ? mk('p', /^「.*」$/.test(t) ? 'hana' : '', t) : mk('hr'))));
     yomu.tabIndex = 0; yomu.appendChild(bun);
     x.type = 'button'; x.addEventListener('click', toji);
     P.replaceChildren(e, yomu, x);
@@ -77,21 +77,15 @@ window.YOBA = (() => {
     const h = ima();
     if (!h || !say || say.querySelector('.rbyoba')) return;
     const b = mk('button', 'rbyoba'); b.type = 'button';
-    b.append('夜話', mk('b', '', `「${h.dai}」`));
+    b.append('レイの夜話');
     b.setAttribute('aria-label', `夜話「${h.dai}」を読む`);
     b.addEventListener('click', () => hiraku(h));
-    say.classList.add('yomi'); say.appendChild(b);
+    say.appendChild(b);
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) fuda(document.querySelector('#lobby .rbsay')); });   // 開いたまま日が替わった時
 
   const css = mk('style');
   css.textContent = `
-.rbsay.yomi { pointer-events: auto; top: min(56%, calc(100% - 118px)); padding-bottom: 0; }
-#lobby .rbyoba { display: block; width: calc(100% - 12px); min-height: 40px; margin-top: 5px; padding: 0; border-top: 1px solid #d9d0bb; font-size: 12px; line-height: 40px; color: #6f58a3; white-space: nowrap; }
-#lobby .rbyoba b { display: inline; font-size: 14px; line-height: inherit; color: #1f2a30; }
-#lobby .rbyoba:active { filter: none; }
-#lobby .rbyoba::before { content: ""; position: absolute; inset: 0; border-radius: 14px; }
-#lobby .rbyoba:focus-visible::before { outline: 2px solid #6f58a3; outline-offset: 2px; }
 #yoba { z-index: 32; background: #0f1b26; color: #f3ead8; overflow: hidden; }
 #yoba .ybe { position: absolute; top: 0; right: 0; bottom: 0; width: 34%; background: no-repeat 57% 0 / auto 128%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%); mask-image: linear-gradient(90deg, transparent, #000 45%); }
 #yoba .yb { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; outline: none; }
