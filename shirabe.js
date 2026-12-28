@@ -205,9 +205,16 @@ addEventListener('pagehide', () => { if (sbRun) sbSave(); });
 // ---- 言い方 ----
 // 伏せたリーチがある場面の断り：リーチした人の手の作り直しは、切った順を見ていない（待ちが現物でない事は見ている）。前に調べた物は rk が無いので、リーチの有無で決める
 const sbKiri = (j) => (j.rk === undefined ? j.ri.length : j.rk) > 0;
+// 差を言い切れない時も、選ぶ手は1つに絞る：打ち比べの平均が上の方（放銃の損は平均に入っているので、別に安全な方へは寄せない）
+//   表示で差が 0.0 の時は自分の手。比べた2つに自分の手が無ければ、放銃の少ない方
+function sbNara(j) {
+  const v = sbSum(j), p = sbPair(j); if (v.kind === 'say') return null;
+  const zero = Math.abs(v.m) < .05, me = j.rec.decs[j.K], x = !zero ? v.m > 0 : j.a === me ? true : j.b === me ? false : j.cnt[1] <= j.cnt[9];
+  return { te: x ? p.a : p.b, why: !zero ? (v.kind === 'none' ? '平均ではわずかに上ですが、差は1枚もありません。' : '平均では上ですが、数え直すと入れ替わるかもしれません。') : j.a === me || j.b === me ? '計算では差が無いので、自分の手のままで大丈夫です。' : '計算では差が無いので、放銃の少ない方です。' };
+}
 function sbKotae(j) {   // 答えを1行で
-  const v = sbSum(j), p = sbPair(j);
-  return v.kind === 'say' ? `「${v.m > 0 ? p.a : p.b}」が優位` : v.kind === 'none' ? '差はほぼ無い' : 'どちらとも言えない';
+  const v = sbSum(j), p = sbPair(j), n = sbNara(j);
+  return v.kind === 'say' ? `「${v.m > 0 ? p.a : p.b}」が優位` : `${v.kind === 'none' ? 'ほとんど同じ' : '言い切れない'}・選ぶなら「${n.te}」`;
 }
 const sbHaba = (j) => { const v = sbSum(j); return v.m < 0 ? numRange(-v.hi, -v.lo) : numRange(v.lo, v.hi); };   // 優位な方から見た幅
 function sbSusumi(j) {   // 進み具合を1行で
@@ -215,6 +222,24 @@ function sbSusumi(j) {   // 進み具合を1行で
   if (evwOff) return 'この端末では、裏の計算を使えないので進みません';
   const nx = SB.L.find((x) => x.st === 'go');
   return `${nx === j ? '調べています' : '順番待ち'} ${Math.floor(n / g * 100)}%（${n.toLocaleString()}／${g.toLocaleString()}回）${nx === j && r ? `　あと${r <= 50e3 ? `約${Math.max(10, Math.ceil(r / 10e3) * 10)}秒` : `約${Math.round(r / 60e3) || 1}分`}` : ''}${g > SB_LOOK[0] ? '　差が小さいので、回数を増やしています' : ''}`;
+}
+// 進み具合の部品：見出し・割合・回数・棒。読む順は sbSusumi の1行と同じ
+function sbKeiki(j, e) {
+  e.dataset.sb = sbId(j); e.classList.add('sbs');
+  if (evwOff) { e.textContent = sbSusumi(j); return e; }
+  const g = sbGoal(j), n = j.c * EV_CHUNK, m = sbSusumi(j).match(/^(\S+) (\d+)%（[^）]*）(?:　(あと[^　]+))?(?:　(.+))?$/), s = el('span', 'kbo'), i = el('i', '');
+  i.style.width = `${Math.min(100, n / g * 100)}%`; s.appendChild(i);
+  e.classList.toggle('matsu', m[1] === '順番待ち');
+  const k = el('span', 'kai'); k.append(el('b', '', n.toLocaleString()), `／${g.toLocaleString()}回`); if (m[3]) k.append(el('small', '', m[3]));
+  const p = el('span', 'kan', m[1]); p.appendChild(suji(`${m[2]}%`));
+  e.replaceChildren(p, k, s); if (m[4]) e.appendChild(el('small', 'kfu', m[4]));
+  return e;
+}
+// 一覧の1行：上に進み具合か答え、下に場面と、比べた2つの手
+function sbGyo(j, ue) {
+  const b = el('button', 'sxr sbg2'), g = el('span', 'g'), s = el('span', 'sbf'), p = sbPair(j), q = el('b', 'kumi'); b.type = 'button'; b.addEventListener('click', () => sbMiru(j));
+  q.append(p.h ? `${p.h}：${p.a}` : p.a, el('em', '', ' と '), p.b);
+  s.append(el('small', '', sbBasho(j)), q); g.append(ue, s); b.appendChild(g); return b;
 }
 const sbBasho = (j) => `${whenOf(j.t)}　${j.n}局目・${j.turn}巡目`;
 function sbKumi(j) { const p = sbPair(j); return `${p.h ? `${p.h}：` : ''}${p.a} と ${p.b}`; }
@@ -225,12 +250,13 @@ function sbList(box) {
   const L = SB.L.slice().reverse(), go = SB.L.filter((j) => j.st === 'go'), fin = L.filter((j) => j.st !== 'go'), erabu = SB.M.filter((m) => m.done && m.te === -1 && !sbJobs(m, m.K).length && sbRec(m)).reverse();
   box.replaceChildren();
   if (sbKakenai) box.appendChild(el('p', 'sxn', '端末の置き場がいっぱいで、控えを残せていません。画面を閉じると、調べた物が消えます。'));
-  go.forEach((j) => { const b = sxRow(sbBasho(j), sbKumi(j), () => sbMiru(j)); b.dataset.sb = sbId(j); b.querySelector('.g').appendChild(el('small', 'sbs', sbSusumi(j))); box.appendChild(b); });
+  go.forEach((j) => { box.appendChild(sbGyo(j, sbKeiki(j, el('span', '')))); });
   if (go.length) box.appendChild(el('p', 'small', 'この画面やロビー、局の結果を開いている間に進みます。対局中は止まり、後で続きから始めます。'));
   erabu.slice(0, 6).forEach((m) => { const b = sxRow(`${whenOf(m.t)}　${m.n}局目`, '印を付けた場面。比べる手を選ぶと、調べ始めます', () => sbHiraku(m, true)); b.appendChild(el('span', 'fuda', '手を選ぶ')); box.appendChild(b); });
+  if (fin.length || !(go.length || erabu.length)) box.appendChild(sxHead('確かめた手', fin.length ? '時間をかけて比べた物だけ' : ''));
   fin.slice(0, sbShow).forEach((j) => {
-    const b = sxRow(sbBasho(j), sbKumi(j), () => sbMiru(j)), r = el('span', 'sbk');
-    if (j.st === 'done') { r.append(el('b', '', sbKotae(j)), el('span', '', sbSum(j).kind === 'say' ? sbHaba(j) : '')); b.append(r, el('span', 'fuda sbz', `確かめた・${sbKai(j.c * EV_CHUNK)}`)); } else { r.append(el('span', '', '比べられません')); b.append(r); }
+    const r = el('span', 'sbk'), b = sbGyo(j, r);
+    if (j.st === 'done') { const n = sbNara(j); r.append(el('b', '', n ? `選ぶなら「${n.te}」` : sbKotae(j)), el('span', 'fuda sbz', `確かめた・${sbKai(j.c * EV_CHUNK)}`)); r.appendChild(n ? el('small', '', sbSum(j).kind === 'none' ? 'ほとんど同じ' : '差は言い切れない') : suji(sbHaba(j))); } else { r.append(el('span', 'dame', '比べられません')); }
     if (j.mi) b.classList.add('mi');
     b.appendChild(el('span', 'ar', '›')); box.appendChild(b);
   });
@@ -243,8 +269,7 @@ function sbEgaku() {   // 開いている所だけ描き直す
   if (rv && !rv.quiz) drawActions();
 }
 function sbTick(j) {
-  const s = sbSusumi(j);
-  document.querySelectorAll('#tashika .sxr, #ask .sbp').forEach((b) => { if (b.dataset.sb === sbId(j)) { const x = b.classList.contains('sbp') ? b : b.querySelector('.sbs'); if (x) x.textContent = s; } });
+  document.querySelectorAll('#tashika .sbs, #ask .sbs').forEach((b) => { if (b.dataset.sb === sbId(j)) sbKeiki(j, b); });
 }
 // ---- 1つの答えの画面 ----
 let sbMite = null;
@@ -261,13 +286,14 @@ function sbMiru(j) {
   sbMite = j; if (j.mi) { delete j.mi; sbSave(); const t = $('tashika'); if (t && $('menu').classList.contains('on')) sbList(t); }
   const p = sbPair(j);
   askPanel('', (body) => {
-    const h = el('h2', '', `${j.n}局目・${j.turn}巡目 `); if (j.st === 'done') h.appendChild(el('span', 'fuda sbz', `確かめた・${sbKai(j.c * EV_CHUNK)}`)); body.appendChild(h);
+    const h = el('h2', 'sbt3', `${j.n}局目・${j.turn}巡目 `); if (j.st === 'done') h.appendChild(el('span', 'fuda sbz', `確かめた・${sbKai(j.c * EV_CHUNK)}`)); body.appendChild(h);
     sbBamen(j, body);
     if (j.q) body.appendChild(el('p', 'sbq', j.q));
-    if (j.st === 'go') { body.appendChild(el('p', 'sbo', sbKumi(j))); const s = el('p', 'sbp', sbSusumi(j)); s.dataset.sb = sbId(j); body.append(s, el('p', 'small', 'はっきりするまで、途中の数字は出しません。閉じても続きから進みます。')); return; }
+    if (j.st === 'go') { body.appendChild(el('p', 'sbo', sbKumi(j))); body.append(sbKeiki(j, el('p', 'sbp')), el('p', 'small', 'はっきりするまで、途中の数字は出しません。閉じても続きから進みます。')); return; }
     if (j.st === 'ng') { body.append(el('p', 'sbo', sbKumi(j)), el('p', '', j.say)); return; }
-    const v = sbSum(j), sp = riSplit(j.d48, j.n0), o = el('p', 'sbo', v.kind === 'say' ? `${p.h ? `${p.h}なら、` : ''}「${v.m > 0 ? p.a : p.b}」のほうが優位です` : v.kind === 'none' ? 'どちらを選んでも、ほとんど同じです' : `${sbKai(j.c * EV_CHUNK)}比べても、どちらとも言えません`);
+    const v = sbSum(j), sp = riSplit(j.d48, j.n0), o = el('p', `sbo${v.kind === 'say' ? '' : ' sbchi'}`, v.kind === 'say' ? `${p.h ? `${p.h}なら、` : ''}「${v.m > 0 ? p.a : p.b}」のほうが優位です` : v.kind === 'none' ? 'どちらを選んでも、ほとんど同じです' : `${sbKai(j.c * EV_CHUNK)}比べても、差は言い切れません`);
     o.appendChild(el('b', '', v.kind === 'say' ? `1局あたり ${sbHaba(j)}` : `差は ${sbHaba(j)}（「${v.m < 0 ? p.b : p.a}」から見て）`)); body.appendChild(o);
+    const n = sbNara(j); if (n) { const e = el('p', 'sbn'); e.append(el('b', '', `選ぶなら「${n.te}」`), el('span', '', n.why)); body.appendChild(e); }
     if (j.say) body.appendChild(el('p', 'sbw', j.say));
     if (sbKiri(j)) body.appendChild(el('p', 'sbw', 'リーチした人が牌を切った順番は、計算に入れていません。7をツモ切りした人の8（3なら2）だけは、この答えより当たりにくいと見てください。'));
     const T = el('table', 'sbt2'), tr = (c, x) => { const r = el('tr', c); x.forEach((z, i) => r.appendChild(el(i && c !== 'h' ? 'td' : 'th', '', z))); T.appendChild(r); }, pc = (x) => `${(100 * x / j.n0).toFixed(1)}%`;
@@ -276,13 +302,15 @@ function sbMiru(j) {
     body.appendChild(T);
     const g = v.m < 0 ? -1 : 1, nm = { 自分が和了: 'アガリ', 自分が放銃: '放銃', ツモられた: 'ツモられ', ほか: 'ほか' }, u = j.rows.filter((x) => x.kind === 'say').map((x) => `${nm[x.name] || x.name} ${x.m * g > 0 ? '+' : '−'}${Math.abs(x.m).toFixed(1)}枚`);
     if (v.kind === 'say' && u.length) body.appendChild(el('p', 'small', `優位な方から見た差の中身：${u.join('、')}`));
-    body.appendChild(el('p', 'small', `見えない牌を作り直し、同じ山で${(j.c * EV_CHUNK).toLocaleString()}回ずつ打った平均です（祝儀込み）。その後の打牌は、3人ともコンピュータが選びます。この局の結果とは別の物で、幅には、本当の差が10回のうち9回ほど入ります。${/この巡だけ/.test(j.na + j.nb) ? '「この巡だけダマ」は、次の巡から、手が替わった時などにリーチする事があります。' : ''}${/ずっとダマ/.test(j.na + j.nb) ? '「ずっとダマ」は、局の終わりまでリーチしません。' : ''}${j.e !== ENGINE_VER ? '前の版で調べた答えです。' : ''}`));
+    body.appendChild(el('p', 'small', `見えない牌を作り直し、同じ山で${(j.c * EV_CHUNK).toLocaleString()}回ずつ打った平均です（祝儀込み）。その後の打牌は、3人ともコンピュータが選びます。この局の結果とは別の物です。幅は、打った回数による誤差だけです。鳴くかどうかの差は、実際の手牌で打ち切った差と、平均ではほぼ合っていました。どの牌を切るかの差は、実際にはもっと小さい事があります。放銃は、実際より1〜2ポイント高めに出ます。${/この巡だけ/.test(j.na + j.nb) ? '「この巡だけダマ」は、次の巡から、手が替わった時などにリーチする事があります。' : ''}${/ずっとダマ/.test(j.na + j.nb) ? '「ずっとダマ」は、局の終わりまでリーチしません。' : ''}${j.e !== ENGINE_VER ? '前の版で調べた答えです。' : ''}`));
   }, (ft) => {
     ft.appendChild(btn('閉じる', 'primary big', sbTojiru));
     if (!(rv && rv.list[rv.pos] === j.K && sbHk(sbRvRec() || { seed: [] }) === sbHk(j))) ft.appendChild(btn('場面を見る', 'big', () => sbHiraku(j, false)));
     else ft.appendChild(btn('ほかの手と比べる', 'big', () => { sbMite = null; sbErabu(); }));
-    const x = btn(j.st === 'go' ? 'やめる' : '消す', 'pass big', () => { if (!x.dataset.k) { x.dataset.k = 1; x.textContent = j.st === 'go' ? '本当にやめる' : '本当に消す'; return; } SB.L = SB.L.filter((z) => z !== j); sbSave(); sbTojiru(); sbEgaku(); }); ft.appendChild(x);
+    let mada = 0;   // 続けて押している間は、「本当に」を受けない
+    const x = btn(j.st === 'go' ? 'やめる' : '消す', 'pass big kesu', () => { const n = performance.now(); if (x.dataset.k && n < mada) { mada = n + 400; return; } if (!x.dataset.k) { mada = n + 400; x.dataset.k = 1; x.textContent = j.st === 'go' ? '本当にやめる' : '本当に消す'; return; } SB.L = SB.L.filter((z) => z !== j); sbSave(); sbTojiru(); sbEgaku(); }); ft.appendChild(x);
   });
+  $('ask').classList.add('cho');
 }
 // 場面を、振り返りの画面で開く。erabu＝続けて、比べる手を選ぶ
 function sbHiraku(m, erabu) {
@@ -307,8 +335,8 @@ function sbErabu() {
   const hoka = kd !== 1 ? (kd === 2 ? [1, ...(S.pkan ? [2] : []), 0] : [1, 0]) : S.opts ? [...S.opts.ankan.map((k) => 5000 + k), ...S.opts.kakan.map((k) => 6000 + k), ...(S.manual && !S.pafter ? S.players[S.human].hand.filter((t) => tileKind(t) === 23).slice(0, 1).map((t) => 7000 + t) : []), ...(rich && !S.players[S.human].riichi ? [EV_ORI] : [])] : [];
   sbMite = null;
   let memo = '';
-  const egaku = () => askPanel('', (body) => {
-    body.appendChild(el('h2', '', '比べる手を2つ選ぶ')).appendChild(el('small', '', `　${rv.label}・${rv.turn}巡目${S.status > 1 ? `・${S.pfrom >= 0 ? `${seatName(S.pfrom)}の` : 'ツモ '}${tileLabel(S.ptile)}` : ''}`));
+  const egaku = () => { askPanel('', (body) => {
+    body.appendChild(el('h2', 'sbt3', '比べる手を2つ選ぶ')).appendChild(el('small', '', `　${rv.label}・${rv.turn}巡目${S.status > 1 ? `・${S.pfrom >= 0 ? `${seatName(S.pfrom)}の` : 'ツモ '}${tileLabel(S.ptile)}` : ''}`));
     [0, 1].forEach((i) => {
       const c = e[i], box = el('div', 'sbe'), hai = c >= 0 ? sbHai(c) : -1, cur = kd === 1 && hai >= 0 ? T.find((v) => same(v.t, hai)) : null;
       box.appendChild(el('b', '', `${i ? '2' : '1'}つ目${c === rec.decs[K] ? '（あなたの手）' : c >= 0 && rec.sugs[K] >= 0 && sameChoice(c, rec.sugs[K], kd) ? '（ミオの手）' : ''}`));
@@ -332,7 +360,7 @@ function sbErabu() {
       sbSave(); sbMiru(j); drawActions();
     }, !ok));
     ft.appendChild(btn('やめる', 'big', sbTojiru));
-  });
+  }); $('ask').classList.add('cho'); };
   egaku();
 }
 // ---- 振り返りと、局の結果からの入口 ----

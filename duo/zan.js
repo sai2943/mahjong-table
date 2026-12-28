@@ -35,7 +35,8 @@ if (ZANMODE) zanArt();
 const zanKind = (t) => (t < 108 ? t >> 2 : 27);
 const DUO_HI = {
   'duo-g': { na: '緑ぽっちの日', usagi: ['black', 'black', 'black', 'gold'], midori: true, ym: 'ロン10枚・ツモ5枚ずつ', bun: '白ぽっち1枚と緑ぽっち1枚。ウサギは黒3枚と金1枚。役満の祝儀はロン10枚、ツモ5枚ずつ。' },
-  'duo-25': { na: 'お正月の虹の日', usagi: ['black', 'black', 'gold', 'rainbow'], midori: false, ym: 'ロン25枚・ツモ25枚ずつ', bun: '白ぽっち1枚、緑ぽっちは無し。ウサギは黒2枚・金1枚・虹1枚。役満の祝儀25枚ずつは、お正月（1月3日）の決まり。' } };
+  duo: { na: '虹の日', usagi: ['black', 'black', 'gold', 'rainbow'], midori: false, ym: 'ロン10枚・ツモ5枚ずつ', bun: '白ぽっち1枚、緑ぽっちは無し。ウサギは黒2枚・金1枚・虹1枚。役満の祝儀はロン10枚、ツモ5枚ずつ。' },
+  'duo-25': { na: 'お正月の虹の日', usagi: ['black', 'black', 'gold', 'rainbow'], midori: false, ym: 'ロン25枚・ツモ25枚ずつ', bun: '牌は虹の日と同じ。役満の祝儀だけ、ロンもツモも25枚ずつ。お正月（1月3日）の決まり。' } };
 const DUO_HI_KEY = 'tsuki.duo.hi', DUO_AITE = 151, DUO_MAI = 2;
 let duoHi = 'duo-g';
 try { const v = localStorage.getItem(DUO_HI_KEY); if (DUO_HI[v]) duoHi = v; } catch (e) {   }
@@ -152,10 +153,10 @@ function zanLastTap() {
 function duoSet(r) { if (!DUO_HI[r]) return; duoHi = r; }
 function duoErabu() {
   document.getElementById('duohi')?.remove();
-  const box = el('div', 'duohi'), row = el('div', 'dhr'), at = performance.now(); let mae = at, ok = false; box.id = 'duohi';
+  const box = el('div', 'duohi'), row = el('div', 'dhr san'), at = performance.now(); let mae = at, ok = false; box.id = 'duohi';
   box.addEventListener('pointerdown', (e) => { ok = e.timeStamp - mae > 500 || e.timeStamp - at > 4000; mae = e.timeStamp; }, true);      // ロビーの「打つ」の連打で、日が決まらないように
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'DUO の日を選ぶ');
-  box.append(el('b', 'dht', 'どちらの DUO で打ちますか'), row);
+  box.append(el('b', 'dht', 'どの DUO で打ちますか'), row);
   Object.keys(DUO_HI).forEach((r) => {
     const d = DUO_HI[r], b = el('button', 'dhb' + (r === duoHi ? ' mae' : '')), u = el('span', 'dhu'); b.type = 'button'; b.dataset.hi = r;
     const moto = duoHi; duoHi = r; [108, 109, 110, 111].concat(d.midori ? [98, 99] : [99]).forEach((t) => u.appendChild(tileEl(t, ''))); duoHi = moto;
@@ -163,9 +164,12 @@ function duoErabu() {
     b.addEventListener('click', (e) => { if ((e.detail && !ok) || box.dataset.osu) return; box.dataset.osu = '1'; duoSet(r); try { localStorage.setItem(DUO_HI_KEY, r); } catch (x) {   } renStart(e); zanBegin(); box.remove(); relayout(); draw(); });
     row.appendChild(b);
   });
+  let duoMayoi = null; const duoSita = el('div', 'dhs');
+  if (sbKazu()) { const q = el('button', 'dhl', `迷った場面 ${sbKazu()}`); q.type = 'button'; q.addEventListener('click', (e) => { if (e.detail && !ok) return; sbIchiran(); }); duoMayoi = q; }
   const l = el('button', 'dhl', '五等のロビーへ'); l.type = 'button'; l.addEventListener('click', () => zanGo(false));
   box.append(el('p', '', '35,000点持ちの東南戦。1着から順に +20・0・−20 と、1着に +15。祝儀1枚は2,000点として足します。'),
-    el('p', 'dhk', '試しの卓です。ふだんの虹の日（役満はロン10枚、ツモ5枚ずつ）は、まだ打てません。仮の決まり：お正月に変わるのは役満の枚数だけ。責任払いの25枚は、放銃した人が13枚、責任者が12枚。青の牌とウサギの絵も仮。ヒントと振り返りは無し。'), l);
+    el('p', 'dhk', '試しの卓です。仮の決まり：2つの虹の日の違いは役満の枚数だけ。お正月の責任払いの25枚は、放銃した人が13枚、責任者が12枚。青の牌とウサギの絵も仮。ヒントは無し。'), duoSita);
+  if (duoMayoi) duoSita.append(duoMayoi); duoSita.append(l);
   document.body.appendChild(box);
 }
 function zanBegin() {
@@ -243,6 +247,7 @@ function zanNext(yame) {
   if (zanEnd) { zanShowEnd(); return; }
   if (!S || S.status !== 0) return;
   if (ZH.askYame() && yame === undefined) { showResult(); return; }
+  sbOsame();
   const r = ZH.next(yame ? 1 : 0);
   if (!r) return;
   if (!r.saved) flash('この端末に記録を書けませんでした', 5000);
@@ -251,7 +256,7 @@ function zanNext(yame) {
 function zanState(s) {
   s.manual = false; s.sugPull = -1;
   if (s.opts) { const a = new Int32Array(ex.memory.buffer, ex.api_state(), ST.SIZE); s.opts.tiles.forEach((v, j) => { v.oonly = a[ST.OPT + ST.O_TILE + j * ST.O_TSIZE + 1] === 16; }); }
-  if (zanCond) s.ten = { pts: [0, 1, 2].map((i) => zanCond.pts[i] + s.delta[i]), kyoku: ZAN_KYOKU[zanCond.ky], kiya: ZH.live() ? ZH.live().half.kiya : zanEnd ? zanEnd.kiya : 0 };
+  if (zanCond) s.ten = { pts: [0, 1, 2].map((i) => zanCond.pts[i] + s.delta[i]), kyoku: ZAN_KYOKU[zanCond.ky], kiya: sbKiya() >= 0 ? sbKiya() : ZH.live() ? ZH.live().half.kiya : zanEnd ? zanEnd.kiya : 0 };
   return s;
 }
 const zanX = () => Array.from(new Int32Array(ex.memory.buffer, ex.api_extra(), 21 + 18));
@@ -316,7 +321,7 @@ function zanShowResult() {
   const act = ask ? [{ id: 'yameru', text: v.wins.length ? '和了やめで終わる' : 'テンパイやめで終わる', go: () => zanNext(1) }, { id: 'tsuzuku', text: '続ける', go: () => zanNext(0) }] : [{ id: 'tsugi', text: '次へ', go: () => zanNext(0) }];
   act.push({ id: 'last', text: 'ラストゲーム', on: zanLast, go: zanLastTap });
   act.push({ id: 'taku', text: '卓を見る', go: () => { closeSheet(); draw(); } });
-  const nd = zanKaiOk() ? zanDiff().length : 0; if (nd) act.push({ id: 'furikaeri', text: `振り返り ${nd}手`, go: () => zanFurikaeri() });
+  sbOsame(); const nd = sbMarks(sbLive()).length; if (G.decs.length) act.push({ id: 'furikaeri', text: nd ? `迷った場面 ${nd}` : '場面を調べる', go: () => sbHirakuLive() });
   window.__zanKyoku = v;
   const box = zanSheet('zkyoku');
   if (typeof window.zanResult === 'function') { window.zanResult(box, v, act); return; }
@@ -325,6 +330,7 @@ function zanShowResult() {
 }
 function zanShowEnd() {
   const v = zanHan(zanEnd, zanNames()), act = [{ id: 'tsugi', text: '次の半荘', go: () => { closeSheet(); duoErabu(); } }, { id: 'lobby', text: 'ロビーへ', go: () => zanGo(false) }];
+  if (sbKazu()) act.push({ id: 'furikaeri', text: `迷った場面 ${sbKazu()}`, go: () => sbIchiran() });
   if (zanLast) act[1] = { id: 'owaru', text: 'ロビーへ', go: () => zanGo(false) };
   window.__zanHan = v;
   const box = zanSheet('zowari');
@@ -340,7 +346,8 @@ function zanTable(box, title, lines, head, rows, act) {
 function zanMenu() {
   const box = zanSheet('zmenu'), v = ZH.stats(duoHi);
   const act = [{ id: 'tsugi', text: '卓に戻る', go: () => { closeSheet(); draw(); if (zanEnd) zanShowEnd(); } }, { id: 'lobby', text: 'ロビーへ（続きは残る）', go: () => zanGo(false) }];
-  zanTable(box, `DUO（試し）　${duoNow().na}`, [duoNow().bun, v.n ? `この日の終わった半荘 ${v.n}、平均着順 ${v.rank.toFixed(2)}、途中でやめた半荘 ${v.quit}` : 'この日の終わった半荘は、まだありません', '相手は、点差と着順を見ずに打ちます。ヒントと振り返りは、まだありません。'], [], [], act);
+  if (sbKazu()) act.push({ id: 'mayoi', text: `迷った場面 ${sbKazu()}`, go: () => sbIchiran() });
+  zanTable(box, `DUO（試し）　${duoNow().na}`, [duoNow().bun, v.n ? `この日の終わった半荘 ${v.n}、平均着順 ${v.rank.toFixed(2)}、途中でやめた半荘 ${v.quit}` : 'この日の終わった半荘は、まだありません', '相手は、点差と着順を見ずに打ちます。迷った時は「迷った」を押すと、局の後で2つの手を打ち比べられます。ヒントはまだありません。'], [], [], act);
   const q = btn('この半荘をやめる', 'pass big', () => { if (q.dataset.armed !== '1') { q.dataset.armed = '1'; setText(q, 'もう一度押すと、やめます'); return; } if (!zanYame()) { q.dataset.armed = ''; setText(q, 'この半荘をやめる'); flash(ZAN_YAMENAI, 8000); return; } zanGo(false); });
   if (!zanEnd) $('sheetfoot').firstChild.appendChild(q);
 }

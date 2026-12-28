@@ -77,7 +77,7 @@ window.YOBA = (() => {
     const h = ima();
     if (!h || !say || say.querySelector('.rbyoba')) return;
     const b = mk('button', 'rbyoba'); b.type = 'button';
-    b.append('レイの夜話');
+    b.append(...[...'レイの夜話'].map((c) => mk('i', '', c)));   // 縦の画面では、1字ずつ下へ積む
     b.setAttribute('aria-label', `夜話「${h.dai}」を読む`);
     b.addEventListener('click', () => hiraku(h));
     say.appendChild(b);

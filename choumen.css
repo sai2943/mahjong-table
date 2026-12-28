@@ -1,0 +1,183 @@
+/* 「成績と設定」の枠（成績・解析・見直し・設定）と、一打の解析の結果・手選び、局を見直す時の二手の札。
+   寸法は美術見本（912×420・667×375・420×912）に合わせる。機能と文は app.js・shirabe.js */
+#menu, #ask.cho, .rvd, .rvh, #info .rvline { --serif: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", "Noto Serif JP", serif; }
+#menu, #ask.cho {
+  --paper: #f9f0da; --paper-ink: #252f36; --paper-line: #9c81594f; --sxs: #535a59; --sxg: #114c4c; --aka: #972f20; --kei: #846a4580; --kin: #f4d08f;
+  --bar: 53px; --yoko: max(var(--sal), var(--sar), clamp(14px, 2.4vw, 32px)); --g: clamp(14px, 2.2vw, 24px);
+  --shi: repeating-linear-gradient(7deg, #71512704 0 1px, transparent 1.4px 5px), repeating-linear-gradient(94deg, #7b441304 0 .6px, transparent .8px 3px);
+  --kami: var(--shi), linear-gradient(100deg, #fcf5e2, #f9f0da 62%, #f1e3c7);
+  --nunoji: repeating-linear-gradient(93deg, transparent 0 2px, #daebef0a 2px 3px), repeating-linear-gradient(5deg, #d4e4cf07 0 1px, transparent 1px 3px), radial-gradient(ellipse at 30% 20%, #245458, #103941 72%, #0d3138);
+  background: #0c1722; color: var(--paper-ink); isolation: isolate; overflow: hidden;
+}
+/* 地：雨の夜の窓 */
+#menu::before, #ask.cho::before { content: ""; position: absolute; inset: 0; z-index: -2; background: linear-gradient(180deg, #07122355, #0b10192e 45%, #07101999), url(mado_ame.webp) center 53% / cover no-repeat; pointer-events: none; }
+/* ---- 上の帯 ---- */
+#menu.on { display: grid; grid-template: calc(var(--bar) + var(--sat)) minmax(0, 1fr) / auto minmax(0, 1fr) auto; background: linear-gradient(#091725, #0b1724) 0 0 / 100% calc(var(--bar) + var(--sat)) no-repeat, #0c1722; }
+#menu.on::before { top: calc(var(--bar) + var(--sat)); box-shadow: 0 -1px #f6d49f61; }
+#menu > .foot { display: contents; }
+#menu #tolobby, #menu #menuclose, #menu .mtabs { grid-row: 1; align-self: end; height: var(--bar); min-height: 44px; margin: 0; }
+#menu #tolobby { grid-column: 1; width: auto; min-width: 44px; margin-left: calc(var(--yoko) - 4px); padding: 0 4px; border: 0; border-radius: 2px; background: none; color: #fff1d9; font-size: 14px; font-weight: 500; letter-spacing: .05em; white-space: nowrap; }
+#menu #menuclose { grid-column: 3; width: auto; min-width: 44px; height: 44px; align-self: end; margin: 0 var(--yoko) calc((var(--bar) - 44px) / 2) 0; padding: 0 14px; border: 0; border-radius: 2px; background: #45301b9e; box-shadow: inset 0 0 0 1px #daad6b85; color: #ffde9e; font-size: 14px; font-weight: 600; letter-spacing: .05em; white-space: nowrap; }
+#menu .mtabs { grid-column: 2; position: static; display: flex; flex-direction: row; justify-content: center; gap: clamp(2px, 1.25vw, 17px); padding: 0; background: none; border: 0; overflow: visible; }
+#menu .mtabs button { flex: none; height: 100%; min-width: 44px; min-height: 44px; padding: 0 clamp(5px, 1.5vw, 14px); border: 0; border-radius: 0; background: none; color: #fff1d9; font-size: 15px; font-weight: 500; letter-spacing: .065em; text-align: center; white-space: nowrap; }
+#menu .mtabs button.on { background: linear-gradient(transparent, #a5773440); border: 0; box-shadow: inset 0 -2px #edbb6a; color: #ffdc99; font-weight: 700; }
+#menu :is(#tolobby, #menuclose, .mtabs button):active { background: #a5773455; }
+/* ---- 紙。中だけが動く ---- */
+#menu > .inner, #ask.cho > .inner { box-sizing: border-box; min-width: 0; min-height: 0; max-width: none; margin: 0; overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: #98744870 transparent; }
+#menu > .inner { grid-column: 1 / 4; grid-row: 2; display: flex; flex-direction: column; width: calc(100% - 2 * var(--yoko)); max-width: 1000px; max-height: 560px; justify-self: center; align-self: stretch; margin: 14px 0 max(18px, var(--sab)); padding: 6px var(--g) 8px;
+  border: 5px solid transparent; border-radius: 3px; background: var(--kami) border-box; box-shadow: inset 0 0 0 1px #af8d614f, 0 1px 0 #d7bb83, 0 3px 0 #a5834f, 0 9px 25px #060708a3; }
+/* 成績と見直しは、綴じた帳面 */
+#menu:is([data-tab="st"], [data-tab="past"]) > .inner { --ito: linear-gradient(#ffefb2, #a88758); border-left-width: 24px; padding-left: calc(var(--g) * .75); border-radius: 2px 6px 4px 2px;
+  background: var(--ito) 0 9% / 14px 3px no-repeat border-box, var(--ito) 0 36.5% / 14px 3px no-repeat border-box, var(--ito) 0 63.5% / 14px 3px no-repeat border-box, var(--ito) 0 91% / 14px 3px no-repeat border-box,
+    linear-gradient(90deg, #dcc196, #fff3d5 55%, #b18d57 77%, #faeacd 80%, #67431e20 91%, transparent) 0 0 / 22px 100% no-repeat border-box, var(--kami) border-box;
+  box-shadow: inset 0 0 0 1px #af8d614f, 0 1px 0 #d7bb83, 0 2px 0 #665137, 0 3px 0 #c29f67, 0 5px 0 #193835, 0 7px 0 #132d30, 0 11px 25px #060708a3; }
+#menu .mtab { flex: 1 0 auto; gap: 0; }
+/* ---- 見出し・行・札 ---- */
+#menu .sx h3 { margin: 0; font: 700 18px/1.35 var(--serif); letter-spacing: .08em; color: var(--sxg); }
+#menu .sx h3 small { font-size: 13px; font-weight: 400; letter-spacing: .02em; color: var(--sxs); }
+#menu .sx h3 small, #menu .chh .cht, #menu .sx h4 { font-family: -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", sans-serif; }
+#menu .mtab:not([data-t="set"]) .sxr { border: 0; border-bottom: 1px solid var(--kei); border-radius: 0; background: none; padding: 8px 2px; min-height: 52px; }
+#menu .mtab:not([data-t="set"]) button.sxr:active { background: #bc8d4826; }
+#menu .sxr .ar { color: #94703e; font: 22px/1 Georgia, serif; }
+#menu .fuda, #ask.cho .fuda { border-radius: 2px; padding: 0 6px; font-size: 12px; line-height: 19px; letter-spacing: .04em; font-weight: 600; }
+#menu .sxn { border: 0; border-bottom: 1px solid var(--kei); border-radius: 0; padding: 10px 0 12px; font-size: 14px; line-height: 1.6; color: var(--sxs); }
+#menu .mtab:not([data-t="set"]) .plain { min-height: 44px; border: 1px solid var(--kei); border-radius: 2px; background: #ead9b866; color: var(--paper-ink); }
+#menu details.oku { border-top: 0; } #menu details.oku > summary { font-weight: 700; padding: 8px 2px; }
+#menu .mtab[data-t="set"] .sx { gap: 7px; } #menu .mtab[data-t="set"] .sx h3 { font-size: 16px; } #menu .mtab[data-t="set"] { padding-top: 6px; }
+.suji { font-weight: 600; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; } .suji i { font-style: normal; } .suji .fu { margin-right: .04em; font-weight: 700; } .suji .tan { padding-left: .12em; font-size: .68em; font-weight: 500; }
+#menu .suji.pos { color: #095554; } #menu .suji.neg { color: var(--aka); }
+/* ---- 成績 ---- */
+#stats { flex: 1 0 auto; justify-content: space-between; }
+.chh { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 14px; padding: 8px 0 7px; border-bottom: 3px double var(--kei); }
+.chh .cht { display: flex; align-items: baseline; gap: 10px; margin-left: auto; font-size: 14px; font-weight: 600; white-space: nowrap; } .chh .cht .suji { font-size: 28px; line-height: 1.2; }
+#menu .chh .chm { display: inline-block; margin-left: 4px; font-weight: 600; color: #7a4a14; }
+#menu .nums { border: 0; border-radius: 0; background: none; padding: 10px 0; }
+#menu .nums > div { padding: 0 8px; border-color: var(--kei); text-align: center; } #menu .nums > div:first-child { padding-left: 0; text-align: left; }
+#menu .nums span { font-size: 13.5px; line-height: 1.5; color: var(--sxs); } #menu .nums > div > span:first-child { color: #34444d; font-size: 14px; } #menu .nums b { font-size: 25px; line-height: 1.32; font-weight: 600; } #menu .nums .usu b { color: #5f6e6c; font-size: 22px; line-height: 1.5; font-weight: 500; }
+.chd { display: flex; align-items: center; gap: 18px; padding: 9px 0; border-top: 1px solid var(--kei); } .chd > h3 { flex: none; min-width: 118px; } .chd > .sxr { flex: 1; width: auto; min-width: 0; }
+.chd.ima { border-top: 3px double var(--kei); }
+#menu .mtab[data-t="st"] .sxr.nuno { min-height: 58px; padding: 8px 16px; border: 0; border-radius: 2px; background: linear-gradient(90deg, #dcc3996e 50%, transparent 0) 4px 4px / 6px 1px repeat-x content-box, var(--nunoji); box-shadow: inset 0 0 0 1px #112d35, inset 0 0 0 4px #1a454c, inset 0 0 0 5px #dcc39959, 0 2px 2px #45291232; color: #fff2d7; }
+#menu .mtab[data-t="st"] .sxr.nuno { background: var(--nunoji); } #menu .mtab[data-t="st"] button.nuno:active { filter: brightness(1.15); }
+#menu .nuno .g b { font: 700 17px/1.5 var(--serif); letter-spacing: .045em; } #menu .nuno .g small { color: #f7eacc; font-size: 13px; line-height: 1.5; } #menu .nuno .fuda { color: #ffe0a6; } #menu .nuno .ar { color: #ffdb93; font-size: 26px; }
+#menu .mtab[data-t="st"] .sxr.seki3 { gap: 0; padding: 0; border: 0; min-height: 34px; } .seki3 > span { flex: 1; display: flex; align-items: baseline; justify-content: center; gap: 10px; white-space: nowrap; font-size: 15px; font-weight: 600; } .seki3 > span + span { border-left: 1px solid var(--kei); } .seki3 .suji { font-size: 20px; line-height: 1.4; }
+#stats > .small { margin: 0; padding: 0 0 8px; font-size: 12.5px; color: var(--sxs); }
+/* 記録が0の時・確認できていない時・つないでいる時を、形でも分ける */
+.chz { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 18px; margin: 0; padding: 14px 14px 14px 16px; border-left: 3px solid #1c6659; background: linear-gradient(90deg, #cfe3d366, transparent); font-size: 14px; line-height: 1.6; }
+.chz b { font-size: 16px; color: #14574c; } .chz b:first-child:not(:last-child) { font-size: 20px; } #pastlist .chz b { font-size: 16px; } #pastlist .chz { margin-top: 10px; }
+.chz.mada { border-left: 6px double #9a5415; background: linear-gradient(90deg, #f3ddb088, transparent); } .chz.mada b { color: #7a4007; } .chz.matsu { border-left-color: #7b8684; background: none; } .chz.matsu b { color: var(--sxs); }
+#menu #sync[data-st="ng"], #menu #sync[data-st="err"] { padding: 9px 12px; border-left: 6px double #9a5415; background: linear-gradient(90deg, #f3ddb088, transparent); line-height: 1.7; } #menu #sync[data-st="err"] b { color: #7a4007; }
+#menu #sync[data-st="ng"] { border-left-color: var(--aka); background: linear-gradient(90deg, #efc9b988, transparent); } #menu #sync[data-st="ng"] b { color: var(--aka); font-size: 1.06em; }
+/* ---- 見直し ---- */
+#menu .mtab:is([data-t="past"], [data-t="ask"]) > h3 { padding: 9px 0 7px; } #menu .mtab[data-t="past"] > h3 { border-bottom: 3px double var(--kei); }
+#pastlist .g b, #ayalist .g b { font-weight: 600; font-size: 15px; } #pastlist .suji { min-width: 4.6em; font-size: 19px; text-align: right; }
+#pastlist .plain, #tashika .plain, #ayalist .plain { margin-top: 10px; }
+/* ---- 解析：左にミオと題、右に紙 ---- */
+#menu[data-tab="ask"], #ask.cho { --kw: min(56.5vw, 620px); --hidari: calc(100% - var(--kw) - var(--yoko)); }
+#menu[data-tab="ask"]::before, #ask.cho::before { background: linear-gradient(90deg, transparent, #040b16b8 74%), linear-gradient(0deg, #07111fd1, transparent 55%), url(mado_ame.webp) 0 0 / auto 132% no-repeat; }
+#menu[data-tab="ask"]::after, #ask.cho::after { content: "一打の解析"; position: absolute; z-index: -1; left: 0; bottom: 0; width: var(--hidari); height: calc(100% - var(--bar) - var(--sat) - 6px); display: flex; align-items: flex-end; justify-content: center; box-sizing: border-box; padding: 0 0 20px calc(var(--sal) * .5); pointer-events: none;
+  background: linear-gradient(90deg, transparent, #debb83 25%, #ffe2a7 50%, #debb83 75%, transparent) calc(50% + var(--sal) * .25) calc(100% - 20px) / 160px 1px no-repeat, linear-gradient(0deg, #060d18, #061224ae 12%, transparent 32%), url(mio.webp) calc(50% + var(--sal) * .25) 100% / auto 100% no-repeat;
+  color: #ffedcb; font: 600 clamp(20px, 3vw, 31px)/1.7 var(--serif); letter-spacing: .17em; text-shadow: 0 2px 6px #010612, 0 0 18px #090d15; white-space: nowrap; }
+#menu[data-tab="ask"] > .inner { justify-self: end; width: var(--kw); margin-right: var(--yoko); }
+#tashika { padding-top: 2px; } #menu #tashika h3 { padding: 9px 0 6px; border-bottom: 3px double #135951a6; }
+#tashika > .small { margin: 0; padding: 8px 0 10px; font-size: 13px; line-height: 1.55; color: var(--sxs); }
+#menu .mtab[data-t="ask"] #tashika .sxr { padding: 9px 2px; }
+.sbg2 .g { display: flex; flex-direction: column; gap: 3px; }
+.sbf { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 12px; } .sxr .sbf small { font-size: 13px; } .kumi { margin-left: auto; font: 700 16px/1.5 var(--serif); letter-spacing: .03em; } .kumi em { font: 400 13px/1 -apple-system, "Hiragino Sans", "Noto Sans CJK JP", sans-serif; color: var(--sxs); margin: 0 3px; }
+/* 途中：進み具合だけ。茶の棒 */
+.sbs { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 14px; margin: 0; color: #894015; } #tashika .sxr .g .sbs { color: #894015; }
+.sbs .kan { font: 700 16px/1.45 var(--serif); letter-spacing: .06em; } .sbs .kan .suji { margin-left: 10px; font-size: 21px; font-family: -apple-system, "Hiragino Sans", "Noto Sans CJK JP", sans-serif; letter-spacing: 0; }
+.sbs .kai { font-size: 13px; color: var(--sxs); font-variant-numeric: tabular-nums; white-space: nowrap; } .sbs .kai b { font-size: 15px; color: #894015; } .sbs .kan { white-space: nowrap; } .sbs .kai small, .sxr .g .sbs .kai small { display: inline; margin-left: 10px; font-size: 13px; }
+.sbs .kbo { grid-column: 1 / 3; height: 3px; background: #bd975e40; overflow: hidden; } .sbs .kbo i { display: block; height: 100%; background: #a45420; } .sbs .kfu { grid-column: 1 / 3; font-size: 12.5px; color: var(--sxs); }
+.sbs.matsu .kan, .sbs.matsu .kai b, #tashika .sxr .g .sbs.matsu { color: #645c52; } .sbs.matsu .kan, .sbs.matsu .kan .suji, .sbs.matsu .kai b { font-size: 14px; } .sbs.matsu .kbo { height: 1px; }
+/* 確かめた物：緑の答えと、確かめた回数の札 */
+#menu #tashika .sbk { display: flex; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 2px 10px; max-width: none; text-align: left; font-size: 14px; } #menu #tashika .sbk > b { font: 700 18px/1.45 var(--serif); letter-spacing: .03em; color: #135951; } #menu #tashika .sbk > .suji { margin-left: auto; font: 700 18px/1.4 -apple-system, "Hiragino Sans", "Noto Sans CJK JP", sans-serif; letter-spacing: 0; } #tashika .sbk .dame { color: var(--sxs); }
+.sbz { color: #135951; } #menu #tashika .mi { border-color: var(--kei); box-shadow: inset 3px 0 0 #135951; padding-left: 10px; }
+#menu .mtab[data-t="ask"] > h3 { margin-top: 8px; border-bottom: 1px solid var(--kei); } #menu .mtab[data-t="ask"] > h3 small { font-size: 12.5px; } #ayalist .sxn { border: 0; }
+#ayalist .te { font-size: 13px; }
+/* ---- 1つの答え・比べる手を選ぶ：同じ左右。下にボタン ---- */
+#ask.cho { --kw: min(64.5vw, 690px); --g: 18px; --shita: 62px; }
+#ask.cho.on { display: grid; grid-template: minmax(0, 1fr) var(--shita) / minmax(0, 1fr) var(--kw) var(--yoko); padding: calc(12px + var(--sat)) 0 max(14px, var(--sab)); box-sizing: border-box; }
+#ask.cho::after { height: min(calc(100% - 8px), 82vh); }
+#ask.cho > .inner { position: relative; z-index: 1; grid-area: 1 / 2; display: flex; flex-direction: column; gap: 5px; width: auto; padding: 4px var(--g) 8px; border: 5px solid transparent; border-bottom: 0; border-radius: 3px 3px 0 0; background: var(--kami) border-box; box-shadow: inset 1px 1px 0 #af8d614f, inset -1px 0 0 #af8d614f, 0 0 0 1px #c8a970; }
+#ask.cho > .foot { grid-area: 2 / 2; position: static; order: 0; display: flex; flex-flow: row nowrap; align-items: center; justify-content: flex-start; gap: 8px; min-height: 0; padding: 0 calc(var(--g) + 5px); border: 0; border-radius: 0 0 3px 3px; background: linear-gradient(var(--kei), var(--kei)) 50% 0 / calc(100% - 2 * var(--g)) 1px no-repeat, var(--kami); box-shadow: 0 1px 0 #d7bb83, 0 3px 0 #a5834f, 0 9px 20px #060708a3; }
+#ask.cho > .foot .act { flex: none; width: auto; min-width: 84px; max-width: none; min-height: 44px; margin: 0; padding: 0 16px; border: 1px solid var(--kei); border-radius: 2px; background: #ead9b899; color: var(--paper-ink); font-size: 14px; font-weight: 600; letter-spacing: .03em; white-space: nowrap; }
+#ask.cho > .foot .act.primary { border-color: #183033; background: #163c42; color: #fffbec; box-shadow: inset 0 0 0 2px #244949, inset 0 0 0 3px #d4b174aa; } #ask.cho > .foot .act:disabled { opacity: .55; }
+#ask.cho > .foot .kesu { margin-left: auto; border-color: transparent; background: none; color: #863828; font-weight: 500; } #ask.cho > .foot .kesu[data-k] { border-color: currentColor; background: #f1dcca; color: #7a2316; font-weight: 700; }
+#ask.cho .sbt3 { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 10px; padding: 5px 0 6px; border-bottom: 1px solid var(--kei); font: 700 18px/1.45 var(--serif); letter-spacing: .06em; } #ask.cho .sbt3 small { font: 400 13px/1.5 -apple-system, "Hiragino Sans", "Noto Sans CJK JP", sans-serif; letter-spacing: 0; color: var(--sxs); }
+#ask.cho .sbt3 .fuda { font-family: -apple-system, "Hiragino Sans", "Noto Sans CJK JP", sans-serif; }
+#ask.cho .small { color: var(--sxs); font-size: 12.5px; line-height: 1.6; } #ask.cho .sbb { gap: 4px 12px; padding: 4px 0; }
+#ask.cho .sbo { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 12px; margin: 2px 0; font: 700 18px/1.5 var(--serif); color: #135951; } #ask.cho .sbo b { display: inline; font: 700 17px/1.5 -apple-system, "Hiragino Sans", "Noto Sans CJK JP", sans-serif; }
+/* 1.06.231：「選ぶなら」（差を言い切れない時の答え）を、この帳面の字にそろえる */
+#menu #tashika .sbk > small { margin-left: auto; font-size: 13px; color: var(--sxs); }
+#ask.cho .sbchi b { font-size: 14px; font-weight: 500; } #ask.cho .sbn { margin: 2px 0 4px; } #ask.cho .sbn b { font: 700 20px/1.45 var(--serif); color: #135951; }
+#ask.cho .sbw { margin: 0; line-height: 1.6; } #ask.cho .sbq { border-color: #a07c4f; } #ask.cho .sbp { margin: 4px 0 6px; }
+#ask.cho .sbt2 { max-width: none; margin: 4px 0; } #ask.cho .sbt2 :is(th, td) { border-block: 1px solid #a07c4f47; padding: 4px; } #ask.cho .sbt2 .k > * { color: #135951; background: #4a947214; }
+#ask.cho .sbe { margin: 2px 0; } #ask.cho .askpick { gap: 2px 0; } #ask.cho .pickt { border-radius: 2px; } #ask.cho .pickt.on { outline: 0; border-color: transparent; background: #bd975e40; box-shadow: inset 0 0 0 2px #894015; }
+#ask.cho .sbi { min-height: 44px; border-radius: 2px; border-color: var(--kei); background: none; } #ask.cho .sbi.on { background: #163c42; border-color: #163c42; }
+#ask.cho .askq.sbm { flex: none; min-height: 44px; height: 44px; border-radius: 2px; border-color: var(--kei); background: #fffaf066; color: var(--paper-ink); }
+/* ---- 低い横（667×375 など） ---- */
+@media (orientation: landscape) and (max-width: 805px), (orientation: landscape) and (max-height: 400px) {
+  #menu, #ask.cho { --bar: 48px; --g: 14px; }
+  #menu > .inner { margin-top: 10px; margin-bottom: max(13px, var(--sab)); padding-block: 2px 4px; }
+  #menu .mtabs button { font-size: 14px; }
+  .chh { padding: 5px 0 4px; } .chh .cht .suji { font-size: 23px; } #menu .nums { padding: 7px 0; } #menu .nums b { font-size: 21px; } #menu .nums .usu b { font-size: 19px; } #menu .nums > div > span:first-child, #menu .nums span { font-size: 13px; }
+  .chd { gap: 12px; padding: 7px 0; } .chd > h3 { min-width: 84px; } #menu .sx h3 { font-size: 16.5px; letter-spacing: .05em; } .chd > h3 small { display: block; line-height: 1.2; } #menu .mtab[data-t="st"] .sxr.nuno { min-height: 52px; padding: 5px 13px; } #menu .nuno .g b { font-size: 16px; } .seki3 .suji { font-size: 18px; } .seki3 > span { gap: 6px; font-size: 14px; }
+  #menu[data-tab="ask"] { --kw: 62vw; } #ask.cho { --kw: 66vw; --shita: 54px; } #ask.cho.on { padding-top: calc(9px + var(--sat)); padding-bottom: max(10px, var(--sab)); } #ask.cho > .foot .act { padding: 0 11px; min-width: 76px; }
+  .sbs .kan .suji { font-size: 18px; margin-left: 6px; } .sbs .kai small, .sxr .g .sbs .kai small { margin-left: 6px; }
+}
+/* ---- 縦 ---- */
+@media (orientation: portrait) {
+  #menu, #ask.cho { --bar: 58px; --yoko: 12px; --g: 16px; }
+  #menu #tolobby { font-size: 13px; letter-spacing: 0; margin-left: 8px; } #menu #menuclose { font-size: 13px; letter-spacing: 0; padding: 0 9px; margin-right: 10px; margin-bottom: 7px; }
+  #menu .mtabs { gap: 0; } #menu .mtabs button { font-size: 13.5px; letter-spacing: 0; padding: 0 5px; }
+  #menu > .inner { max-height: 800px; align-self: end; height: calc(100% - 30px); margin-block: 0 max(16px, var(--sab)); }
+  #menu[data-tab="st"] > .inner, #menu[data-tab="past"] > .inner { padding-top: 10px; }
+  .chh .cht { width: 100%; justify-content: space-between; }
+  #menu .nums { grid-template-columns: 1fr 1fr; gap: 12px 0; padding: 14px 0; } #menu .nums > div { text-align: left; padding: 0 0 0 16px; border-top: 0; border-left: 1px solid var(--kei); } #menu .nums > div:nth-child(odd) { padding-left: 0; border-left: 0; } #menu .nums b { font-size: 22px; } #menu .nums > div:first-child b { font-size: 20px; }
+  .chd { display: block; padding: 14px 0; } .chd > h3 { margin-bottom: 8px !important; } .seki3 > span { flex-direction: column; align-items: center; gap: 0; }
+  #stats { justify-content: flex-start; }
+  #menu[data-tab="ask"], #ask.cho { --atama: min(30vh, 66vw); --kw: calc(100% - 24px); }
+  #menu[data-tab="ask"] > .inner { height: auto; align-self: stretch; margin-top: calc(var(--atama) - 24px); }
+  #menu[data-tab="ask"]::before, #ask.cho::before { background: linear-gradient(90deg, #050e19a1, transparent 56%), linear-gradient(0deg, #07111d 60%, transparent 87%), url(mado_ame.webp) 58% 0 / auto calc(var(--atama) * 1.5) no-repeat; }
+  #menu[data-tab="ask"]::after, #ask.cho::after { top: calc(var(--bar) + var(--sat) + 4px); bottom: auto; width: 100%; height: var(--atama); justify-content: flex-start; align-items: center; padding: 0 0 26px 7%; background: linear-gradient(0deg, #07111d 6%, transparent 30%), url(mio.webp) 88% 0 / auto 118% no-repeat; content: "一\A 打\A の\A 解\A 析"; white-space: pre; font-size: 22px; line-height: 1.24; letter-spacing: 0; }
+  #ask.cho.on { grid-template: minmax(0, 1fr) var(--shita) / 12px minmax(0, 1fr) 12px; padding-top: calc(var(--atama) + var(--sat) - 8px); padding-bottom: max(16px, var(--sab)); } #ask.cho::after { top: calc(8px + var(--sat)); }
+  .sbs { gap: 2px 4px; } .sbs .kai b { font-size: 14px; } .sbs .kan { font-size: 14.5px; letter-spacing: .03em; } .sbs .kan .suji { font-size: 18px; margin-left: 6px; } .sbs .kai small, .sxr .g .sbs .kai small { margin-left: 6px; font-size: 12.5px; }
+  #ask.cho > .foot { gap: 6px; padding: 0 14px; } #ask.cho > .foot .act { min-width: 72px; padding: 0 11px; }
+  #menu #tashika .sxr:has(.sbk) .g { flex: 1; } #menu #tashika .sbk { flex: none; }
+  .san.okuji { row-gap: 0; }
+}
+/* ==== 局を見直す：二人の手の札（卓の上） ==== */
+.rvh { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.mayo { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: #f2d696; white-space: nowrap; } .mayo::before { content: ""; width: 7px; height: 10px; background: currentColor; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); }
+.rvd { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; }
+.rvp { box-sizing: border-box; min-width: 0; min-height: 37px; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 1px 2px; border: 1px solid #e3907840; border-radius: 3px; background: linear-gradient(130deg, #492e2ca8, #261f2399); color: #fff9eb; } .rvp.bot { border-color: #8bcbef4d; background: linear-gradient(130deg, #253e57b0, #142f4699); }
+.rvp .t { flex: none; } .rvp .tx { min-width: 0; display: flex; flex-direction: column; line-height: 1.16; text-align: left; } .rvp small { font-size: 11px; font-weight: 700; color: #ffafa1; } .rvp.bot small { color: #9bd7ff; } .rvp b { font-size: 12px; font-weight: 700; letter-spacing: -.02em; }
+#info .rvline .me b, #info .rvline .bot b, .ibig .rvline b { margin-right: .3em; } #info .rvline:has(b) span { color: #c8d3d8; } #info .rvline .me b { color: #ffafa1; } #info .rvline .bot b { color: #9bd7ff; }
+#info .rvgk { border-top: 1px solid #ceb98680; margin-top: 3px; padding-top: 3px; font-weight: 600; }
+#info .kaigo { color: #f2d696; }
+.rvstrip.cho { background: linear-gradient(120deg, #213b4b, #112531 58%); border-top: 1px solid #ceb986; color: #ffe9b8; }
+/* 横：帯・札・ボタンを高さ44に（塗りは38） */
+body.land.review:not(.drill) .rvstrip.cho { box-sizing: border-box; height: 20px; padding: 0 6px; border-radius: 4px 4px 0 0; font-size: 11.5px; line-height: 18px; text-align: center; }
+body.land.review:not(.drill) .ibox:has(.rvd) { border-radius: 0 0 4px 4px; background: #0a1b26; box-shadow: inset 0 0 0 1px #cabd8a2b; } body.land.review:not(.drill) .ibox.more:has(.rvd)::after { content: ""; padding: 0; left: auto; right: 4px; bottom: 4px; width: 0; height: 0; border: 4px solid transparent; border-top: 5px solid #f2d696; border-bottom: 0; background: none; }
+body.land.review:not(.drill) .ibox > #info:has(.rvd) { padding: 0 4px 6px; scrollbar-width: none; font-size: 12px; } body.land.review:not(.drill) #info .rvh { height: 18px; margin: 0; padding: 0 3px; font-size: 11px; line-height: 18px; font-weight: 600; } body.land.review:not(.drill) #info:has(.rvd) .kaigo { margin: 0; padding: 0 3px; font-size: 11px; line-height: 18px; }
+body.land.review:not(.drill) .rvp .t { --w: 20px; }
+body.land.review:not(.drill) #actl > .act, body.land.review:not(.drill) #actr > .act { min-height: 44px; border: 0; border-block: 3px solid transparent; border-radius: 8px; background: linear-gradient(120deg, #213b4b, #112531 58%) padding-box; box-shadow: inset 0 0 0 1px #817352; color: #f8f2df; font-weight: 650; }
+body.land.review:not(.drill) #actr > .act.ghost { background: #101e29 padding-box; box-shadow: inset 0 0 0 1px #547084; } body.land.review:not(.drill) #actr > .act.pass { background: #ece4d0 padding-box; box-shadow: none; color: #2b2a21; } body.land.review:not(.drill) .aband .act:disabled { opacity: .45; }
+html.land.pai body.review:not(.drill) #table > #bandR { gap: 2px; } html.land.pai body.review:not(.drill) #table > #bandL { gap: 0; }
+html:not(.land) body.land.review:not(.drill) .aband.left { gap: 3px; padding-top: 0; } html:not(.land) body.land.review:not(.drill) .aband.right { gap: 3px; padding-top: 0; } html:not(.land) body.land.review:not(.drill) .aband .blslot { width: 100%; } html:not(.land) body.land.review:not(.drill) .aband .rvstrip.cho { border-radius: 3px; }
+html:not(.land) body.land.review:not(.drill) .aband :is(#actl, #actr) { flex-wrap: nowrap; width: 100%; gap: 4px; margin: 0; } html:not(.land) body.land.review:not(.drill) .aband :is(#actl, #actr) > .act { flex: 1 1 0; min-width: 0; padding: 0 2px; font-size: 12.5px; }
+html:not(.land) body.land.review:not(.drill) .ibox:has(.rvd) { border-radius: 4px; } html:not(.land) body.land.review:not(.drill) .rvp { min-height: 33px; } html:not(.land) body.land.review:not(.drill) .rvd { margin-bottom: 9px; }
+/* 縦：帯は左右の人の表示をよける。説明とボタンの高さを決めて、めくっても手牌が動かない */
+body.review:not(.drill):not(.land) .rvstrip.cho { left: 50%; right: auto; transform: translateX(-50%); width: max-content; max-width: calc(100% - 96px); box-sizing: border-box; padding: 2px 10px; border-radius: 4px; }
+body.review:not(.drill):not(.land) .rvd { gap: 8px; width: 100%; } body.review:not(.drill):not(.land) .rvp { min-height: 58px; gap: 12px; } body.review:not(.drill):not(.land) .rvp .t { --w: 29px; } body.review:not(.drill):not(.land) .rvp small { font-size: 13px; } body.review:not(.drill):not(.land) .rvp b { font-size: 15px; letter-spacing: 0; } body.review:not(.drill):not(.land) .rvp .tx { gap: 4px; }
+body.review:not(.drill):not(.land) #info:has(.rvd) { box-sizing: border-box; height: clamp(120px, calc(100dvh - 80vw - 238px - var(--sab)), 301px); overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 4px 10px 8px; border-top: 1px solid #ceb986; border-radius: 6px; background: #0a1b26; text-align: left; scrollbar-width: thin; scrollbar-color: #ceb98680 transparent; } body.review:not(.drill):not(.land) #info:has(.rvd) > * { flex: none; margin-block: 0 5px; } body.review:not(.drill):not(.land) #info .rvline { gap: 4px; }
+body.review:not(.drill):not(.land) .actions { min-height: 54px; box-sizing: border-box; } body.review:not(.drill):not(.land) :is(#actl, #actr) { gap: 6px; } body.review:not(.drill):not(.land) :is(#actl, #actr) > .act { min-height: 44px; min-width: 76px; padding: 0 10px; border: 1px solid #817352; border-radius: 5px; background: linear-gradient(120deg, #213b4b, #112531 58%); color: #f8f2df; font-size: 14px; font-weight: 650; }
+body.review:not(.drill):not(.land) #actr > .act.ghost { background: #101e29; border-color: #547084; } body.review:not(.drill):not(.land) #actr > .act.pass { background: #ece4d0; border-color: #f8e7ba; color: #2b2a21; } body.review:not(.drill):not(.land) .actions .act:disabled { opacity: .45; }
+html.land.pai body.review:not(.drill) #bandR :is(#actl, #actr) > .act { min-height: 44px; }
+html:not(.land) body.land.review:not(.drill) .aband .rvstrip.cho { padding: 0 3px; font-size: 11px; }
+.rvp.nagai b { font-size: 11px; letter-spacing: -.05em; line-height: 1.1; } body.land.review:not(.drill) .rvp.nagai { gap: 2px; } body.land.review:not(.drill) .rvp.nagai .t { --w: 16px; } body.land.review:not(.drill) .rvp.nagai small { line-height: 1; }
+@media (max-height: 360px) { body.land.review:not(.drill) .rvp { min-height: 31px; } body.land.review:not(.drill) #info .rvh { height: 15px; line-height: 15px; } }
+/* 札の幅に合わせて、牌と字を少し縮める（途中で折れないように） */
+body.land.review:not(.drill) .rvp { container-type: inline-size; } body.land.review:not(.drill) .rvp:not(.nagai) .t { --w: clamp(14px, 25cqw, 20px); } body.land.review:not(.drill) .rvp:not(.nagai) b { font-size: clamp(10px, 15.6cqw, 12px); white-space: nowrap; }
+.ibig .rvline { display: flex; flex-direction: column; } .ibig .rvh { margin-bottom: 4px; }
+@media (orientation: portrait) { .chd > .sxr { width: 100%; } }

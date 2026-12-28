@@ -129,7 +129,7 @@ function ugFudan() {
     return { s: t, iki: k * (.87 * Math.sin(p) + .13 * Math.sin(p * 2)), kami: k, me: a < 78 ? ease(a / 78) : a < 108 ? 1 : a < 244 ? 1 - ease((a - 108) / 136) : 0 };
   };
 }
-const UG_REI = { src: 'rei_ugoku.webp', e: ugReiE, furumai: ugFudan };
+const UG_REI = { src: 'rei_tebura.webp', e: ugReiE, furumai: ugFudan };
 const UG = { oya: null, ban: null, art: null, kaku: null, sugata: null, mae: null, dame: false, yomi: false, kire: false, raf: 0, last: 0, n: 0, yubi: null, sawari: 0 };
 // ロビーを描くたびに、レイのボタンを渡す（板は1枚を使い回す）
 function ugNoseru(oya) {
@@ -178,7 +178,7 @@ function ugYomu() {   // ロビーが出て落ち着いてから読む
   UG.yomi = true;
   setTimeout(() => {
     if (!ugMieru()) { UG.yomi = false; return; }
-    const m = new Image(); m.src = UG_REI.src;
+    const m = new Image(); m.src = artSrc(UG_REI);   // 静止画と同じ絵
     m.decode().then(() => { UG.art = m; ugMiru(); }, () => { UG.dame = true; });
   }, 1200);
 }

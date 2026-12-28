@@ -1,7 +1,7 @@
 'use strict';
 const APP_VER = '1.06';
 const APP_DEV = '';
-const ENGINE_VER = 'c14i';
+const ENGINE_VER = 'c14k';
 const RULE = 'rocket5';
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
   SUG_TILE: 24, SUG_FLAGS: 25, SUG_KAN: 26, SUG_PON: 27, NDECS: 28, NKANS: 29, RTYPE: 30, NWIN: 31, WINNER: 32, LOSER: 34, NEXT_DEALER: 35, NEXT_HONBA: 36,
@@ -1418,6 +1418,7 @@ function swDraw() {
   if (b.parentNode !== host) host.appendChild(b);
   b.hidden = !S || !!rv;
   if (b.hidden) return;
+  sbBtn();
   if (S.status === 0) G.swo = false;
   b.classList.toggle('rest', S.status === 0);
   b.classList.toggle('open', G.swo);
@@ -1600,6 +1601,7 @@ function undo() {
     if ((G.adv.pop() | 0) & 1) G.hseen = true;
   }
   G.undo++;
+  sbUndo();
   skip = false;
   G.hold = G.decs.length;
   sel = -1; mode = null;
@@ -1946,7 +1948,7 @@ function riverCell(x, side) {
   c.appendChild(tileEl(x.t, 'rv' + (x.tsumogiri ? ' tsumogiri' : '') + (x.last ? ' last' : '')));
   return c;
 }
-function sameBox(box, key) { if (box.boxKey === key && box.boxHtml === box.innerHTML) return true; box.boxKey = key; box.boxHtml = null; return false; }
+function sameBox(box, key) { if (ZANMODE) key += duoHi; if (box.boxKey === key && box.boxHtml === box.innerHTML) return true; box.boxKey = key; box.boxHtml = null; return false; }
 function drawRiver(id, i, side) {
   const box = $(id), tiles = riverTiles(i);
   if (isLand() && sameBox(box, JSON.stringify([side, tiles]))) return;
@@ -4271,6 +4273,7 @@ function whenOf(t) {
 }
 function loadPast(rec) {
   pastLoaded = true; PAST_REC = rec;
+  if (rec.rule) sbRule(rec);
   for (let i = 0; i < 3; i++) ex.api_set_policy(i, rec.pol[i]);
   heroPolNow = rec.pol[rec.hs];
   ex.api_set_manual_north((rec.mn | 0) & 3);
@@ -4298,6 +4301,7 @@ const ENG_NO_REPLAY = 'この局では、エンジンに異常が起きました
 const noReplayMsg = (rec) => (BAD_REPLAY.has(recKey(rec)) ? ENG_NO_REPLAY : NO_REPLAY);
 function restoreLiveEngine() {
   pastLoaded = false; PAST_REC = null;
+  if (ZANMODE) { sbRule(null); if (!sbAru()) { S = null; return true; } }
   ex.api_set_open3_compat(0);
   for (let i = 0; i < 3; i++) ex.api_set_policy(i, curStart.pol[i]);
   heroPolNow = curStart.pol[G.human];
@@ -4339,7 +4343,8 @@ function openReview(src, rec, all, again) {
     ? { src, decs: G.decs.slice(), sugs: G.sugs.slice(), kinds: G.kinds.slice(), hs: G.human, label: `${G.handNo}局目` }
     : { src, rec, decs: (rec.decs || []).slice(), sugs: (rec.sugs || []).slice(), kinds: (rec.kd || []).slice(), hs: rec.hs | 0, label: `${whenOf(rec.t)}の${rec.n}局目` };
   if (src === 'past' && !replayOk(rec)) { restoreLive(); flash(noReplayMsg(rec), 5000); return; }
-  const diffs = src === 'live' ? realDiffLive() : realDiffRec(rec);
+  const diffs = ZANMODE ? [] : src === 'live' ? realDiffLive() : realDiffRec(rec);
+  if (src === 'live') r.sbdelta = S.delta.slice();
   r.diff = new Set(diffs);
   r.all = !!all;
   const adv = (src === 'live' ? G.adv : rec.adv) || [], autoAt = (i) => adv[i] > 0 && !!(adv[i] & 8);
@@ -4361,7 +4366,7 @@ function openReview(src, rec, all, again) {
   document.body.classList.add('review');
   if (past0) { loadPast(rec); r.fact = handFact(); }
   reviewShow(r.pos);
-  evRun(r);
+  if (!ZANMODE) evRun(r);
 }
 function reviewShow(pos) {
   if (!rv || pos < 0 || pos >= rv.list.length) return;
@@ -4384,7 +4389,7 @@ function reviewClose(toResult) {
   kaiClose();
   rv = null;
   document.body.classList.remove('review', 'drill');
-  if (src === 'past') { restoreLive(); return; }
+  if (src === 'past') { if (ZANMODE) { restoreLiveEngine(); if (toResult) sbModoru(); return; } restoreLive(); return; }
   putDecs(G.decs);
   ex.api_set_ndecs(G.decs.length);
   S = readState();
@@ -4552,6 +4557,7 @@ function rvTotal(r) {
 }
 function drawReview() {
   const left = $('actl'), right = $('actr'), info = $('info'), land = isLand();
+  if (ZANMODE) { sbReview(left, right, info); return; }
   const K = rv.list[rv.pos], kind = rv.kinds[K];
   const nw = (t, cls) => jpPh(t, 'nw' + (cls ? ' ' + cls : ''));
   const words = rvWords;

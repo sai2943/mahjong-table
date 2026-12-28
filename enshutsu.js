@@ -215,7 +215,7 @@ window.EN = (() => {
   // 新しい並びでない画面（小さい横・縦・前の牌の絵）の掛け声：盤の横の空きに。どの大きさも入らなければ、小さい字だけを前の札の場所に
   function hoka(c, p) {
     const R = vRect, t = R($('table')), cr = R($('center')), a = R(document.querySelector('.app')), hr = R($('handrow')), hard = [], soft = [];
-    document.querySelectorAll('#table .t, #handrow .t, :is(#bandL, #bandR) :is(button, .t, .lbl, .ibox), #tsw button, #center, .app > .top').forEach((e) => { const q = R(e); if (q.width) (e.getAttribute('aria-label') === '伏せた牌' ? soft : hard).push({ left: q.left - 3, right: q.right + 3, top: q.top, bottom: q.bottom }); });   // 3＝斜めの字の縁の分
+    document.querySelectorAll('#table .t, #handrow .t, :is(#bandL, #bandR) :is(button, .t, .lbl, .ibox), #tsw button, #center, #table .ficon, .app > .top').forEach((e) => { const q = R(e); if (q.width) (e.getAttribute('aria-label') === '伏せた牌' ? soft : hard).push({ left: q.left - 3, right: q.right + 3, top: q.top, bottom: q.bottom }); });   // 3＝斜めの字の縁の分
     kata(c, []);
     const q = R(c), o = { x0: Math.max(0, p === 'left' ? a.left : cr.right), x1: p === 'left' ? cr.left : a.right, y0: Math.max(0, t.top), y1: Math.min(t.bottom, hr.top), hard, soft };
     for (const k of [...(c.classList.contains('ari') ? [[], ['s'], ['s', 'ss']] : []), ['ji'], ['ji', 'mini']]) {

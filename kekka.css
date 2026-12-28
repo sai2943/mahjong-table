@@ -1,0 +1,103 @@
+/* 局の終わりの画面の見た目：和了の申告（紺の卓）と、受け渡し・流局・対局の終わり（綴じた帳面）。ザンの半荘の終わりも、ここを読む。
+   色・縁・地だけを決める。置き場所・字の大きさの詰め方（fitWin など）と、押す所は、元の決まりのまま。「前の緑に戻す」を入れている時（html に kon が無い）は、何も変えない */
+html.kon {
+  --kmin: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif;
+  --kkin: #efcb87; --kfuchi: #c9995c; --ksumi: #332820; --kusu: #674c34; --kkei: #985b3447; --kshu: #97392b; --kai: #1c4651;
+  --knuri: linear-gradient(112deg, #d9a764, #ffe2a5 48%, #e2b16d);
+  --kji: repeating-linear-gradient(1deg, #e9b67406 0 1px, transparent 1px 5px), radial-gradient(ellipse at 18% -30%, #36515c, #122735 46%, #0e202e 80%);
+  --knuno: radial-gradient(ellipse at 24% -30%, #2d5460, #17313e 61%, #11222f);
+  --kkami: repeating-linear-gradient(173deg, #a2663509 0 1px, transparent 1.4px 4px), linear-gradient(100deg, #ebcf9f, #fcf1da 13%, #f7e6c9 80%, #e8cca1);
+  --kki: linear-gradient(90deg, #0008, transparent 22% 78%, #0009), repeating-linear-gradient(91deg, #7d482318 0 2px, #0003 3px 5px, transparent 6px 9px), linear-gradient(#683d2a, #291916 92%);
+}
+/* 左右の、カメラを避けた余白は、卓の木の縁に見せる（余白の無い画面では出ない） */
+html.kon #sheet.res::before, html.kon #sheet.res::after, html.kon .zg.han::before, html.kon .zg.han::after { content: ""; position: absolute; z-index: 0; top: 0; bottom: 0; left: 0; width: max(0px, calc(var(--sal) - 10px)); background: var(--kki); box-shadow: 0 0 18px #0008; pointer-events: none; }
+html.kon #sheet.res::after, html.kon .zg.han::after { left: auto; right: 0; width: max(0px, calc(var(--sar) - 10px)); }
+html.kon #sheet.res { background: var(--kji); }
+html.kon.land #sheet.res:not(.one) .rtop { background: #142a38; }
+html.kon #sheet.res .foot { background: linear-gradient(to top, #0e202e 70%, #0e202e00); }
+/* 見出し：和了の種類は明朝の金 */
+html.kon #sheet.res .rkind { font-family: var(--kmin); font-weight: 700; color: #ffe0a3; text-shadow: 0 2px 3px #0009, 0 0 14px #e2b46a40; }
+html.kon #sheet.res .rkind.draw { color: #f4f1e8; }
+/* ボタン：進む物だけ、金の漆 */
+html.kon #sheet.res :is(.rnext, .lastr .primary), html.kon .zg.han .zbtn.main { border: 0; border-radius: 4px; background: var(--knuri); color: #33200f; font-family: var(--kmin); font-weight: 700; letter-spacing: .06em; box-shadow: inset 0 0 0 2px #ad773e, inset 0 0 0 3px #ffedba, 0 3px 0 #452612; }
+html.kon #sheet.res :is(.rtop, .foot, .lastr, .rdiff) .act:not(.primary), html.kon .zg.han .zbtn:not(.main) { border: 1px solid #bd9c6580; border-radius: 4px; background: #08192299; color: #fff3dd; box-shadow: inset 0 1px #ffffff12; }
+html.kon #sheet.res .act.lastb.on, html.kon .zg.han .zbtn.ko.on { border-color: var(--kkin); background: #4a3a1d; color: #ffdf9c; }
+
+/* ---- 和了の申告 ---- */
+/* 見出しの右の空きに、盤と同じ蒔絵（すすきと山並み）。字とボタンの下に敷く */
+@media (orientation: landscape) {
+  html.kon #sheet.res.one.w3 .rtop { position: relative; isolation: isolate; }
+  html.kon #sheet.res.one.w3 .rtop::before { content: ""; position: absolute; z-index: -1; right: 96px; top: -6px; bottom: 0; width: 320px; background: url("ban_b.webp") 50% -14px / 372px auto no-repeat; -webkit-mask-image: linear-gradient(90deg, transparent, #000 30% 72%, transparent); mask-image: linear-gradient(90deg, transparent, #000 30% 72%, transparent); opacity: .9; }
+  html.kon #sheet.res.one.w3 .rtop:has(~ .rwin .ensay)::before { opacity: .5; }
+}
+@media (orientation: landscape) and (max-width: 760px) { html.kon #sheet.res.one.w3 .rtop::before { right: 84px; width: 225px; } }
+html.kon #sheet.res:not(.one) .rtop { background: #16293b; }
+html.kon #sheet.res.w3 .rhand { border-radius: 0; background: #0a1a26d9; box-shadow: inset 0 1px 0 #b98d5880, 0 2px 0 #8d6034, 0 3px 0 #2a1a12; }
+html.kon #sheet.res.w3 .rdora { border-radius: 0; background: #0a1a2680; }
+html.kon #sheet.res.w3 :is(.fz, h3.rwho2) { border-radius: 2px; }
+html.kon #sheet.res.w3 .fz { background: #0a1a2699; box-shadow: inset 0 1px 0 #b98d5873; }
+html.kon #sheet.res.w3 .fh .k { font-family: var(--kmin); color: #f3cc85; }
+html.kon #sheet.res.w3 .ck1 { border-radius: 3px; background: #ffffff14; box-shadow: inset 0 0 0 1px #c9a26a4d; }
+html.kon #sheet.res.w3 .ura::after { border-top-color: #c9a26a66; }
+html.kon #sheet.res.w3 .wtot { border-radius: 2px; background: linear-gradient(90deg, #54412a, #20303a 70%); box-shadow: inset 3px 0 0 #efc06a, inset 0 0 0 1px #c9995c99; }
+html.kon #sheet.res.w3 h3.rwho2 { border-left-color: #efc06a; background: linear-gradient(90deg, #54412a, #20303a 70%); }
+
+/* ---- 受け渡し・流局 ---- */
+html.kon #sheet.res .rflow { border-radius: 3px; background: var(--knuno); box-shadow: inset 0 0 0 1px #bc985e; }
+/* 顔の右に、名前と枚数を2段で。低くなった分、下の内わけの表が多く見える */
+html.kon #sheet.res .rfc { border-color: transparent; background: none; border-radius: 0; line-height: 1.25; }
+html.kon #sheet.res .rfc:not(.me) { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; column-gap: 10px; text-align: left; }
+html.kon #sheet.res .rfc:not(.me) .nm { display: contents; } html.kon #sheet.res .rfc .fc.mini { grid-row: 1 / 3; } html.kon #sheet.res .rfc:not(.me) .v { grid-column: 2; }
+html.kon #sheet.res .rfc.win { border-bottom: 2px solid var(--kkin); }
+html.kon #sheet.res :is(.rfc, .rp) .nm { font-family: var(--kmin); font-size: 13px; font-weight: 700; color: #fff3dd; }
+html.kon #sheet.res :is(.rfc, .rp) .v.pos { color: #ffda8b; }
+html.kon #sheet.res :is(.rfc, .rp) .v.neg { color: #ffaea2; }
+html.kon #sheet.res .rfarr { color: #ffcf73; }
+html.kon #sheet.res .rfnote { color: #dcd8cb; }
+html.kon #sheet.res :is(.rdiff, .rmore) { border-radius: 2px; background: #0b192299; box-shadow: inset 0 1px 0 #c8a96a80; }
+html.kon #sheet.res .rdst { color: #c9d9d6; }
+html.kon #sheet.res .rcap { font-family: var(--kmin); font-size: 14px; color: var(--kkin); }
+html.kon #sheet.res .rmore summary { font-family: var(--kmin); font-size: 14px; color: #fff3dd; }
+html.kon #sheet.res .rdiff .rmore { background: none; box-shadow: none; border-top: 1px solid #c8a96a50; border-radius: 0; }
+/* 収支の内わけは、生成りの紙に墨と朱で。左の端は綴じ目 */
+html.kon #sheet.res .rafter > .rmore:has(> .receipt) { position: relative; margin-top: 0; padding: 0 0 0 12px; border-radius: 3px; background: var(--kkami); color: var(--ksumi); box-shadow: 0 2px 0 #90633c, inset 0 0 0 1px #e2bd80; overflow: hidden; }
+html.kon #sheet.res .rafter > .rmore[open]:has(> .receipt) { padding-bottom: 6px; }
+html.kon #sheet.res .rafter > .rmore:has(> .receipt)::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 11px; border-right: 1px solid var(--kkei); background: repeating-linear-gradient(0deg, transparent 0 22px, #9b714d 22px 23px, #ffe8bf 23px 24px) 3px 0 / 5px 100% no-repeat; }
+html.kon #sheet.res .rafter > .rmore:has(> .receipt) > summary { color: var(--ksumi); }
+html.kon #sheet.res .rafter > .rmore > .receipt { margin: 0 8px; width: calc(100% - 16px); }
+html.kon #sheet.res .rafter > .rmore .receipt :is(th, td) { color: var(--ksumi); border-bottom-color: var(--kkei); }
+html.kon #sheet.res .rafter > .rmore .receipt tr:first-child th { color: var(--kusu); }
+html.kon #sheet.res .rafter > .rmore .receipt td.neg { color: var(--kshu); }
+html.kon #sheet.res .rafter > .rmore .receipt tr.sum :is(th, td) { border-top: 3px double var(--kusu); }
+html.kon #sheet.res .rwarn { border-radius: 2px; background: #402530; color: #ffddd3; }
+/* 流局の三人の枚数 */
+html.kon #sheet.res .rsum { gap: 0; border-radius: 3px; background: var(--knuno); box-shadow: inset 0 0 0 1px #bc985e; }
+html.kon #sheet.res .rp { border: 0; border-radius: 0; background: none; box-shadow: none; }
+html.kon #sheet.res .rp + .rp { box-shadow: inset 1px 0 0 #e2c99655; }
+
+/* ---- ラストゲームの確かめ・対局の終わり ---- */
+html.kon #sheet > .rbask > div { border-radius: 3px; background: var(--kkami); color: var(--ksumi); box-shadow: 0 3px 0 #90633c, inset 0 0 0 1px #e2bd80; }
+html.kon #sheet > .rbask b { font-family: var(--kmin); }
+html.kon #sheet > .rbask .act { border-radius: 4px; background: #1c4651; color: #fff3dd; } html.kon #sheet > .rbask .act.pass { background: #e9d5ac; color: var(--ksumi); box-shadow: inset 0 0 0 1px #b08a58; }
+html.kon #sheet > .rbask .lastima { color: var(--kai); }
+html.kon .owari .lastm { max-width: 780px; } html.kon #sheet.res.owari .rp { flex-flow: row wrap; justify-content: center; align-content: center; gap: 0 12px; padding: 8px 4px; } html.kon #sheet.res.owari .rp .nm { gap: 10px; font-size: 15px; } html.kon #sheet.res.owari .rp .fc.mini { width: 34px; height: 34px; } html.kon #sheet.res.owari .rp .v { font-size: 28px; }
+html.kon .lastm h2 { font-family: var(--kmin); letter-spacing: .06em; color: var(--kkin); }
+html.kon .lasts { position: relative; gap: 0; padding: 3px 0 3px 14px; border-radius: 3px; background: var(--kkami); color: var(--ksumi); box-shadow: 0 3px 0 #90633c, inset 0 0 0 1px #e2bd80; }
+html.kon .lasts::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 12px; border-right: 1px solid var(--kkei); background: repeating-linear-gradient(0deg, transparent 0 26px, #9b714d 26px 27px, #ffe8bf 27px 28px) 3px 0 / 6px 100% no-repeat; }
+html.kon .lasts > div { background: none; } html.kon .lasts > div + div { border-top: 1px solid var(--kkei); }
+html.kon .lasts span:first-child { font-family: var(--kmin); font-weight: 700; font-size: 16px; }
+html.kon .lasts span:last-child { font-weight: 700; font-size: 16px; } html.kon .lasts .neg { color: var(--kshu); }
+html.kon #sheet .lastr .act.pass { background: #08192299; border: 1px solid #bd9c6580; border-radius: 4px; color: #fff3dd; }
+
+/* ---- ザン：半荘の終わり ---- */
+html.kon .zg.han { background: var(--kji); }
+html.kon .zg.han > * { position: relative; z-index: 1; }
+html.kon .zg.han .ztop .shu { font-family: var(--kmin); font-weight: 700; color: var(--kkin); }
+html.kon .zg.han .jun { gap: 0; padding-left: 13px; border-radius: 3px; background: var(--kkami); color: var(--ksumi); box-shadow: 0 3px 0 #90633c, inset 0 0 0 1px #e2bd80; }
+html.kon .zg.han .jun::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 12px; border-right: 1px solid var(--kkei); background: repeating-linear-gradient(0deg, transparent 0 30px, #9b714d 30px 31px, #ffe8bf 31px 32px) 3px 0 / 6px 100% no-repeat; }
+html.kon .zg.han .jr { border-radius: 0; background: none; } html.kon .zg.han .jr + .jr { border-top: 1px solid var(--kkei); }
+html.kon .zg.han .jr.me { box-shadow: inset 4px 0 0 #2b6c80; background: #2b6c8014; }
+html.kon .zg.han .jr :is(.c, .na) { font-family: var(--kmin); } html.kon .zg.han .jr.i1 .c { color: #8a4f17; }
+html.kon .zg.han .jr :is(.pt small, .pt .mae, .ut) { color: var(--kusu); }
+html.kon .zg.han .jr .pl { color: var(--kai); } html.kon .zg.han .jr .mi { color: var(--kshu); } html.kon .zg.han .jr .ze { color: var(--kusu); }
+html.kon .zg.han .fc.no { border-color: #cdae78; background: #284351; color: #ffe5b4; }

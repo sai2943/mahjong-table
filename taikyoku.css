@@ -1,0 +1,44 @@
+/* 対局中の卓まわりを、月待の見た目に（上の帯＝藍の織り、小札と鳴き＝藍と真鍮、台詞＝生成りの紙）。
+   色・縁・角だけを決める。置き場所、大きさ、押せる範囲、字の入れ方は、元の決まりのまま。
+   「前の緑に戻す」を入れている時（html に kon が無い）と、振り返り・問題の画面（body.review）では、何も変えない */
+html.kon body:not(.review) { --tmin: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP', serif; --tshin: #ab9061; --tkin: #f3d18f; --tori: repeating-linear-gradient(90deg, #d4e6f505 0 1px, transparent 1px 3px); --tai: linear-gradient(165deg, #244454, #132836); }
+
+/* 上の帯 */
+html.kon body:not(.review) .app > .top { background: var(--tori), linear-gradient(105deg, #0e1c2c, #1a3143 38%, #0b1926 82%); border-bottom-color: #89764e; box-shadow: inset 0 1px 0 #ffedbd20; }
+html.kon body:not(.review) .app > .top > .dorabox .lbl { color: var(--tkin); font-weight: 700; }
+html.kon body:not(.review) .app > .top :is(.sticks, #tmid .csticks, #tmid .cme) { color: #c5d8dd; }
+html.kon body:not(.review) .app > .top :is(.sticks, #tmid .cmid) b { color: #fff6e4; }
+html.kon body:not(.review) .app > .top :is(.total, #tmid .cme b, #tmid .cleft) { color: var(--tkin); }
+html.kon body:not(.review) .app > .top #tmid .cmid > b:first-child { font-family: var(--tmin); }
+html.kon body:not(.review) .app > .top #tmid .clast { background: var(--tkin); color: #2f200a; border-radius: 3px; }
+html.kon body:not(.review) #menubtn { background: var(--tai); border-color: var(--tshin); border-radius: 4px; color: #ffefc4; font-family: var(--tmin); }
+html.kon body:not(.review) #actl .act { border-color: #908365; border-radius: 5px; background: #02080d3d; color: #fff6e4; }
+html.kon body:not(.review) :is(#menubtn, #actl .act):active { background: #ffdf99; color: #1d1b15; }
+
+/* 鳴き・リーチ・和了の札。する＝金、しない＝藍 */
+html.kon body:not(.review) #actr#actr#actr .act { border-radius: 5px; }
+html.kon body:not(.review) #actr .act.call { background: linear-gradient(165deg, #f6d48c, #e0ab52); border-color: #ffe3a6; color: #2a1c06; }
+html.kon body:not(.review) #actr .act.pass { background: var(--tai); border-color: #5f8794; color: #fff; }
+html.kon body:not(.review) #actr .act:active { filter: brightness(1.15); }
+
+/* 問いと説明の枠 */
+html.kon body:not(.review) .ibox { border-radius: 3px; }
+html.kon body:not(.review) .ibox:has(> #info > .ask:first-child) { box-shadow: inset 2px 0 0 #d9ad63; }
+
+/* 和・鳴・北 と「迷った」の小札 */
+html.kon body:not(.review) #tsw :is(.tsk, .tsm)::before { border-radius: 5px; background: linear-gradient(165deg, #16303f, #0c1c28); border-color: #ab906199; }
+html.kon body:not(.review) #tsw .tsm.on::before { background: linear-gradient(165deg, #fae4b0, #e8c57e); border-color: #fff0c0; }
+html.kon body:not(.review) #tsw.open { border-radius: 5px; background: linear-gradient(165deg, #16303f, #0c1c28); box-shadow: inset 0 0 0 1px #ab906199, 0 4px 14px #00000059; }
+html.kon body:not(.review) #tsw .tsu em { border-color: #ab906199; border-radius: 4px; }
+
+/* 台詞。話す人の側に、その人の色と、立てた角を残す（右＝レイ、左＝ココ） */
+html.kon .bubble, html.kon.land .top > .bandsay { color: #2a2233; }
+html.kon .bubble.right { border-radius: 10px 2px 10px 10px; background: linear-gradient(90deg, #fff8e8 45%, #ecdff8); box-shadow: inset -3px 0 0 #8a63d2, 0 2px 8px #0000004d; }
+html.kon .bubble.left { border-radius: 2px 10px 10px 10px; background: linear-gradient(270deg, #fff8e8 45%, #fbdcd3); box-shadow: inset 3px 0 0 #d9473f, 0 2px 8px #0000004d; }
+html.kon.land .top > .bandsay.right { flex-direction: row-reverse; padding: 2px 3px 2px 9px; border-radius: 4px 15px 15px 4px; background: linear-gradient(90deg, #fff8e8 45%, #ecdff8); }
+html.kon.land .top > .bandsay.left { border-radius: 15px 4px 4px 15px; background: linear-gradient(270deg, #fff8e8 45%, #fbdcd3); }
+html.kon.land .top > .bandsay.mini { padding: 2px 6px; border-radius: 4px; }
+
+/* 短い知らせ。aki は、卓の空きに置く時（置き場所は app.js の flashAki） */
+html.kon body:not(.review) #flash { border-radius: 4px; background: #102532f5; box-shadow: inset 0 0 0 1px #ab906199; }
+html.kon #flash.aki { bottom: auto; transform: none; box-sizing: border-box; padding: 6px 9px; font-size: 12px; line-height: 1.35; text-wrap: balance; }

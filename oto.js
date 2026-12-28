@@ -87,9 +87,8 @@ const OTO = ((GAME) => {
   const YOSE = {
     pon: { k: .32, p: 1, kara: 0, naga: .2, iri: .006, de: .12, ue: 2800 },
     kan: { k: .32, p: .82, kara: 0, naga: .24, iri: .006, de: .14, ue: 2600 },
-    kakan: { k: .29, p: .9, kara: .012, naga: .09, iri: .026, de: .035, ue: 2200 },   // 足す1枚
   };
-  // 抜き：牌を1枚、横へそっと置く「コトッ」。打牌の当たりを軽く2つ、ごく近くに置く（こすれる音は使わない。こすれだけでは、ただのノイズに聞こえた）
+  // 抜きと、加槓で足す1枚：牌を1枚、横へそっと置く「コトッ」。打牌の当たりを軽く2つ、ごく近くに置く（こすれる音は使わない。こすれだけでは、ただのノイズに聞こえた）
   // k＝置く当たりの大きさ、p＝その高さ、saki＝先に触れる小さい当たりの大きさ、sakiP＝その高さ、ma＝2つの間の秒、maru＝1.8kHz から上を下げる量（dB）
   const NUKI = { k: .56, p: .94, saki: .27, sakiP: 1.04, ma: .046, maru: -4 };
   const YOSE_KARA = .112;   // 買った音の se_pon の中で、寄せる所が始まる秒
@@ -212,18 +211,34 @@ const OTO = ((GAME) => {
       toru(f).catch(() => { const n = dame[f] = (dame[f] || 0) + 1; if (n < 12) setTimeout(() => { delete buf[f]; }, Math.min(60, 2.5 * 2 ** n) * 1000); });
     }
   }
-  // 買った音：設定で選んだファイル（JSON：{tsukimachi_oto:1, sum, F:{se_dahai1: base64 の mp3 …}}）を、この端末の IndexedDB にだけ置き、効果音の代わりに鳴らす。
-  // 外へ送る処理は無い。無い時・読めない時・消えた時は kb が空のままなので、いつもの音（buf）で続く。中身は {on, F}。on が false なら、置いたまま使わない
-  const KNA = Object.values(NAMA).flat().concat(MAE_NA), kb = {};
-  let kau = null, kmsg = '', kban = 0, kzumi = null;
+  // 買った音：設定で選んだファイル（JSON：{tsukimachi_oto:1, sum, F:{se_dahai1: base64 の mp3 …}}）を、この端末の IndexedDB に置き、効果音の代わりに鳴らす。無い時・読めない時・消えた時は kb が空のままなので、いつもの音（buf）で続く。
+  // 端末の中身は {on, F, who}。on が false なら、置いたまま使わない。who は、保存した先（本人だけが読める行 oto/taba）にも同じ物がある人の番号。端末だけの物は null。
+  // 保存した先へ書くのは、ログイン中に本人が選んだ時だけ。ほかの端末は、束が無い時だけ取る（kauToru）。決まり：
+  // ・誰の所へ書く・消すかは、押した時に決める。途中でログインが替わったら、そこでやめる。
+  // ・書く・消すは「見た時の版のまま」の時だけ通す（setIf・deleteIf）。時間切れの後に遅れて届いた古い書き込みは、版が違うので何も変えない。
+  // ・消す前に印 KESHI（人の番号ごと。誰のか分からない時は ''）を付け、保存した先から消えたと確かめてから外す。印がある間は、勝手に取り直さず、「消す」を出し続ける。
+  // ・端末の中身を替える時は、今入っている物を読んで、同じ取引の中で書く（別のタブで入れた物を、古い物で上書きしない）。
+  const KNA = Object.values(NAMA).flat().concat(MAE_NA), kb = {}, KOGAKI = 4e6;
+  const KESHI = 'tsuki.oto.keshi';
+  const shirushi = () => { try { const o = JSON.parse(localStorage.getItem(KESHI)); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
+  const shirusu = (u, x) => { try { const o = shirushi(); if (x) o[u] = 1; else delete o[u]; if (Object.keys(o).length) localStorage.setItem(KESHI, JSON.stringify(o)); else localStorage.removeItem(KESHI); } catch (e) { /* 印が残せない端末 */ } };
+  let kau = null, kmsg = '', kban = 0, kzumi = null, kesu = 0, kesuD = null;
+  let dare, uke = 0, isogi = 0, retsu = Promise.resolve();   // dare＝今ログインしている人（まだ分からない時は undefined）。uke＝受け取りの番号。本人が何かすると進み、途中の受け取りは捨てる
   const kdb = (mode, f) => new Promise((y, n) => {
-    setTimeout(() => n('jikan'), 5000);   // 返事が来ないまま止まる端末があるので、待ち続けない
+    let sugi = false; setTimeout(() => { sugi = true; n('jikan'); }, 5000);   // 返事が来ないまま止まる端末があるので、待ち続けない
     const q = indexedDB.open('tsuki.oto', 1);
     q.onupgradeneeded = () => q.result.createObjectStore('taba');
     q.onerror = q.onblocked = () => n('db');
-    q.onsuccess = () => { const d = q.result; try { const t = d.transaction('taba', mode), e = f(t.objectStore('taba')); t.oncomplete = () => { d.close(); y(e.result); }; t.onerror = t.onabort = () => { d.close(); n('db'); }; } catch (e) { d.close(); n(e); } };
+    q.onsuccess = () => { const d = q.result; if (sugi) { d.close(); return; } try { const t = d.transaction('taba', mode), e = f(t.objectStore('taba')); t.oncomplete = () => { d.close(); y(e.result); }; t.onerror = t.onabort = () => { d.close(); n('db'); }; } catch (e) { d.close(); n(e); } };
   });
   const tadashii = (o) => !!(o && o.F && typeof o.F === 'object' && Object.keys(o.F).length && Object.entries(o.F).every(([f, a]) => KNA.includes(f) && a instanceof ArrayBuffer));
+  const yomuTaba = () => kdb('readonly', (s) => s.get('ima'));
+  // 端末の中身を、今の中身から決めて替える。f の返し：undefined＝そのまま、null＝消す、ほか＝置く。{mae, ato} を返す
+  const kaeTaba = (f) => kdb('readwrite', (s) => {
+    const z = {}, q = s.get('ima');
+    q.onsuccess = () => { try { z.mae = q.result; z.ato = f(z.mae); if (z.ato === null) s.delete('ima'); else if (z.ato !== undefined) s.put(z.ato, 'ima'); } catch (e) { s.transaction.abort(); } };
+    return { get result() { return z; } };
+  });
   const toku = (x, a) => new Promise((y, n) => { const q = x.decodeAudioData(a.slice(0), y, n); if (q && q.catch) q.catch(n); });
   function kaeru(o) { kau = o; kban++; kzumi = null; Object.keys(kb).forEach((f) => delete kb[f]); kauToku(); }
   function kauToku() {   // 音の口が開いてから、鳴らせる形にする
@@ -231,29 +246,112 @@ const OTO = ((GAME) => {
     const n = kban; kzumi = c;
     Object.entries(kau.F).forEach(([f, a]) => toku(c, a).then((b) => { if (n === kban) kb[f] = b; }).catch(() => { /* この音だけ、いつもの音 */ }));
   }
-  async function kauIreru(file) {
-    const Q = window.OfflineAudioContext || window.webkitOfflineAudioContext, F = {}; let o;
-    try {
-      if (file.size > 4e6) throw 0;
-      o = JSON.parse(await file.text()); if (o.tsukimachi_oto !== 1) throw 0;
-      let h = 0; const L = Object.entries(o.F);
-      for (const [f, t] of L) {
-        if (!KNA.includes(f)) throw 0;
-        const u = Uint8Array.from(atob(t), (x) => x.charCodeAt(0)); u.forEach((x) => { h = (h * 31 + x) >>> 0; }); F[f] = u.buffer;
-      }
-      if (!L.length || h !== o.sum) throw 0;
-      const x = new Q(1, 1, 44100);
-      for (const f in F) if (!((await toku(x, F[f])).duration < 4)) throw 0;   // 全部を鳴らせると分かってから入れる
-    } catch (e) { return 'このファイルは音の束ではないか、壊れています。音は前のままです'; }
-    let ok = true;
-    try { await kdb('readwrite', (s) => s.put({ on: true, F }, 'ima')); ok = tadashii(await kdb('readonly', (s) => s.get('ima'))); } catch (e) { ok = false; }
-    kaeru({ on: true, F });
-    if (ok) try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* 頼めなくても使える */ }   // 空きが減った時に消されにくくする
-    return ok ? '入れました' : '鳴らせますが、この端末に残せませんでした。次に開くと、いつもの音に戻ります';
+  // 本人の保存先。ログインしていない時は null、つながらない時は投げる。待ち続けない
+  const matsu = (p, ms) => Promise.race([p, new Promise((y, n) => setTimeout(() => n('jikan'), ms))]);
+  async function kumo() { const m = window.mjBackend; if (!m || !m.configured()) return null; const d = await matsu(m.connect(), 12000); dare = d ? d.owner : null; return d; }
+  // 誰が押したかは、押した時に端末の控え（kioku）から取る。つなぐのは要る時だけで、その時に違う人なら使わない。null＝ログインしていない、undefined＝控えを読めない
+  const oshita = () => { const m = window.mjBackend; return m && m.configured() ? m.kioku() : null; };
+  async function hirake(u) {   // 押した人の保存先。{d}、だめな時は {e}（つながらない）か {kawari}（ログインが替わった）
+    if (u !== oshita()) return { kawari: 1 };
+    if (u === null) { dare = null; return {}; }
+    try { const d = await kumo(); return u === undefined || (d && d.owner === u) ? { d } : { kawari: 1 }; } catch (e) { return { e: 1 }; }
   }
-  try { kdb('readonly', (s) => s.get('ima')).then((o) => { if (!kau && tadashii(o)) { kaeru({ on: o.on !== false, F: o.F }); settei(); } }).catch(() => { /* いつもの音 */ }); } catch (e) { /* いつもの音 */ }
+  const onaji = async (d) => { const x = await kumo(); return !!x && x.owner === d.owner; };
+  const TABA = 'oto/taba';
+  async function kumoOku(d, o) {   // 先に小さい空の行を作り、見た版の時だけ中身へ替える（中身を持った行を、新しく作る形では送らない）
+    const q = d.doc(TABA), body = { tsukimachi_oto: 1, sum: o.sum, jun: Object.keys(o.F), F: o.F };   // jun＝sum を足す順。保存した先は、F の中の順を替えて返す
+    for (let i = 0; i < 3; i++) {
+      let v = await matsu(q.ver(), 12000);
+      if (!v) { await matsu(q.create({ tsukimachi_oto: 0 }), 12000); v = await matsu(q.ver(), 12000); }
+      if (v && await matsu(q.setIf(body, v), 20000)) return;
+    }
+    throw 0;
+  }
+  async function kumoKesu(d) {
+    const q = d.doc(TABA);
+    for (let i = 0; i < 3; i++) { const v = await matsu(q.ver(), 12000); if (!v) return; await matsu(q.deleteIf(v), 20000); }
+    if (await matsu(q.ver(), 12000)) throw 0;
+  }
+  async function yomitoku(o) {   // 束を確かめて、音の中身だけにする。だめなら投げる。1つごとに手を空け、対局の画面を止めない
+    const Q = window.OfflineAudioContext || window.webkitOfflineAudioContext, F = {};
+    if (!o || o.tsukimachi_oto !== 1) throw 0;
+    const N = Object.keys(o.F), L = Array.isArray(o.jun) ? o.jun : N;
+    if (!L.length || L.length !== N.length || new Set(L).size !== L.length || L.some((f) => !KNA.includes(f) || typeof o.F[f] !== 'string') || L.reduce((n, f) => n + o.F[f].length, 0) > KOGAKI) throw 0;
+    let h = 0; const x = new Q(1, 1, 44100), te = () => new Promise((y) => setTimeout(y, 0));
+    for (const f of L) {
+      const t = atob(o.F[f]), n = t.length, u = new Uint8Array(n);
+      for (let i = 0; i < n; i++) { u[i] = t.charCodeAt(i); h = (h * 31 + u[i]) >>> 0; }
+      F[f] = u.buffer; await te();
+    }
+    if (h !== o.sum) throw 0;
+    for (const f in F) { if (!((await toku(x, F[f])).duration < 4)) throw 0; await te(); }   // 全部を鳴らせると分かってから入れる
+    return F;
+  }
+  const nagaku = () => { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* 頼めなくても使える */ } };   // 空きが減った時に消されにくくする
+  async function kauIreru(file, u) {
+    let o, F;
+    try {
+      if (file.size > KOGAKI) throw 0;
+      o = JSON.parse(await file.text()); F = await yomitoku(o);
+    } catch (e) { return 'このファイルは音の束ではないか、壊れています。音は前のままです'; }
+    let ok = true; const t0 = { on: true, F, who: null };
+    try { await kaeTaba(() => t0); ok = tadashii(await yomuTaba()); } catch (e) { ok = false; }
+    kaeru({ ...t0, karui: !ok }); if (ok) nagaku();   // karui＝この画面の間だけの物
+    const t = ok ? '入れました' : '鳴らせますが、この端末に残せませんでした。次に開くと、入れる前の音に戻ります';
+    const { d, e, kawari } = await hirake(u); let k = e ? 2 : kawari ? 3 : 0;
+    if (d) try {
+      if (!await onaji(d)) k = 3;
+      else { await kumoOku(d, o); k = await onaji(d) ? 1 : 3; }
+    } catch (x) { k = 2; }
+    if (k === 1) {
+      shirusu(d.owner, 0); shirusu('', 0); kau.who = d.owner;
+      if (ok) try { await kaeTaba((m) => (tadashii(m) && m.who === null && Object.keys(m.F).length === Object.keys(F).length && Object.keys(F).every((f) => m.F[f] && m.F[f].byteLength === F[f].byteLength) ? { ...m, who: d.owner } : undefined)); } catch (x) { /* 端末だけの物として扱う */ }
+    }
+    return t + ['。この端末だけです。ログインしてから「入れ直す」と、ほかの端末でも鳴ります', '。あなたのログインの中にも保存したので、ほかの端末でも自動で鳴ります', '。ログインの中には保存できませんでした。つながる所で「入れ直す」と保存します', '。途中でログインが替わったので、ログインの中への保存はやめました。保存する時は「入れ直す」を押してください'][k];
+  }
+  // ほかの端末で入れた束を取る：この端末に無いか、別の人の保存先から来た物の時だけ。端末を読めない時、消した印がある時は取らない。失敗は黙って、今の音のまま
+  async function kauToru() {
+    const me = ++uke, aru = (o, u) => tadashii(o) && (!o.who || o.who === u), tomeru = (u) => { const s = shirushi(); return s[''] || s[u]; };
+    try {
+      const o = await yomuTaba();
+      if (me !== uke) return;
+      if (!kau && tadashii(o)) kaeru({ ...o, on: o.on !== false });
+      const d = await kumo(); if (me !== uke) return;
+      settei();
+      if (!d || aru(o, d.owner) || tomeru(d.owner)) return;
+      const r = await matsu(d.doc(TABA).get(), 20000); if (me !== uke || !r.exists) return;
+      const F = await yomitoku(r.data()), onaz = await onaji(d);
+      if (me !== uke || !onaz || tomeru(d.owner)) return;
+      const n = { on: true, F, who: d.owner }; let z = null;
+      try { z = await kaeTaba((m) => (me !== uke || aru(m, d.owner) || tomeru(d.owner) ? undefined : n)); } catch (e) { /* 残せなくても、この画面の間は鳴らす */ }
+      if (me !== uke) return;
+      if (!z) kaeru({ ...n, karui: true }); else if (z.ato) { kaeru(n); nagaku(); } else if (tadashii(z.mae)) kaeru({ ...z.mae, on: z.mae.on !== false });
+      kmsg = ''; settei();
+    } catch (e) { /* 今の音のまま */ }
+  }
+  async function kauKesu(u) {   // この端末と、保存した先の両方から消す。u＝「消す」を押した時の人
+    const { d, e, kawari } = await hirake(u);
+    if (kawari) return 'ログインが替わったので、消すのをやめました。もう一度「消す」を押してください';
+    const w = d ? d.owner : u || (kau && kau.who) || '';
+    let a = true, b = e ? 2 : 0; shirusu(w, 1);
+    try { await kaeTaba(() => null); kaeru(null); } catch (x) { a = false; }
+    if (d) try { await kumoKesu(d); if (!await onaji(d)) throw 0; b = 1; shirusu(w, 0); shirusu('', 0); } catch (x) { b = 2; }
+    return (a ? 'この端末から消しました' : 'この端末から消せませんでした。もう一度「消す」を押してください') + ['。ログインの中にも保存していた時は、ログインしてから、もう一度「消す」を押してください', '。ログインの中からも消しました。ほかの端末に入った分は、その端末で消してください', '。ログインの中の分は消せませんでした。つながる所で、もう一度「消す」を押してください'][b];
+  }
+  async function kauKirikae(on) {   // 外す・戻す
+    const kari = () => { if (kau) kaeru({ ...kau, on }); };
+    if (kau && kau.karui) { kari(); return ''; }
+    try {
+      const z = await kaeTaba((m) => (tadashii(m) ? { ...m, on } : undefined));
+      if (!z.ato) { kaeru(null); return 'この端末の音は、別の画面で消されていました。いつもの音で鳴らします'; }
+      kaeru(z.ato); return '';
+    } catch (e) { kari(); return '切り替えを、この端末に残せませんでした。次に開くと、前の設定に戻ります'; }
+  }
+  // 本人の操作は1つずつ。前の物が終わるまで、次は待つ（ボタンも押せない）
+  function yaru(m, f) { isogi++; uke++; kmsg = m; settei(); retsu = retsu.then(f).catch(() => 'うまくいきませんでした。もう一度押してください').then((x) => { isogi--; if (!isogi) kmsg = x; settei(); }); return retsu; }
+  try { const n = uke; yomuTaba().then((o) => { if (n === uke && !kau && tadashii(o)) { kaeru({ ...o, on: o.on !== false }); settei(); } }).catch(() => { /* いつもの音 */ }).then(() => { if (!NE) setTimeout(() => { if (n === uke) kauToru(); }, 3000); }); } catch (e) { /* いつもの音 */ }
   const ksel = document.createElement('input'); ksel.type = 'file'; ksel.hidden = true; ksel.id = 'otofile';
-  ksel.addEventListener('change', () => { const f = ksel.files[0]; if (!f) return; kmsg = '読んでいます…'; settei(); kauIreru(f).then((m) => { kmsg = m; ksel.value = ''; settei(); setTimeout(() => se('dahai', 0), 300); }); });
+  ksel.addEventListener('change', () => { const f = ksel.files[0], h = oshita(); if (!f) return; yaru('読んでいます…', () => kauIreru(f, h)).then(() => { ksel.value = ''; setTimeout(() => se('dahai', 0), 300); }); });
 
   let mdahai = 0;   // 直前の打牌の番号。高さは±25セント、大きさは±1.5dB だけ揺らす（音だけの乱数で、対局の乱数には触らない）
   const erabu = (k, L) => { if (k !== 'dahai') return 0; mdahai = (mdahai + 1 + Math.floor(Math.random() * (L.length - 1))) % L.length; return mdahai; };
@@ -308,8 +406,8 @@ const OTO = ((GAME) => {
       if (k === 'riichi' || k === 'open') hiite(n, n + 1.1, .12);
       if (k === 'ron' || k === 'tsumo') hiite(n, n + .9, .4);
       if (k === 'open') { taosu(g, n + .03, mai || 0); return; }
-      if (k === 'nuki') { nuku(g, n + .03); return; }
-      if (YOSE[k]) { yoseru(g, n + .01, YOSE[k === 'kan' && mai === 1 ? 'kakan' : k]); return; }
+      if (k === 'nuki' || (k === 'kan' && mai === 1)) { nuku(g, n + .03); return; }
+      if (YOSE[k]) { yoseru(g, n + .01, YOSE[k]); return; }
       const L = NAMA[k], f = L && L[erabu(k, L)], b = L && (kb[f] || buf[f]);
       if (b && b.duration) { const s = c.createBufferSource(); s.buffer = b; if (k === 'dahai') { s.playbackRate.value = 2 ** (yure(25) / 1200); g.gain.value = 10 ** (yure(1.5) / 20); } s.connect(g); s.start(n + .01); } else { S[k](c, g, n + .01); if (L) yomu(); }   // まだ読めていない時は、その場で合成し、取り直す
     } catch (e) { /* 鳴らせなくても続ける */ }
@@ -321,6 +419,50 @@ const OTO = ((GAME) => {
     const n = c.currentTime, s = c.createBufferSource(); let t = n + .09;
     if (ima && ima.end > n) { if (n - ima.at < .15) t = ima.end + .04; else try { ima.s.stop(n + .03); } catch (e) { /* 終わっていた */ } }   // 同時なら順に、後から来た声は前の声を止めて出す
     s.buffer = b; s.connect(koG); s.start(t); ima = { s, at: n, end: t + b.duration }; hiite(n, ima.end + .1, w === 'riichi' || w === 'open' ? .12 : .4);
+  }
+  // ミオの声：画面の決まった台詞と、文字がぴったり同じ時だけ読む（文を直したら、声を作り直すまで鳴らない）。数字の入る台詞は読まない
+  const MIO = {
+    '迷った場面は、期待値で考えましょう。': 'mio_furi',
+    'この卓のルールを、打つ前におさらいできるよ。': 'mio_narau',
+    'いい判断です。数字もそう言っています。': 'mio_ii',
+    '大丈夫、次に同じ形が来たら取り返せます。': 'mio_oshii',
+    '差は小さい場面です。どちらを選んでも大きくは変わりません。': 'mio_sasa',
+    '理由を順に見ていきましょう。': 'mio_riyuu',
+    '相手が降りやすい人でも、線は同じ。テンパイなら、線は関係なく押すよ。': 'mio_sen',
+    'リーチを受けていても、役ありのテンパイになるポンは、ためらわずに鳴いてね。役のないテンパイになるポンだけは、絶対にだめ。': 'mio_pon',
+    '最後は、間違えると損の大きい所を振り返るね。ここまでの章の中から、特に気をつけたい型を集めたよ。': 'mio_saigo',
+    'ここまで読んでくれてありがとう。迷った手は、局の後の振り返りで見直してね。': 'mio_owari',
+  };
+  const MIO_HIKU = .5;   // 読んでいる間の曲の大きさ（止めない）
+  let mio1 = null, mioMiru = 0;   // mio1＝読んでいる声 { s, g }、mioMiru＝画面を見張る予約
+  const mieru = (e) => e.isConnected && e.getClientRects().length > 0;
+  function mioTome() {
+    clearInterval(mioMiru);
+    if (!mio1) return;
+    const { s, g } = mio1, n = c.currentTime; mio1 = null;
+    g.gain.setTargetAtTime(0, n, .012); try { s.stop(n + .08); } catch (e) { /* 終わっていた */ }
+    hiite(n, n + .05, 1);
+  }
+  // t＝画面の台詞、e＝その台詞の画面の部品。e が見えなくなったら、途中でも静かに止める。読む台詞なら true
+  function mio(t, e) {
+    const f = MIO[t];
+    if (!f || !v.koe) return false;
+    mioTome();
+    const kigen = Date.now() + 4000;
+    let yonda = false;
+    mioMiru = setInterval(() => {
+      if (!mieru(e) || !v.koe) { mioTome(); return; }
+      if (mio1) return;
+      if (Date.now() > kigen || (yonda && !buf[f])) { mioTome(); return; }   // 遅すぎる時・読めない時は、黙ってやめる
+      if (!c) return;   // 開いて最初に押した時は、音の口が少し後に開く
+      if (!buf[f]) { yonda = true; buf[f] = 1; toru(f).catch(() => { delete buf[f]; }); }
+      const b = buf[f];
+      if (!b.duration || !dete()) return;
+      const s = c.createBufferSource(), g = c.createGain(), n = c.currentTime;
+      s.buffer = b; s.connect(g).connect(koG); s.start(n + .12); mio1 = { s, g }; hiite(n, n + .12 + b.duration, MIO_HIKU);
+      s.onended = () => { g.disconnect(); if (mio1 && mio1.s === s) { mio1 = null; clearInterval(mioMiru); } };
+    }, 60);
+    return true;
   }
   const na = (t) => GO[String(t).replace(/\n/g, '')];
   const SE = { pon: 'pon', kan: 'kan', kita: 'nuki', riichi: 'riichi', open: 'open' };
@@ -346,7 +488,7 @@ const OTO = ((GAME) => {
   function settei() {
     const box = document.getElementById('otoset');
     if (!box) return;
-    box.replaceChildren(...[['se', '効果音', '打牌・鳴き・リーチ・和了'], ['koe', '声', '相手の掛け声'], ['kyoku', '曲', 'ロビーと対局中に小さく流れ、声の間は引く']].map(([k, n, m]) => {
+    box.replaceChildren(...[['se', '効果音', '打牌・鳴き・リーチ・和了'], ['koe', '声', NE ? '相手の掛け声' : '<span class="ore">相手の掛け声と、</span><span class="ore">ミオの決まった台詞</span>'], ['kyoku', '曲', 'ロビー・対局中。声の間は小さく']].map(([k, n, m]) => {
       const d = document.createElement('div'); d.className = NE ? 'field' : 'sxr';
       d.innerHTML = NE ? `<span>${n}（${m}）</span>` : `<span class="g"><b>${n}</b><small>${m}</small></span>`;
       const g = document.createElement('div'); g.className = NE ? 'segs' : 'sg'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', n);
@@ -354,23 +496,29 @@ const OTO = ((GAME) => {
         b.addEventListener('click', () => { v[k] = i; try { localStorage.setItem(KEY, JSON.stringify({ ...v, ba: 0, han: 121 })); } catch (e) { /* この画面の間だけ */ } hiraku(); yomu(); if (c) { vol(); baKae(); } settei(); if (i && (k === 'se' || k === 'koe')) setTimeout(() => (k === 'se' ? se('pon', 0) : koe(2, 'pon')), 60); });
         g.append(b); });
       d.append(g); return d;
-    }), kauFuda());
+    }), kauFuda(), Object.assign(document.createElement('small'), { className: 'small otokoto', textContent: 'アプリの音声を取り出す事、ほかで使う事、AI の学習に使う事はできません。' }));
   }
   function kauFuda() {   // 設定の「買った音」の行
-    const d = document.createElement('div'), g = document.createElement('div'), aru = !!kau, on = aru && kau.on;
-    const m = kmsg || (on ? '入っています。効果音をこの音で鳴らします' : aru ? '外しています。いつもの音で鳴らします' : '音の束のファイルを選ぶと、この端末の中にだけ入ります。外へは送りません');
+    const d = document.createElement('div'), g = document.createElement('div'), aru = !!kau, on = aru && kau.on, s = shirushi(), nokori = !!s[''] || (dare === undefined ? Object.keys(s).length > 0 : !!s[dare]);
+    const m = kmsg || (on ? '入っています。効果音をこの音で鳴らします' : aru ? '外しています。いつもの音で鳴らします' : NE ? '入れるのは、最初の画面の設定で' : '音の束のファイルを選ぶと、この端末に入ります。ログイン中なら、あなただけが読める場所にも保存し、ほかの端末でも鳴ります');
+    const na = aru ? '<small>麻雀の音：ハングリーガイ・ハングリーハヤシ</small>' : '';
     d.className = NE ? 'field' : 'sxr'; d.id = 'otokau';
-    d.innerHTML = NE ? `<span>買った音（${m}）</span>` : `<span class="g"><b>買った音</b><small aria-live="polite">${m}</small></span>`;
+    d.innerHTML = NE ? `<span>買った音（${m}）${na}</span>` : `<span class="g"><b>買った音</b><small aria-live="polite">${m}</small>${na}</span>`;
     g.className = NE ? 'segs' : 'sg'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', '買った音');
-    const b = (t, f) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; if (NE) x.className = 'seg'; x.addEventListener('click', f); g.append(x); };
-    b(aru ? '入れ直す' : '入れる', () => { kmsg = ''; ksel.click(); });
-    if (aru) b(on ? '外す' : '戻す', () => { const o = { on: !on, F: kau.F }; kmsg = ''; kaeru(o); settei(); kdb('readwrite', (s) => s.put(o, 'ima')).catch(() => {}); setTimeout(() => se('dahai', 0), 300); });
+    const b = (t, f) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; if (NE) x.className = 'seg'; x.disabled = isogi > 0; x.addEventListener('click', f); g.append(x); };
+    if (!NE) b(aru ? '入れ直す' : '入れる', () => { kmsg = ''; kesu = 0; ksel.click(); });
+    if (aru) b(on ? '外す' : '戻す', () => { kesu = 0; yaru('', () => kauKirikae(!on)).then(() => setTimeout(() => se('dahai', 0), 300)); });
+    if (!NE && (aru || nokori)) b(kesu ? '本当に消す' : '消す', () => {
+      if (!kesu) { kesu = Date.now(); kesuD = oshita(); kmsg = '「本当に消す」を押すと、この端末と、ログインの中の両方から消します'; settei(); return; }
+      if (Date.now() - kesu < 500) return;   // 続けて押しても消えない
+      kesu = 0; const u = kesuD; yaru('消しています…', () => kauKesu(u));
+    });
     d.append(g, ksel); return d;
   }
   ['pointerup', 'click', 'keydown'].forEach((e) => document.addEventListener(e, hiraku, { capture: true, passive: true }));
   const kakure = () => { if (document.visibilityState === 'hidden') yasumu(); else if (!zenbuKiri()) okiru(); };   // 戻った時に起こせなければ、次に触った時に起こす
   document.addEventListener('visibilitychange', kakure); addEventListener('pageshow', kakure); addEventListener('pagehide', yasumu);
-  return { sa, yobi, agari: (r, tsumo) => yobi(r, tsumo ? 'ツモ' : 'ロン', 'win'), fuyu: (n) => se(n ? 'atari' : 'mekuru', 0), settei };
+  return { sa, yobi, agari: (r, tsumo) => yobi(r, tsumo ? 'ツモ' : 'ロン', 'win'), fuyu: (n) => se(n ? 'atari' : 'mekuru', 0), mio, settei, toru: kauToru };
 })(() => { try { return S && S.players && S.players.length === 3 ? S : null; } catch (e) { return null; } });   // app.js の S（今の場面）は、呼ぶ時に読む
 OTO.settei();
 window.OTO_ON = true;   // oto.js を読めなかった時は、app.js の側が黙って飛ばす

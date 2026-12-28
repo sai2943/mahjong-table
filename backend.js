@@ -1,7 +1,7 @@
 // 記録の保存先（Claude の artifact の外で開いたとき）。artifact の中では使わない（window.claude の保存機能が先）。
 // Supabase の表 docs（owner・coll・id・data）に、artifact の保存機能と同じ形（doc／collection）で読み書きする。
 // url と key は、ページに入れて公開してよい値（publishable key）。表は、ログインした人の行だけ読み書きできる（RLS）。
-window.SITE_VER = '1.06.201-202612281009';   // GitHub Pages に書き出すとき、tools/build_site.sh が版（日時）を入れる
+window.SITE_VER = '1.06.231-202612281956';   // GitHub Pages に書き出すとき、tools/build_site.sh が版（日時）を入れる
 window.MJ_BACKEND = { url: 'https://amcgciobmvhnmggpnuqw.supabase.co', key: 'sb_publishable_lEW-BXXu7nwZ8J3COFFJJA_AdUmSFUK' };
 
 (function () {
@@ -26,6 +26,7 @@ window.MJ_BACKEND = { url: 'https://amcgciobmvhnmggpnuqw.supabase.co', key: 'sb_
     if (!c || !c.url || !c.key) return null;
     if (sb) return sb;
     await loadLib();
+    if (sb) return sb;   // 読んでいる間に、別の所が先に作った
     sb = window.supabase.createClient(c.url, c.key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'mj_auth' } });
     return sb;
   }
@@ -66,6 +67,20 @@ window.MJ_BACKEND = { url: 'https://amcgciobmvhnmggpnuqw.supabase.co', key: 'sb_
           async get() { return snap(await getRow(coll, id)); },
           async set(body) { await put(coll, id, body); },
           async setIf(body, ver) { return putIf(coll, id, body, ver); },
+          // 版（updated_at）を見て、その版のままの時だけ替える・消す。遅れて届いた古い書き込みは、何も変えない（買った音で使う）
+          async ver() {
+            const { data, error } = await s.from(T).select('updated_at').eq('owner', uid).eq('coll', coll).eq('id', id).maybeSingle();
+            if (error) throw error;
+            return data ? data.updated_at : null;
+          },
+          async create(body) {   // もう行があれば、何もしない
+            const { error } = await s.from(T).insert(row(coll, id, body));
+            if (error && error.code !== '23505') throw error;
+          },
+          async deleteIf(ver) {
+            const { error } = await s.from(T).delete().eq('owner', uid).eq('coll', coll).eq('id', id).eq('updated_at', ver);
+            if (error) throw error;
+          },
           async update(part) {
             const r = await getRow(coll, id);
             await put(coll, id, Object.assign({}, r ? r.data : {}, part));
@@ -92,6 +107,8 @@ window.MJ_BACKEND = { url: 'https://amcgciobmvhnmggpnuqw.supabase.co', key: 'sb_
   window.mjBackend = {
     // 使えるか（設定があるか）
     configured() { const c = window.MJ_BACKEND; return !!(c && c.url && c.key); },
+    // 部品を読む前でも分かる、今ログインしている人の番号（いなければ null、読めなければ undefined）
+    kioku() { try { const o = JSON.parse(localStorage.getItem('mj_auth')); return o && o.user ? o.user.id : null; } catch (e) { return undefined; } },
     // ログインしていれば db を返す。していなければ null
     async connect() {
       const s = await client();
