@@ -26,6 +26,16 @@
 #mio .ntaku { margin-left: auto; display: flex; align-items: center; gap: 7px; font: 700 18px var(--jmin); letter-spacing: .05em; white-space: nowrap; text-shadow: 0 1px 4px #050a11; }
 #mio .ntaku img { width: 1.4em; height: 1.4em; object-fit: contain; }
 #mio .nutsu { padding: 0 16px; border: 1px solid #d4ac7791; border-radius: 2px; background: #101d28; font: 700 16px var(--jmin); letter-spacing: .06em; white-space: nowrap; color: #ffdfad; }
+#mio:not([data-men=iri]) .ntaku { visibility: hidden; }
+
+/* 紙の見出しの、卓の札（ザンの教本と同じ形。色だけ卓ごと） */
+#mio .kyona { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+#mio .kyotaku { display: inline-flex; align-items: center; gap: 6px; padding: 1px 9px 1px 6px; border-radius: 2px; background: linear-gradient(100deg, #6b3a1c, #4e2817); color: #ffefd0; }
+#mio .kyotaku img { width: 20px; height: 20px; object-fit: contain; }
+@media (orientation: portrait) { html:not(.rot) #mio .kyona:not(.tate) { flex-direction: column; align-items: flex-end; gap: 2px; } }
+#mio .kyona.tate { flex-direction: column; align-items: flex-end; gap: 1px; line-height: 1.35; }   /* 名前の長い卓は、横に並べると章の題が折れるので、縦に積む */
+@media (max-width: 340px) and (orientation: portrait) { #mio .tate .kyotaku { font-size: 0; padding: 2px 6px; } }
+#mio .kokowa { display: block; }
 
 /* 入口の、ミオの一言 */
 #mio .nse { position: absolute; left: var(--l); right: calc(100% - var(--hashi) + 8px); bottom: calc(var(--b) + 2px); font-size: 16px; line-height: 1.45; color: #fff6e4; text-shadow: 0 1px 4px #04090e, 0 2px 12px #000; }
@@ -35,6 +45,7 @@
 /* 本。.nhon の中は、題（動かない）・本文（ここだけ動く）・続きの印 */
 #mio .nhon { position: absolute; left: var(--hashi); right: var(--r); top: var(--hajime); bottom: var(--b); display: flex; flex-direction: column; }
 #mio .nhon > .inner { flex: 1; min-height: 0; width: auto; max-width: none; margin: 0; padding: 0; overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+html.rot #mio .nhon > .inner { overflow: auto; }   /* 縦に持って横に回した時、横が hidden だと指で送れない */
 #mio:not([data-men=iri]) .nhon { padding: 0 6px 3px 42px; color: #38261e; border-radius: 2px 5px 5px 2px;
   background: repeating-linear-gradient(173deg, transparent 0 3.5px, #a57d4106 4px 5px, transparent 5.2px 8.9px), repeating-linear-gradient(89deg, #ebe5d310 0 1px, transparent 1.2px 3.4px), linear-gradient(90deg, #e0bc82, #e4c399 5px, #eed8b8 12px, #d2b280 20px, #f3e0c1 25px, #f5e6cf 54px, #f7ebd6 65%, #ebd7b2);
   box-shadow: 0 7px 23px #02070d99, inset 0 1px #ffefce, inset 0 -2px #a47c4e, inset 0 -4px #f5e4bc, inset 0 -5px #bd9868, 0 1px #2f1e15; }
@@ -150,21 +161,34 @@
   #mio:not([data-men=iri]) .nhon { padding-left: 34px; }
   #mio .nhyo { padding-block: 6px 9px; } #mio .nhyo > span:not(.shiori) { padding: 7px 0; } #mio .nomo { min-height: 56px; gap: 14px; font-size: 14px; } #mio .nomo b { font-size: 19px; } #mio .ntsuki { min-height: 44px; font-size: 14px; }
 }
+/* 縦に持って横に回った小さい端末（ザンのページ）：すぐ上の、横の小さい画面と同じ形 */
+@media (orientation: portrait) and (max-height: 800px) {
+  /* 横が短い時は、ミオを細くして、紙を広く取る */
+  html.rot #mio { --hashi: 27%; --l: max(12px, var(--sal)); --r: max(12px, var(--sar)); --t: max(3px, var(--sat)); --b: max(8px, var(--sab)); --hajime: calc(var(--t) + 47px); --aida: 10px; }
+  html.rot #mio .nroom { width: 60%; } html.rot #mio .nveil { background: linear-gradient(90deg, transparent 20%, #0a1926e6 42%, #081521 56%), linear-gradient(180deg, #06121ea8, transparent 16%, transparent 76%, #050c16 100%); }
+  html.rot #mio .nmio { left: 14%; width: 36%; height: 82%; } html.rot #mio[data-men=iri] { --hashi: 35%; } html.rot #mio[data-men=iri] .nmio { left: 17.5%; bottom: 20%; height: 70%; }
+  html.rot #mio.iu .nkage { background: linear-gradient(0deg, #06101cfb 20%, #06101ccb 27%, transparent 46%); }
+  html.rot #mio .nobi { height: 44px; gap: 10px; } html.rot #mio .nmodoru, html.rot #mio .nutsu { font-size: 15px; } html.rot #mio .ntaku { font-size: 16px; } html.rot #mio .nutsu { padding: 0 12px; }
+  html.rot #mio .nse { font-size: 14px; } html.rot #mio .nse b { font-size: 14px; }
+  html.rot #mio .nhon > header { min-height: 46px; } html.rot #mio .nhon h1 { font-size: 21px; letter-spacing: .03em; }
+  html.rot #mio:not([data-men=iri]) .nhon { padding-left: 34px; }
+  html.rot #mio .nhyo { padding-block: 6px 9px; } html.rot #mio .nhyo > span:not(.shiori) { padding: 7px 0; } html.rot #mio .nomo { min-height: 56px; gap: 14px; font-size: 14px; } html.rot #mio .nomo b { font-size: 19px; } html.rot #mio .ntsuki { min-height: 44px; font-size: 14px; }
+}
 @media (orientation: landscape) and (max-height: 340px) { #mio .nhyo > span:not(.shiori) { display: none; } #mio .nhyo small { padding-top: 6px; } #mio .nomo { min-height: 50px; } #mio .nse { font-size: 13px; } }
 @media (orientation: portrait) {
-  #mio { --l: max(4.6vw, var(--sal)); --r: max(4.6vw, var(--sar)); --hashi: var(--l); --b: max(2.2vh, var(--sab)); --hajime: clamp(150px, 25vh, 240px); }
-  #mio[data-men=iri] { --hajime: clamp(210px, 40vh, 400px); }
-  #mio .nroom { width: 100%; height: calc(var(--hajime) + 8%); object-position: 16% 0; }
-  #mio .nveil { background: linear-gradient(#06101abf, transparent 12%, transparent calc(var(--hajime) - 60px), #081421 calc(var(--hajime) + 8%)); }
-  #mio .nmio, #mio[data-men=iri] .nmio { left: 50%; width: 92%; bottom: calc(100% - var(--hajime)); height: calc(var(--hajime) - var(--t) - 46px); }
-  #mio .nkage, #mio.iu .nkage { right: 0; -webkit-mask-image: none; mask-image: none; background: linear-gradient(transparent calc(var(--hajime) - 34px), #071421 calc(var(--hajime) + 14px)); }
-  #mio.iu .nkage { background: linear-gradient(transparent calc(var(--hajime) - 116px), #06101ad9 calc(var(--hajime) - 40px), #081421 var(--hajime)); }
-  #mio .nobi { gap: 6px; } #mio .nmodoru, #mio .nutsu { padding-inline: 8px; font-size: 15px; letter-spacing: .02em; } #mio .ntaku { font-size: 15px; letter-spacing: 0; }
-  #mio .nse { left: var(--l); right: var(--r); bottom: calc(100% - var(--hajime) + 12px); text-align: center; }
-  #mio:not([data-men=iri]) .nhon { padding-left: 32px; }
-  #mio .nhon h1 { font-size: 21px; letter-spacing: .02em; } #mio .nhyo strong { font-size: clamp(18px, 5.2vw, 26px); letter-spacing: .02em; } #mio .nhyo > span:not(.shiori) { padding: 20px 0; font-size: 15px; } #mio .nhyo small { font-size: 15px; } #mio .nhondana { max-height: 320px; } #mio .nhon > header { margin-right: 16px; } #mio:not([data-men=iri]) .nhon > .inner { padding-right: 16px; }
-  #mio .nomo { min-height: 78px; gap: 16px; } #mio .nomo b { font-size: 20px; }
+  html:not(.rot) #mio { --l: max(4.6vw, var(--sal)); --r: max(4.6vw, var(--sar)); --hashi: var(--l); --b: max(2.2vh, var(--sab)); --hajime: clamp(150px, 25vh, 240px); }
+  html:not(.rot) #mio[data-men=iri] { --hajime: clamp(210px, 40vh, 400px); }
+  html:not(.rot) #mio .nroom { width: 100%; height: calc(var(--hajime) + 8%); object-position: 16% 0; }
+  html:not(.rot) #mio .nveil { background: linear-gradient(#06101abf, transparent 12%, transparent calc(var(--hajime) - 60px), #081421 calc(var(--hajime) + 8%)); }
+  html:not(.rot) #mio .nmio, html:not(.rot) #mio[data-men=iri] .nmio { left: 50%; width: 92%; bottom: calc(100% - var(--hajime)); height: calc(var(--hajime) - var(--t) - 46px); }
+  html:not(.rot) #mio .nkage, html:not(.rot) #mio.iu .nkage { right: 0; -webkit-mask-image: none; mask-image: none; background: linear-gradient(transparent calc(var(--hajime) - 34px), #071421 calc(var(--hajime) + 14px)); }
+  html:not(.rot) #mio.iu .nkage { background: linear-gradient(transparent calc(var(--hajime) - 116px), #06101ad9 calc(var(--hajime) - 40px), #081421 var(--hajime)); }
+  html:not(.rot) #mio .nobi { gap: 6px; } html:not(.rot) #mio .nmodoru, html:not(.rot) #mio .nutsu { padding-inline: 8px; font-size: 15px; letter-spacing: .02em; } html:not(.rot) #mio .ntaku { font-size: 15px; letter-spacing: 0; }
+  html:not(.rot) #mio .nse { left: var(--l); right: var(--r); bottom: calc(100% - var(--hajime) + 12px); text-align: center; }
+  html:not(.rot) #mio:not([data-men=iri]) .nhon { padding-left: 32px; }
+  html:not(.rot) #mio .nhon h1 { font-size: 21px; letter-spacing: .02em; } html:not(.rot) #mio .nhyo strong { font-size: clamp(18px, 5.2vw, 26px); letter-spacing: .02em; } html:not(.rot) #mio .nhyo > span:not(.shiori) { padding: 20px 0; font-size: 15px; } html:not(.rot) #mio .nhyo small { font-size: 15px; } html:not(.rot) #mio .nhondana { max-height: 320px; } html:not(.rot) #mio .nhon > header { margin-right: 16px; } html:not(.rot) #mio:not([data-men=iri]) .nhon > .inner { padding-right: 16px; }
+  html:not(.rot) #mio .nomo { min-height: 78px; gap: 16px; } html:not(.rot) #mio .nomo b { font-size: 20px; }
 }
-@media (max-width: 340px) and (orientation: portrait) { #mio .ntaku { font-size: 0; } #mio .ntaku img { width: 22px; height: 22px; } }
+@media (max-width: 340px) and (orientation: portrait) { html:not(.rot) #mio .ntaku { font-size: 0; } html:not(.rot) #mio .ntaku img { width: 22px; height: 22px; } }
 /* 表：いちばん左の短い言葉を、1字ずつ縦に折らない */
 #mio .nkami .mtbl :is(th, td) { min-width: calc(3em + 16px); } #mio .nkami .mtbl :is(th, td):first-child { min-width: calc(4em + 16px); }

@@ -160,7 +160,8 @@ function duoErabu() {
   Object.keys(DUO_HI).forEach((r) => {
     const d = DUO_HI[r], b = el('button', 'dhb' + (r === duoHi ? ' mae' : '')), u = el('span', 'dhu'); b.type = 'button'; b.dataset.hi = r;
     const moto = duoHi; duoHi = r; [108, 109, 110, 111].concat(d.midori ? [98, 99] : [99]).forEach((t) => u.appendChild(tileEl(t, ''))); duoHi = moto;
-    b.append(el('b', '', d.na), u, el('span', 'dhx', d.bun));
+    const na = el('b'), mon = el('img', 'dhm'); mon.alt = ''; mon.draggable = false; mon.addEventListener('error', () => mon.remove()); mon.src = `hi_${{ 'duo-g': 'g', duo: 'n', 'duo-25': 's' }[r]}.webp`; na.append(mon, el('span', '', d.na));   // 日の紋。名前と並べ、これだけでは見分けさせない
+    b.append(na, u, el('span', 'dhx', d.bun));
     b.addEventListener('click', (e) => { if ((e.detail && !ok) || box.dataset.osu) return; box.dataset.osu = '1'; duoSet(r); try { localStorage.setItem(DUO_HI_KEY, r); } catch (x) {   } renStart(e); zanBegin(); box.remove(); relayout(); draw(); });
     row.appendChild(b);
   });

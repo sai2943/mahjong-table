@@ -142,7 +142,7 @@ function ugEgaku(p) {
   try { if (UG.kaku(p)) UG.oya.classList.add('ugoku'); } catch (e) { UG.dame = true; ugSeishi(); console.warn('動くレイは静止画のまま', e); }
 }
 // 動かしてよいか：ロビーが出ていて、レイの上に別の画面が重なっていない
-const ugOmote = () => !!UG.oya && UG.oya.isConnected && !document.hidden && document.getElementById('lobby').classList.contains('on') && !ugShizuka.matches;
+const ugOmote = () => !!UG.oya && UG.oya.isConnected && !document.hidden && document.getElementById('lobby').classList.contains('on') && !UG.oya.closest('.hai') && !ugShizuka.matches;   // .hai＝お茶を運ぶ絵が上に出ている
 function ugMieru() {
   if (!ugOmote()) return false;
   const r = UG.oya.getBoundingClientRect(), a = UG.oya.parentElement.getBoundingClientRect();

@@ -22,6 +22,10 @@
 .mondai .tilebtn:disabled { opacity: 1; }
 #monp { background: #0f1b26; color: #f3ead8; z-index: 22; box-sizing: border-box; padding: calc(var(--sat) + 12px) calc(var(--sar) + 24px) calc(var(--sab) + 12px) calc(var(--sal) + 24px); }
 #monp.on { display: flex; flex-direction: column; gap: 10px; }
+#monp { overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; } #monp > * { flex-shrink: 0; } #monp .card { text-align: left; }
+#monsue { display: none; position: fixed; z-index: 22; left: 0; right: 0; bottom: 0; box-sizing: border-box; height: calc(var(--sab) + 46px); padding-bottom: calc(var(--sab) + 4px); align-items: flex-end; justify-content: center; gap: 7px; background: linear-gradient(to top, #0f1b26 calc(var(--sab) + 22px), rgba(15, 27, 38, 0)); color: #ffd98f; font-size: 13px; line-height: 1.3; pointer-events: none; }
+#monsue::after { content: ""; width: 7px; height: 7px; margin-bottom: 5px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+#monp.on.tsuzuki + #monsue { display: flex; }
 #monp .monh { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
 #monp h2 { font-size: 21px; color: #ffd98f; }
 #monp p { font-size: 14px; line-height: 1.55; }
@@ -39,6 +43,9 @@
 #monp .monkot { display: flex; align-items: center; gap: 12px; --w: 36px; } #monp .monkot > div { display: flex; flex-direction: column; } #monp .monkot b { font-size: 17px; } #monp .monkot div span { font-size: 13px; }
 #monp .ok { color: #8fdcae; } #monp .ng { color: #ffb3a4; }
 #monp .monf { display: flex; justify-content: flex-end; gap: 10px; }
+/* 教本（zan_kyohon.js）。一覧の札は問題集と同じ形、本文の形は ../narau.css */
+#mio .kyor:empty { display: none; } #mio .mpts + .mbsub { margin-top: 2px; } #mio .nkami td span { white-space: inherit; } #mio .kyona { display: flex; align-items: center; gap: 12px; white-space: nowrap; } #mio .kyotaku { display: inline-flex; align-items: center; gap: 6px; padding: 1px 9px 1px 6px; border-radius: 2px; background: linear-gradient(100deg, #1b4650, #143741); color: #ffefd0; } #mio .kyotaku img { width: 20px; height: 20px; object-fit: contain; } @media (orientation: portrait) { html:not(.rot) #mio .kyona { flex-direction: column; align-items: flex-end; gap: 2px; } } @media (max-width: 600px) { #mio .nkami .mtbl :is(th, td), #mio .nkami .mtbl span { word-break: normal; overflow-wrap: anywhere; } } @media (max-width: 560px) { html:not(.rot) #mio .nkami .mtbl { font-size: 13px; } html:not(.rot) #mio .nkami .mtbl :is(th, td) { padding: 6px 5px; } html:not(.rot) #mio .nkami .mtbl span { white-space: normal; } }
+#monp .monmi { font-size: 15px; } #monp .card.kyo b { font-size: 17px; } #monp .card.kyo b span { font-size: inherit; color: inherit; } @media (max-width: 560px) { #monp .mong:has(.kyo) { grid-template-columns: 1fr 1fr; } #monp .monbtn.card.kyo { min-height: 60px; } }
 @media (max-height: 400px), (max-width: 400px) {
   #monp { padding-top: calc(var(--sat) + 6px); padding-bottom: calc(var(--sab) + 6px); padding-left: calc(var(--sal) + 14px); padding-right: calc(var(--sar) + 14px); }
   #monp.on { gap: 6px; } #monp h2 { font-size: 18px; } #monp .monm { font-size: 15px; line-height: 1.4; } #monp .moncol { padding: 6px 12px; gap: 4px; } #monp .moncol p { font-size: 13px; } #monp .monkot { --w: 28px; } #monp .monbtn { padding: 0 11px; } #monp .monbtn.card { min-height: 76px; }

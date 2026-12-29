@@ -345,6 +345,10 @@ body.review .ficon { top: 26px; }
 #sheet.res .inner { padding: 8px 10px 84px; gap: 6px; }
 #sheet.res .foot { padding: 8px 10px 12px; background: linear-gradient(to top, #0b3326 70%, rgba(11, 51, 38, 0)); }
 #sheet.res .foot .rbtns { display: flex; gap: 6px; }
+/* 縦の流局：釦が1段に入らない時は2段にし、「次の局へ」を下の段の幅いっぱいに置く */
+@media (orientation: portrait) { #sheet.res .foot .rbtns:not(:has(> .rnext:nth-child(-n+4))):has(> .rnext) { flex-wrap: wrap; } #sheet.res .foot .rbtns > .rnext:nth-child(n+5) { flex-basis: 100%; } #sheet.res .foot .rbtns:has(> .rnext:nth-child(n+5)) > :not(.rnext) { flex: 1 1 auto; padding: 0 3px; } #sheet.res:not(.pay):has(> .foot .rnext:nth-child(n+5)) .inner { margin-bottom: calc(112px + var(--sab)); } }
+@media (orientation: portrait) and (max-width: 409px) { #sheet.res .foot .rbtns:has(> .rnext:nth-child(n+5)) > :not(.rnext) { font-size: 12.5px; } }
+@media (orientation: portrait) and (max-width: 389px) { #sheet.res:not(.pay) .foot .rbtns:has(> .rnext:nth-child(4)) { flex-wrap: wrap; } #sheet.res:not(.pay) .foot .rbtns > .rnext:nth-child(4) { flex-basis: 100%; } #sheet.res:not(.pay):has(> .foot .rnext:nth-child(4)) .inner { margin-bottom: calc(112px + var(--sab)); } }
 .rbtns .act.big { min-height: 46px; font-size: 14px; white-space: nowrap; padding: 0 8px; }
 .rbtns .act.peek { flex: 0 0 auto; width: auto; padding: 0 12px; border-radius: 10px; background: rgba(0, 0, 0, .25); border: 1px solid rgba(255, 255, 255, .25); color: var(--ink); }
 .rbtns .act.pass { flex: 0 0 auto; width: auto; background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .22); color: var(--ink); }
@@ -1469,7 +1473,7 @@ html.land:not(.pai) .land:not(.review) .ibox > #info { height: calc(100% - min(2
 html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.open { top: 4px; }   /* 新しい並びは左上、上の帯のすぐ下 */
 html.land.pai #tsw.rest { left: calc(var(--EC, 36px) + 12px); }   /* 局の終わりは、開いた左の席の手牌（伏せた牌より太い）を避ける */
 </style>
-<link rel="stylesheet" href="kaisetsu.css?v=1.06.297-202612300414">
+<link rel="stylesheet" href="kaisetsu.css?v=1.06.309-202612300733">
 <style>#kai { --vw: 100vw; --vh: 100dvh; } #info .rvw { display: inline-block; } #info .rvw, #info .rvev { text-indent: 0; }</style>
 <style>
 /* 詳しく調べる：対局中の印は、切り替えの札の隣。打牌・リーチのボタンからは離す */
@@ -1513,15 +1517,15 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
 .rmid.art > .ensay { grid-area: art; align-self: start; justify-self: center; justify-content: center; margin-top: 126px; height: min(200px, calc(100% - 130px)); max-width: 86px; padding: 8px 5px; writing-mode: vertical-rl; } .rmid.art > .ensay .tx { max-height: 100%; word-break: keep-all; line-break: strict; text-wrap: balance; }
 @media (prefers-reduced-motion: reduce) { .ensay { animation: none; } }
 </style>
-<link rel="stylesheet" href="koe.css?v=1.06.297-202612300414">
-<link rel="stylesheet" href="uketsuke.css?v=1.06.297-202612300414">
-<link rel="stylesheet" href="kekka.css?v=1.06.297-202612300414">
-<link rel="stylesheet" href="yamaba.css?v=1.06.297-202612300414">
-<link rel="stylesheet" href="obi.css?v=1.06.297-202612300414">
-<link rel="stylesheet" href="taikyoku.css?v=1.06.297-202612300414">
-<link rel="stylesheet" href="choumen.css?v=1.06.297-202612300414">
-<link rel="stylesheet" href="jugyou.css?v=1.06.297-202612300414">
-<link rel="stylesheet" href="narau.css?v=1.06.297-202612300414">
+<link rel="stylesheet" href="koe.css?v=1.06.309-202612300733">
+<link rel="stylesheet" href="uketsuke.css?v=1.06.309-202612300733">
+<link rel="stylesheet" href="kekka.css?v=1.06.309-202612300733">
+<link rel="stylesheet" href="yamaba.css?v=1.06.309-202612300733">
+<link rel="stylesheet" href="obi.css?v=1.06.309-202612300733">
+<link rel="stylesheet" href="taikyoku.css?v=1.06.309-202612300733">
+<link rel="stylesheet" href="choumen.css?v=1.06.309-202612300733">
+<link rel="stylesheet" href="jugyou.css?v=1.06.309-202612300733">
+<link rel="stylesheet" href="narau.css?v=1.06.309-202612300733">
 </head>
 <body>
 <div class="app">
@@ -1706,7 +1710,7 @@ window.IRI = (() => {
   <img class="nroom" src="mado_ame.webp" alt="" loading="lazy" draggable="false"><div class="nveil"></div><img class="nmio" id="miotachi" alt="ミオ" draggable="false"><div class="nkage"></div>
   <div class="nobi"><button class="nmodoru" id="mioclose" type="button">受付へ</button><span class="ntaku" id="miotaku"></span><button class="nutsu" id="miogo" type="button">この卓で打つ</button></div>
   <p class="nse" id="miose"></p>
-  <div class="nhon" id="miohon"><header id="miohead" hidden><h1 id="miodai"></h1><small id="miono"></small></header><div class="inner" id="miobody"></div><div class="ntsuzuki nai" id="miotsu" aria-hidden="true">続きは下へ</div></div>
+  <div class="nhon" id="miohon"><header id="miohead" hidden><h1 id="miodai"></h1><small class="kyona tate"><span class="kyotaku" id="miofuda"></span><span id="miono"></span></small></header><div class="inner" id="miobody"></div><div class="ntsuzuki nai" id="miotsu" aria-hidden="true">続きは下へ</div></div>
 </div>
 <div class="panel" id="jugyou" role="dialog" aria-label="ミオの授業">
   <img class="jroom" src="mado_ame.webp" alt="" loading="lazy" draggable="false"><div class="jveil"></div><img class="jmio" src="mio.webp" alt="ミオ" loading="lazy" draggable="false"><div class="jkage"></div>
@@ -1716,22 +1720,22 @@ window.IRI = (() => {
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.297-202612300414"></script>
-<script src="mio.js?v=1.06.297-202612300414"></script>
-<script src="engine.js?v=1.06.297-202612300414"></script>
-<script src="backend.js?v=1.06.297-202612300414"></script>
-<script src="zanrobi.js?v=1.06.297-202612300414"></script>
-<script src="oto.js?v=1.06.297-202612300414"></script>
-<script src="yamaba.js?v=1.06.297-202612300414"></script>
-<script src="obi.js?v=1.06.297-202612300414"></script>
-<script src="enshutsu.js?v=1.06.297-202612300414"></script>
-<script src="shirabe.js?v=1.06.297-202612300414"></script>
-<script src="naoshi.js?v=1.06.297-202612300414"></script>
-<script src="ugoku.js?v=1.06.297-202612300414"></script>
-<script src="yobanashi.js?v=1.06.297-202612300414"></script>
-<script src="daihon.js?v=1.06.297-202612300414"></script>
-<script src="jugyou.js?v=1.06.297-202612300414"></script>
-<script src="app.js?v=1.06.297-202612300414"></script>
-<script src="kaisetsu.js?v=1.06.297-202612300414"></script>
+<script src="chara.js?v=1.06.309-202612300733"></script>
+<script src="mio.js?v=1.06.309-202612300733"></script>
+<script src="engine.js?v=1.06.309-202612300733"></script>
+<script src="backend.js?v=1.06.309-202612300733"></script>
+<script src="zanrobi.js?v=1.06.309-202612300733"></script>
+<script src="oto.js?v=1.06.309-202612300733"></script>
+<script src="yamaba.js?v=1.06.309-202612300733"></script>
+<script src="obi.js?v=1.06.309-202612300733"></script>
+<script src="enshutsu.js?v=1.06.309-202612300733"></script>
+<script src="shirabe.js?v=1.06.309-202612300733"></script>
+<script src="naoshi.js?v=1.06.309-202612300733"></script>
+<script src="ugoku.js?v=1.06.309-202612300733"></script>
+<script src="yobanashi.js?v=1.06.309-202612300733"></script>
+<script src="daihon.js?v=1.06.309-202612300733"></script>
+<script src="jugyou.js?v=1.06.309-202612300733"></script>
+<script src="app.js?v=1.06.309-202612300733"></script>
+<script src="kaisetsu.js?v=1.06.309-202612300733"></script>
 </body>
 </html>

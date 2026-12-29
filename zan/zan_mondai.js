@@ -50,6 +50,8 @@ function monBoot() {
   Object.assign(G, { sid: 'mondai', handNo: 1, human: 0, hint: false, oadv: false, speed: 0, pol: [150, 150, 150], inHand: false, hold: -1 });
   decide = monKiru; openProfile = () => {};   // 打つ操作は答えへ。相手の紹介は開かない
   const p = el('div', 'panel'); p.id = 'monp'; p.setAttribute('role', 'dialog'); document.body.insertBefore(p, $('sheet'));
+  const s = el('div', ''); s.textContent = '続きは下に'; s.id = 'monsue'; s.setAttribute('aria-hidden', 'true'); document.body.insertBefore(s, $('sheet'));
+  p.addEventListener('scroll', monSue, { passive: true }); if (window.ResizeObserver) new ResizeObserver(monSue).observe(p);
   ['pointerdown', 'click'].forEach((t) => window.addEventListener(t, monGuard, true));
   setText($('menubtn'), '一覧へ');
   const act = drawActions, hand = drawHand; drawActions = () => { act(); monInfo(); monFit(); }; drawHand = () => { hand(); monHand(); };
@@ -57,17 +59,20 @@ function monBoot() {
   LOADED = true; GAME_READY = true;
   monList();
 }
+// 一覧が画面より長い時だけ、下の縁に「続きは下に」を出す（押す物ではない。押下は下の札へ通る）。送った所は覚えて、組を解いて戻った時に続きから見せる
+function monSue() { const p = $('monp'); if (Mon.page === 'list' && p.clientHeight) Mon.okuri = p.scrollTop; p.classList.toggle('tsuzuki', p.scrollHeight - p.clientHeight - p.scrollTop > 8); }
 function monMenu() { monList(); }   // 右上のボタン。途中の組は残さず、一覧へ戻る
 function monPage(cls, label) { const p = $('monp'); p.className = 'panel on ' + cls; p.setAttribute('aria-label', label); p.replaceChildren(); p.scrollTop = 0; document.querySelector('.app').inert = true; monMatsu(); return p; }
 function monList() {
-  Mon.page = 'list'; const p = monPage('monl', '点差の問題集'), v = monLoad(), D = Mon.D;
-  const h = el('div', 'monh'); h.append(el('h2', '', '点差の問題集'), monBtn('受付へ', 'sub', () => zanGo(false)));
+  Mon.page = 'list'; const p = monPage('monl', 'ザンを習う'), v = monLoad(), D = Mon.D;
+  const h = el('div', 'monh'); h.append(el('h2', '', 'ザンを習う'), monBtn('受付へ', 'sub', () => zanGo(false)));
   const g = el('div', 'mong');
   D.kumi.forEach((k, i) => {
     const a = v.kumi[i], n = a ? k.toi.filter((q, j) => monOk(q, a[j])).length : 0, b = monBtn('', 'card' + (a ? ' done' : ''), () => monStart(i));
     b.append(el('b', '', `${i + 1}組`), el('span', '', a ? `2問中 ${n}問正解` : 'まだ')); g.appendChild(b);
   });
-  p.append(h, el('p', 'monlead', '同じ手、同じ河で、持ち点だけが違う2問を続けて解きます。切る牌が替わる組と、替わらない組があります。'), g, el('p', 'monnote', D.kotowari));
+  p.append(h, ...(typeof kyoCards === 'function' ? [el('h3', 'monmi', '教本'), kyoCards()] : []), el('h3', 'monmi', '点差の問題集'), el('p', 'monlead', '同じ手、同じ河で、持ち点だけが違う2問を続けて解きます。切る牌が替わる組と、替わらない組があります。'), g, el('p', 'monnote', D.kotowari));
+  p.scrollTop = Mon.okuri || 0; monSue();
 }
 function monStart(i) { Mon.k = i; Mon.picks = []; monAsk(0); }
 function monAsk(j) {
@@ -83,7 +88,7 @@ function monInfo() {
   if (Mon.page !== 'ask' && Mon.page !== 'ans') return;
   const box = $('info'); box.replaceChildren(); $('actr').replaceChildren(); $('actl').replaceChildren();
   if (Mon.page === 'ans') return;
-  box.append(el('p', 'monq', `${Mon.k + 1}組　${Mon.j + 1}問目`), el('p', 'mont', sel < 0 ? '何を切る？' : `もう一度押すと${monYomi(S.monHai[sel])}を切る`));
+  box.append(el('p', 'monq', `ザン　${Mon.k + 1}組　${Mon.j + 1}問目`), el('p', 'mont', sel < 0 ? '何を切る？' : `もう一度押すと${monYomi(S.monHai[sel])}を切る`));
 }
 // 答えた後の手牌：もう押せない。切るべき1枚を枠で囲む（画面の向きが変わって描き直しても残る）
 function monHand() {
