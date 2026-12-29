@@ -45,7 +45,7 @@ const ZAN_ZENKAI = true;   // オープンリーチは、手牌を全部見せ�
 const ZAN_CCAT = ['一発', '色の牌', '白ぽっち', '裏ドラ', '役満', '飛び賞'];
 const ZAN_HAN = { 'リーチ': 1, 'ダブルリーチ': 2, 'オープンリーチ': 1, '一発': 1, 'ツモ': 1, '平和': 1, '一盃口': 1, 'タンヤオ': 1, '海底・河底': 1, '嶺上開花': 1, '槍槓': 1, '七対子': 2, '対々和': 2, '三暗刻': 2,
   '三色同刻': 2, '三槓子': 2, '小三元': 2, '混老頭': 2, '一気通貫': [1, 2], '三連刻': 2, '三風': 2, '二盃口': 3, '混一色': [2, 3], 'チャンタ': [1, 2], '清一色': [5, 6], '純チャン': [2, 3], '小車輪': 6 };
-const ZAN_YAKUMAN = new Set(['国士無双', '四暗刻', '九蓮宝燈', '大三元', '字一色', '緑一色', '清老頭', '小四喜', '大四喜', '四槓子', '天和', '地和', '人和', '大車輪']);
+const ZAN_YAKUMAN = new Set(['国士無双', '四暗刻', '九蓮宝燈', '大三元', '字一色', '緑一色', '清老頭', '小四喜', '大四喜', '四槓子', '天和', '地和', '人和', '大車輪', '四連刻', '萬子の混一色']);
 const zanIsYm = (w) => w.rank >= 5 && w.yaku.some((n) => ZAN_YAKUMAN.has(n));
 function zanYakuhai(w, h, c) {
   const n = new Array(28).fill(0); h.hand.forEach((t) => n[zanKind(t)]++); h.melds.forEach((m) => m.tiles.forEach((t) => n[zanKind(t)]++)); n[w.almighty ? w.det.almKind : zanKind(w.tile)]++;
@@ -302,7 +302,7 @@ function zanMenu() {
   const box = zanSheet('zmenu'), v = ZH.stats('zan');
   const act = [{ id: 'tsugi', text: '卓に戻る', go: () => { closeSheet(); draw(); if (zanEnd) zanShowEnd(); } }, { id: 'lobby', text: '受付へ（続きは残る）', go: () => zanGo(false) }];
   zanTable(box, 'ザン（試し）', [v.n ? `終わった半荘 ${v.n}、平均着順 ${v.rank.toFixed(2)}、途中でやめた半荘 ${v.quit}` : 'まだ終わった半荘はありません', '相手は、点差と着順を見ずに打ちます。ヒントと振り返りは、まだありません。'], [], [], act);
-  const q = btn('この半荘をやめる', 'pass big', () => { if (q.dataset.armed !== '1') { q.dataset.armed = '1'; setText(q, 'もう一度押すと、やめます'); return; } if (!zanYame()) { q.dataset.armed = ''; setText(q, 'この半荘をやめる'); flash(ZAN_YAMENAI, 8000); return; } zanGo(false); });
+  const q = btn('この半荘をやめる', 'pass big', () => { if (q.dataset.armed !== '1') { q.dataset.armed = '1'; q.osita = performance.now(); setText(q, 'もう一度押すと、やめます'); return; } if (performance.now() - q.osita < 700) return; if (!zanYame()) { q.dataset.armed = ''; setText(q, 'この半荘をやめる'); flash(ZAN_YAMENAI, 8000); return; } zanGo(false); });
   if (!zanEnd) $('sheetfoot').firstChild.appendChild(q);
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = { zanKyoku, zanHan, zanYaku };

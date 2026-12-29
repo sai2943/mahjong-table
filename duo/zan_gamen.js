@@ -7,7 +7,7 @@ const zanGamen = (() => {
   const relOf = (v, i) => (i - v.jibun + 3) % 3;
   function kao(v, i, mood) { const r = relOf(v, i), f = E('fc'); if (!r) { f.classList.add('no'); f.textContent = '自'; return f; } f.style.setProperty('--c', CHARS[r].color); f.innerHTML = charaSvg(r, true, mood); return f; }
   let deta = 0;
-  function btn(t, fn, main) { const b = E('zbtn' + (main ? ' main' : ''), t, 'button'); b.type = 'button'; b.addEventListener('click', (e) => { const z = b.closest('.zg'); if (!z || z.dataset.osu || performance.now() - deta < 400) return; if (main && window.ZYAMA && ZYAMA.osu(z)) return; z.dataset.osu = '1'; if (main && typeof renStart === 'function') renStart(e); if (fn) fn(); }); return b; }
+  function btn(t, fn, main) { const b = E('zbtn' + (main ? ' main' : ''), t, 'button'); b.type = 'button'; b.addEventListener('click', (e) => { const z = b.closest('.zg'); if (!z || z.dataset.osu || performance.now() - deta < 400) return; if ((main || b.dataset.id === 'yameru') && window.ZYAMA && ZYAMA.osu(z)) return; z.dataset.osu = '1'; if (main && typeof renStart === 'function') renStart(e); if (fn) fn(); }); return b; }
   const jun = (v, t) => [0, 1, 2].sort((a, b) => t[b] - t[a] || (v.kiya === undefined ? a - b : (a - v.kiya + 3) % 3 - (b - v.kiya + 3) % 3));
   function fit(z) {
     const T = z.clientHeight > z.clientWidth; z.classList.toggle('tate', T);

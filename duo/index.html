@@ -1535,9 +1535,10 @@ html.land.pai #table > #bandL { left: calc(var(--NK) + var(--rh) * 2 + 6px); rig
 html.land.pai #table > #bandR { left: calc(50% + var(--rw) * 3 + 6px); right: calc(var(--NK) + var(--rw) * 4 + 6px); top: calc(var(--rw) * 6 + 9px); bottom: 8px; justify-content: flex-end; padding: 0 !important; }
 html.land.pai #table.r3ex > #bandR { bottom: calc(var(--rw) * 1.3334 * var(--men) + var(--so0) + 5px); }
 html.land.pai #bandL > .ibox { margin-top: 0; }
-html.land.pai body:not(.review) #bandR { margin: 0 -2px; }
+html.land.pai body:not(.review) #bandR { margin: 0 -2px 0 2px; }
 html.land.pai body:not(.review) #bandR #actr { margin: 0; display: flex; flex-wrap: wrap-reverse; justify-content: flex-start; gap: 5px; width: 100%; } html.land.pai body:not(.review) #bandR #actr > .act { flex: 1 1 40%; min-width: max-content; min-height: 43px; padding: 0; border-radius: 16px; font-size: min(15px, calc(var(--rw) * .5)); white-space: nowrap; }
 html.land.pai body:not(.review) #bandR #actr:has(> :nth-child(5)), html.land.pai body:not(.review) #table.r3ex #actr:has(> :nth-child(3)) { gap: 4px; } html.land.pai body:not(.review) #bandR #actr:has(> :nth-child(5)) > .act, html.land.pai body:not(.review) #table.r3ex #actr:has(> :nth-child(3)) > .act { min-height: 36px; }
+html.land.pai body:not(.review) #table.r3ex #actr:has(> :nth-child(3)) { width: calc(100% + var(--rw) * 2.1); } html.land.pai body:not(.review) #table.r3ex #actr:has(> :nth-child(3)) > .act { flex-basis: 22%; }
 html.land.pai body:not(.review) #table.r3ex #actr:has(> .nagai) > .act { font-size: min(13px, calc(var(--rw) * .43)); }
 body:not(.land):not(.review) #actions { min-height: 54px; }
 html:not(.land) body:not(.review) #actr { gap: 7px; margin-bottom: 1px; } html:not(.land) body:not(.review) #actr > .act { min-height: 49px; min-width: 88px; padding: 0 10px; border-radius: 25px; font-size: 17px; white-space: nowrap; }
@@ -1802,7 +1803,7 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
     <label class="field row" for="mnsw"><input type="checkbox" id="mnsw"><span>北は、はじめは自分で抜く（卓の左の「北」が、局の始まりで切になります。入の時も、么九牌が10種以上なら北を1枚残します。華牌は、いつも自動で抜きます）</span></label>
     <label class="field row" for="swksw"><input type="checkbox" id="swksw"><span>卓の左の「和・鳴・北」の切り替えを、次の局へ持ち越す（切の時は、局ごとに元へ戻ります）</span></label>
     <p class="small" id="paist" hidden>牌の絵を読めなかったので、簡単な絵で表示しています。開き直すと、もう一度読みます。</p>
-    <label class="field row" for="hintsw"><input type="checkbox" id="hintsw"><span>ヒントを出す（ミオの推奨、受け入れ枚数、放銃率）。放銃率は、コンピュータどうしの対局で数えた目安です。ヒントを見た選択に、記録の印がつきます。</span></label>
+    <label class="field row" for="hintsw"><input type="checkbox" id="hintsw"><span>ヒントを出す（ミオの推奨、受け入れ枚数、放銃率）。放銃率は、試し打ちで数えた目安です（人の卓では未確認）。ヒントを見た選択に、記録の印がつきます。</span></label>
     <label class="field row" for="oadvsw"><input type="checkbox" id="oadvsw"><span>リーチのとき、オープンにするかの判定と理由を出す（教材の単元1の決まり。先制の時だけ。ミオの基準とは違います）。判定を見た選択に、記録の印がつきます。</span></label>
     <label class="field row" for="tpsw"><input type="checkbox" id="tpsw"><span>動作の確認として打つ（普段の練習と分けるために、局の記録に印がつきます。切るまで続きます）</span></label>
     <button class="plain" id="orulesbtn" type="button">オープンリーチの基準を見る</button>
@@ -1854,15 +1855,15 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
 <script>window.ZAN_SITE = "../";</script>
 <script src="duo_model.js?v=duo-5c64b8b69c"></script>
 <script src="half.js?v=duo-5c64b8b69c"></script>
-<script src="../yamaba.js?v=c22f68e3ae"></script>
+<script src="../yamaba.js?v=7d8ee36679"></script>
 <script src="../yamaba_zan.js?v=be8609370a"></script>
-<script src="zan_gamen.js?v=duo-28ed3e7ba6"></script>
-<script src="zan.js?v=duo-15def54455"></script>
-<script src="../oto.js?v=f1830ef7a9"></script>
+<script src="zan_gamen.js?v=duo-c511f4662c"></script>
+<script src="zan.js?v=duo-ebe4c8483d"></script>
+<script src="../oto.js?v=e8f50bee2f"></script>
 <script src="../enshutsu.js?v=e679f12d91"></script>
-<script src="shirabe.js?v=duo-da599b5f85"></script>
+<script src="shirabe.js?v=duo-895ceab731"></script>
 <script src="naoshi.js?v=duo-fadc9b06fb"></script>
-<script src="app.js?v=duo-361d843dbd"></script>
+<script src="app.js?v=duo-c29eedc59b"></script>
 <script src="kaisetsu.js?v=duo-454d8b8a4d"></script>
 </body>
 </html>

@@ -1,0 +1,75 @@
+/* アガった後の帯（obi.js）。手牌の下に1本。左右は店の木、上下は金の線。場所は app.js の fyOku、字の詰め方は obi.js の awaseru */
+.obi, .obf { box-sizing: border-box; }
+.obi { position: absolute; z-index: 1; overflow: hidden; }
+.obi, .w3s > .wfy, .w3s > .yma { box-sizing: border-box; border-radius: 0; border: solid transparent; border-width: 0 11px; background: radial-gradient(ellipse at 50% 125%, #1f4152, #0d2230 58%, #091a26) padding-box, linear-gradient(90deg, #2a1610, #6b402b 45%, #3a2017) border-box; box-shadow: inset 0 1px 0 #c9995c, inset 0 -1px 0 #c9995c; color: #fff3dd; font-variant-numeric: tabular-nums; }
+:is(.fyon, .ymon) .obi, .w3s:has(.uchi) .od { visibility: hidden; } :is(.fyon, .ymon) .od.on { visibility: hidden; }
+.fyon .obf { visibility: hidden; }
+.od { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 20px; padding: 8px 20px 8px 18px; box-sizing: border-box; visibility: hidden; }
+.od.on { visibility: visible; }
+.od.on.ima > * { animation: obde .26s ease-out; } @keyframes obde { from { opacity: 0; transform: translateY(5px); } }
+.odl { display: flex; flex-direction: column; justify-content: safe center; gap: 5px; min-width: 0; height: 100%; overflow: hidden; }
+.odl > * { flex: none; }
+.odn { font: 700 17px/24px var(--kmin, serif); letter-spacing: .08em; color: #efcb87; }
+.oda { font: 700 26px/32px var(--kmin, serif); letter-spacing: .04em; color: #fff3dd; } .oda small { margin-left: 14px; font: 700 14px/1 var(--kmin, serif); letter-spacing: .04em; color: #e6dcc4; }
+.odr { min-width: 128px; padding-left: 20px; border-left: 1px solid #c9995c80; white-space: nowrap; }
+.odt { font: 700 14px/20px var(--kmin, serif); color: #e6dcc4; } .odw { font-size: 13px; line-height: 19px; color: #e6dcc4; }
+.odv { line-height: 1; } .odv b { font-size: 46px; line-height: 50px; font-weight: 800; letter-spacing: -.02em; color: #ffd970; } .odv span { margin-left: 4px; font-size: 16px; font-weight: 700; } .odv .nashi { margin: 0; line-height: 50px; color: #b9c6cc; }
+/* 裏をめくるまで、符とハンと枚数は出さない */
+.od.ten:not(.zen) :is(.ato, .odv, .odw) { visibility: hidden; } .od.ten.zen.ima :is(.ato, .odv, .odw) { animation: obde .26s ease-out; }
+.w3s .yo { font-size: var(--fy, 20px); line-height: 1.38; font-weight: 700; color: #fff; } .w3s .nw { white-space: nowrap; }
+.w3s .ck { display: flex; flex-wrap: wrap; gap: 3px 4px; } .gr > .yo + .ck:not(:empty) { margin-top: 4px; }
+.w3s .ck1 { display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; border-radius: 3px; background: #ffffff14; box-shadow: inset 0 0 0 1px #c9a26a4d; font-size: 14px; line-height: 26px; color: #dbe5eb; white-space: nowrap; } .w3s .ck1 > b { font-size: 15px; color: #ffd970; }
+.w3s .ph { display: inline-flex; align-items: center; gap: 1px; } .w3s .ph .t.yp { --w: 17px; border-radius: 2px; } .w3s .ph .t.miss { opacity: .4; } .w3s .ph .pn { margin: 0 3px 0 1px; font-size: 11px; }
+.w3s .ura { display: flex; align-items: center; gap: 8px; margin: 1px 0; font-size: 11px; line-height: 14px; color: #c3ccd0; } .w3s .ura::after { content: ""; flex: 1; border-top: 1px solid #c9a26a66; }
+/* 入らない時：札を小さく → 字を小さく → 見出しと役の名を小さく → 余白を詰める → 札を外す → 中で動かす */
+.odl.t0 .ck1 { font-size: 12px; line-height: 21px; } .odl.t0 .ck1 > b { font-size: 13px; } .odl.t0 .ph .t.yp { --w: 14px; }
+.odl.t1 { gap: 2px; } .odl.t1 .odn { font-size: 13px; line-height: 17px; } .od.ten .odl.t1 .odn { display: none; } .odl.t1 .oda { font-size: 21px; line-height: 25px; } .odl.t2 .oda { font-size: 17px; line-height: 21px; } .odl.t2 .yo { line-height: 1.26; } .odl.t2 .ck1 { padding: 0 4px; font-size: 11px; line-height: 18px; } .odl.t2 .ck { gap: 2px 3px; } .odl.t2 .gr > .yo + .ck { margin-top: 2px; }
+.odl.t3 .gr .ck { display: none; } .odl.naga { justify-content: flex-start; overflow-y: auto; overscroll-behavior: contain; -webkit-mask-image: linear-gradient(#000 calc(100% - 14px), transparent); mask-image: linear-gradient(#000 calc(100% - 14px), transparent); }
+/* 冬・本場と懸賞・サイコロ */
+.od .fyq { font-size: 16px; line-height: 34px; } .od .fyq b { font-size: 25px; } .od .fyq b.mai { font-size: 30px; } .od .fyu { margin: 0; } .fynasi { font-size: 14px; line-height: 20px; color: #cfdae1; }
+.hon > div { display: flex; align-items: baseline; gap: 12px; font: 700 14px/24px var(--kmin, serif); } .hon b { font-size: 17px; color: #ffd970; } .hon .sd { font-size: 12px; color: #dcd8cb; }
+.ods { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 2px 0 6px; } .ods > span { display: flex; gap: 6px; --s: 34px; } .ods .zoro .yms { box-shadow: 0 calc(var(--s) * .07) 0 #b99a68, 0 0 12px 2px #ffd97099; } .odl.t1 .ods { --s: 26px; } .odl.t1 .ods > span { --s: 26px; }
+/* 冬をめくる時の、手動とオートと全部めくる */
+#sheet .fysw { border-radius: 4px; background: #08192299; box-shadow: inset 0 0 0 1px #bd9c6580; } #sheet .fyc button { border-radius: 3px; font-family: var(--kmin, serif); font-weight: 700; } #sheet .fyc .fysw button[aria-pressed="true"] { background: #4a3a1d; color: #ffdf9c; } #sheet .fyc .fyzen { border: 1px solid #bd9c6580; background: #08192299; color: #fff3dd; }
+/* 合計 */
+@keyframes ymnobo { from { transform: translateY(45%); opacity: 0; } } @keyframes ymkime { from { transform: scale(1.22); } }
+.od.gou { display: flex; justify-content: center; gap: clamp(14px, 4%, 36px); container-type: size; isolation: isolate; }
+.gou .ymt { flex: none; width: clamp(44px, 74cqh, 128px); height: clamp(44px, 74cqh, 128px); } .gou.ima .ymt { animation: ymnobo .5s ease-out; }
+.gou .gon { flex: none; font: 700 clamp(22px, 30cqh, 46px)/1.1 var(--kmin, serif); letter-spacing: .06em; color: #ffe0a3; text-shadow: 0 2px 3px #0009; white-space: nowrap; } .gou .gon.naga { font-size: clamp(19px, 23cqh, 35px); }
+.gom { flex: none; white-space: nowrap; } .gou .odw { font-size: clamp(12px, 11cqh, 16px); line-height: 1.4; } .gou .odv b { display: inline-block; min-width: 1.15em; text-align: right; font-size: clamp(36px, 46cqh, 72px); line-height: 1.04; } .gou .odv span { font-size: clamp(15px, 15cqh, 22px); }
+.gou.kimari .odv b { animation: ymkime .34s cubic-bezier(.2, .9, .3, 1.5); }
+.gou:not(.me) .ymt { filter: grayscale(1) sepia(.4) hue-rotate(172deg) saturate(1.35) brightness(.9) contrast(1.12) drop-shadow(0 0 12px #a9cdf580); } .gou:not(.me) .odv b { color: #e4eefa; } .gou:not(.me) .gon { color: #d3e3f5; }
+.gou.dai2.me .ymt { filter: drop-shadow(0 0 16px #ffd97099); }
+.gou.dai2.me::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse 60% 110% at 26% 50%, #ffdf8c66, #ffc8501f 50%, transparent 76%); }
+@container (max-height: 84px) { .gom { display: flex; align-items: baseline; gap: 8px; } }   /* 低い画面のダブロン：3段が入らないので1行に */
+/* 受け渡し：相手は上の左右、あなたは下の中央。矢印は出す人から、もらう人へ */
+.od.uke { display: block; padding: 0; } html.kon #sheet.res .od .rflow { display: grid; box-sizing: border-box; height: 100%; grid-template: "cl . cr" minmax(0, 1fr) ". me ." auto / auto minmax(0, 1fr) auto; align-items: start; gap: 0; padding: 10px 26px 8px; border-radius: 0; background: none; box-shadow: none; }
+html.kon #sheet.res .od .rfc { justify-self: center; padding: 0; border: 0; } html.kon #sheet.res .od .rfc .fc.mini { width: 46px; height: 46px; } html.kon #sheet.res .od .rfc .v { font-size: 24px; line-height: 28px; font-weight: 800; } html.kon #sheet.res .od .rfc .nm { font-size: 14px; line-height: 19px; } html.kon #sheet.res .od .rfc .nm { white-space: nowrap; }
+html.kon #sheet.res .od .rfc.me { grid-column: 1 / -1; align-self: end; } html.kon #sheet.res .od .rfc.me .v { font-size: 30px; line-height: 33px; }
+.od .rflow :is(.rfa, .rfwakes, .rfnote) { display: none; }
+.obya { position: absolute; left: 0; top: 0; fill: none; stroke: #efcb87; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; overflow: visible; pointer-events: none; } .obyn { position: absolute; transform: translate(-50%, -50%); padding: 0 8px; border-radius: 3px; background: #0c1f2c; font-size: 16px; line-height: 23px; font-weight: 800; color: #ffd970; white-space: nowrap; }
+:is(.obya, .obyn) { transition: opacity .25s; } .ymugo :is(.obya, .obyn) { opacity: 0; transition: none; }
+/* 足元：ひとつ戻る と、ここまでの枚数（受け渡しでは内わけ） */
+.obf { position: absolute; z-index: 1; display: flex; align-items: center; gap: 14px; }
+#sheet .obm { flex: none; margin: 0; min-width: 0; min-height: 0; height: 44px; padding: 0 14px; border: 1px solid #bd9c6580; border-radius: 4px; background: #08192299; color: #fff3dd; font: 700 13px/1 var(--kmin, serif); white-space: nowrap; box-shadow: inset 0 1px #ffffff12; } #sheet .obm:disabled { visibility: hidden; } .ymon .obm { visibility: hidden; }
+.obk { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; min-width: 0; font-size: 13px; line-height: 18px; color: #e6dcc4; font-variant-numeric: tabular-nums; } .obk > span { white-space: nowrap; } .obk .rfwake, .obk .rfnote { font-size: 12px; line-height: 16px; } .obk .rfnote { color: #dcd8cb; }
+@media not all and (orientation: landscape) and (min-aspect-ratio: 13/10) {
+  .obi { position: relative; height: 300px; margin-top: -1px; } .obf { position: relative; height: 48px; margin-top: 2px; }
+  .od { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; row-gap: 8px; padding: 12px 14px; } .odr { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 10px; min-width: 0; padding: 6px 0 0; border: 0; border-top: 1px solid #c9995c80; }
+  .od.gou { flex-flow: row wrap; align-content: center; gap: 8px 18px; } .gou .ymt { width: 96px; height: 96px; } .gou .gon { font-size: 38px; } .gou .gon.naga { font-size: 30px; } .gom { flex: 1 0 100%; text-align: center; } .gou .odv b { font-size: 68px; } .gou .odw { font-size: 16px; }
+  html.kon #sheet.res .od .rflow { padding: 22px 12px 18px; }
+}
+@media (orientation: landscape) and (max-width: 740px) { .od { padding: 5px 14px; column-gap: 12px; } .odr { min-width: 104px; padding-left: 14px; } .odv b { font-size: 38px; line-height: 42px; } html.kon #sheet.res .od .rflow { padding: 6px 18px 5px; } html.kon #sheet.res .od .rfc .fc.mini { width: 38px; height: 38px; } html.kon #sheet.res .od .rfc.me .v { font-size: 25px; line-height: 28px; } .obf { gap: 8px; } #sheet .obm { padding: 0 9px; } .obk { gap: 0 12px; } }
+@media (prefers-reduced-motion: reduce) { .obi *, .obi *::before { animation: none !important; transition: none !important; } }
+/* 帯が低い時（低い画面、2段の槓、ダブロン）：見出しは右の枚数の上の字に任せ、受け渡しのあなたは1行に */
+@media (orientation: landscape) {
+  .obi { container: obi / size; }
+  @container obi (max-height: 118px) {
+    .od { padding: 3px 14px; } .odl { gap: 2px; } .od:not(.honba) .odn { display: none; } .odn { font-size: 13px; line-height: 16px; } .od.sai .odl { flex-flow: row wrap; justify-content: flex-start; align-content: center; align-items: center; column-gap: 14px; } .od.sai .yo { flex-basis: 100%; } .od .fyq { line-height: 26px; } .od .fyq b, .od .fyq b.mai { font-size: 21px; }
+    .odt { font-size: 12px; line-height: 15px; } .odv b { font-size: 28px; line-height: 30px; } .odv .nashi { line-height: 30px; } .odr .odw { font-size: 11px; line-height: 14px; }
+    html.kon #sheet.res .od .rflow { padding: 4px 18px 3px; } html.kon #sheet.res .od .rfc .fc.mini { width: 30px; height: 30px; } html.kon #sheet.res .od .rfc .nm { font-size: 12px; line-height: 14px; } html.kon #sheet.res .od .rfc .v { font-size: 18px; line-height: 19px; }
+    html.kon #sheet.res .od .rfc.me { display: flex; align-items: baseline; gap: 8px; } html.kon #sheet.res .od .rfc.me .v { font-size: 21px; line-height: 23px; } .obyn { padding: 0 5px; font-size: 13px; line-height: 17px; }
+  }
+}
+@media (orientation: landscape) and (max-width: 600px) { .obk .rfnote { display: none; } .obk .rfwake { font-size: 11px; line-height: 14px; } }
+@media not all and (orientation: landscape) and (min-aspect-ratio: 13/10) { .obk .rfwake, .obk .rfnote { line-height: 14px; font-size: 11px; } }

@@ -565,6 +565,45 @@ function readMekuri(w) {
   return { hai, retsu: q[1], kansou: !!q[2], tokuten: q[3], ryoudan: !!q[4] };
 }
 const pmText = (x) => (x.pt <= 0 ? '0%' : x.pt < 5 ? '1%未満' : `約${Math.round(x.pt / 10)}%`);
+// 画面に出す放銃率（千分率）。エンジンが渡す値は五等の対局で数えた見積もりなので、このルールの標準の打ち手どうしの対局に合わせ直す。打ち方・記録・エンジンには触らない
+//   HJ＝当てはめた倍率（千分率）。A 区分×見えている枚数、L 残りの山、S 危なさの合計、T リーチの巡目、N リーチの人数、残りは掛け合わせのずれ
+//   リーチした後に通った牌を組み立てられない時は null（エンジンの値のまま）
+const HJ = { A: [1401,1271,1298,1000,1249,1123,682,1000,909,943,396,1000,1265,1226,1122,1000,1736,1663,1564,1290,1230,1035,929,775,1342,1196,1167,1063,781,723,693,744,1063,1012,970,891,724,609,615,579,1048,1013,966,828,1304,1245,1151,1090], L: [1655,1612,1588,1375,1143,1110,975,950,911], S: [1769,1336,1240,1098,1002,981,916,841,727], T: [1008,1017,964], N: [998,1006], CL: [872,969,1042,974,1251,1120,1118,940,966,1005,1067,975,721,748,841,876,780,893,973,1048,853,824,843,798,801,869,978,1059,658,730,830,860,780,842,968,1071,736,751,784,764,721,802,917,981,741,859,997,1120], CS: [1309,1027,828,1211,990,925,1350,997,840,1160,929,851,1058,1021,969,1119,927,913,1069,1006,978,1062,951,987,1074,1003,981,1053,946,976,1066,989,978,1101,1037,967], LS: [982,887,913,992,950,931,1010,982,979,1001,1014,1006], CT: [983,1094,871,1061,1090,772,758,1188,1082,868,927,1426,904,987,1205,1119,983,904,946,990,1097,1130,970,946,953,989,1075,1110,946,1039,964,953,1124,909,996,1127] };
+const HJ_BASE = [[48, 28, 4, 0], [44, 26, 4, 0], [52, 27, 3, 0], [50, 28, 4, 0], [63, 58, 58, 73], [65, 59, 47, 50], [95, 100, 108, 132], [115, 124, 135, 143], [132, 147, 167, 193], [85, 82, 78, 77], [106, 113, 130, 145], [120, 135, 156, 192]];
+const HJ_NEAR = [[95, 70], [120, 83], [134, 108]], HJ_JI = [90, 103, 217], HJ_LB = [3, 6, 9, 15, 21, 27, 33, 41], HJ_SB = [900, 1108, 1297, 1433, 1548, 1655, 1768, 1914], HJ_L4 = [0, 0, 0, 1, 2, 2, 3, 3, 3], HJ_S3 = [0, 0, 1, 1, 1, 2, 2, 2, 2];
+function hojuuRitsu(s) {
+  const R = [0, 1, 2].filter((i) => i !== s.human && s.players[i].riichi);
+  if (!R.some((i) => !s.players[i].open)) return null;
+  const pass = riPass(s); if (!pass) return null;
+  const mie = new Array(27).fill(0), e = new Int32Array(ex.memory.buffer, ex.api_extra(), 9), ba = e[8] * 2 < e[3] ? 20 : 21, ids = new Set(s.dora.concat(s.players[s.human].hand));
+  s.players.forEach((p) => { p.river.forEach((t) => ids.add(t)); p.melds.forEach((m) => m.tiles.forEach((t) => ids.add(t))); });
+  ids.forEach((t) => { const k = tileKind(t); if (k < 27) mie[k]++; });
+  const hito = R.filter((i) => !s.players[i].open).map((r) => {
+    const p = s.players[r], kawa = p.river.map(tileKind), rt = p.rflag.findIndex((f) => f & 2) + 1, t = rt <= 5 ? 0 : rt <= 9 ? 1 : 2, kaze = 20 + (r - s.dealer + 3) % 3, mae = kawa.slice(0, 6), v = [], kubun = [];
+    let gen = pass[r]; kawa.forEach((k) => { if (k < 27) gen |= 1 << k; });
+    const ari = (k) => (gen >>> k) & 1;
+    let sum = 0;
+    for (let k = 0; k < 27; k++) {
+      const n = k % 9 + 1;
+      let c = -1, bai = HJ_JI[t];
+      if (!ari(k)) c = k >= 20 ? (k >= 23 || k === ba || k === kaze ? 0 : 1) : k >= 18 ? 2 : n <= 3 ? 9 - 2 * (4 - n) + 1 - ari(k + 3) : n >= 7 ? 9 - 2 * (n - 6) + 1 - ari(k - 3) : 11 - ari(k - 3) - ari(k + 3);
+      if (k < 18) {
+        bai = HJ_NEAR[t][mae.some((x) => x < 18 && (x < 9) === (k < 9) && x !== k && Math.abs(x - k) <= 2) ? 1 : 0];
+        if ((n > 7 || mie[k + 1] >= 4 || mie[k + 2] >= 4) && (n < 3 || mie[k - 1] >= 4 || mie[k - 2] >= 4)) bai = Math.floor(bai * 84 / 100);
+      }
+      kubun[k] = c; v[k] = c < 0 ? 0 : Math.floor(HJ_BASE[c][Math.min(4, Math.max(1, mie[k])) - 1] * bai / 100);
+      sum += v[k];
+    }
+    const a = HJ_LB.filter((x) => s.left >= x).length, b = HJ_SB.filter((x) => sum >= x).length, a4 = HJ_L4[a], b3 = HJ_S3[b];
+    return (k) => {
+      const c = kubun[k], m = Math.min(4, Math.max(1, mie[k])) - 1;
+      if (c < 0) return 0;
+      if (c <= 3 && m === 3) return 1;   // 4枚見えの字牌・萬子・1・9のスジ。国士無双だけに当たる（数えると 0.02〜0.3%）
+      return Math.min(950, [HJ.A[c * 4 + m], HJ.L[a], HJ.S[b], HJ.T[t], HJ.N[R.length > 1 ? 1 : 0], HJ.CL[c * 4 + a4], HJ.CS[c * 3 + b3], HJ.LS[a4 * 3 + b3], HJ.CT[c * 3 + t]].reduce((q, x) => q * x / 1000, Math.max(1, v[k])));
+    };
+  });
+  return (t) => { const k = tileKind(t); return k > 26 ? 0 : Math.floor(1000 * (1 - hito.reduce((q, f) => q * (1 - f(k) / 1000), 1)) + 0.5); };
+}
 function readState() {
   const a = new Int32Array(ex.memory.buffer, ex.api_state(), ST.SIZE);
   const s = { status: a[ST.STATUS], dealer: a[ST.DEALER], honba: a[ST.HONBA], kyotaku: a[ST.KYOTAKU], human: a[ST.HUMAN], left: a[ST.LEFT], dora: [], ura: [],
@@ -619,6 +658,7 @@ function readState() {
       almighty: a[q + 11], fuyu: a[q + 12], tile: a[q + 13], fu: a[q + 14], yakuHan: a[q + 15], tsumo: a[q + 16], riinomi: a[q + 17], dice: a[q + 18], menzen: a[q + 19], det });
   }
   for (let i = 0; i < 3; i++) { const row = []; for (let k = 0; k < 12; k++) row.push(a[ST.CAT + i * 12 + k]); s.cat.push(row); }
+  if (s.opts && typeof riPass === 'function') { const f = hojuuRitsu(s); if (f) s.opts.tiles.forEach((x) => { if (x.can) x.pt = f(x.t); }); }
   return ZANMODE ? zanState(s) : s;
 }
 const LS_KEY = 'rocket5.table.v1';
@@ -1466,10 +1506,10 @@ function drawAsk(info, right) {
 const tezCode = (c) => c === 9999 || (c >= 3000 && c < 5000);
 // 振り返りの場面が手詰まりか：振る相手を選んだか、切れる牌が無くて「進む」を押した
 const tezBa = (c, kind) => kind === 1 && tezCode(c) && (c < 5000 || !(S.opts && S.opts.tiles.some((v) => v.can)));
-// 手詰まりで席 i に振る牌：その人の当たり牌のうち、選んでいる牌。無ければ、放銃率のいちばん低い牌
+// 手詰まりで席 i に振る牌：その人の当たり牌のうち、選んでいる牌。無ければ、エンジンの見積もりのいちばん低い牌（画面の放銃率ではない。前の版と同じ牌になるように）
 function tezPai(i) {
   const L = S.opts.tiles.filter((v) => tileKind(v.t) < 27 && (S.players[i].tenpai >>> tileKind(v.t)) & 1);
-  return (L.find((v) => v.t === sel) || L.sort((p, q) => p.pt - q.pt)[0] || { t: -1 }).t;
+  return (L.find((v) => v.t === sel) || L.sort((p, q) => p.pm - q.pm)[0] || { t: -1 }).t;
 }
 // ポンした後に、切れる牌が残るか（北・華牌と、ポンした牌と同じ牌は切れない）。残らないポンはできない
 const ponNokoru = () => S.players[G.human].hand.some((t) => { const k = tileKind(t); return k < 27 && k !== tileKind(S.ptile) && (k !== 23 || northPlain()); });
@@ -6716,7 +6756,7 @@ function drawMio(ci) {
     hd.appendChild(mioFace('lg'));
     const tx = el('div', 'mhtext');
     tx.appendChild(el('h2', '', '教えて！ミオ先生'));
-    tx.appendChild(rich('p', 'mbub', 'ロケット5等3麻で勝つための要点を、7つの章にまとめたよ。数字は、コンピュータどうしの数十万局のシミュレーションの「1回あたりの得（枚）」です。'));
+    tx.appendChild(rich('p', 'mbub', 'ロケット5等3麻で勝つための要点を、7つの章にまとめたよ。数字は、数十万局の試し打ちの「1回あたりの得（枚）」です（人の卓では未確認）。'));
     hd.appendChild(tx);
     box.appendChild(hd);
     const list = el('div', 'mchaps');

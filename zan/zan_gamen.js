@@ -7,7 +7,7 @@ const zanGamen = (() => {
   const relOf = (v, i) => (i - v.jibun + 3) % 3;
   function kao(v, i, mood) { const r = relOf(v, i), f = E('fc'); if (!r) { f.classList.add('no'); f.textContent = '自'; return f; } f.style.setProperty('--c', CHARS[r].color); f.innerHTML = charaSvg(r, true, mood); return f; }
   let deta = 0;
-  function btn(t, fn, main) { const b = E('zbtn' + (main ? ' main' : ''), t, 'button'); b.type = 'button'; b.addEventListener('click', (e) => { const z = b.closest('.zg'); if (!z || z.dataset.osu || performance.now() - deta < 400) return; if (main && window.ZYAMA && ZYAMA.osu(z)) return; z.dataset.osu = '1'; if (main && typeof renStart === 'function') renStart(e); if (fn) fn(); }); return b; }
+  function btn(t, fn, main) { const b = E('zbtn' + (main ? ' main' : ''), t, 'button'); b.type = 'button'; b.addEventListener('click', (e) => { const z = b.closest('.zg'); if (!z || z.dataset.osu || performance.now() - deta < 400) return; if ((main || b.dataset.id === 'yameru') && window.ZYAMA && ZYAMA.osu(z)) return; z.dataset.osu = '1'; if (main && typeof renStart === 'function') renStart(e); if (fn) fn(); }); return b; }
   const jun = (v, t) => [0, 1, 2].sort((a, b) => t[b] - t[a] || (v.kiya === undefined ? a - b : (a - v.kiya + 3) % 3 - (b - v.kiya + 3) % 3));
   function fit(z) {
     const T = z.clientHeight > z.clientWidth; z.classList.toggle('tate', T);
@@ -91,7 +91,7 @@ const zanGamen = (() => {
     v.juni.forEach((i, r) => {
       const e = E(`jr i${r + 1}` + (relOf(v, i) ? '' : ' me')), c = E('c', r + 1), p = E('pt', ten(v.ten[i])), u = E('ut'), s = E('su ' + iro(v.shushi[i]), sgn(v.shushi[i]));
       c.append(E('', '着', 'small')); p.append(E('', '点', 'small')); if (v.tenMae && v.tenMae[i] !== v.ten[i]) p.append(E('mae', `精算前 ${v.tenMae[i] < 0 ? '−' : ''}${ten(v.tenMae[i])}`)); s.append(E('', '枚', 'small'));
-      u.append(E('', r ? `${v.ten[i] <= 0 ? '0点' : v.ten[i] < 10000 ? '1万点未満' : Math.floor(v.ten[i] / 10000) + '万点台'}の${r + 1}着` : '2着と3着から', 'span'), E(iro(v.score[i]), sgn(v.score[i]), 'b'), E('', '途中の祝儀', 'span'), E(iro(v.chip[i]), sgn(v.chip[i]), 'b'));
+      u.append(E('', r ? `${v.ten[i] <= 0 ? '0点' : v.ten[i] < 10000 ? '1万点未満' : Math.floor(v.ten[i] / 10000) + '万点台'}の${r + 1}着` : '着順の分', 'span'), E(iro(v.score[i]), sgn(v.score[i]), 'b'), E('', '途中の祝儀', 'span'), E(iro(v.chip[i]), sgn(v.chip[i]), 'b'));
       e.append(c, kao(v, i, r === 0 ? 'good' : r === 2 ? 'sad' : undefined), E('na', v.seki[i]), p, u, s); J.append(e);
     });
     botan(bs, act);

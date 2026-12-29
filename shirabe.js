@@ -5,12 +5,28 @@
 // 答えを見るのは SB_LOOK の回数だけ（途中で何度も見て止めると、偶然を「差」と言う割合が増えるため）。線は evKind と同じ
 const SB_KEY = 'tsuki.shirabe', SB_LOOK = [20000, 40000, 80000], SB_BLK = 500, SB_MAX = 60;
 const SB = (() => { try { const o = JSON.parse(localStorage.getItem(SB_KEY) || 'null'); if (o && Array.isArray(o.L) && Array.isArray(o.M)) return o; } catch (e) { /* 読めない時は空から */ } return { L: [], M: [] }; })();   // L＝調べる物と答え、M＝印
+let sbRaw = null; try { sbRaw = localStorage.getItem(SB_KEY); } catch (e) { /* 読めない時は空から */ }   // 前に読んだ・書いた控え
 let sbObi = '';   // いま出している「詳しく調べました」の帯
 let sbRun = false, sbLock = null, sbKakenai = false;
 const SBH = { L: [], M: [] };   // ほかのログインの人の分。見せずに、書く時に一緒に残す（app.js の nushiWake）
+// 書く前に、端末の物を読み直して合わせる（別のタブの分を消さない）。前に読んだ・書いた時から、こちらで触っていない物は端末の方を正とし、別のタブで足した物は足し、消した物は消す
+function sbAwase() {
+  const raw = localStorage.getItem(SB_KEY); if (!raw || raw === sbRaw) return;
+  const u = JSON.parse(raw), p = JSON.parse(sbRaw || 'null') || { L: [], M: [] }; if (!Array.isArray(u.L) || !Array.isArray(u.M)) return;
+  [['L', sbId], ['M', (m) => `${sbHk(m)}|${m.K}`]].forEach(([k, id]) => {
+    const mae = new Map(p[k].map((x) => [id(x), JSON.stringify(x)])), ima = new Map(u[k].map((x) => [id(x), x])), aru = new Set();
+    [SBH, SB].forEach((o) => { o[k] = o[k].filter((x) => {
+      const i = id(x), m = mae.get(i), y = ima.get(i); aru.add(i); if (m === undefined || JSON.stringify(x) !== m) return true;
+      if (y && JSON.stringify(y) !== m) { Object.keys(x).forEach((q) => { delete x[q]; }); Object.assign(x, y); }
+      return !!y;
+    }); });
+    ima.forEach((y, i) => { if (!aru.has(i) && !mae.has(i)) (typeof jibunNo !== 'function' || jibunNo(y.sid) ? SB : SBH)[k].push(y); });
+  });
+}
 function sbSave() {
   sbKakenai = false;
-  try { localStorage.setItem(SB_KEY, JSON.stringify({ L: SBH.L.concat(SB.L), M: SBH.M.concat(SB.M) })); } catch (e) { sbKakenai = true; }   // 書けなくても、開いている間は続ける
+  try { sbAwase(); } catch (e) { /* 読めない控えとは合わせない */ }
+  try { const s = JSON.stringify({ L: SBH.L.concat(SB.L), M: SBH.M.concat(SB.M) }); localStorage.setItem(SB_KEY, s); sbRaw = s; } catch (e) { sbKakenai = true; }   // 書けなくても、開いている間は続ける
 }
 const sbIm = (h) => (typeof naIma === 'function' ? naIma(h) : h);   // 今のミオの答えを重ねた局（naoshi.js）
 const sbHk = (h) => `${h.sid}|${h.n}|${h.seed.join()}`;
@@ -133,11 +149,12 @@ function sbTsukuru(rec, K, a, b, q) {   // 調べる物を作るだけ（場面�
   return j;
 }
 // 終わった局の印を、調べる物へ移す
+const sbTori = (m) => !(Date.now() - Date.parse(m.t) < 864e5);   // 記録の無い局の印を、捨ててよいか（別のタブで、いま打っている局かもしれない）
 function sbUtsusu() {
   let ch = false;
   for (const m of SB.M.filter((x) => !x.done)) {
     const rec = sbRec(m);
-    if (!rec) { if (sbHk(m) !== sbHk(sbLive())) { SB.M.splice(SB.M.indexOf(m), 1); ch = true; } continue; }   // やめて配り直した局の印は捨てる
+    if (!rec) { if (sbHk(m) !== sbHk(sbLive()) && sbTori(m)) { SB.M.splice(SB.M.indexOf(m), 1); ch = true; } continue; }   // やめて配り直した局の印は捨てる
     m.done = 1; ch = true;
     const r = sbScene(rec, m.K, () => { const b = sbAite(rec, m.K); if (b >= 0) sbAdd(rec, m.K, rec.decs[m.K], b); return b; });
     m.te = r === null ? -2 : r;   // -1＝比べる手を選んでもらう　-2＝打ち直せない

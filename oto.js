@@ -225,7 +225,7 @@ const OTO = ((GAME) => {
   const KESHI = 'tsuki.oto.keshi';
   const shirushi = () => { try { const o = JSON.parse(localStorage.getItem(KESHI)); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
   const shirusu = (u, x) => { try { const o = shirushi(); if (x) o[u] = 1; else delete o[u]; if (Object.keys(o).length) localStorage.setItem(KESHI, JSON.stringify(o)); else localStorage.removeItem(KESHI); } catch (e) { /* 印が残せない端末 */ } };
-  let kau = null, kmsg = '', kban = 0, kzumi = null, kesu = 0, kesuD = null;
+  let kau = null, kmsg = '', kban = 0, kzumi = null, kesuTojiru = null;
   let dare, uke = 0, isogi = 0, retsu = Promise.resolve();   // dare＝今ログインしている人（まだ分からない時は undefined）。uke＝受け取りの番号。本人が何かすると進み、途中の受け取りは捨てる
   const kdb = (mode, f) => new Promise((y, n) => {
     let sugi = false; setTimeout(() => { sugi = true; n('jikan'); }, 5000);   // 返事が来ないまま止まる端末があるので、待ち続けない
@@ -453,6 +453,7 @@ const OTO = ((GAME) => {
     '大丈夫、次に同じ形が来たら取り返せます。': 'mio_oshii',
     '差は小さい場面です。どちらを選んでも大きくは変わりません。': 'mio_sasa',
     '理由を順に見ていきましょう。': 'mio_riyuu',
+    '降り切らないで、安全な牌で少しずつ進もう。相手が降りやすい人でも同じ。テンパイなら、ふつうは押すよ。': 'mio_sen',
     'リーチを受けていても、役があって待ちが3枚以上のテンパイになるなら、鳴いてね。役のないテンパイや、手が進まないポンは、しないよ。': 'mio_pon',
     '最後は、間違えると損の大きい所を振り返るね。ここまでの章の中から、特に気をつけたい型を集めたよ。': 'mio_saigo',
     'ここまで読んでくれてありがとう。迷った手は、局の後の振り返りで見直してね。': 'mio_owari',
@@ -559,6 +560,7 @@ const OTO = ((GAME) => {
   function settei() {
     const box = document.getElementById('otoset');
     if (!box) return;
+    if (kesuTojiru) kesuTojiru();   // 様子が変わったら、確かめの紙はしまう
     box.replaceChildren(...[['se', '効果音', '打牌・鳴き・リーチ・和了'], ['koe', '声', NE ? '相手の掛け声' : '<span class="ore">相手の掛け声と、</span><span class="ore">ミオの決まった台詞</span>'], ['kyoku', '曲', '受付・対局中。声の間は小さく']].map(([k, n, m]) => {
       const d = document.createElement('div'); d.className = NE ? 'field' : 'sxr';
       d.innerHTML = NE ? `<span>${n}（${m}）</span>` : `<span class="g"><b>${n}</b><small>${m}</small></span>`;
@@ -569,21 +571,38 @@ const OTO = ((GAME) => {
       d.append(g); return d;
     }), kauFuda(), Object.assign(document.createElement('small'), { className: 'small otokoto', textContent: 'アプリの音声を取り出す事、ほかで使う事、AI の学習に使う事はできません。' }));
   }
+  // 「消す」の確かめ。音と声の本文の所に紙を重ねる。ほかへ移る・画面を離れる・大きさが替わる時はしまう
+  function kesuKiku(moto, na) {
+    if (kesuTojiru) return;
+    const hon = moto.closest('.sthon'), u = oshita(), w = document.createElement('div'), t0 = performance.now(); let ok = false;
+    w.className = 'otokesu'; Object.assign(w.style, { left: hon.offsetLeft + 'px', top: hon.offsetTop + 'px', width: hon.offsetWidth + 'px', height: hon.offsetHeight + 'px' });
+    w.innerHTML = `<div role="alertdialog" aria-modal="true" aria-label="買った音を消しますか" aria-describedby="otokesubun"><b>買った音</b><small id="otokesubun"><span>「本当に消す」を押すと、</span><span>この端末と、</span><span>ログインの中の両方から消します</span></small>${na ? '<small>麻雀の音：ハングリーガイ・ハングリーハヤシ</small>' : ''}<div class="futatsu"><button type="button">本当に消す</button><button type="button" class="yameru">やめる</button></div></div>`;
+    const [ke, ya] = w.querySelectorAll('button'), hayai = () => performance.now() - t0 < 500, soto = (e) => { if (!w.contains(e.target)) shimau(); };   // 開いてすぐの押下では消えない
+    const kagi = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shimau(true); } else if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === ya ? ke : ya).focus({ preventScroll: true }); } else if (e.key === 'Enter' || e.key === ' ') { if (e.repeat) e.preventDefault(); else ok = !hayai(); } };
+    const hanareru = () => shimau();
+    function shimau(modosu) {
+      if (kesuTojiru !== shimau) return;
+      kesuTojiru = null; w.remove(); hon.inert = false; document.removeEventListener('keydown', kagi, true); document.removeEventListener('pointerdown', soto, true); ['blur', 'pagehide', 'resize'].forEach((k) => removeEventListener(k, hanareru)); document.removeEventListener('visibilitychange', hanareru);
+      if (modosu) { mamoru = performance.now() + 500; if (moto.isConnected) moto.focus({ preventScroll: true }); }
+    }
+    ke.addEventListener('pointerdown', (e) => { ok = e.isPrimary && !hayai(); });   // 押し始めが早すぎた長押しでも消えない
+    ke.addEventListener('click', () => { if (!ok || hayai()) { ya.focus({ preventScroll: true }); return; } shimau(); yaru('消しています…', () => kauKesu(u)); });
+    ya.addEventListener('click', () => shimau(true)); w.addEventListener('click', (e) => { if (e.target === w && !hayai()) shimau(true); }); w.addEventListener('mousedown', (e) => { if (!e.target.closest('button')) e.preventDefault(); });   // 釦の外を押しても、焦点は釦に残す
+    document.addEventListener('keydown', kagi, true); document.addEventListener('pointerdown', soto, true); ['blur', 'pagehide', 'resize'].forEach((k) => addEventListener(k, hanareru)); document.addEventListener('visibilitychange', hanareru);
+    kesuTojiru = shimau; hon.inert = true; hon.after(w); ya.focus({ preventScroll: true });
+  }
+  let mamoru = 0;   // 紙をしまった直後の押下は受けない
   function kauFuda() {   // 設定の「買った音」の行
     const d = document.createElement('div'), g = document.createElement('div'), aru = !!kau, on = aru && kau.on, s = shirushi(), nokori = !!s[''] || (dare === undefined ? Object.keys(s).length > 0 : !!s[dare]);
     const m = kmsg || (on ? '入っています。効果音をこの音で鳴らします' : aru ? '外しています。いつもの音で鳴らします' : NE ? '入れるのは、最初の画面の設定で' : '音の束のファイルを選ぶと、この端末に入ります。ログイン中なら、あなただけが読める場所にも保存し、ほかの端末でも鳴ります');
-    const na = aru ? '<small>麻雀の音：ハングリーガイ・ハングリーハヤシ</small>' : '';
-    d.className = NE ? 'field' : 'sxr'; d.id = 'otokau';
+    const na = aru ? '<small><span class="ore">麻雀の音：</span><span class="ore">ハングリーガイ・</span><span class="ore">ハングリーハヤシ</span></small>' : '';
+    d.className = NE ? 'field' : 'sxr' + (aru || nokori ? ' keseru' : ''); d.id = 'otokau';
     d.innerHTML = NE ? `<span>買った音（${m}）${na}</span>` : `<span class="g"><b>買った音</b><small aria-live="polite">${m}</small>${na}</span>`;
     g.className = NE ? 'segs' : 'sg'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', '買った音');
-    const b = (t, f) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; if (NE) x.className = 'seg'; x.disabled = isogi > 0; x.addEventListener('click', f); g.append(x); };
-    if (!NE) b(aru ? '入れ直す' : '入れる', () => { kmsg = ''; kesu = 0; ksel.click(); });
-    if (aru) b(on ? '外す' : '戻す', () => { kesu = 0; yaru('', () => kauKirikae(!on)).then(() => setTimeout(() => se('dahai', 0), 300)); });
-    if (!NE && (aru || nokori)) b(kesu ? '本当に消す' : '消す', () => {
-      if (!kesu) { kesu = Date.now(); kesuD = oshita(); kmsg = '「本当に消す」を押すと、この端末と、ログインの中の両方から消します'; settei(); return; }
-      if (Date.now() - kesu < 500) return;   // 続けて押しても消えない
-      kesu = 0; const u = kesuD; yaru('消しています…', () => kauKesu(u));
-    });
+    const b = (t, f) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; if (NE) x.className = 'seg'; x.disabled = isogi > 0; x.addEventListener('click', () => { if (performance.now() >= mamoru) f(); }); g.append(x); return x; };
+    if (!NE) b(aru ? '入れ直す' : '入れる', () => ksel.click());   // 選ばずに戻った時は、前の知らせのまま
+    if (aru) b(on ? '外す' : '戻す', () => { yaru('', () => kauKirikae(!on)).then(() => setTimeout(() => se('dahai', 0), 300)); });
+    if (!NE && (aru || nokori)) { const x = b('消す', () => kesuKiku(x, aru)); x.className = 'otokesuru'; }
     d.append(g, ksel); return d;
   }
   ['pointerup', 'click', 'keydown'].forEach((e) => document.addEventListener(e, hiraku, { capture: true, passive: true }));

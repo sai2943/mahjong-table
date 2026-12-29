@@ -2,8 +2,27 @@
 const SB_KEY = 'tsuki.duo.shirabe', SB_LOOK = [20000, 40000, 80000], SB_MAX = 40, SB_NO = { 'duo-g': 4, 'duo-25': 5, duo: 1 };
 const SB_AITE = 26, SB_JIBUN = 23;
 const SB = (() => { try { const o = JSON.parse(localStorage.getItem(SB_KEY) || 'null'); if (o && Array.isArray(o.L) && Array.isArray(o.M)) return o; } catch (e) {   } return { L: [], M: [] }; })();
+let sbRaw = null; try { sbRaw = localStorage.getItem(SB_KEY); } catch (e) { /* 読めない時は空から */ }   // 前に読んだ・書いた控え
 let sbRun = false, sbKakenai = false, sbOff = '', sbMite = null, sbKara = '', sbAt = -1e9;
-function sbSave() { sbKakenai = false; try { localStorage.setItem(SB_KEY, JSON.stringify(SB)); } catch (e) { sbKakenai = true; } }
+// 書く前に、端末の物を読み直して合わせる（別のタブの分を消さない）。前に読んだ・書いた時から、こちらで触っていない物は端末の方を正とし、別のタブで足した物は足し、消した物は消す
+function sbAwase() {
+  const raw = localStorage.getItem(SB_KEY); if (!raw || raw === sbRaw) return;
+  const u = JSON.parse(raw), p = JSON.parse(sbRaw || 'null') || { L: [], M: [] }; if (!Array.isArray(u.L) || !Array.isArray(u.M)) return;
+  [['L', sbId], ['M', (m) => `${sbHk(m)}|${m.K}`]].forEach(([k, id]) => {
+    const mae = new Map(p[k].map((x) => [id(x), JSON.stringify(x)])), ima = new Map(u[k].map((x) => [id(x), x])), aru = new Set();
+    [SB].forEach((o) => { o[k] = o[k].filter((x) => {
+      const i = id(x), m = mae.get(i), y = ima.get(i); aru.add(i); if (m === undefined || JSON.stringify(x) !== m) return true;
+      if (y && JSON.stringify(y) !== m) { Object.keys(x).forEach((q) => { delete x[q]; }); Object.assign(x, y); }
+      return !!y;
+    }); });
+    ima.forEach((y, i) => { if (!aru.has(i) && !mae.has(i)) SB[k].push(y); });
+  });
+}
+function sbSave() {
+  sbKakenai = false;
+  try { sbAwase(); } catch (e) { /* 読めない控えとは合わせない */ }
+  try { const s = JSON.stringify(SB); localStorage.setItem(SB_KEY, s); sbRaw = s; } catch (e) { sbKakenai = true; }   // 書けなくても、開いている間は続ける
+}
 const sbHk = (h) => `${h.sid}|${h.n}|${h.seed.join()}`;
 const sbLive = () => ({ sid: G.sid, n: G.handNo, seed: G.seed });
 const sbMarks = (h) => { const k = sbHk(h); return SB.M.filter((m) => sbHk(m) === k).map((m) => m.K); };
@@ -47,11 +66,12 @@ function sbBtn() {
   b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', 'この場面に印を付けて、局の後で詳しく調べる');
 }
 function sbUndo() { const k = sbHk(sbLive()), n = SB.M.length; SB.M = SB.M.filter((m) => m.K <= G.decs.length || sbHk(m) !== k); if (SB.M.length !== n) sbSave(); }
+const sbTori = (m) => !(Date.now() - Date.parse(m.t) < 864e5);   // 記録の無い局の印を、捨ててよいか（別のタブで、いま打っている局かもしれない）
 function sbOsame() {
   if (!S || S.status !== 0 || rv || !sbAru()) return;
   const k = sbHk(sbLive()), L = SB.M.filter((m) => !m.rec && sbHk(m) === k), n = SB.M.length;
   if (L.length) { const r = sbNow(); L.forEach((m) => { if (m.K < r.decs.length) m.rec = r; }); }
-  SB.M = SB.M.filter((m) => m.rec);
+  SB.M = SB.M.filter((m) => m.rec || (sbHk(m) !== k && !sbTori(m)));
   if (SB.M.length > SB_MAX) SB.M = SB.M.slice(-SB_MAX);
   if (L.length || SB.M.length !== n) sbSave();
 }

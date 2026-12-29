@@ -19,7 +19,7 @@ window.YAMA = (() => {
   const ookisa = ({ rank, goukei, me }) => (!me && rank < 3 && goukei < 40 ? 0 : rank >= 4 || goukei >= 40 ? 2 : rank >= 1 || goukei >= 15 ? 1 : 0);
   // ---- 場面を出す・しまう ----
   function dasu(s, cls, oku) { const z = E('div', 'yma ' + cls); s.append(z); s.classList.add('ymon'); ima = { z, s }; oku(); return z; }
-  function shimau() { if (!ima) return; oto('korobiTome'); ima.s.classList.remove('ymon'); ima.z.remove(); ima = null; }
+  function shimau(z) { if (!ima || (z && ima.z !== z)) return; oto('korobiTome'); ima.s.classList.remove('ymon'); ima.z.remove(); ima = null; }
   // 待つ。ctl.iru()＝まだこの画面か、ctl.tobu()＝残りを全部出すと決めた。押すと早く終わる
   async function matsu(c, ms) { const t0 = Date.now(); ima.osi = false; while (c.iru() && !c.tobu() && ima && !ima.osi && Date.now() - t0 < ms) await nemu(20); return c.iru() && !c.tobu() && !!ima; }
   // 「次へ」を押した時。真を返したら、この場面のために使った
@@ -36,17 +36,17 @@ window.YAMA = (() => {
     ima.uke = Date.now() + 400; M.append(sai(1), sai(6)); M.classList.add('mada');
     for (let i = 0; i < kai; i++) {
       const [a, b, v] = q.rolls[i], zoro = a === b;
-      if (q.jibun) { ima.furu = i ? 'もう1回 ▶' : '振る ▶'; c.kaku(); while (c.iru() && !c.tobu() && ima && ima.furu) await nemu(20); if (!c.iru()) { shimau(); return false; } if (c.tobu()) break; c.kaku(); }
+      if (q.jibun) { ima.furu = i ? 'もう1回 ▶' : '振る ▶'; c.kaku(); while (c.iru() && !c.tobu() && ima && ima.furu) await nemu(20); if (!c.iru()) { shimau(z); return false; } if (c.tobu()) break; c.kaku(); }
       else if (!await matsu(c, i ? 250 : 500)) break;
       M.classList.remove('mada'); M.classList.add('mawaru');
       const t0 = Date.now(), naga = shizuka() ? 0 : 620; ima.osi = false; let k = 0; if (naga) oto('korogaru');
       while (c.iru() && !c.tobu() && !ima.osi && Date.now() - t0 < naga) { M.replaceChildren(sai(1 + (k * 2 + i) % 6), sai(1 + (k * 5 + 3) % 6)); k++; await nemu(70); }
-      if (!c.iru()) { shimau(); return false; }
+      if (!c.iru()) { shimau(z); return false; }
       M.classList.remove('mawaru'); M.replaceChildren(sai(a), sai(b)); M.classList.toggle('zoro', zoro); if (!oto('tomaru', zoro)) c.oto(zoro); t += v; num.textContent = String(t); ima.osi = false; ima.uke = Date.now() + 450; kiroku.append(E('span', zoro ? 'zo' : '', a === 1 && b === 1 ? `ピンゾロ ${v}` : `${a}と${b}で${v}`));
       if (zoro && i < kai - 1) R.dataset.mo = 'もう1回'; else delete R.dataset.mo;
       if (!await matsu(c, i < kai - 1 ? 700 : 1100)) break;
     }
-    const iru = c.iru(); shimau(); c.kaku(); return iru;
+    const iru = c.iru(); shimau(z); c.kaku(); return iru;
   }
   // ---- 合計 ----
   // q：{ na：満貫などの名, rank, v：枚数, side：脇の枚数, kara：だれから, me：自分のアガリか, dai：大きさ }
@@ -56,9 +56,9 @@ window.YAMA = (() => {
     M.append(E('div', 'ymw', q.kara), big); if (q.side) M.append(E('div', 'ymw', `脇から${q.side}枚`)); z.append(tsuki(MICHI[Math.min(5, q.rank)])); if (q.na) z.append(E('b', 'ymn' + (q.na.length > 3 ? ' naga' : ''), q.na)); z.append(M);
     const naga = shizuka() ? 0 : q.dai > 1 ? 900 : 520, t0 = Date.now(); let p = 0;
     ima.osi = false; while (c.iru() && !c.tobu() && !ima.osi && (p = naga ? Math.min(1, (Date.now() - t0) / naga) : 1) < 1) { num.textContent = String(Math.round(q.v * (1 - (1 - p) ** 3))); await nemu(25); }
-    if (!c.iru()) { shimau(); return false; }
+    if (!c.iru()) { shimau(z); return false; }
     num.textContent = String(q.v); z.classList.add('kimari'); oto('goukei', q.me); ima.osi = false; ima.uke = Date.now() + 350; await matsu(c, (q.dai > 1 ? 1500 : 800) * (q.me ? 1 : .75));
-    const iru = c.iru(); shimau(); return iru;
+    const iru = c.iru(); shimau(z); return iru;
   }
   // ---- チップの受け渡し：box＝受け渡しの枠、flows＝[[出す人の札, もらう人の札, 枚数]]、fuda＝[[枚数の字の要素, 数, 出し方]] ----
   //   字は、動いている間だけ数え上げる。画面を閉じても、動きを減らす設定でも、最後の数はいつも正しい

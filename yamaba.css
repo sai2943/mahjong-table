@@ -1,10 +1,8 @@
-/* アガった後の見せ場（yamaba.js）：サイコロ、合計、チップの受け渡し。置く場所は冬の場面と同じ（app.js の fyOku） */
-.ymon .wyk, .ymon .wrt, .ymon .wtot { visibility: hidden; }
-.ymon :is(.wyk, .wrt) * { visibility: hidden !important; }
+/* アガった後の見せ場（yamaba.js）：サイコロ、チップの受け渡し。合計は obi.css。置く場所は冬の場面と同じ（app.js の fyOku） */
 .yma { position: absolute; z-index: 4; box-sizing: border-box; container-type: size; overflow: hidden; border-radius: 3px; background: radial-gradient(ellipse at 50% 120%, #28495a, #10222f 62%, #0a1823); box-shadow: inset 0 1px 0 #c9995c99, inset 0 -1px 0 #c9995c55; color: #fff3dd; animation: ymde .22s ease-out; }
 @keyframes ymde { from { opacity: 0; } }
 .yma, .yma b { font-variant-numeric: tabular-nums; }
-.yma .ymh, .yma .ymn, .yma .ymw { font-family: var(--kmin, serif); }
+.yma .ymh { font-family: var(--kmin, serif); }
 /* サイコロ */
 .saiba { display: grid; grid-template-columns: minmax(0, 1.3fr) auto minmax(0, 1fr); align-items: center; gap: 0 18px; padding: 0 18px; }
 .saiba .yml { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; font-size: 13px; } .saiba .ymh { font-size: 19px; line-height: 24px; color: #efcb87; }
@@ -19,23 +17,9 @@
 .saiba .zoro .yms { box-shadow: 0 calc(var(--s) * .07) 0 #b99a68, 0 0 18px 3px #ffd970b3; }
 .saiba .ymr { position: relative; justify-self: end; white-space: nowrap; } .saiba .ymr b { font-size: clamp(30px, 40cqh, 60px); line-height: 1; color: #ffd970; } .saiba .ymr span { margin-left: 3px; font-size: 17px; font-weight: 700; }
 .saiba .ymr[data-mo]::after { content: attr(data-mo); position: absolute; right: 0; top: 100%; padding-top: 3px; font: 700 14px/18px var(--kmin, serif); color: #ffda8b; }
-/* 合計：左に月と名、右に枚数 */
-.gouba { display: flex; align-items: center; justify-content: center; gap: clamp(14px, 4cqw, 40px); isolation: isolate; }
-.gouba .ymt { flex: none; width: clamp(48px, 74cqh, 150px); height: clamp(48px, 74cqh, 150px); animation: ymnobo .5s ease-out; } @keyframes ymnobo { from { transform: translateY(45%); opacity: 0; } }
-.gouba .ymn { flex: none; font-size: clamp(24px, 34cqh, 50px); line-height: 1.1; letter-spacing: .06em; color: #ffe0a3; text-shadow: 0 2px 3px #0009; white-space: nowrap; } .gouba .ymn.naga { font-size: clamp(20px, 26cqh, 38px); }
-.gouba .ymm { flex: none; } .gouba .ymw { font-size: clamp(12px, 11cqh, 17px); line-height: 1.35; color: #e6dcc4; }
-.gouba .ymb { white-space: nowrap; line-height: 1; } .gouba .ymb b { display: inline-block; min-width: 1.15em; text-align: right; font-size: clamp(38px, 48cqh, 78px); font-weight: 800; line-height: 1.02; letter-spacing: -.02em; color: #ffd970; } .gouba .ymb span { margin-left: 4px; font-size: clamp(16px, 16cqh, 24px); font-weight: 700; } .gouba .ymb .ato { margin-left: 2px; }
-.gouba.kimari .ymb b { animation: ymkime .34s cubic-bezier(.2, .9, .3, 1.5); } @keyframes ymkime { from { transform: scale(1.22); } }
-.gouba:not(.me) .ymt { filter: grayscale(1) sepia(.4) hue-rotate(172deg) saturate(1.35) brightness(.9) contrast(1.12) drop-shadow(0 0 12px #a9cdf580); } .gouba:not(.me) .ymb b { color: #e4eefa; } .gouba:not(.me) .ymn { color: #d3e3f5; }
-.gouba.dai2.me .ymt { filter: drop-shadow(0 0 16px #ffd97099); }
-.gouba.dai2.me::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse 60% 110% at 26% 50%, #ffdf8c66, #ffc8501f 50%, transparent 76%); opacity: 0; } .gouba.dai2.me.kimari::before { opacity: 1; transition: opacity .3s; }
 @media (orientation: portrait) {
   .yma { height: 300px; } .saiba { grid-template-columns: 1fr auto; grid-template-rows: auto 1fr; padding: 16px 18px; } .saiba .yml { grid-column: 1 / -1; } .saiba .ymm { --s: 76px; } .saiba .ymr b { font-size: 56px; }
-  .gouba { flex-flow: row wrap; align-content: center; gap: 8px 18px; } .gouba .ymt { width: 104px; height: 104px; } .gouba .ymn { font-size: 40px; } .gouba .ymn.naga { font-size: 30px; } .gouba .ymm { flex: 1 0 100%; text-align: center; } .gouba .ymb b { font-size: 72px; } .gouba .ymw { font-size: 16px; }
 }
-@container (max-height: 84px) { .gouba .ymm { display: flex; align-items: baseline; gap: 8px; } }   /* 低い画面のダブロン：3段が入らないので1行に */
-/* 申告の画面に空きがある時は、合計の札を大きくする（app.js の fitWin が .oki を付ける） */
-@media (orientation: landscape) { .w3s .wtot.oki .wbig { line-height: 1.15; font-size: 17px; } .w3s .wtot.oki .wbig .num { font-size: 40px; } .w3s .wtot.oki .wbig.naga2 { font-size: 14px; } .w3s .wtot.oki .wbig.naga2 .num { font-size: 30px; } }
 /* チップの受け渡し */
 .rflow { position: relative; } .rfa { transition: opacity .25s; } .ymugo .rfa { opacity: 0; transition: none; } .ymc { position: absolute; z-index: 3; width: 18px; height: 18px; background: url("chip_ten.webp") 0 0 / 100% 100% no-repeat; filter: drop-shadow(0 2px 2px #0008); pointer-events: none; }
 /* 流局：テンパイの手を、押さなくても見える所に */
