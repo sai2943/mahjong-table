@@ -1,5 +1,5 @@
 /* 局の終わりの画面の見た目：和了の申告（紺の卓）と、受け渡し・流局・対局の終わり（綴じた帳面）。ザンの半荘の終わりも、ここを読む。
-   色・縁・地だけを決める。置き場所・字の大きさの詰め方（fitWin など）と、押す所は、元の決まりのまま。「前の緑に戻す」を入れている時（html に kon が無い）は、何も変えない */
+   色・縁・地だけを決める。置き場所・字の大きさの詰め方（fitWin など）と、押す所は、元の決まりのまま */
 html.kon {
   --kmin: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif;
   --kkin: #efcb87; --kfuchi: #c9995c; --ksumi: #332820; --kusu: #674c34; --kkei: #985b3447; --kshu: #97392b; --kai: #1c4651;

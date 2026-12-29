@@ -36,7 +36,7 @@
 <title>DUO（試し）｜月待</title>
 <link rel="icon" href="../icons/favicon-32.png?v=3" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png?v=3">
-<meta name="theme-color" content="#0f4230">
+<meta name="theme-color" content="#0c1a26">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="月待">
@@ -1311,7 +1311,6 @@ html.land #sheet.res:not(.one):not(.pay) .inner { margin-bottom: calc(60px + var
 .w3s .rdora .grplabel, .w3s .rnote { font-size: 11px; }
 .w3s .wyk, .w3s .wrt { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .w3s .fz, .w3s .wtot { background: rgba(4, 13, 22, .5); border-radius: 12px; padding: 5px 10px 6px; min-width: 0; }
-html:not(.kon) .w3s .fz, html:not(.kon) .w3s .wtot { background: rgba(4, 22, 16, .5); }
 .w3s .fh { display: flex; align-items: center; gap: 8px; min-height: 24px; white-space: nowrap; }
 .w3s .fh .k { font-size: 13px; font-weight: 700; letter-spacing: .04em; color: var(--amber); }
 .w3s .fh .sd { margin-left: auto; font-size: 11px; color: #cfdae1; } .w3s .fh .v { margin-left: auto; font-size: 19px; line-height: 24px; font-weight: 800; color: #ffd970; font-variant-numeric: tabular-nums; } .w3s .fh .sd + .v { margin-left: 0; }
@@ -1347,7 +1346,6 @@ html.land.hoso #sheet.res.one.w3.withart .inner { grid-template-columns: minmax(
 .w3s .ts4 .yo .nw { white-space: normal; } .w3s .wzo { letter-spacing: -.02em; }
 .wfy { position: absolute; z-index: 3; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1.25fr) 84px minmax(0, 1.5fr) minmax(0, 1fr); grid-template-rows: 41px minmax(0, 1fr); align-items: center; gap: 5px 12px; padding: 8px 14px; border-radius: 12px; background: #0b1b29; overflow: hidden; }
 .wfy:not(.deru, .uchi) { visibility: hidden; }
-html:not(.kon) .wfy { background: #0a2a20; }
 .fyt b { display: block; font-size: 17px; line-height: 24px; color: var(--amber); white-space: nowrap; } .fyt > span { display: block; font-size: 12px; line-height: 17px; color: #cfdae1; white-space: nowrap; }
 .fyon .wyk, .fyon .wrt, .w3s:has(.uchi) .wyk, .w3s:has(.uchi) .wrt { visibility: hidden; }
 .fyy { grid-column: 1 / -1; display: flex; align-items: flex-end; height: 41px; container-type: inline-size; }
@@ -1649,8 +1647,8 @@ html.zan #sheetfoot .act.pass { background: #fff; border-color: var(--paper-line
 html:not(.land) #duohi .dhr { flex-direction: column; }
 @media (max-height: 380px) { #duohi { gap: 6px; } #duohi .dhb { padding: 9px 12px; gap: 6px; } #duohi .dhx { line-height: 1.45; } }
 </style>
-<link rel="stylesheet" href="kaisetsu.css?v=duo-06bda32333">
-<link rel="stylesheet" href="zan_gamen.css?v=duo-06bda32333">
+<link rel="stylesheet" href="kaisetsu.css?v=duo-af62fa9419">
+<link rel="stylesheet" href="zan_gamen.css?v=duo-af62fa9419">
 <style>
 
 #tsw:not(.open) { display: flex; gap: 4px; } #tsw[hidden], #tsw.open .tsm, #tsw .tsm[hidden] { display: none; }
@@ -1820,13 +1818,12 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
     <div class="field"><span id="ukelbl">受付（アプリを開いた時）</span>
       <div class="segs" id="ukeset" role="group" aria-labelledby="ukelbl"><button type="button" class="seg" data-uke="auto">ときどき</button><button type="button" class="seg" data-uke="always">毎回</button><button type="button" class="seg" data-uke="off">出さない</button></div>
       <p class="small">開いた時に、レイが受付で迎えます。「ときどき」は、初めての時と、その後は3回に1回です。打ちかけの局から開いた時は出ません。</p></div>
-    <label class="field row" for="konsw"><input type="checkbox" id="konsw"><span>卓の色を、前の緑に戻す（標準は濃紺）</span></label>
+    <div hidden><input type="checkbox" id="konsw"><input type="checkbox" id="paisw"></div>   <!-- 前の版の app.js が端末に残っている間、読み込みで止まらないための受け口。画面には出ない。次に設定を触る版で外す -->
     <p class="small">晒した牌（副露・抜き牌）は、それぞれの席の右手に出ます（自分は右下、下家は右上、上家は左下）。副露は、鳴いた牌の向きを変えて、出した席の側（上家からなら左端、下家からなら右端）に置きます。河の暗い牌はツモ切り、横向きの牌はリーチ宣言牌、黄色い枠はいちばん新しい打牌です。進んでいる途中に卓をタップすると早送りします。</p>
     <label class="field row" for="declsw"><input type="checkbox" id="declsw"><span>和了の申告を、順番に1段ずつ見せる（打点 → 祝儀 → サイコロ。途中で画面をタップすると、残りをまとめて出します）</span></label>
     <label class="field row" for="mnsw"><input type="checkbox" id="mnsw"><span>北は、はじめは自分で抜く（卓の左の「北」が、局の始まりで切になります。入の時も、么九牌が10種以上なら北を1枚残します。華牌は、いつも自動で抜きます）</span></label>
     <label class="field row" for="swksw"><input type="checkbox" id="swksw"><span>卓の左の「和・鳴・北」の切り替えを、次の局へ持ち越す（切の時は、局ごとに元へ戻ります）</span></label>
-    <label class="field row" for="paisw"><input type="checkbox" id="paisw"><span>牌を、前の絵に戻す（標準は、立体の牌に太い図柄）</span></label>
-    <p class="small" id="paist" hidden>牌の絵を読めなかったので、前の絵で表示しています。開き直すと、もう一度読みます。</p>
+    <p class="small" id="paist" hidden>牌の絵を読めなかったので、簡単な絵で表示しています。開き直すと、もう一度読みます。</p>
     <label class="field row" for="hintsw"><input type="checkbox" id="hintsw"><span>ヒントを出す（ミオの推奨、受け入れ枚数、放銃率）。放銃率は、コンピュータどうしの対局で数えた目安です。ヒントを見た選択に、記録の印がつきます。</span></label>
     <label class="field row" for="oadvsw"><input type="checkbox" id="oadvsw"><span>リーチのとき、オープンにするかの判定と理由を出す（教材の単元1の決まり。先制の時だけ。ミオの基準とは違います）。判定を見た選択に、記録の印がつきます。</span></label>
     <label class="field row" for="tpsw"><input type="checkbox" id="tpsw"><span>動作の確認として打つ（普段の練習と分けるために、局の記録に印がつきます。切るまで続きます）</span></label>
@@ -1872,20 +1869,20 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=duo-06bda32333"></script>
-<script src="engine.js?v=duo-06bda32333"></script>
-<script src="backend.js?v=duo-06bda32333"></script>
-<script src="zanrobi.js?v=duo-06bda32333"></script>
+<script src="chara.js?v=duo-af62fa9419"></script>
+<script src="engine.js?v=duo-af62fa9419"></script>
+<script src="backend.js?v=duo-af62fa9419"></script>
+<script src="zanrobi.js?v=duo-af62fa9419"></script>
 <script>window.ZAN_SITE = "../";</script>
-<script src="duo_model.js?v=duo-06bda32333"></script>
-<script src="half.js?v=duo-06bda32333"></script>
-<script src="zan_gamen.js?v=duo-06bda32333"></script>
-<script src="zan.js?v=duo-06bda32333"></script>
-<script src="zan_mondai_data.js?v=duo-06bda32333"></script>
-<script src="zan_mondai.js?v=duo-06bda32333"></script>
-<script src="../oto.js?v=1.06.231"></script>
-<script src="shirabe.js?v=duo-06bda32333"></script>
-<script src="app.js?v=duo-06bda32333"></script>
-<script src="kaisetsu.js?v=duo-06bda32333"></script>
+<script src="duo_model.js?v=duo-5c64b8b69c"></script>
+<script src="half.js?v=duo-5c64b8b69c"></script>
+<script src="zan_gamen.js?v=duo-5c64b8b69c"></script>
+<script src="zan.js?v=duo-5c64b8b69c"></script>
+<script src="zan_mondai_data.js?v=duo-5c64b8b69c"></script>
+<script src="zan_mondai.js?v=duo-5c64b8b69c"></script>
+<script src="../oto.js?v=1.06.245"></script>
+<script src="shirabe.js?v=duo-34afe3a6db"></script>
+<script src="app.js?v=duo-3f41b12b3f"></script>
+<script src="kaisetsu.js?v=duo-454d8b8a4d"></script>
 </body>
 </html>

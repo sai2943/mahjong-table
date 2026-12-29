@@ -63,6 +63,12 @@ function zanYaku(w, h, c) {
   return ok ? v : v.map((y) => ({ name: y.name, han: null }));
 }
 const three9 = Array.from({ length: 27 }, (_, k) => k);
+// 祝儀の内訳の1行。和了した人の「役満」の枚数には、華牌4枚の祝儀（ロン10枚・ツモ5枚ずつで、どちらも合わせて10枚）も入っているので、分ける。前の決まりの局は、役満と重なっても10枚のまま
+function zanUchi(name, n, w) {
+  if (name !== '役満' || !w || w.dora.hana !== 4) return [{ name, n }];
+  const h = n === (w.yakuman + 1) * 10 ? 10 : 0;
+  return [{ name, n: n - h }, { name: '華牌4枚', n: h }];
+}
 function zanKyoku(s, x, c, names, kiya) {
   const three = [0, 1, 2], wins = (s.nagashi ? [] : s.wins.filter((w) => !s.tezumari || w.who !== s.tezWho)).map((w) => {
     const aka = w.det.red, hana = w.det.nFl, ura = w.ura, poc = w.almighty && (w.det.almKind === 4 || w.det.almKind === 13) ? 1 : 0;
@@ -75,7 +81,7 @@ function zanKyoku(s, x, c, names, kiya) {
     wins, nagashi: s.nagashi ? s.winner[0] : -1, houju: s.loser, tenpai: s.tenpai.map((q) => !!q), machi: s.players.map((p, i) => (s.tenpai[i] ? three9.filter((k) => (p.tenpai >>> k) & 1) : [])),
     dora: s.dora.slice(), ura: s.ura.slice(),
     mae: c.pts.slice(), ugoki: s.delta.slice(), ato: three.map((i) => c.pts[i] + s.delta[i]), kyotakuAto: s.kyAfter,
-    chip: three.map((i) => x[12 + i]), chipUchi: three.map((i) => ZAN_CCAT.map((name, k) => ({ name, n: x[21 + i * 6 + k] })).filter((q) => q.n)), tobi: three.map((i) => !!x[15 + i]), renchan: !!x[18] };
+    chip: three.map((i) => x[12 + i]), chipUchi: three.map((i) => ZAN_CCAT.flatMap((name, k) => zanUchi(name, x[21 + i * 6 + k], wins.find((w) => w.seki === i))).filter((q) => q.n)), tobi: three.map((i) => !!x[15 + i]), renchan: !!x[18] };
 }
 function zanHan(half, names) {
   const e = half.end, three = [0, 1, 2], juni = three.map((i) => e.rank.indexOf(i)), z = half.hands[half.hands.length - 1];

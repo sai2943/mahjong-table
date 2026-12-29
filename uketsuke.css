@@ -140,7 +140,7 @@
 #lobby .fufuda .nai { color: #c8d0d2; border-color: #6d838c56; background: repeating-linear-gradient(125deg, #bacbda08 0 1px, transparent 1.4px 4px), linear-gradient(125deg, #1f303c, #16232d); } .fufuda .nai img { filter: grayscale(.92); opacity: .68; }
 #lobby .fufuda .nai[aria-pressed="true"] { color: #f3efe6; border-block-color: #a7b1b5; background: repeating-linear-gradient(125deg, #bacbda0b 0 1px, transparent 1.4px 4px), linear-gradient(125deg, #344754, #22313d); box-shadow: inset 0 -3px 0 #a7b5b9; }
 .funai { margin-top: 3.5cqh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; border-block: 1px solid #c1ab7e73; background: linear-gradient(115deg, #1e3441be, #14273370); }
-.funai p { margin: 0 0 2vh; font: 500 clamp(14px, 1.9vw, 21px)/1.5 var(--serif); color: #e7e3d8; } .funai strong { font: 600 clamp(18px, 2.3vw, 27px)/1.5 var(--serif); letter-spacing: .12em; color: #fae3b3; }
+.funai p { margin: 0 0 2vh; font: 500 clamp(14px, 1.9vw, 21px)/1.5 var(--serif); color: #e7e3d8; } .funai strong { font: 600 clamp(18px, 2.3vw, 27px)/1.5 var(--serif); letter-spacing: .12em; color: #fae3b3; } .funai strong.naka { font-size: clamp(16px, 2vw, 21px); letter-spacing: .04em; } .funai small { margin-top: 1.2vh; font: 400 13px/1.55 var(--sans); color: #e7e3d8; }
 /* 設定：ココのいる裏方。上の罫で「全卓共通」と「ロケット五等」を分け、本文だけを送る。#menu は成績・解析・見直しと同じ箱なので、設定を開いた時だけ替える */
 #menu[data-kara="furi"] > .mtabs [data-t="set"] { display: none; }
 #menu.stari[data-tab="set"] { background: #0b1621; } #menu.stari[data-tab="set"] > .mtabs, #menu.stari[data-tab="set"]::before { display: none; }
@@ -156,7 +156,7 @@
 .stkami { position: relative; flex: none; height: 44px; padding-right: 200px; display: flex; align-items: center; gap: 15px; } #menu .stg .stkami h2 { margin: 0; color: #fff1d8; font: 600 27px/1.2 var(--serif); letter-spacing: .16em; white-space: nowrap; } .stkami i { flex: 1; height: 1px; background: linear-gradient(90deg, #d7ae70a3, #d7ae702a); }
 .stnav { position: relative; flex: none; display: flex; gap: 13px; margin: 4px 0; color: #ffedce; } .stnav > div { flex: 2; min-width: 0; display: flex; flex-wrap: wrap; } .stnav > div + div { flex: 3; } .stnav > div + div::before { content: ""; position: absolute; top: 21px; bottom: 3px; left: calc(40% - 3px); border-left: 1px solid #c6a36d66; }
 .stnav b { flex: 0 0 100%; display: flex; align-items: center; gap: 10px; white-space: nowrap; font: 600 14px/1.4 var(--serif); letter-spacing: .12em; color: #eac590; } .stnav b::before, .stnav b::after { content: ""; flex: 1; height: 1px; background: #d5b88866; }
-.stnav button { flex: 1; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; white-space: nowrap; text-align: center; font: 600 16px/1.3 var(--serif); letter-spacing: .04em; }
+.stnav button { flex: 1 1 auto; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; white-space: nowrap; text-align: center; font: 600 16px/1.3 var(--serif); letter-spacing: .04em; }
 .stnav button[aria-pressed="true"] { color: #fff2bb; background: linear-gradient(90deg, #103b3c, #174e4e 50%, #103b3c); box-shadow: inset 0 -2px #deb06e, inset 0 1px #ceb27491; }
 .sthon { position: relative; flex: 1; min-height: 0; padding: 0 2px max(9px, var(--sab)); overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-color: #aa865c transparent; scrollbar-width: thin; }
 #menu.stari .stg.mtab .sx { gap: 0; }

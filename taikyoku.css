@@ -1,6 +1,6 @@
 /* 対局中の卓まわりを、月待の見た目に（上の帯＝藍の織り、小札と鳴き＝藍と真鍮、台詞＝生成りの紙）。
    色・縁・角だけを決める。置き場所、大きさ、押せる範囲、字の入れ方は、元の決まりのまま。
-   「前の緑に戻す」を入れている時（html に kon が無い）と、振り返り・問題の画面（body.review）では、何も変えない */
+   振り返り・問題の画面（body.review）では、何も変えない */
 html.kon body:not(.review) { --tmin: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP', serif; --tshin: #ab9061; --tkin: #f3d18f; --tori: repeating-linear-gradient(90deg, #d4e6f505 0 1px, transparent 1px 3px); --tai: linear-gradient(165deg, #244454, #132836); }
 
 /* 上の帯 */

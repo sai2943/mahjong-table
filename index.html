@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=3">
 <link rel="icon" href="icons/favicon-32.png?v=3" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=3">
-<meta name="theme-color" content="#0f4230">
+<meta name="theme-color" content="#0c1a26">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="月待">
@@ -840,6 +840,11 @@ body.drill .tilebtn.pick.botring::after { content: "いま・ミオ"; }
 .mbub { padding: 8px 10px; border-radius: 10px; background: #f1ecdf; }
 .mchaps { display: flex; flex-direction: column; gap: 8px; }
 .mchap { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--paper-line); background: #fff; color: var(--paper-ink); text-align: left; font: inherit; }
+/* しおり：読んでいた所に挟む絵 */
+.shiori { position: absolute; z-index: 2; width: 17px; height: 42px; pointer-events: none; filter: drop-shadow(1px 2px 1px #07181724); } .shiori svg { display: block; width: 100%; height: 100%; }
+.mchap.shio { position: relative; padding-right: 38px; background: #f4faf5; } .mchap.shio > .shiori { right: 11px; top: -2px; }
+#miobody [data-s] { position: relative; } #miobody [data-s] > .shiori { right: -16px; width: 13px; height: 34px; }   /* 右の余白に挟むので、字に掛からない */
+#mio.ichiran #mioichi { display: none; } #mio .foot .mfrow2 .act { padding-left: 8px; padding-right: 8px; white-space: nowrap; } @media (orientation: portrait) { #mio .foot #miogo { flex-grow: 1.35; } }
 .mchap.nx { border-color: #1d6f62; box-shadow: inset 0 0 0 1px #1d6f62; }
 #mio .orules { max-width: 760px; }
 .omoi { display: flex; flex-direction: column; gap: 10px; max-width: 640px; }
@@ -855,6 +860,7 @@ body.drill .tilebtn.pick.botring::after { content: "いま・ミオ"; }
 .ntabs { display: none; gap: 6px; padding: calc(10px + var(--sat)) 16px 0; }
 #mio.ichiran .ntabs { display: flex; }
 .ntabs button { min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--paper-ink); font: inherit; font-weight: 700; }
+.ntabs button { word-break: keep-all; } @media (orientation: portrait) { .ntabs { gap: 3px; padding-left: 10px; padding-right: 10px; } .ntabs button { flex: 1 0 auto; max-width: 5.6em; padding: 0 6px; } }
 .ntabs button[aria-pressed="true"] { background: #fff; border-color: var(--paper-line); color: #1d6f62; }
 #mio .foot .mfrow2 { display: flex; gap: 8px; }
 #mio .foot .mfrow2 .act { flex: 1; }
@@ -977,7 +983,8 @@ body.drill .tilebtn.pick.botring::after { content: "いま・ミオ"; }
   .mchaps { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
   /* 習う：左に項目、右に中身。頭の行は、左にロビー、右に「打つ」 */
   #mio .foot .mfrow2 { width: 100%; justify-content: space-between; }
-  #mio .foot .mfrow2 .act { flex: none; }
+  #mio .foot .mfrow2 .act { flex: none; padding-left: 16px; padding-right: 16px; }
+  #mio .foot #mioichi { margin-left: auto; }
   #mio .foot #mioclose { background: none; border-color: transparent; padding: 0 8px; color: #1d6e62; font-size: 15px; font-weight: 600; }
   #mio .foot #mioclose::before { content: "‹ "; }
   #mio.ichiran.on { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
@@ -1182,7 +1189,6 @@ html.land .pxc.pgh .t { opacity: .22; filter: grayscale(.6); }
 .w3s .rdora .grplabel, .w3s .rnote { font-size: 11px; }
 .w3s .wyk, .w3s .wrt { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .w3s .fz, .w3s .wtot { background: rgba(4, 13, 22, .5); border-radius: 12px; padding: 5px 10px 6px; min-width: 0; }
-html:not(.kon) .w3s .fz, html:not(.kon) .w3s .wtot { background: rgba(4, 22, 16, .5); }
 .w3s .fh { display: flex; align-items: center; gap: 8px; min-height: 24px; white-space: nowrap; }
 .w3s .fh .k { font-size: 13px; font-weight: 700; letter-spacing: .04em; color: var(--amber); }
 .w3s .fh .sd { margin-left: auto; font-size: 11px; color: #cfdae1; } .w3s .fh .v { margin-left: auto; font-size: 19px; line-height: 24px; font-weight: 800; color: #ffd970; font-variant-numeric: tabular-nums; } .w3s .fh .sd + .v { margin-left: 0; }
@@ -1225,7 +1231,6 @@ html:not(.kon) .w3s .fz, html:not(.kon) .w3s .wtot { background: rgba(4, 22, 16,
 /* 冬をめくる場面。手牌・ドラ・抜き牌はそのまま上に残し、その下に重ねる。何枚続いても、大きさと並びは変わらない */
 .wfy { position: absolute; z-index: 3; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1.25fr) 84px minmax(0, 1.5fr) minmax(0, 1fr); grid-template-rows: 58px minmax(0, 1fr); align-items: center; gap: 5px 12px; padding: 8px 14px; border-radius: 12px; background: #0b1b29; overflow: hidden; }
 .wfy:not(.deru, .uchi) { visibility: hidden; }
-html:not(.kon) .wfy { background: #0a2a20; }
 .fyt b { display: block; font-size: 17px; line-height: 24px; color: var(--amber); white-space: nowrap; } .fyt span { display: block; font-size: 12px; line-height: 17px; color: #cfdae1; white-space: nowrap; }
 .fyon .wyk, .fyon .wrt, .w3s:has(.uchi) .wyk, .w3s:has(.uchi) .wrt { visibility: hidden; }
 /* 残りの山：1トンは、下の牌の上に上の牌を少しずらして重ねる。--tz＝1トンの幅。枚数が多ければ細くなる */
@@ -1385,7 +1390,7 @@ html.land #handrow .rgt.meflash { border-radius: 6px; animation: meflash .9s eas
   --rw: min(56px, calc((100vh - 44px) / 11.8), calc((100vw - 43px) / 18.24));
   --rw: min(56px, calc((var(--SH) - 44px) / 11.8), calc((var(--SW) - 43px) / 18.24));
   --LW: min(calc(var(--rw) * 1.35), calc((var(--SW) - 26px - var(--rw) * 2.4) / 14.4), 72px); } }
-/* 卓の色（1.07）：濃紺の組（標準。app.js の konSet が html に kon を付ける）。値と明るさの比の根拠は、色の表。前の緑は :root のまま残す */
+/* 卓の色（1.07）：濃紺の組（app.js が html に kon を付ける）。値と明るさの比の根拠は、色の表 */
 html.kon { --felt: #142634; --felt-deep: #0c1a26; --felt-line: #5b829d; --muted: #b4c3cf; }
 html.kon .center { background: #0f2030; border-color: #5b829d; }
 html.kon .wind:not(.dealer) { background: #2f4d66; }
@@ -1402,7 +1407,7 @@ html.kon.land .pullcol .pcol::after { border-color: #8aa3b5; }
 html.kon:not(.pai) .t.gold { --frame: inset 0 0 0 max(2px, calc(var(--w) * .11)) #e3a400, inset 0 0 0 calc(max(2px, calc(var(--w) * .11)) + 1px) #6b4a00; }   /* 金の枠は牌の面との差が小さいので、内側に焦げ茶の線 */
 html.kon .t.rv.last { --ring: 0 0 0 2px #6fc3ff, 0 0 0 3px #0c1a26; }   /* 最後の打牌は空色（金の牌の枠と見分ける） */
 /* ---- 卓の並び（1.07・横向き、新しい牌の時だけ）。どの席も同じ：手牌の線の右手の端に鳴いた牌、その内側の右手寄りに抜き牌の8枠、その左手の側に顔。
-   線は卓の端から端まで（上の帯の下〜手牌の下）。鳴いた牌と手牌の間は、牌の幅の半分以上空ける（app.js の lineSeat）。前の絵に戻した時は、並びも前のまま */
+   線は卓の端から端まで（上の帯の下〜手牌の下）。鳴いた牌と手牌の間は、牌の幅の半分以上空ける（app.js の lineSeat）。絵が読めなかった時は、並びも前のまま */
 html.land.pai { --men: .9; --LN: calc(var(--rh) + 6px); --NK: calc(var(--LN) + 14px); --so0: calc(var(--rw) * var(--atsu)); --pai4: calc(var(--rw) * var(--men) * 4);
   --LW: min(calc(var(--rw) * 1.6), calc((var(--SW) - var(--LN) * 2 - 14px) / 14.4), 72px); }
 /* 手牌を少し大きく：--KT＝手牌の幅が河の牌の何倍か（前は 1.6）。増えた高さのぶんだけ、河の牌の大きさ（--rw）を縮める */
@@ -1562,7 +1567,7 @@ html.land:not(.pai) .land:not(.review) .ibox > #info { height: calc(100% - min(2
 html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.open { top: 4px; }   /* 新しい並びは左上、上の帯のすぐ下 */
 html.land.pai #tsw.rest { left: calc(var(--EC, 36px) + 12px); }   /* 局の終わりは、開いた左の席の手牌（伏せた牌より太い）を避ける */
 </style>
-<link rel="stylesheet" href="kaisetsu.css?v=1.06.231-202612281956">
+<link rel="stylesheet" href="kaisetsu.css?v=1.06.245-202612292028">
 <style>#kai { --vw: 100vw; --vh: 100dvh; } #info .rvw { display: inline-block; } #info .rvw, #info .rvev { text-indent: 0; }</style>
 <style>
 /* 詳しく調べる：対局中の印は、切り替えの札の隣。打牌・リーチのボタンからは離す */
@@ -1638,10 +1643,11 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
 .rmid.art > .ensay { grid-area: art; align-self: start; justify-self: center; justify-content: center; margin-top: 126px; height: min(200px, calc(100% - 130px)); max-width: 86px; padding: 8px 5px; writing-mode: vertical-rl; } .rmid.art > .ensay .tx { max-height: 100%; word-break: keep-all; line-break: strict; text-wrap: balance; }
 @media (prefers-reduced-motion: reduce) { html.land .callout.seki.seki.pull, .callout.koe.koe.koe, .moji, .ensay { animation: none; } }
 </style>
-<link rel="stylesheet" href="uketsuke.css?v=1.06.231-202612281956">
-<link rel="stylesheet" href="kekka.css?v=1.06.231-202612281956">
-<link rel="stylesheet" href="taikyoku.css?v=1.06.231-202612281956">
-<link rel="stylesheet" href="choumen.css?v=1.06.231-202612281956">
+<link rel="stylesheet" href="uketsuke.css?v=1.06.245-202612292028">
+<link rel="stylesheet" href="kekka.css?v=1.06.245-202612292028">
+<link rel="stylesheet" href="taikyoku.css?v=1.06.245-202612292028">
+<link rel="stylesheet" href="choumen.css?v=1.06.245-202612292028">
+<link rel="stylesheet" href="jugyou.css?v=1.06.245-202612292028">
 </head>
 <body>
 <div class="app">
@@ -1717,7 +1723,7 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
     <section class="mtab sx stg" data-t="set" aria-label="設定">
     <div class="start" id="start" aria-hidden="true"></div>
     <div class="stkami"><h2>設定</h2><i></i></div>
-    <nav class="stnav" aria-label="設定の項目"><div><b>全卓共通</b><button type="button" data-oku="oto">音と声</button><button type="button" data-oku="mitame">速さと絵</button></div><div><b>ロケット五等</b><button type="button" data-oku="">対局</button><button type="button" data-oku="kimari">決まり</button><button type="button" data-oku="kiroku">記録</button></div></nav>
+    <nav class="stnav" aria-label="設定の項目"><div><b>全卓共通</b><button type="button" data-oku="oto">音と声</button><button type="button" data-oku="mitame">速さと人物</button></div><div><b>ロケット五等</b><button type="button" data-oku="">対局</button><button type="button" data-oku="kimari">決まり</button><button type="button" data-oku="kiroku">記録</button></div></nav>
     <div class="sthon" id="sthon">
     <div class="sx" data-ok="oto">
     <div id="otoset"></div>
@@ -1726,9 +1732,8 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
     </div>
     <div class="sx" data-ok="mitame">
     <div class="sxr dan"><span class="g"><b>相手の打牌の速さ</b><small>DUO・ザンは、次に開いた時から</small></span><span class="sg" id="speedsg" role="group" aria-label="相手の打牌の速さ"></span><select id="speed" hidden><option value="250">速い</option><option value="400">ふつう</option><option value="700">ゆっくり</option><option value="0">見せない</option></select></div>
-    <label class="sxr" for="konsw"><span class="g"><b>卓の色を、前の緑に戻す</b><small>標準は濃紺</small></span><input type="checkbox" class="sxc" id="konsw"></label>
-    <label class="sxr" for="paisw"><span class="g"><b>牌を、前の絵に戻す</b><small>標準は、立体の牌に太い図柄</small></span><input type="checkbox" class="sxc" id="paisw"></label>
-    <p class="small" id="paist" hidden>牌の絵を読めなかったので、前の絵で表示しています。開き直すと、もう一度読みます。</p>
+    <div hidden><input type="checkbox" id="konsw"><input type="checkbox" id="paisw"></div>   <!-- 前の版の app.js が端末に残っている間、読み込みで止まらないための受け口。画面には出ない。次に設定を触る版で外す -->
+    <p class="small" id="paist" hidden>牌の絵を読めなかったので、簡単な絵で表示しています。開き直すと、もう一度読みます。</p>
     <div class="charbtns" id="charbtns"></div>
     </div>
     <div class="sx" data-ok="">
@@ -1742,14 +1747,14 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
     <label class="sxr" for="mnsw"><span class="g"><b>北は、はじめは自分で抜く</b><small><em id="mnst">次の局から</em>切でも、么九牌10種以上なら1枚残す。華牌は自動</small></span><input type="checkbox" class="sxc" id="mnsw"></label>
     <label class="sxr" for="swksw"><span class="g"><b>和・鳴・北の切り替えを持ち越す</b><small>切の時は、局ごとに元へ戻ります</small></span><input type="checkbox" class="sxc" id="swksw"></label>
     <h3 class="kugiri">相手の打ち方を1人ずつ</h3>
-    <label class="sxr" for="pol1"><span class="g"><b>レイ（下家）</b><small><em>次の局から</em></small></span><select id="pol1"><option value="147">標準（いちばん強い）</option><option value="26">前の標準（機械学習なし）</option><option value="126">人に近い型（リーチを受けると2シャンテン以上はすぐ降りる。オープンは控えめ）</option><option value="23">前の標準（1.06.10 までの相手。2シャンテンで形を取る選びと、門前テンパイで外す・ダマにする選びをしない）</option><option value="22">前の標準（後付けのポンで、鳴く牌が自分の塔子につながっていてもポンする）</option><option value="21">その前の標準（テンパイで、待ちの枚数を減らしてまで翻を取ることがある）</option><option value="20">古い標準（テンパイ前に、紫の5を少し手放しやすい）</option><option value="19">古い標準（テンパイの待ちを選ぶとき、翻の高さを見ない）</option><option value="18">古い標準（オープンの基準を、役を数えないドラ類で見る）</option><option value="17">古い標準（2シャンテン以上で押すとき、リーチ者の危なさを少し重く見すぎる）</option><option value="16">古い標準（テンパイの打牌でリーチ者の危なさを見ない・フリテンでも1巡待てばリーチ）</option><option value="15">古い標準（フリテンでも即リーチ・オープンとバックが少し多い）</option><option value="14">古い標準（フリテンの待ちも選ぶ・ドラを少し残しすぎ）</option><option value="13">古い標準（テンパイでドラを残しすぎる）</option><option value="12">古い標準（1枚だけの萬子のドラも残す）</option><option value="11">古い標準（七対子の目を少し残さない）</option><option value="9">古い標準（待ちは見ない・七対子が多い）</option><option value="7">古い標準（役牌バックなし）</option><option value="8">鳴きを警戒する型（バックなし）</option><option value="0">押すだけの型（弱め）</option></select></label>
-    <label class="sxr" for="pol2"><span class="g"><b>ココ（上家）</b><small><em>次の局から</em></small></span><select id="pol2"><option value="147">標準（いちばん強い）</option><option value="26">前の標準（機械学習なし）</option><option value="126">人に近い型（リーチを受けると2シャンテン以上はすぐ降りる。オープンは控えめ）</option><option value="23">前の標準（1.06.10 までの相手。2シャンテンで形を取る選びと、門前テンパイで外す・ダマにする選びをしない）</option><option value="22">前の標準（後付けのポンで、鳴く牌が自分の塔子につながっていてもポンする）</option><option value="21">その前の標準（テンパイで、待ちの枚数を減らしてまで翻を取ることがある）</option><option value="20">古い標準（テンパイ前に、紫の5を少し手放しやすい）</option><option value="19">古い標準（テンパイの待ちを選ぶとき、翻の高さを見ない）</option><option value="18">古い標準（オープンの基準を、役を数えないドラ類で見る）</option><option value="17">古い標準（2シャンテン以上で押すとき、リーチ者の危なさを少し重く見すぎる）</option><option value="16">古い標準（テンパイの打牌でリーチ者の危なさを見ない・フリテンでも1巡待てばリーチ）</option><option value="15">古い標準（フリテンでも即リーチ・オープンとバックが少し多い）</option><option value="14">古い標準（フリテンの待ちも選ぶ・ドラを少し残しすぎ）</option><option value="13">古い標準（テンパイでドラを残しすぎる）</option><option value="12">古い標準（1枚だけの萬子のドラも残す）</option><option value="11">古い標準（七対子の目を少し残さない）</option><option value="9">古い標準（待ちは見ない・七対子が多い）</option><option value="7">古い標準（役牌バックなし）</option><option value="8">鳴きを警戒する型（バックなし）</option><option value="0">押すだけの型（弱め）</option></select></label>
+    <label class="sxr" for="pol1"><span class="g"><b>レイ（下家）</b><small><em>次の局から</em></small></span><select id="pol1"><option value="147">標準（いちばん強い）</option><option value="126">人に近い型（リーチを受けると2シャンテン以上はすぐ降りる。オープンは控えめ）</option><option value="8">鳴きを警戒する型（バックなし）</option><option value="0">押すだけの型（弱め）</option></select></label>
+    <label class="sxr" for="pol2"><span class="g"><b>ココ（上家）</b><small><em>次の局から</em></small></span><select id="pol2"><option value="147">標準（いちばん強い）</option><option value="126">人に近い型（リーチを受けると2シャンテン以上はすぐ降りる。オープンは控えめ）</option><option value="8">鳴きを警戒する型（バックなし）</option><option value="0">押すだけの型（弱め）</option></select></label>
     <button class="sxr" id="orulesbtn" type="button"><span class="g"><b>オープンリーチの基準を見る</b></span><span class="ar" aria-hidden="true">›</span></button>
     </div>
     <div class="sx" data-ok="kiroku">
     <p id="sync">記録：接続中</p>
     <div id="acct"></div>
-    <button class="plain" id="copylog" type="button">この端末にある記録を全部コピー</button>
+    <button class="plain" id="copylog" type="button">記録の写しを取る（ミオに見せる控え）</button>
     <textarea id="logtext" hidden readonly aria-label="対局の記録"></textarea>
     <claude-share></claude-share>
     <div id="devrow"></div>
@@ -1821,25 +1826,31 @@ window.IRI = (() => {
 })();
 </script>
 <div class="panel" id="mio" role="dialog" aria-label="習う">
-  <nav class="ntabs" aria-label="習うの項目"><button type="button" data-t="omoi">思い出す</button><button type="button" data-t="youten">要点</button><button type="button" data-t="jugyo">授業</button><button type="button" data-t="open">オープンの<wbr>基準</button></nav>
+  <nav class="ntabs" aria-label="習うの項目"><button type="button" id="miojug" hidden>ミオの<wbr>授業</button><button type="button" data-t="omoi">思い出す</button><button type="button" data-t="youten">要点</button><button type="button" data-t="jugyo">ミオの<wbr>ノート</button><button type="button" data-t="open">オープンの<wbr>基準</button></nav>
   <div class="inner" id="miobody"></div>
-  <div class="foot"><div class="mfrow2"><button class="act pass big" id="mioclose" type="button">ロビーへ</button><button class="act primary big" id="miogo" type="button">この卓で打つ</button></div></div>
+  <div class="foot"><div class="mfrow2"><button class="act pass big" id="mioclose" type="button">ロビーへ</button><button class="act pass big" id="mioichi" type="button">章の一覧</button><button class="act primary big" id="miogo" type="button">この卓で打つ</button></div></div>
+</div>
+<div class="panel" id="jugyou" role="dialog" aria-label="ミオの授業">
+  <img class="jroom" src="mado_ame.webp" alt="" loading="lazy" draggable="false"><div class="jveil"></div><img class="jmio" src="mio.webp" alt="ミオ" loading="lazy" draggable="false"><div class="jkage"></div>
+  <div id="jugyounaka"></div>
 </div>
 <div class="panel" id="prof" role="dialog" aria-label="キャラクター">
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.231-202612281956"></script>
-<script src="mio.js?v=1.06.231-202612281956"></script>
-<script src="engine.js?v=1.06.231-202612281956"></script>
-<script src="backend.js?v=1.06.231-202612281956"></script>
-<script src="zanrobi.js?v=1.06.231-202612281956"></script>
-<script src="oto.js?v=1.06.231-202612281956"></script>
-<script src="enshutsu.js?v=1.06.231-202612281956"></script>
-<script src="shirabe.js?v=1.06.231-202612281956"></script>
-<script src="ugoku.js?v=1.06.231-202612281956"></script>
-<script src="yobanashi.js?v=1.06.231-202612281956"></script>
-<script src="app.js?v=1.06.231-202612281956"></script>
-<script src="kaisetsu.js?v=1.06.231-202612281956"></script>
+<script src="chara.js?v=1.06.245-202612292028"></script>
+<script src="mio.js?v=1.06.245-202612292028"></script>
+<script src="engine.js?v=1.06.245-202612292028"></script>
+<script src="backend.js?v=1.06.245-202612292028"></script>
+<script src="zanrobi.js?v=1.06.245-202612292028"></script>
+<script src="oto.js?v=1.06.245-202612292028"></script>
+<script src="enshutsu.js?v=1.06.245-202612292028"></script>
+<script src="shirabe.js?v=1.06.245-202612292028"></script>
+<script src="ugoku.js?v=1.06.245-202612292028"></script>
+<script src="yobanashi.js?v=1.06.245-202612292028"></script>
+<script src="daihon.js?v=1.06.245-202612292028"></script>
+<script src="jugyou.js?v=1.06.245-202612292028"></script>
+<script src="app.js?v=1.06.245-202612292028"></script>
+<script src="kaisetsu.js?v=1.06.245-202612292028"></script>
 </body>
 </html>

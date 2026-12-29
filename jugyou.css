@@ -1,0 +1,139 @@
+/* 「ミオの授業」。左に雨の窓辺とミオと台詞、右に綴じた帳面、その中の藍の板に図。絵は mado_ame.webp・mio.webp・mon_<卓>.svg だけで、紙・板・釦は CSS で描く。
+   字と牌と数字は全部アプリが上から載せる。画面いっぱいの1枚で出す */
+#jugyou { --jmin: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP', 'Noto Serif JP', serif; --kin: #edc48b;
+  --pad: clamp(15px, 3.65vw, 54px); --l: max(var(--pad), var(--sal)); --r: max(var(--pad), var(--sar)); --t: max(2.9vh, var(--sat)); --b: max(3.2vh, var(--sab)); --hashi: 50%; --ctrl: clamp(48px, 12vh, 64px);
+  overflow: hidden; background: #09151f; color: #fff3dc; }
+#jugyou :is(.jroom, .jveil, .jkage, #jugyounaka) { position: absolute; inset: 0; }
+#jugyou :is(.jroom, .jveil, .jkage, .jmio) { pointer-events: none; user-select: none; -webkit-user-select: none; }
+#jugyou .jroom { width: 91%; height: 100%; object-fit: cover; object-position: center top; }
+#jugyou .jveil { background: linear-gradient(90deg, #070d1633, transparent 30%, transparent 41%, #0a1724ab 51%, #0b1924fb 68%, #08151f), linear-gradient(0deg, #0a121dcc, transparent 43%); }
+#jugyou .jmio { position: absolute; bottom: 0; left: max(calc(15px + 22.5%), 25%); transform: translateX(-50%); width: min(45.4vw, 87.1vh, 690px); max-height: 96.4%; object-fit: contain; object-position: bottom; }
+#jugyou .jkage { right: 43%; background: linear-gradient(to top, #060f1afe, rgba(6, 15, 25, .88) 9%, rgba(6, 14, 24, .48) 19%, transparent 33%); -webkit-mask-image: linear-gradient(90deg, black 73%, transparent); mask-image: linear-gradient(90deg, black 73%, transparent); }
+#jugyou :is(h1, p, figure) { margin: 0; }
+#jugyou button { appearance: none; -webkit-appearance: none; position: relative; display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: 700 16px var(--jmin); white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+#jugyou button[hidden] { display: none; }
+#jugyou button:active { filter: brightness(1.15); }
+#jugyou button:focus-visible { outline: 2px solid #ffdb92; outline-offset: -3px; }
+#jugyou .jkami button:focus-visible, #jugyou .jkin:focus-visible { outline-color: #873e15; outline-offset: -6px; }
+
+/* 部品：静かな釦、金の釦、染め紋の札、綴じた帳面 */
+#jugyou .jshizu { padding: 0 12px 3px; font-size: clamp(15px, 1.78vw, 21px); color: #fbe7c8; letter-spacing: .1em; text-shadow: 0 1px 3px #05080e, 0 2px 6px #05080e; background: linear-gradient(90deg, transparent, #0b12179c 22%, #0b121779 80%, transparent); }
+#jugyou .jshizu::after { content: ""; position: absolute; left: 4%; right: 4%; bottom: 6px; height: 1px; background: linear-gradient(90deg, transparent, #cf9d5e 18%, #efd3a2 53%, #bf9054 82%, transparent); }
+#jugyou .jkin { border-radius: 3px; color: #392212; font-size: clamp(16px, 2vw, 24px); letter-spacing: .09em; text-shadow: 0 1px 1px #ffe1a4; background: linear-gradient(105deg, #d59a58, #ffe2aa 44%, #efbb77 78%, #ce924e); box-shadow: inset 0 0 0 1px #f0d493, inset 0 0 0 3px #a27441bc, inset 0 0 0 4px #fbe1ac, 0 3px 0 #714a29, 0 5px 10px #01070ebb; }
+#jugyou .jmon { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; letter-spacing: .04em; font: 600 clamp(13px, 1.65vw, 22px) var(--jmin); }
+#jugyou .jmon img { width: 1.45em; height: 1.45em; object-fit: contain; filter: drop-shadow(0 1px 3px #3d183f); }
+#jugyou .jkami { position: absolute; left: var(--hashi); right: var(--r); top: var(--t); max-height: 640px; display: flex; flex-direction: column; container-type: size; color: #312621; border-radius: 2px 5px 5px 2px;
+  background: repeating-linear-gradient(173deg, transparent 0 3.5px, #a57d4106 4px 5px, transparent 5.2px 8.9px), repeating-linear-gradient(89deg, #ebe5d310 0 1px, transparent 1.2px 3.4px), linear-gradient(90deg, #e0bc82, #e4c399 1%, #eed8b8 2.5%, #d2b280 4%, #f3e0c1 5.1%, #f5e6cf 11%, #f7ebd6 65%, #ebd7b2);
+  box-shadow: 0 7px 23px #02070d99, inset 0 1px #ffefce, inset 0 -2px #a47c4e, inset 0 -4px #f5e4bc, inset 0 -5px #bd9868, 0 1px #2f1e15; }
+#jugyou .jkami::before { content: ""; position: absolute; top: 0; left: 4.3%; width: 1px; height: 100%; background: #76583c7d; }
+#jugyou .jkami::after { content: ""; position: absolute; top: 0; left: 1.4%; width: 2.1%; height: 100%; background: repeating-linear-gradient(0deg, transparent 0 10.8%, #846048 11.1% 11.6%, #ffeed4 11.6% 12.4%, transparent 12.5% 25%); }
+#jugyou .jno { font: 600 clamp(13px, 3.3cqw, 23px) var(--jmin); letter-spacing: .11em; white-space: nowrap; color: #713e22; }
+#jugyou .jkami h1 { font: 700 clamp(17px, min(4.63cqw, 8cqh), 35px) var(--jmin); letter-spacing: .055em; white-space: nowrap; color: #4e2c1c; }
+
+/* 目次 */
+#jugyou #jmodoru { position: absolute; left: var(--l); top: max(7px, var(--sat)); }
+#jugyou[data-men=mokuji] .jkami { bottom: calc(var(--b) + 66px); }
+#jugyou[data-men=mokuji] .jkami > * { margin-left: 8.6%; margin-right: 5.2%; }
+#jugyou[data-men=mokuji] .jkami header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 21%; min-height: 44px; border-bottom: 3px double #975e36a1; }
+#jugyou[data-men=mokuji] .jkami .jmon { padding: 6px 8px; color: #fff0d1; font-size: clamp(12px, 3.9cqw, 18px); letter-spacing: .03em; border-block: 1px solid #a77447; background: repeating-linear-gradient(0deg, #f1d29d09 0 1px, transparent 1px 3px), linear-gradient(100deg, #362637, #583d60 58%, #412b49); box-shadow: 0 1px 0 #eac388, 0 2px 4px #62372130; }
+#jugyou[data-men=mokuji] .jkami h1 { font-size: clamp(17px, 5.65cqw, 31px); }
+#jugyou .jsho { flex: 1; min-height: 0; display: grid; grid-template-rows: repeat(4, minmax(44px, 1fr)); padding-bottom: clamp(8px, 3.4cqh, 20px); }
+#jugyou .jsh { justify-content: flex-start; gap: 5%; font-size: clamp(16px, 5cqw, 28px); letter-spacing: .035em; }
+#jugyou .jsh + .jsh { border-top: 1px solid #9158304f; }
+#jugyou .jsh .jno { font-size: clamp(13px, 4.1cqw, 21px); }
+#jugyou .jsh small { margin-left: auto; color: #8a361e; font: 600 clamp(13px, 4cqw, 19px) var(--jmin); }
+#jugyou .jsh:active { background: #ad5a2022; filter: none; }
+#jugyou #jhajime { position: absolute; left: var(--hashi); right: var(--r); bottom: var(--b); height: 54px; }
+
+/* 授業 */
+#jugyou[data-men=ba] { --hashi: calc(var(--l) + min(27vw, 57vh)); }
+#jugyou[data-men=ba] .jveil { background: linear-gradient(90deg, #070d1611, transparent 21%, #0a1826bf 39%, #091725 56%, #06121b), linear-gradient(0deg, #040e1bf2 0%, #051322da 20%, transparent 66%); }
+#jugyou[data-men=ba] .jmio { width: min(26vw, 54vh); left: calc(var(--l) + min(12.5vw, 26.5vh)); top: 15%; bottom: auto; max-height: 58%; -webkit-mask-image: linear-gradient(black 83%, transparent); mask-image: linear-gradient(black 83%, transparent); }
+#jugyou[data-men=ba] .jkage { background: linear-gradient(0deg, #040e19 17%, #091422ee 26%, transparent 42%); }
+#jugyou .jue { position: absolute; top: var(--t); left: var(--l); right: calc(100% - var(--hashi) + 12px); height: 44px; display: flex; align-items: center; justify-content: space-between; }
+#jugyou .jue .jmon { color: #ffedcc; text-shadow: 0 1px 4px #050812; }
+#jugyou .jue .jshizu { padding: 0 7px 3px; font-size: clamp(14px, 1.66vw, 21px); }
+#jugyou .jkoe { position: absolute; top: 66%; bottom: var(--b); left: var(--l); right: calc(100% - var(--hashi) + 10px); overflow: hidden; color: #fff4e4; text-shadow: 0 2px 5px #000b; }
+#jugyou .jnafuda { display: flex; align-items: center; gap: 11px; margin-bottom: 5px; font: 600 clamp(15px, 1.9vw, 23px)/1.3 var(--jmin); letter-spacing: .17em; color: var(--kin); white-space: nowrap; }
+#jugyou .jnafuda::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, #bf9556ac, transparent 92%); }
+#jugyou .jse { font-size: clamp(15px, min(1.9vw, 4.1vh), 24px); font-weight: 500; line-height: 1.44; letter-spacing: .02em; line-break: strict; }
+#jugyou :is(.jse, figcaption) .phr { display: inline-block; }
+#jugyou .jse.tsume .phr { display: inline; }
+#jugyou[data-men=ba] .jkami { bottom: calc(var(--b) + var(--ctrl) + 12px); max-height: none; }
+#jugyou[data-men=ba] .jkami header { flex: none; display: flex; align-items: center; gap: 4%; height: 19%; min-height: 44px; max-height: 90px; margin: 0 3.5% 0 7%; }
+#jugyou[data-men=ba] .jkami header small { margin-left: auto; font: 600 clamp(13px, 3cqw, 18px) var(--jmin); color: #713e22; }
+#jugyou .jbtn { position: absolute; left: var(--hashi); right: var(--r); bottom: var(--b); height: var(--ctrl); display: grid; grid-template-columns: 20fr 43fr 31fr; gap: 3%; }
+#jugyou .jbtn button { font-size: clamp(16px, 2vw, 24px); letter-spacing: .09em; }
+#jugyou .jbtn .jshizu::after { bottom: 2px; }
+#jugyou #jtsugi { grid-column: 3; }
+
+/* 図：藍の板と金の隅。--w＝牌の幅。板の高さから、字と札の分を引いて決める */
+#jugyou .jzu { position: relative; flex: 1; min-height: 0; margin: 0 3.5% 3.8% 7%; padding: 14px 14px 12px; display: flex; flex-direction: column; container-type: size; color: #f6ead0; font-size: clamp(13px, 1.55vw, 18px);
+  background: repeating-linear-gradient(90deg, #0618210e 0 1px, transparent 1px 3px), repeating-linear-gradient(0deg, #92c3ce06 0 1px, transparent 1px 2.5px), radial-gradient(ellipse at 49% 6%, #2b535c, #163a46 49%, #0b2432);
+  box-shadow: inset 0 3px 10px #031626ba, inset 0 0 0 1px #161414, 0 0 0 1px #dab576, 0 0 0 3px #78503455, 0 1px 0 3px #fff0d3; }
+#jugyou .jzu::before { content: ""; position: absolute; inset: 6px; border: 1px solid #ecc08075; pointer-events: none; }
+#jugyou .jzu::after { content: ""; position: absolute; inset: 9px; pointer-events: none; background: linear-gradient(#f1cf8f, #f1cf8f) left top / 12px 1px, linear-gradient(#f1cf8f, #f1cf8f) left top / 1px 12px, linear-gradient(#f1cf8f, #f1cf8f) right bottom / 12px 1px, linear-gradient(#f1cf8f, #f1cf8f) right bottom / 1px 12px; background-repeat: no-repeat; }
+#jugyou .jzu > div { flex: 1; min-height: 0; display: flex; }
+#jugyou .jzu figcaption { flex: none; text-align: center; font-size: .92em; line-height: 1.4; color: #eadcbd; text-wrap: balance; }
+#jugyou .jhai { display: flex; gap: 2px; }
+#jugyou .jhai .jt { --w: var(--jw); border-radius: calc(var(--jw) * .12); filter: drop-shadow(0 2px 2px #01101a99); }
+#jugyou .jnara { --jw: min(calc((100cqw - 28px) / var(--mai) - 6px), calc((100cqh - 48px) / var(--dan) * .75 - 18px), 60px); flex-direction: column; align-items: center; justify-content: space-evenly; }
+#jugyou .jdan { display: flex; justify-content: center; gap: 5px; }
+#jugyou .jkumi { display: flex; flex-direction: column; align-items: center; }
+#jugyou .jkumi small { min-height: 1.4em; margin-top: 3px; font-size: .92em; line-height: 1.4; white-space: nowrap; color: #ffe1a4; }
+#jugyou .jdan.nashi small { display: none; }
+#jugyou .jkumi.matome small { align-self: stretch; text-align: center; border-top: 1px solid #e4ca93aa; }
+#jugyou :is(.jkura, .jnaga) { --jw: min(calc((100cqw - 40px) / var(--kazu) / var(--hira, 3.6)), calc((100cqh - 46px - var(--gyo) * 1.75em) * .72), 58px); align-items: stretch; justify-content: space-around; }
+#jugyou .jzu > :is(.jkura, .jnaga) { flex: none; margin: auto 0; }   /* 見出しの高さをそろえて、板の真ん中に置く */
+#jugyou .jnaga { --hira: 2.6; }
+#jugyou .jkoma { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: .4em; line-height: 1.35; text-align: center; }
+#jugyou .jkura .jkoma { flex: 1; }
+#jugyou .jkura .jkoma + .jkoma::before { content: ""; position: absolute; left: 0; top: -4%; bottom: -4%; width: 1px; background: linear-gradient(transparent, #e3c692 16%, #e3c692 84%, transparent); }
+#jugyou .jnaka { display: flex; flex-direction: column; align-items: center; gap: .3em; }
+#jugyou .jna { padding-bottom: 1px; border-bottom: 1px solid #e4ca93; font-size: 1.08em; white-space: nowrap; }
+#jugyou .jkoma :is(p, strong) { white-space: nowrap; }
+#jugyou .jkoma strong { font-size: 1.24em; color: #ffe1a4; }
+#jugyou .jya { position: relative; align-self: center; flex: 0 1 34px; min-width: 14px; height: 1px; margin: 0 6px; background: linear-gradient(90deg, #d0ae6b44, #f7d79b); }
+#jugyou .jya::after { content: ""; position: absolute; right: 0; top: 50%; width: 8px; height: 8px; transform: translateY(-50%) rotate(45deg); border: solid #f5d8a4; border-width: 1.5px 1.5px 0 0; }
+
+@media (min-width: 850px) and (orientation: landscape) { #jugyou { --pad: max(68px, 7.46vw); } }
+@media (orientation: landscape) and (max-width: 760px) {
+  #jugyou .jmio { width: min(48%, 91vh); left: 25.8%; bottom: 1%; max-height: 98%; }
+  #jugyou[data-men=ba] { --hashi: calc(var(--l) + 29.5vw); }
+  #jugyou[data-men=ba] .jmio { width: 28.8vw; left: calc(var(--l) + 13.8vw); top: 17%; }
+  #jugyou .jue .jmon { font-size: 13px; gap: 3px; } #jugyou .jue .jshizu { padding: 0 5px 3px; }
+  #jugyou .jkoe { top: 65%; } #jugyou .jse { font-size: 15px; line-height: 1.42; letter-spacing: 0; }
+  #jugyou .jbtn .jshizu { padding: 0 5px; letter-spacing: .04em; }
+  #jugyou .jzu { padding-left: 17px; padding-right: 17px; } #jugyou .jnaga strong { font-size: 1.12em; letter-spacing: -.02em; } #jugyou .jya { margin: 0 4px; }
+}
+@media (orientation: landscape) and (max-width: 620px) {
+  #jugyou .jue .jmon { font-size: 12px; } #jugyou .jue .jshizu { font-size: 13px; padding: 0 3px 3px; }
+  #jugyou .jkoe { top: 61%; } #jugyou .jse { font-size: 13px; line-height: 1.36; } #jugyou .jnafuda { margin-bottom: 2px; font-size: 13px; }
+  #jugyou .jzu { padding: 12px 14px 10px; font-size: 12px; } #jugyou .jnaga strong { font-size: 1em; } #jugyou .jnaga .jna { font-size: 1em; } #jugyou .jya { min-width: 9px; margin: 0 2px; } #jugyou .jya::after { width: 6px; height: 6px; }
+}
+@media (orientation: portrait) {
+  #jugyou { --pad: clamp(14px, 4.75vw, 40px); --t: max(10px, var(--sat)); --b: max(2.8vh, var(--sab)); --kiri: 46%; --hashi: var(--l); }
+  #jugyou .jroom { width: 100%; height: calc(var(--kiri) + 9%); object-position: 15% 0; }
+  #jugyou .jveil { background: linear-gradient(0deg, #081520 44%, #0b1925cf 50%, transparent 66%), linear-gradient(90deg, #0a142542, transparent 70%); }
+  #jugyou .jmio { left: 49%; top: calc(var(--kiri) - min(100vw, 46vh)); bottom: auto; width: auto; height: min(100vw, 46vh); max-width: 98%; max-height: none; }
+  #jugyou .jkage { display: none; }
+  #jugyou[data-men=mokuji] .jkami { top: var(--kiri); }
+  #jugyou[data-men=ba] { --hashi: var(--l); --hajime: min(36vh, 74vw); --ctrl: clamp(48px, 6.8vh, 68px); }
+  #jugyou[data-men=ba] .jroom { height: calc(var(--hajime) + 10px); }
+  #jugyou[data-men=ba] .jveil { background: linear-gradient(90deg, transparent 8%, #0411223d 35%, #041223ce 56%, #071520f0 75%), linear-gradient(0deg, #081520 68%, transparent 79%); }
+  #jugyou[data-men=ba] .jmio { left: 22%; width: 43%; height: auto; top: auto; bottom: calc(100% - var(--hajime) - 5px); max-height: calc(var(--hajime) - 61px); -webkit-mask-image: linear-gradient(black 87%, transparent); mask-image: linear-gradient(black 87%, transparent); }
+  #jugyou .jue { right: var(--r); } #jugyou .jue .jmon { font-size: clamp(15px, 4vw, 22px); } #jugyou .jue .jshizu { padding: 0 13px 3px; font-size: 16px; }
+  #jugyou .jkoe { top: calc(var(--t) + 48px); bottom: calc(100% - var(--hajime) + 9px); left: 46%; right: var(--r); display: flex; flex-direction: column; justify-content: center; }
+  #jugyou .jse { font-size: clamp(15px, 4.2vw, 24px); line-height: 1.55; } #jugyou .jnafuda { font-size: 17px; }
+  #jugyou[data-men=ba] .jkami { top: var(--hajime); bottom: calc(var(--b) + var(--ctrl) + 18px); }
+  #jugyou[data-men=ba] .jkami header { height: 13%; }
+  #jugyou .jkami h1 { font-size: clamp(16px, 5.15cqw, 27px); } #jugyou .jno { font-size: clamp(13px, 3.85cqw, 20px); }
+  #jugyou .jzu { margin-bottom: 5%; font-size: clamp(13px, 3.5vw, 20px); }
+  #jugyou .jbtn button { padding: 0 4px; font-size: clamp(15px, 4.1vw, 22px); letter-spacing: .03em; }
+  /* 順番の図は縦に積み、見出しを左、中身を右に置く */
+  #jugyou .jnaga { --jw: min(calc((100cqw - 40px) * .2), calc((100cqh - 60px) / var(--kazu) * .3), 46px); flex-direction: column; justify-content: space-evenly; padding: 0 4px; }
+  #jugyou .jzu > .jnaga { flex: 1; margin: 0; }
+  #jugyou .jnaga .jkoma { display: grid; grid-template-columns: 42% 1fr; align-items: center; gap: 0; } #jugyou .jnaga .jna { justify-self: center; }
+  #jugyou .jya { align-self: flex-start; flex: none; width: 1px; min-width: 0; height: 18px; margin: 0 0 0 21%; background: linear-gradient(#d0ae6b44, #f7d79b); }
+  #jugyou .jya::after { top: auto; bottom: 0; right: 50%; transform: translateX(50%) rotate(135deg); }
+}

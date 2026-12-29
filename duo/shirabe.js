@@ -297,13 +297,14 @@ function sbHirakuLive() {
 }
 const sbRvRec = () => (!rv ? null : rv.src === 'past' ? rv.rec : rv.sbrec || (rv.sbrec = { ...sbNow(), delta: rv.sbdelta }));
 function sbReview(left, right, info) {
-  const K = rv.list[rv.pos], kd = rv.kinds[K] || 1, a = rv.decs[K], m = rv.sugs[K], rec = sbRvRec();
+  const K = rv.list[rv.pos], kd = rv.kinds[K] || 1, a = rv.decs[K], m = rv.sugs[K], rec = sbRvRec(), tez = tezBa(a, kd);   // 手詰まりの場面は、ミオと比べず、調べもしない
   const opt = (c) => (S.status === 1 && c < 3000 && S.opts ? S.opts.tiles.find((v) => v.t === c % 1000) : null), line = (who, c) => { const x = opt(c), p = el('p', 'sbr', `${who}：${sbName(c, kd)}`); if (x) p.appendChild(el('small', '', `　${shText(x)}・${ukeText(x, true)}`)); return p; };
   info.appendChild(el('p', 'ask', `${rv.turn}巡目${S.status === 2 || (S.status === 3 && S.pfrom >= 0) ? `・${seatName(S.pfrom)}の ${tileLabel(S.ptile)}` : S.status >= 3 ? `・ツモ ${tileLabel(S.ptile)}` : ''}${sbMarks(rec).includes(K) ? '　「迷った」の印' : ''}`));
   if (a === 9999) info.appendChild(el('p', 'sbr', 'あなた：進む'));
-  else { info.appendChild(line('あなた', a)); if (m >= 0 && !sameChoice(a, m, kd)) info.appendChild(line('ミオ', m)); }
+  else { info.appendChild(line('あなた', a)); if (m >= 0 && !tez && !sameChoice(a, m, kd)) info.appendChild(line('ミオ', m)); }
+  if (tez) info.appendChild(el('p', 'sbr', '手詰まりの場面です。ミオとは比べません'));
   left.append(btn('◀ 前', 'ghost', () => reviewShow(rv.pos - 1), rv.pos === 0), btn('次 ▶', 'ghost', () => reviewShow(rv.pos + 1), rv.pos >= rv.list.length - 1));
-  if (a !== 9999) { const L = sbJobs(rec, K), j = L.find((x) => x.st === 'done') || L.find((x) => x.st === 'go') || L[0]; right.appendChild(btn(j ? (j.st === 'go' ? '調べ中' : '結果') : '調べる', 'call sbg', () => (j ? sbMiru(j) : sbErabu()))); }
+  if (a !== 9999 && !tez) { const L = sbJobs(rec, K), j = L.find((x) => x.st === 'done') || L.find((x) => x.st === 'go') || L[0]; right.appendChild(btn(j ? (j.st === 'go' ? '調べ中' : '結果') : '調べる', 'call sbg', () => (j ? sbMiru(j) : sbErabu()))); }
   right.appendChild(btn('戻る', 'pass', () => reviewClose(true)));
 }
 function sbErabu() {

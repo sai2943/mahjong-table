@@ -51,6 +51,7 @@ async function evRunAll(r, one) {
   const ks = evList(r), left = (K) => !(r.ev[K] && r.ev[K].done);
   for (;;) {
     if (document.visibilityState === 'hidden') { await evShown(); if (r.stop || rv !== r) return; }   // 裏へ回している間は、計算しない
+    if (one.yuzuru) { await one.yuzuru(); if (r.stop || rv !== r) return; }
     // 順：見ている場面（差→決め手）、その次の場面（同じ）、残りの場面の差、残りの場面の決め手。読んでいる間に、次の場面が先にできている
     const at = r.list[r.pos], nx = ks.find((q) => r.list.indexOf(q) > r.pos), todo = (q) => (!ks.includes(q) ? 0 : left(q) ? 1 : cfLeft(r, q) ? 2 : 0);
     const T = [at, nx].map((q) => [q, todo(q)]).find((z) => z[1]) || (ks.some(left) ? [ks.find(left), 1] : [ks.find((q) => cfLeft(r, q)), 2]), K = T[0];
@@ -265,6 +266,14 @@ const RI_KOK = [0, 8, 9, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26];
 function riShK(c) { let k = 0, p = 0; RI_KOK.forEach((i) => { if (c[i]) k++; if (c[i] >= 2) p = 1; }); return 13 - k - p; }
 const riSh = (c, called) => (called ? riShN(c, called) : Math.min(riShN(c, 0), riShC(c)));
 const riCnt = (ts) => { const c = new Array(27).fill(0); ts.forEach((t) => { const k = tileKind(t); if (k < 27) c[k]++; }); return c; };
+// 待ち牌を、手 c と鳴いた牌で4枚とも自分で使っている形（ノーテン）か。k・g＝いま鳴くか槓をする牌と、その枚数
+function riTsukai(c, called, sh, melds, k, g) {
+  if (sh !== 0) return false;
+  const n = c.slice(); melds.forEach((m) => m.tiles.forEach((t) => { n[tileKind(t)]++; })); if (k >= 0) n[k] += g;
+  let any = false;
+  for (let w = 0; w < 27; w++) { if (w === 23 && !RI.north) continue; c[w]++; const hit = riSh(c, called) < 0; c[w]--; if (hit) { any = true; if (n[w] < 4) return false; } }
+  return any;
+}
 // 受け入れ（種類のビットと、見えていない枚数）
 function riUke(c, called, sh, rem) {
   let mask = 0, n = 0;
@@ -436,10 +445,10 @@ function riFacts(codes, kind) {
     else if (kind === 2) {
       const c = all.slice(), k = tileKind(S.ptile);
       x.tile = null; x.call = code;
-      if (code === 0) { x.sh = riSh(c, called); const u = riUke(c, called, x.sh, rem); x.uke = u.n; x.waits = u.mask; x.men = f.menzen; x.next = riNext(c, called, x.sh, rem); Object.assign(x, riOpen(!f.menzen && x.sh === 0, c, me.melds, -1, wind, u.mask, rem)); }
+      if (code === 0) { x.sh = riSh(c, called); const u = riUke(c, called, x.sh, rem); x.uke = u.n; x.waits = u.mask; x.used = riTsukai(c, called, x.sh, me.melds, -1, 0); x.men = f.menzen; x.next = riNext(c, called, x.sh, rem); Object.assign(x, riOpen(!f.menzen && x.sh === 0, c, me.melds, -1, wind, u.mask, rem)); }
       else if (code === 1) {
         c[k] -= 2; let best = null; x.men = false;
-        for (let d = 0; d < 27; d++) { if (!c[d]) continue; c[d]--; const sh = riSh(c, called + 1), u = riUke(c, called + 1, sh, rem); if (!best || sh <= best.sh) { const o = riOpen(sh === 0, c, me.melds, k, wind, u.mask, rem), w = sh || o.noyk ? u.n : o.none ? 0 : riCount(o.part || u.mask, rem); if (!best || sh < best.sh || w > best.w || (w === best.w && u.n > best.uke)) best = { sh, w, uke: u.n, waits: u.mask, next: riNext(c, called + 1, sh, rem), ...o }; } c[d]++; }
+        for (let d = 0; d < 27; d++) { if (!c[d]) continue; c[d]--; const sh = riSh(c, called + 1), u = riUke(c, called + 1, sh, rem); if (!best || sh <= best.sh) { const o = riOpen(sh === 0, c, me.melds, k, wind, u.mask, rem), w = sh || o.noyk ? u.n : o.none ? 0 : riCount(o.part || u.mask, rem); if (!best || sh < best.sh || w > best.w || (w === best.w && u.n > best.uke)) best = { sh, w, uke: u.n, waits: u.mask, used: riTsukai(c, called + 1, sh, me.melds, k, 3), next: riNext(c, called + 1, sh, rem), ...o }; } c[d]++; }
         Object.assign(x, best); x.yk = yaku.has(k) ? k : -1;
       } else if (code === 2) { c[k] -= 3; Object.assign(x, riKan(c, me.melds, k, called + 1, false, yaku, rem)); x.yk = yaku.has(k) ? k : -1; }
       else x.odd = true;
@@ -448,7 +457,7 @@ function riFacts(codes, kind) {
     } else if (code < 3000) {
       const t = code % 1000, o = S.opts.tiles.find((v) => v.t === t) || S.opts.tiles.find((v) => tileKind(v.t) === tileKind(t)), c = all.slice(), k = tileKind(t);
       c[k]--;
-      Object.assign(x, { tile: riTile(t), fl: Math.floor(code / 1000), sh: o.shanten, uke: o.uke, waits: o.waits, pm: openHit(k, o) ? 1000 : o.pt, ohan: o.ohan, oyh: o.oyh, men: f.menzen, dead: northDead(o), nocount: noCountAfter(o) });
+      Object.assign(x, { tile: riTile(t), fl: Math.floor(code / 1000), sh: o.shanten, uke: o.uke, waits: o.waits, pm: openHit(k, o) ? 1000 : o.pt, ohan: o.ohan, oyh: o.oyh, men: f.menzen, dead: northDead(o), nocount: noCountAfter(o), used: usedUp(o) });
       x.next = riNext(c, called, x.sh, rem);
       x.tega = x.sh <= 2 && !x.fl ? riTega(c, called, x.sh, x.uke, x.waits, rem) : null;   // リーチの後は手を替えられない
       Object.assign(x, riOpen(!f.menzen && x.sh === 0, c, me.melds, -1, wind, x.waits, rem));
@@ -498,7 +507,7 @@ function riOpen(on, c, melds, pon, wind, waits, rem) {
 // 槓をした後の形（嶺上牌を引く前）
 function riKan(c, melds, k, called, men, yaku, rem) {
   const sh = riSh(c, called), u = riUke(c, called, sh, rem);
-  return { kan: true, men, sh, uke: u.n, waits: u.mask, next: riNext(c, called, sh, rem), ...riOpen(!men && sh === 0, c, melds, k, [...yaku], u.mask, rem) };
+  return { kan: true, men, sh, uke: u.n, waits: u.mask, used: riTsukai(c, called, sh, melds, k, 4), next: riNext(c, called, sh, rem), ...riOpen(!men && sh === 0, c, melds, k, [...yaku], u.mask, rem) };
 }
 // 鳴いた後、まだ役が決まっていない時に、見えている役の道：これから鳴ける役牌の対子、手の全部がそろっている役
 function riHope(c, melds, k, yaku, rem) {
@@ -525,7 +534,7 @@ function riList(f) {
   const pair = (v) => [f.x[v], f.x[1 - v]];
   if (a.noyk || b.noyk) { /* 役が確かめられないテンパイ：早さの事実は使わない */ } else if (a.sh !== b.sh && (a.win === 0 || b.win === 0)) {
     const v = a.win === 0 ? 1 : 0, [x, y] = pair(v);   // 待ちが1枚も残っていないテンパイは、進んでいると数えない
-    add('spd', 'dead', v, true, `${V(y)}テンパイですが、${y.none ? '役が無いので和了れません' : `${y.part ? '和了れる' : '待ちの'}${riKinds(y.part || y.waits)}は1枚も残っていません`}。${V(x)}${x.sh}シャンテンで、受け入れは${x.uke}枚です。`, '和了れる形');
+    add('spd', 'dead', v, true, `${V(y)}${y.used ? '、待ち牌を4枚とも自分で使っているため、ノーテンです' : `テンパイですが、${y.none ? '役が無いので和了れません' : `${y.part ? '和了れる' : '待ち' + (y.waits ? 'の' : '牌')}${riKinds(y.part || y.waits)}は1枚も残っていません`}`}。${V(x)}${x.sh}シャンテンで、受け入れは${x.uke}枚です。`, '和了れる形');
   } else if (a.sh !== b.sh) {
     const v = a.sh < b.sh ? 0 : 1, [x, y] = pair(v);
     add('spd', 'sh', v, true, x.tile ? `${x.lone ? `${tileLabel(x.tile.t)}は浮き牌で、切っても${x.sh ? `${x.sh}シャンテンのまま` : riShape(x)}です。` : `${V(x)}${riShape(x)}です。`}${y.tile ? W(y) : V(y)}${riShape(y)}${y.kan ? 'です' : 'に戻ります'}。` : `${V(x)}${riShape(x)}です。${y.tile ? W(y) : V(y)}${riShape(y)}${y.call === 0 ? 'のまま' : ''}です。`, 'シャンテン数');
@@ -1053,6 +1062,7 @@ const TK = [
   [`${TK_DO}と([^。]+?)が付きます。`, (i, d, y) => [`${tkDoIf(d)}、${y}が付きます。`]],
   [`(${TK_N})はオープンなので、1翻高くなります。`, (i, n) => [`${tkSu(n)}はオープンなので、1翻高くなります。`]],
   [`${TK_DO}とテンパイですが、(待ちの|和了れる)(${TK_K})は1枚も残っていません。`, (i, d, w, k) => [`${tkDo(d)}テンパイですが、${w}${k}はもう1枚も残っていません。`]],
+  [`${TK_DO}と、待ち牌を4枚とも自分で使っているため、ノーテンです。`, (i, d) => [`${tkDo(d)}、待ち牌を4枚とも自分で使うので、ノーテンです。`]],
   [`${TK_DO}とテンパイですが、役が無いので和了れません。`, (i, d) => [`${tkDo(d)}テンパイでも、役が無いのでアガれません。`]],
   [`${TK_DO}と(\\dシャンテン)で、受け入れは(\\d+)枚です。`, (i, d, s, a) => [`${tkDoIf(d)}${s}で、受け入れは${a}枚あります。`]],
   [`待ちは(${TK_K})の(\\d+)枚です。`, (i, k, a) => [`待ちは${k}の${a}枚です。`]],

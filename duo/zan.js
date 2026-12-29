@@ -59,7 +59,7 @@ const DUO_LABEL = { p5r: '赤5筒', p5g: '金5筒', s5r: '赤5索', s5g: '金5�
 const zanLabel = (t) => DUO_LABEL[zanName(t)] || null;
 const zanYobi = (t) => ({ black: '黒', gold: '金', rainbow: '虹' })[duoNow().usagi[t - 108]] + 'ウサギ';   // 抜いた時の呼び名
 const ZAN_DOUKOU = true;
-const ZAN_ZENKAI = false;   // オープンリーチで見せる牌：DUO は文書に無いので、待ちに関係する牌だけのまま
+const ZAN_ZENKAI = true;   // オープンリーチは、ザンと同じに手牌を全部見せる
 const ZAN_CCAT = ['一発', '色の牌', '白ぽっち', '裏ドラ', '役満', '飛び賞'];
 const ZAN_HAN = { 'リーチ': 1, 'ダブルリーチ': 2, 'オープンリーチ': 1, '一発': 1, 'ツモ': 1, '平和': 1, '一盃口': 1, 'タンヤオ': 1, '海底・河底': 1, '嶺上開花': 1, '槍槓': 1, '七対子': 2, '4枚使いの七対子': 1, '対々和': 2, '三暗刻': 2,
   '三色同刻': 2, '三槓子': 2, '小三元': 2, '混老頭': 2, '一気通貫': [1, 2], '三連刻': 2, '三風': 2, '二盃口': 3, '混一色': [2, 3], 'チャンタ': [1, 2], '清一色': [5, 6], '純チャン': [2, 3], '小車輪': 6 };
@@ -318,7 +318,7 @@ function zanSheet(cls) {
 const zanTen = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toLocaleString('ja-JP');
 function zanShowResult() {
   const v = zanKyoku(S, zanX(), zanCond, zanNames(), ZH.live().half.kiya), ask = ZH.askYame();
-  const act = ask ? [{ id: 'yameru', text: v.wins.length ? '和了やめで終わる' : 'テンパイやめで終わる', go: () => zanNext(1) }, { id: 'tsuzuku', text: '続ける', go: () => zanNext(0) }] : [{ id: 'tsugi', text: '次へ', go: () => zanNext(0) }];
+  const act = ask ? [{ id: 'yameru', text: v.wins.length || v.nagashi >= 0 ? '和了やめで終わる' : 'テンパイやめで終わる', go: () => zanNext(1) }, { id: 'tsuzuku', text: '続ける', go: () => zanNext(0) }] : [{ id: 'tsugi', text: '次へ', go: () => zanNext(0) }];
   act.push({ id: 'last', text: 'ラストゲーム', on: zanLast, go: zanLastTap });
   act.push({ id: 'taku', text: '卓を見る', go: () => { closeSheet(); draw(); } });
   sbOsame(); const nd = sbMarks(sbLive()).length; if (G.decs.length) act.push({ id: 'furikaeri', text: nd ? `迷った場面 ${nd}` : '場面を調べる', go: () => sbHirakuLive() });
@@ -347,7 +347,7 @@ function zanMenu() {
   const box = zanSheet('zmenu'), v = ZH.stats(duoHi);
   const act = [{ id: 'tsugi', text: '卓に戻る', go: () => { closeSheet(); draw(); if (zanEnd) zanShowEnd(); } }, { id: 'lobby', text: 'ロビーへ（続きは残る）', go: () => zanGo(false) }];
   if (sbKazu()) act.push({ id: 'mayoi', text: `迷った場面 ${sbKazu()}`, go: () => sbIchiran() });
-  zanTable(box, `DUO（試し）　${duoNow().na}`, [duoNow().bun, v.n ? `この日の終わった半荘 ${v.n}、平均着順 ${v.rank.toFixed(2)}、途中でやめた半荘 ${v.quit}` : 'この日の終わった半荘は、まだありません', '相手は、点差と着順を見ずに打ちます。迷った時は「迷った」を押すと、局の後で2つの手を打ち比べられます。ヒントはまだありません。'], [], [], act);
+  zanTable(box, `DUO（試し）　${duoNow().na}`, [duoNow().bun, v.n ? `この日の終わった半荘 ${v.n}、平均着順 ${v.rank.toFixed(2)}、途中でやめた半荘 ${v.quit}` : 'この日の終わった半荘は、まだありません', 'オープンリーチは、手牌を全部見せます。流し役満は和了と同じ扱いで、親なら連荘です。待ち牌を4枚とも自分で使っている形はノーテンです。', '相手は、点差と着順を見ずに打ちます。迷った時は「迷った」を押すと、局の後で2つの手を打ち比べられます。ヒントはまだありません。'], [], [], act);
   const q = btn('この半荘をやめる', 'pass big', () => { if (q.dataset.armed !== '1') { q.dataset.armed = '1'; setText(q, 'もう一度押すと、やめます'); return; } if (!zanYame()) { q.dataset.armed = ''; setText(q, 'この半荘をやめる'); flash(ZAN_YAMENAI, 8000); return; } zanGo(false); });
   if (!zanEnd) $('sheetfoot').firstChild.appendChild(q);
 }

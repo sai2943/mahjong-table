@@ -1,7 +1,7 @@
 'use strict';
 const APP_VER = '1.06';
 const APP_DEV = '';
-const ENGINE_VER = 'c14k';
+const ENGINE_VER = 'c14m';
 const RULE = 'rocket5';
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
   SUG_TILE: 24, SUG_FLAGS: 25, SUG_KAN: 26, SUG_PON: 27, NDECS: 28, NKANS: 29, RTYPE: 30, NWIN: 31, WINNER: 32, LOSER: 34, NEXT_DEALER: 35, NEXT_HONBA: 36,
@@ -318,21 +318,15 @@ function tileEl(t, cls) {
   e.hai = t;
   return e;
 }
-const PAI_KEY = 'rocket5_pai'  , PAI_FILES = ['pai_zu_duo.webp', 'pai_te.png', 'pai_ne.png', 'pai_ne_r.png', 'pai_ne_l.png', 'pai_men.png', 'pai_sok.png', 'pai_hi.png', 'pai_mi.png', 'pai_hi_y.png', 'pai_ura.png'];
+const PAI_FILES = ['pai_zu_duo.webp', 'pai_te.png', 'pai_ne.png', 'pai_ne_r.png', 'pai_ne_l.png', 'pai_men.png', 'pai_sok.png', 'pai_hi.png', 'pai_mi.png', 'pai_hi_y.png', 'pai_ura.png'];
 const BAN_FILES = ['ban_b.webp', 'tsuki_akarui.webp', 'tsuki_kurai.webp', 'chip_ten.webp'];
-const PAI = { on: false, st: '', img: null, run: 0 };
-function paiShow() { if (PAI.on && PAI.st === 'ok' && !PAI.ban) PAI.ban = BAN_FILES.map((f) => { const x = new Image(); x.src = f; return x; }); const c0 = document.documentElement.classList, was = c0.contains('pai'); c0.toggle('pai', PAI.on && PAI.st === 'ok'); if (was !== c0.contains('pai') && isLand()) { relayout(); if (S && S.players) draw(); } const w = $('paist'); if (w) { w.hidden = !(PAI.on && PAI.st === 'ng'); } if ($('paisw')) $('paisw').checked = !PAI.on; }
-async function paiSet(on, keep) {
-  const run = ++PAI.run;
-  PAI.on = on;
-  if (keep) try { if (on) localStorage.removeItem(PAI_KEY); else localStorage.setItem(PAI_KEY, '0'); } catch (e) {   }
-  if (on && PAI.st !== 'ok') {
-    PAI.st = '';
-    try { const im = await Promise.all(PAI_FILES.map(async (f) => { const x = new Image(); x.src = f; await x.decode(); if (!x.naturalWidth) throw new Error(f); if (/png$/.test(f)) { const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d'); g.drawImage(x, -(x.naturalWidth >> 1), 3 - x.naturalHeight); if (!g.getImageData(0, 0, 1, 1).data[3]) throw new Error(f); }   return x; })); if (run !== PAI.run) return; PAI.img = im; PAI.st = 'ok'; } catch (e) { if (run !== PAI.run) return; PAI.st = 'ng'; }
-  }
+const PAI = { st: '', img: null };
+function paiShow() { if (PAI.st === 'ok' && !PAI.ban) PAI.ban = BAN_FILES.map((f) => { const x = new Image(); x.src = f; return x; }); const c0 = document.documentElement.classList, was = c0.contains('pai'); c0.toggle('pai', PAI.st === 'ok'); if (was !== c0.contains('pai') && isLand()) { relayout(); if (S && S.players) draw(); } const w = $('paist'); if (w) w.hidden = PAI.st !== 'ng'; }
+async function paiYomu() {
+  try { PAI.img = await Promise.all(PAI_FILES.map(async (f) => { const x = new Image(); x.src = f; await x.decode(); if (!x.naturalWidth) throw new Error(f); if (/png$/.test(f)) { const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d'); g.drawImage(x, -(x.naturalWidth >> 1), 3 - x.naturalHeight); if (!g.getImageData(0, 0, 1, 1).data[3]) throw new Error(f); }   return x; })); PAI.st = 'ok'; } catch (e) { PAI.st = 'ng'; }
   paiShow();
 }
-(() => { let v = null; try { v = localStorage.getItem(PAI_KEY); } catch (e) {   } if (v !== '0') paiSet(true, false); })();
+paiYomu();
 const JT_DONE = window.__jtDone || (window.__jtDone = new WeakSet());
 const JT_JA = /[\u3041-\u3096\u30A1-\u30FA\u30FC\u4E00-\u9FFF\u3400-\u4DBF々〆]/;
 const JT_CLOSE = '、。・，．！？!?）」』】〕〉》…：；)]}';
@@ -1470,6 +1464,8 @@ function drawAsk(info, right) {
 }
 // 手詰まりの手：9999＝進む（エンジンに任せる）、3000＋牌＝下家へ、4000＋牌＝上家へ振る。ほかに切れる牌が無いので、ミオの選択とは比べない
 const tezCode = (c) => c === 9999 || (c >= 3000 && c < 5000);
+// 振り返りの場面が手詰まりか：振る相手を選んだか、切れる牌が無くて「進む」を押した
+const tezBa = (c, kind) => kind === 1 && tezCode(c) && (c < 5000 || !(S.opts && S.opts.tiles.some((v) => v.can)));
 // 手詰まりで席 i に振る牌：その人の当たり牌のうち、選んでいる牌。無ければ、放銃率のいちばん低い牌
 function tezPai(i) {
   const L = S.opts.tiles.filter((v) => tileKind(v.t) < 27 && (S.players[i].tenpai >>> tileKind(v.t)) & 1);
@@ -2678,7 +2674,16 @@ function pulledRon(st) {
   const pl = st.players[st.loser].pulled;
   return pl.length > 0 && pl[pl.length - 1] === st.wins[0].tile && tileKind(st.wins[0].tile) === NORTH_KIND;
 }
-function shText(x) { return northDead(x) ? '北をこの形では使えないため、ノーテン' : x.shanten === 0 ? 'テンパイ' : `${x.shanten}シャンテン`; }
+// 待ち牌を、手牌と鳴いた牌で4枚とも自分で使っている形。テンパイと数えない
+// エンジンの待ちの印は、手の中で4枚持つ牌では消え、鳴きと暗槓が入った牌では残る。残った印から、合わせて4枚の牌を外して見る
+function usedUp(x) {
+  if (x.shanten !== 0 || noCountAfter(x)) return false;
+  const me = S.players.find((p) => p.hand && p.hand.includes(x.t)) || S.players[G.human], n = new Array(27).fill(0);
+  kindsAfter(x).concat(...me.melds.map((m) => m.tiles.map(tileKind))).forEach((k) => { if (k >= 0 && k < 27) n[k]++; });
+  for (let k = 0; k < 27; k++) if (((x.waits >>> k) & 1) && n[k] < 4) return false;
+  return true;
+}
+function shText(x) { return northDead(x) ? '北をこの形では使えないため、ノーテン' : usedUp(x) ? '待ち牌を4枚とも自分で使っているため、ノーテン' : x.shanten === 0 ? 'テンパイ' : `${x.shanten}シャンテン`; }
 function ukeText(x, short) {
   const w = x.shanten === 0 && !northDead(x) ? '待ち' : '受け入れ';
   if (noCountAfter(x)) return w === '待ち' ? (short ? '待ちは確認できません' : '待ちの枚数は確認できません') : (short ? '受け入れは確認できません' : '受け入れ枚数は確認できません');
@@ -3572,15 +3577,7 @@ function showResult0() {
   if (paged && !last) resHold = key; else resSeen = key;
   if (AUTO.key !== autoKey() || (!AUTO.done && !AUTO.running)) autoEv();
 }
-const KON_KEY = 'rocket5_kon';
-function konSet(on, keep) {
-  document.documentElement.classList.toggle('kon', on);
-  const m = document.querySelector('meta[name="theme-color"]');
-  if (m) m.content = on ? '#0c1a26' : '#0f4230';
-  if (keep) try { if (on) localStorage.removeItem(KON_KEY); else localStorage.setItem(KON_KEY, '0'); } catch (e) {   }
-  if ($('konsw')) $('konsw').checked = !on;
-}
-(() => { let v = null; try { v = localStorage.getItem(KON_KEY); } catch (e) {   } konSet(v !== '0', false); })();
+document.documentElement.classList.add('kon');
 function resLand(sh, row, nd) {
   const top = sh.querySelector('.rtop');
   if (top) { top.appendChild(row); $('sheetfoot').replaceChildren(); }
@@ -3790,9 +3787,8 @@ function setup() {
   $('yassw').addEventListener('change', (e) => yasSet(e.target.checked));
   $('mnsw').addEventListener('change', (e) => { G.mn = e.target.checked; if (G.swk) { G.sw.p = G.mn ? 0 : 1; G.hold = G.decs.length; swDraw(); } saveLocal(); flash(G.swk ? '「北」の切り替えを変えました' : '次の局から、「北」の切り替えがこの形で始まります'); });
   $('swksw').addEventListener('change', (e) => { G.swk = e.target.checked; saveLocal(); });
-  $('konsw').addEventListener('change', (e) => konSet(!e.target.checked, true));
   $('declsw').addEventListener('change', (e) => { G.decl = e.target.checked; saveLocal(); });
-  $('paisw').addEventListener('change', (e) => paiSet(!e.target.checked, true)); paiShow();
+  paiShow();
   $('oadvsw').addEventListener('change', (e) => { G.oadv = e.target.checked; saveLocal(); if (S && S.status !== 0 && !playing) draw(); });
   $('orulesbtn').addEventListener('click', () => { $('menu').classList.remove('on'); showOpenRules('menu'); });
   let verTaps = [];
@@ -4377,7 +4373,7 @@ function reviewShow(pos) {
   S = readState();
   const mc = rv.decs[K], bc = rv.sugs[K];
   rv.mineT = S.status === 1 && mc < 3000 ? mc % 1000 : -1;
-  rv.botT = S.status === 1 && bc >= 0 && bc < 3000 ? bc % 1000 : -1;
+  rv.botT = S.status === 1 && bc >= 0 && bc < 3000 && !tezBa(rv.decs[K], rv.kinds[K] || 1) ? bc % 1000 : -1;   // 手詰まりの場面は比べないので、印も出さない
   rv.turn = S.players[rv.hs].river.length + (S.status === 1 || S.status === 4 || (S.status === 3 && S.pfrom < 0) ? 1 : 0);
   sel = -1; mode = null;
   draw();
@@ -4574,7 +4570,7 @@ function drawReview() {
   const shLine = (sp, pre) => { const g = el('span', 'sh'); if (pre) g.appendChild(jpSpan(pre)); g.append(nw(sp[0] + '・'), nw(sp[1])); return g; };
   const side = (cls, who, code, auto, noShape) => {
     const x = opt(code), g = el('div', cls);
-    let d = code === undefined ? '' : land ? describe(code, kind).replace('を切ってリーチ', '切りリーチ').replace('を切ってオープンリーチ', '切りオープンリーチ') : describe(code, kind);
+    let d = code === undefined ? '' : code === 9999 && tezBa(code, kind || 1) ? '進む' : land ? describe(code, kind).replace('を切ってリーチ', '切りリーチ').replace('を切ってオープンリーチ', '切りオープンリーチ') : describe(code, kind);
     if (auto) { const nm = S.status === 1 && S.opts && !S.opts.any ? '進む' : 'おまかせ'; d = d ? `${nm}（${d}）` : nm; }
     const mv = g.appendChild(el('span', 'mv'));
     mv.appendChild(words(`${who}：${d}`));
@@ -4597,10 +4593,10 @@ function drawReview() {
     info.appendChild(el('p', 'rvev')).appendChild(words(`対局中に質問した場面${c.length ? `：候補 ${c.map((x) => describe(x, 1)).join('・')}` : ''}`));
     mioLine();
   } else {
-    const auto = rv.decs[K] === 9999, noBot = rv.sugs[K] === undefined || rv.sugs[K] < 0;
+    const tez = tezBa(rv.decs[K], kind || 1), auto = !tez && rv.decs[K] === 9999, noBot = tez || rv.sugs[K] === undefined || rv.sugs[K] < 0;
     const ev = el('p', 'rvev');
     if (measured) kaiBox(info, ev);
-    else ev.appendChild(words(auto ? 'おまかせの選択です' : rv.sugs[K] < 0 ? '北を手に残した場面です。ミオとは比べません' : noBot ? 'ミオの選択の記録がありません' : sameChoice(rv.decs[K], rv.sugs[K], kind || 1) ? 'ミオと同じ選択です' : '切り順だけの違い（期待値の差は計算しない）'));
+    else ev.appendChild(words(tez ? '手詰まりの場面です。ミオとは比べません' : auto ? 'おまかせの選択です' : rv.sugs[K] < 0 ? '北を手に残した場面です。ミオとは比べません' : noBot ? 'ミオの選択の記録がありません' : sameChoice(rv.decs[K], rv.sugs[K], kind || 1) ? 'ミオと同じ選択です' : '切り順だけの違い（期待値の差は計算しない）'));
     if (!measured) info.appendChild(ev);
     mioLine();
     const ln = el('div', 'rvline');

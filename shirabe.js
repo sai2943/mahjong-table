@@ -104,7 +104,7 @@ function sbWhy(j) {
 // 印の場面で、はじめに比べる相手の手：ミオと違えばミオの手、同じなら、鳴くか・曲げるか・和了るかの逆。牌だけの場面は、本人が選ぶまで待つ
 function sbAite(rec, K) {
   const a = rec.decs[K], m = rec.sugs[K], kd = (rec.kd || [])[K] || 1;
-  if (a === undefined || a === 9999) return -1;
+  if (a === undefined || tezCode(a)) return -1;
   if (m >= 0 && !sameChoice(a, m, kd)) return m;
   if (kd !== 1) return a ? 0 : 1;
   const x = a < 3000 && sbTile(a % 1000);
@@ -157,6 +157,8 @@ const sbKai = (n) => (n >= 10000 ? `${Math.floor(n / 10000)}万回` : `${n}回`)
 // 打っている間と、ほかの計算の間は動かない
 const sbOpen = () => ['menu', 'lobby', 'sheet', 'ask'].some((id) => $(id).classList.contains('on'));
 const sbMay = () => typeof S !== 'undefined' && document.visibilityState !== 'hidden' && !!S && !!engBytes && !evwOff && !playing && !ending && !AUTO.running && !kkRun && evwWant === 0 && !(rv && rv.quiz) && (!!rv || sbOpen()) && !!curStart.pol;
+// 「詳しく調べる」の進み具合を開いて待っている間は、見直しの方の計算（evSession）に場所を空けてもらう。閉じれば、見直しの方が続きから始める
+const sbSaki = () => !!rv && !rv.quiz && !!sbMite && sbMite.st === 'go' && SB.L.includes(sbMite) && $('ask').classList.contains('on') && !evwOff && !AUTO.running && !kkRun && document.visibilityState !== 'hidden';
 function sbKick() {
   if (sbRun || !sbMay() || evwLive > 0) return;
   if (SB.M.some((m) => !m.done) && sbUtsusu()) sbEgaku();
@@ -175,7 +177,7 @@ async function sbLoop() {
         if (!sbScene(r, j.K, () => 1)) { j.st = 'ng'; j.say = 'いまの版では、この局を記録と同じに打ち直せません。'; sbSave(); sbEgaku(); continue; }
         w = await evwOpen(r.decs, { seed: [r.seed[0] >>> 0, r.seed[1] >>> 0], pol: evSeatPol(r.pol.slice(0, 3), r.hs | 0, r.decs), mn: (r.mn | 0) & 3, d: r.d, h: r.h, k: r.k, human: r.hs | 0, ep: evPolRec(r), c3: !r.e || r.e <= 'c11e' ? 1 : 0, open: 1 });
         if (!w) break;
-        cur = sbHk(j); continue;
+        cur = sbHk(j); sbTick(j); continue;
       }
       const t0 = performance.now(), c = j.c, seed = ((evSeed(r.seed) ^ 0x2d5a11b7) + j.K * 7919 + c * 104729) >>> 0;   // 速報や解説とは別の配り直し
       let q;
@@ -192,7 +194,7 @@ async function sbLoop() {
       sbNemuru();
       await sleep(0);
     }
-  } finally { if (w) w.close(); sbRun = false; if (j) sbSave(); sbNemuru(); }
+  } finally { if (w) w.close(); sbRun = false; if (j) { sbSave(); if (j.st === 'go') sbTick(j); } sbNemuru(); }
 }
 // 解析の画面を見て待っている間だけ、画面が勝手に消えないようにする（使えない端末では何もしない）
 function sbNemuru() {
@@ -221,7 +223,7 @@ function sbSusumi(j) {   // 進み具合を1行で
   const g = sbGoal(j), r = sbNokori(j), n = j.c * EV_CHUNK;
   if (evwOff) return 'この端末では、裏の計算を使えないので進みません';
   const nx = SB.L.find((x) => x.st === 'go');
-  return `${nx === j ? '調べています' : '順番待ち'} ${Math.floor(n / g * 100)}%（${n.toLocaleString()}／${g.toLocaleString()}回）${nx === j && r ? `　あと${r <= 50e3 ? `約${Math.max(10, Math.ceil(r / 10e3) * 10)}秒` : `約${Math.round(r / 60e3) || 1}分`}` : ''}${g > SB_LOOK[0] ? '　差が小さいので、回数を増やしています' : ''}`;
+  return `${nx === j && sbRun ? '調べています' : '順番待ち'} ${Math.floor(n / g * 100)}%（${n.toLocaleString()}／${g.toLocaleString()}回）${nx === j && r ? `　あと${r <= 50e3 ? `約${Math.max(10, Math.ceil(r / 10e3) * 10)}秒` : `約${Math.round(r / 60e3) || 1}分`}` : ''}${g > SB_LOOK[0] ? '　差が小さいので、回数を増やしています' : ''}`;
 }
 // 進み具合の部品：見出し・割合・回数・棒。読む順は sbSusumi の1行と同じ
 function sbKeiki(j, e) {
@@ -329,7 +331,7 @@ function sbErabu() {
   const rec = sbRvRec(), K = rv.list[rv.pos], kd = rv.kinds[K] || 1;
   if (!rec || rv.decs[K] === undefined) { flash('この場面は、まだ調べられません'); return; }
   const e = [rec.decs[K], sbAite(rec, K)], fl = (c) => (c >= EV_DAMA ? 3 : c < 3000 ? Math.floor(c / 1000) : -1);
-  if (e[0] === 9999) e[0] = -1;
+  if (tezCode(e[0])) e[0] = -1;
   const T = kd === 1 && S.opts ? S.opts.tiles.filter((v) => v.can) : [], uni = []; T.slice().sort((x, y) => x.t - y.t).forEach((v) => { if (!uni.some((u) => tileName(u.t) === tileName(v.t))) uni.push(v); });
   const same = (a, b) => a >= 0 && b >= 0 && tileName(a) === tileName(b), menzen = !S.players[S.human].melds.some((m) => m.type !== 2), rich = S.players.some((p, i) => i !== S.human && p.riichi && !p.open);
   const hoka = kd !== 1 ? (kd === 2 ? [1, ...(S.pkan ? [2] : []), 0] : [1, 0]) : S.opts ? [...S.opts.ankan.map((k) => 5000 + k), ...S.opts.kakan.map((k) => 6000 + k), ...(S.manual && !S.pafter ? S.players[S.human].hand.filter((t) => tileKind(t) === 23).slice(0, 1).map((t) => 7000 + t) : []), ...(rich && !S.players[S.human].riichi ? [EV_ORI] : [])] : [];
@@ -365,7 +367,7 @@ function sbErabu() {
 }
 // ---- 振り返りと、局の結果からの入口 ----
 function sbRvBtn(right) {
-  const K = rv.list[rv.pos], rec = sbRvRec(); if (!rec || rv.decs[K] === undefined || rv.decs[K] === 9999 || (rv.kinds[K] || 1) > 4) return;
+  const K = rv.list[rv.pos], rec = sbRvRec(); if (!rec || rv.decs[K] === undefined || tezCode(rv.decs[K]) || (rv.kinds[K] || 1) > 4) return;
   const L = sbJobs(rec, K), j = L.find((x) => x.st === 'done') || L.find((x) => x.st === 'go');
   right.appendChild(btn(j ? (j.st === 'done' ? '結果' : '調べ中') : '調べる', 'ghost sbg', () => (j ? sbMiru(j) : sbErabu())));
 }

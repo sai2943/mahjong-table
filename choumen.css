@@ -1,14 +1,15 @@
 /* 「成績と設定」の枠（成績・解析・見直し・設定）と、一打の解析の結果・手選び、局を見直す時の二手の札。
    寸法は美術見本（912×420・667×375・420×912）に合わせる。機能と文は app.js・shirabe.js */
-#menu, #ask.cho, .rvd, .rvh, #info .rvline { --serif: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", "Noto Serif JP", serif; }
-#menu, #ask.cho {
+#menu, #ask, #prof, .rvd, .rvh, #info .rvline { --serif: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", "Noto Serif JP", serif; }
+#menu, #ask, #prof {
   --paper: #f9f0da; --paper-ink: #252f36; --paper-line: #9c81594f; --sxs: #535a59; --sxg: #114c4c; --aka: #972f20; --kei: #846a4580; --kin: #f4d08f;
   --bar: 53px; --yoko: max(var(--sal), var(--sar), clamp(14px, 2.4vw, 32px)); --g: clamp(14px, 2.2vw, 24px);
   --shi: repeating-linear-gradient(7deg, #71512704 0 1px, transparent 1.4px 5px), repeating-linear-gradient(94deg, #7b441304 0 .6px, transparent .8px 3px);
   --kami: var(--shi), linear-gradient(100deg, #fcf5e2, #f9f0da 62%, #f1e3c7);
   --nunoji: repeating-linear-gradient(93deg, transparent 0 2px, #daebef0a 2px 3px), repeating-linear-gradient(5deg, #d4e4cf07 0 1px, transparent 1px 3px), radial-gradient(ellipse at 30% 20%, #245458, #103941 72%, #0d3138);
-  background: #0c1722; color: var(--paper-ink); isolation: isolate; overflow: hidden;
+  background-color: #0c1722; color: var(--paper-ink); isolation: isolate;
 }
+#menu, #ask.cho { background: #0c1722; overflow: hidden; }
 /* 地：雨の夜の窓 */
 #menu::before, #ask.cho::before { content: ""; position: absolute; inset: 0; z-index: -2; background: linear-gradient(180deg, #07122355, #0b10192e 45%, #07101999), url(mado_ame.webp) center 53% / cover no-repeat; pointer-events: none; }
 /* ---- 上の帯 ---- */
@@ -181,3 +182,27 @@ html:not(.land) body.land.review:not(.drill) .aband .rvstrip.cho { padding: 0 3p
 body.land.review:not(.drill) .rvp { container-type: inline-size; } body.land.review:not(.drill) .rvp:not(.nagai) .t { --w: clamp(14px, 25cqw, 20px); } body.land.review:not(.drill) .rvp:not(.nagai) b { font-size: clamp(10px, 15.6cqw, 12px); white-space: nowrap; }
 .ibig .rvline { display: flex; flex-direction: column; } .ibig .rvh { margin-bottom: 4px; }
 @media (orientation: portrait) { .chd > .sxr { width: 100%; } }
+/* ==== 前の返事などの小窓・人物の紹介：雨の窓を背に、紙を1枚 ==== */
+#ask:not(.cho), #prof { background: linear-gradient(180deg, #071223b0, #0b1019a0 45%, #071019c0), #0c1722 url(mado_ame.webp) center 53% / cover no-repeat; }
+#ask:not(.cho) > .inner, #prof > .inner { box-sizing: border-box; border: 5px solid transparent; border-radius: 3px; background: var(--kami) border-box; box-shadow: inset 0 0 0 1px #af8d614f, 0 1px 0 #d7bb83, 0 3px 0 #a5834f, 0 9px 25px #060708a3; scrollbar-width: thin; scrollbar-color: #98744870 transparent; }
+:is(#ask:not(.cho), #prof) h2 { font-family: var(--serif); letter-spacing: .05em; } :is(#ask:not(.cho), #prof) .inner > h3 { font: 700 16px/1.4 var(--serif); letter-spacing: .06em; color: var(--sxg); } :is(#ask:not(.cho), #prof) .small { color: var(--sxs); }
+:is(#ask:not(.cho), #prof) > .foot .act { min-height: 44px; border: 0; border-radius: 2px; background: #1b2c39e6; box-shadow: inset 0 0 0 1px #6b7f8c; color: #f3ead8; font-weight: 600; letter-spacing: .04em; } :is(#ask:not(.cho), #prof) > .foot .act.primary { background: #45301bf2; box-shadow: inset 0 0 0 1px #daad6b; color: #ffde9e; } :is(#ask:not(.cho), #prof) > .foot .act:disabled { opacity: .5; }
+#prof .prof .art { border: 1px solid var(--c); border-radius: 3px; background: radial-gradient(ellipse at 50% 30%, #fffaf0, #efe0c2); box-shadow: 0 0 0 3px #fbf3df, 0 0 0 4px #b08d5a99; margin: 4px; } #prof .prof { gap: 18px; } #prof .prof dl { flex: 1; gap: 0 12px; font-size: 14px; } #prof .prof :is(dt, dd) { padding: 5px 0; border-bottom: 1px solid var(--paper-line); } #prof .prof dt { color: #6b5836; }
+#ask .ans-kick, .panel#ask :is(.ans-sec, .ans-thread) h3 { color: var(--sxg); } #ask :is(.ans-sec, .ans-thread) { border-radius: 2px; background: #fffaf080; border-color: var(--paper-line); } #ask .ans-hero { border-radius: 3px; } #ask .ans-bubble { border-radius: 3px; background: #fffaf0; } #ask .ans-bubble::before { border-right-color: #fffaf0; } #ask .ans-q { border-radius: 3px; background: #16303a; } #ask .ans-scene { border-radius: 3px; background: #14303a; } #ask .ans-chip { border-radius: 2px; background: #6a5f4c; font-weight: 600; }
+@media (orientation: landscape) {
+  :is(#ask:not(.cho), #prof) > .foot { min-height: 52px; background: linear-gradient(#091725, #0b1724); border-bottom: 1px solid #f6d49f61; padding-inline: var(--yoko); }
+  :is(#ask:not(.cho), #prof) > .inner { width: calc(100% - 2 * var(--yoko)); max-width: 860px; margin: 12px auto max(16px, var(--sab)); padding: 10px var(--g) 12px; }
+}
+@media (orientation: portrait) {
+  :is(#ask:not(.cho), #prof) > .inner { width: calc(100% - 24px); margin: calc(14px + var(--sat)) auto calc(84px + var(--sab)); padding: 14px 14px 18px; } :is(#ask:not(.cho), #prof) > .foot { background: linear-gradient(0deg, #07111d 70%, transparent); } :is(#ask:not(.cho), #prof) > .foot .act { min-height: 48px; }
+  #prof .prof { gap: 12px; } #prof .prof .art { width: 112px; }
+}
+/* ==== ミオの解説：札と釦の形だけ、ほかの画面に合わせる ==== */
+#kai .kb { border-radius: 3px; border-color: #547084; background: #101e29e0; } #kai .kb.main { border-color: #daad6b; background: #45301bf2; color: #ffde9e; }
+/* ==== あなたの局から何切る：帯・説明・釦を、局を見直す画面と同じ物に ==== */
+body.drill .act { border-radius: 5px; border: 1px solid #547084; background: #101e29; color: #f8f2df; font-weight: 650; } body.drill .act.call { border-color: #daad6b; background: #45301b; color: #ffde9e; } body.drill .act.pass { border-color: #f8e7ba; background: #ece4d0; color: #2b2a21; }
+body.drill .ibox { border-radius: 4px; background: #0a1b26; box-shadow: inset 0 0 0 1px #cabd8a2b; } body.drill #info .drillv { color: #f2d696; }
+body.drill:not(.land) .rvstrip.cho { left: 50%; right: auto; transform: translateX(-50%); width: max-content; max-width: calc(100% - 96px); box-sizing: border-box; padding: 2px 10px; border-radius: 4px; }
+body.drill.land .rvstrip.cho { box-sizing: border-box; padding: 1px 6px; border-radius: 4px; font-size: 11.5px; text-align: center; }
+body.review.drill:not(.land) :is(#actl, #actr) > .act, body.review.drill .aband :is(#actl, #actr) > .act { min-height: 44px; } html.land.pai body.review.drill #bandR :is(#actl, #actr) > .act { min-height: 44px; } html.land.pai body.drill #table > #bandR { gap: 2px; } html:not(.land) body.drill.land .aband { padding-top: 0; gap: 3px; }
+#ask .ans-title { white-space: nowrap; letter-spacing: 0; } @media (orientation: landscape) and (max-width: 740px) { #ask.ansmode .ans-top .ans-title { font-size: 14px; } #ask.ansmode .ans-top { gap: 6px; } }

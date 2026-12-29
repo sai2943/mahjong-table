@@ -432,6 +432,46 @@ const OTO = ((GAME) => {
     'リーチを受けていても、役ありのテンパイになるポンは、ためらわずに鳴いてね。役のないテンパイになるポンだけは、絶対にだめ。': 'mio_pon',
     '最後は、間違えると損の大きい所を振り返るね。ここまでの章の中から、特に気をつけたい型を集めたよ。': 'mio_saigo',
     'ここまで読んでくれてありがとう。迷った手は、局の後の振り返りで見直してね。': 'mio_owari',
+    'いらっしゃい。今日は、ゆっくりだね。……席、空いてるよ。': 'rei_aisatsu',   // 受付のレイ（app.js の REI_AISATSU）。ミオではないが、決まった台詞を読む仕組みは同じ
+    // 「ミオの授業」（daihon.js の台詞。mio_j_場面）
+    'この卓は三人で打ちます。一局ごとに精算して、順位は付きません。': 'mio_j_1-1',
+    'アガると、チップをもらえます。ツモなら、二人から、同じ枚数をもらえます。': 'mio_j_1-2',
+    '筒子と索子は全部あって、萬子は一萬と九萬だけ。チーはできません。': 'mio_j_1-3',
+    'めくれた牌の次が、ドラです。一萬の次は九萬、九萬の次は一萬ですよ。': 'mio_j_1-4',
+    '北を引いたら、横に抜きます。抜いた北は、アガった時にドラになります。': 'mio_j_1-5',
+    '春と夏、秋と冬の牌も抜きます。季節ごとに、働きが違うんです。': 'mio_j_1-6',
+    'リーチは、チップを出してかけます。待ちを見せるなら、オープンです。': 'mio_j_1-7',
+    '流れたら、聴牌の人がもらいます。リーチに出したチップは、場に残ります。': 'mio_j_1-8',
+    'アガった人が、次の親です。流れた時は、今の親がそのまま続けます。': 'mio_j_1-9',
+    'アガったら、数える順番は決まっています。まず、手の値段からです。': 'mio_j_2-1',
+    'ドラだけでは、アガれません。役が付いているか、先に見ておきましょう。': 'mio_j_2-2',
+    '手の値段は、翻で決まります。同じ手でも、親の方が高くなりますよ。': 'mio_j_2-3',
+    '色の付いた牌には、祝儀が付きます。鳴いた手でも、ちゃんともらえます。': 'mio_j_2-4',
+    '一発と裏ドラは、翻が増えて、祝儀も付きます。リーチの楽しみですね。': 'mio_j_2-5',
+    '大きな手には、上乗せの祝儀があります。ロンでも二人からの物もあります。': 'mio_j_2-6',
+    'ロンは、振った人が払います。ただ、残りの一人も払う物があるんです。': 'mio_j_2-7',
+    '親が続くと、本場が積まれます。しばらく続くと、懸賞も付いてきます。': 'mio_j_2-8',
+    '条件がそろうと、サイコロを振れます。出た目の分を、二人からもらいます。': 'mio_j_2-9',
+    'ツモアガリを、一緒に数えてみましょう。抜いた北も、忘れずに。': 'mio_j_2-10',
+    '手の値段に、祝儀を足します。全部数えてから、合計を一度だけ言います。': 'mio_j_2-11',
+    '普通の三麻は、最後の順位を争います。この卓は、一局ごとの勝負です。': 'mio_j_3-1',
+    '金の五と、紫の五があります。どちらもドラで、祝儀も付きます。': 'mio_j_3-2',
+    '春は、アガらなくてももらえます。抜いたその場で、チップが動くんです。': 'mio_j_3-3',
+    '夏があると、アガった手の段が上がります。安い手にも、効きますよ。': 'mio_j_3-4',
+    '秋は、金と紫の五に翻を足します。そろうと、黒の五と北にも足します。': 'mio_j_3-5',
+    '冬は、アガった後に山をめくります。手元に同じ牌があれば、祝儀です。': 'mio_j_3-6',
+    '冬がそろうと、めくった牌の両隣も当たりです。外れるまで続きます。': 'mio_j_3-7',
+    'オープンの当たり牌は、リーチしていない人には、ふだんは切れません。': 'mio_j_3-8',
+    '切れる牌が、当たり牌しか無い。それが手詰まりで、役満として払います。': 'mio_j_3-9',
+    '白ぽっちは、リーチの後に引けばツモです。どんな待ちでも、アガれます。': 'mio_j_3-10',
+    'リーチだけの手を出アガると、役満です。ほかに何も無い事が条件ですよ。': 'mio_j_3-11',
+    '役の値段も違います。端の牌でそろえる役は、この卓では高めです。': 'mio_j_3-12',
+    'お疲れさまでした。この卓の決まりを、順番に思い出してみましょう。': 'mio_j_7-1',
+    '春は、抜いた時に。夏と秋と冬は、アガった時に働くんでしたね。': 'mio_j_7-2',
+    'この手は、いくらでしょう。鳴いた手の出アガリです。数えてみてください。': 'mio_j_7-3',
+    '夏で手の値段が上がって、そこへ色の祝儀が乗ります。数えられましたか。': 'mio_j_7-4',
+    '手の作り方や押し引きは、私のノートに書いています。まだ途中ですけど。': 'mio_j_7-5',
+    '授業は、ここまでです。分からなくなったら、またここで一緒に見ましょう。': 'mio_j_7-6',
   };
   const MIO_HIKU = .5;   // 読んでいる間の曲の大きさ（止めない）
   let mio1 = null, mioMiru = 0;   // mio1＝読んでいる声 { s, g }、mioMiru＝画面を見張る予約
@@ -459,10 +499,17 @@ const OTO = ((GAME) => {
       const b = buf[f];
       if (!b.duration || !dete()) return;
       const s = c.createBufferSource(), g = c.createGain(), n = c.currentTime;
-      s.buffer = b; s.connect(g).connect(koG); s.start(n + .12); mio1 = { s, g }; hiite(n, n + .12 + b.duration, MIO_HIKU);
+      s.buffer = b; const t = n + .12;
+      s.connect(g).connect(koG); s.start(t); mio1 = { s, g }; hiite(t, t + b.duration, MIO_HIKU);
       s.onended = () => { g.disconnect(); if (mio1 && mio1.s === s) { mio1 = null; clearInterval(mioMiru); } };
     }, 60);
     return true;
+  }
+  // 授業：今の台詞（t）と、次の台詞（u）の音だけを読む。今と次のほかの授業の音は、覚えておくと重いので手放す
+  function mioSaki(t, u) {
+    const f = MIO[t], g = MIO[u];
+    Object.keys(buf).forEach((k) => { if (/^mio_j_/.test(k) && k !== f && k !== g && buf[k].duration) delete buf[k]; });
+    if (c && v.koe) [f, g].forEach((k) => { if (k && !buf[k]) { buf[k] = 1; toru(k).catch(() => { delete buf[k]; }); } });
   }
   const na = (t) => GO[String(t).replace(/\n/g, '')];
   const SE = { pon: 'pon', kan: 'kan', kita: 'nuki', riichi: 'riichi', open: 'open' };
@@ -518,7 +565,7 @@ const OTO = ((GAME) => {
   ['pointerup', 'click', 'keydown'].forEach((e) => document.addEventListener(e, hiraku, { capture: true, passive: true }));
   const kakure = () => { if (document.visibilityState === 'hidden') yasumu(); else if (!zenbuKiri()) okiru(); };   // 戻った時に起こせなければ、次に触った時に起こす
   document.addEventListener('visibilitychange', kakure); addEventListener('pageshow', kakure); addEventListener('pagehide', yasumu);
-  return { sa, yobi, agari: (r, tsumo) => yobi(r, tsumo ? 'ツモ' : 'ロン', 'win'), fuyu: (n) => se(n ? 'atari' : 'mekuru', 0), mio, settei, toru: kauToru };
+  return { sa, yobi, agari: (r, tsumo) => yobi(r, tsumo ? 'ツモ' : 'ロン', 'win'), fuyu: (n) => se(n ? 'atari' : 'mekuru', 0), mio, mioSaki, settei, toru: kauToru };
 })(() => { try { return S && S.players && S.players.length === 3 ? S : null; } catch (e) { return null; } });   // app.js の S（今の場面）は、呼ぶ時に読む
 OTO.settei();
 window.OTO_ON = true;   // oto.js を読めなかった時は、app.js の側が黙って飛ばす
