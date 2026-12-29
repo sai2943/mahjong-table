@@ -91,6 +91,9 @@ const OTO = ((GAME) => {
   // 抜きと、加槓で足す1枚：牌を1枚、横へそっと置く「コトッ」。打牌の当たりを軽く2つ、ごく近くに置く（こすれる音は使わない。こすれだけでは、ただのノイズに聞こえた）
   // k＝置く当たりの大きさ、p＝その高さ、saki＝先に触れる小さい当たりの大きさ、sakiP＝その高さ、ma＝2つの間の秒、maru＝1.8kHz から上を下げる量（dB）
   const NUKI = { k: .56, p: .94, saki: .27, sakiP: 1.04, ma: .046, maru: -4 };
+  // アガった後の画面（yamaba.js）：サイコロが転がる・止まる、ゾロ目の余韻、合計、チップが重なる音。se_ten は、ザンと DUO（yamaba_zan.js）の点棒が着く音。どれも録音の素材で、読めない時は、止まる音だけ冬の音を借り、ほかは鳴らさない
+  // 数は大きさ。aite＝相手のアガリの時に掛ける
+  const AGARI = { se_koro: 1.3, se_tomaru: .75, se_zoro: .8, se_goukei: 1, se_chip1: .6, se_chip2: .6, se_chip3: .4, se_ten1: 1.1, se_ten2: .65 }, aite = .5;
   const YOSE_KARA = .112;   // 買った音の se_pon の中で、寄せる所が始まる秒
   // オープン：打牌と同じ音を、画面で表にした牌の数だけ並べる。k＝打牌に対する大きさ、hajime＝宣言牌から1枚目までの秒、maru＝1.8kHz から上を下げる量（dB）
   const OPEN = { k: 1.3, hajime: .28, maru: -2 };
@@ -205,7 +208,7 @@ const OTO = ((GAME) => {
   function hiite(t, end, k) { const g = hiku.gain; g.cancelScheduledValues(t); g.setTargetAtTime(k, t, .03); g.setTargetAtTime(1, end, .5); }
   function yomu() {
     if (!c) return;
-    for (const f of [...(v.se ? Object.values(NAMA).flat() : []), ...(v.koe ? Object.keys(KOE).flatMap((h) => KOE[h].map((w) => h + '_' + w)) : [])]) {
+    for (const f of [...(v.se ? Object.values(NAMA).flat().concat(Object.keys(AGARI)) : []), ...(v.koe ? Object.keys(KOE).flatMap((h) => KOE[h].map((w) => h + '_' + w)) : [])]) {
       if (buf[f]) continue;
       buf[f] = 1;
       toru(f).catch(() => { const n = dame[f] = (dame[f] || 0) + 1; if (n < 12) setTimeout(() => { delete buf[f]; }, Math.min(60, 2.5 * 2 ** n) * 1000); });
@@ -412,6 +415,28 @@ const OTO = ((GAME) => {
       if (b && b.duration) { const s = c.createBufferSource(); s.buffer = b; if (k === 'dahai') { s.playbackRate.value = 2 ** (yure(25) / 1200); g.gain.value = 10 ** (yure(1.5) / 20); } s.connect(g); s.start(n + .01); } else { S[k](c, g, n + .01); if (L) yomu(); }   // まだ読めていない時は、その場で合成し、取り直す
     } catch (e) { /* 鳴らせなくても続ける */ }
   }
+  // アガった後の画面の音。f を、t 秒の時に、k 倍の大きさ・p の高さで鳴らす。まだ読めていない時は取り直して、偽を返す
+  let koro = null, chipG = [];   // 転がっている途中の音、これから鳴るチップの音
+  function agaru(f, t, k = 1, p = 1) {
+    const b = buf[f]; if (!b || !b.duration) { yomu(); return null; }
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = p; g.gain.value = AGARI[f] * k; s.connect(g).connect(seG); s.onended = () => g.disconnect(); s.start(t); return g;
+  }
+  const naru = () => dete() && v.se > 0;
+  const korogaru = () => { korobiTome(); if (naru()) koro = agaru('se_koro', c.currentTime + .01); };
+  const korobiTome = () => { if (koro) koro.gain.setTargetAtTime(0, c.currentTime, .012); koro = null; };
+  function tomaru(zoro) {
+    korobiTome(); if (!naru()) return;
+    const t = c.currentTime + .01; if (!agaru('se_tomaru', t)) { se(zoro ? 'atari' : 'mekuru', 0); return; }
+    if (zoro) agaru('se_zoro', t + .09);
+  }
+  const goukei = (me) => { if (naru()) agaru('se_goukei', c.currentTime + .01, me ? 1 : aite); };
+  // チップが n 枚、ato 秒後から ma 秒おきに着く。同じ録音は続けず、後の物ほど少し軽く
+  function chip(n, ato, ma, na = 'se_chip', shu = 3) {
+    chipTome(); if (!naru()) return;
+    for (let i = 0; i < n; i++) { const g = agaru(na + (1 + i % shu), c.currentTime + ato + i * ma, 1 - .5 * i / n, .96 + .03 * (i * 5 % 4)); if (!g) return; chipG.push(g); }
+  }
+  const tenbou = (n, ato, ma) => chip(n, ato, ma, 'se_ten', 2);   // 点棒が n 本
+  const chipTome = () => { chipG.forEach((g) => g.gain.setTargetAtTime(0, c.currentTime, .012)); chipG = []; };   // 途中で画面を閉じた時
   function koe(r, w) {
     if (!dete() || !v.koe || !r) return;   // 自分の席は声を出さない
     const id = (typeof CHARS !== 'undefined' && CHARS[r] || {}).id, b = buf[id + '_' + w];
@@ -428,8 +453,7 @@ const OTO = ((GAME) => {
     '大丈夫、次に同じ形が来たら取り返せます。': 'mio_oshii',
     '差は小さい場面です。どちらを選んでも大きくは変わりません。': 'mio_sasa',
     '理由を順に見ていきましょう。': 'mio_riyuu',
-    '相手が降りやすい人でも、線は同じ。テンパイなら、線は関係なく押すよ。': 'mio_sen',
-    'リーチを受けていても、役ありのテンパイになるポンは、ためらわずに鳴いてね。役のないテンパイになるポンだけは、絶対にだめ。': 'mio_pon',
+    'リーチを受けていても、役があって待ちが3枚以上のテンパイになるなら、鳴いてね。役のないテンパイや、手が進まないポンは、しないよ。': 'mio_pon',
     '最後は、間違えると損の大きい所を振り返るね。ここまでの章の中から、特に気をつけたい型を集めたよ。': 'mio_saigo',
     'ここまで読んでくれてありがとう。迷った手は、局の後の振り返りで見直してね。': 'mio_owari',
     'いらっしゃい。今日は、ゆっくりだね。……席、空いてるよ。': 'rei_aisatsu',   // 受付のレイ（app.js の REI_AISATSU）。ミオではないが、決まった台詞を読む仕組みは同じ
@@ -535,7 +559,7 @@ const OTO = ((GAME) => {
   function settei() {
     const box = document.getElementById('otoset');
     if (!box) return;
-    box.replaceChildren(...[['se', '効果音', '打牌・鳴き・リーチ・和了'], ['koe', '声', NE ? '相手の掛け声' : '<span class="ore">相手の掛け声と、</span><span class="ore">ミオの決まった台詞</span>'], ['kyoku', '曲', 'ロビー・対局中。声の間は小さく']].map(([k, n, m]) => {
+    box.replaceChildren(...[['se', '効果音', '打牌・鳴き・リーチ・和了'], ['koe', '声', NE ? '相手の掛け声' : '<span class="ore">相手の掛け声と、</span><span class="ore">ミオの決まった台詞</span>'], ['kyoku', '曲', '受付・対局中。声の間は小さく']].map(([k, n, m]) => {
       const d = document.createElement('div'); d.className = NE ? 'field' : 'sxr';
       d.innerHTML = NE ? `<span>${n}（${m}）</span>` : `<span class="g"><b>${n}</b><small>${m}</small></span>`;
       const g = document.createElement('div'); g.className = NE ? 'segs' : 'sg'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', n);
@@ -565,7 +589,7 @@ const OTO = ((GAME) => {
   ['pointerup', 'click', 'keydown'].forEach((e) => document.addEventListener(e, hiraku, { capture: true, passive: true }));
   const kakure = () => { if (document.visibilityState === 'hidden') yasumu(); else if (!zenbuKiri()) okiru(); };   // 戻った時に起こせなければ、次に触った時に起こす
   document.addEventListener('visibilitychange', kakure); addEventListener('pageshow', kakure); addEventListener('pagehide', yasumu);
-  return { sa, yobi, agari: (r, tsumo) => yobi(r, tsumo ? 'ツモ' : 'ロン', 'win'), fuyu: (n) => se(n ? 'atari' : 'mekuru', 0), mio, mioSaki, settei, toru: kauToru };
+  return { sa, yobi, agari: (r, tsumo) => yobi(r, tsumo ? 'ツモ' : 'ロン', 'win'), fuyu: (n) => se(n ? 'atari' : 'mekuru', 0), korogaru, korobiTome, tomaru, goukei, chip, chipTome, tenbou, mio, mioSaki, settei, toru: kauToru };
 })(() => { try { return S && S.players && S.players.length === 3 ? S : null; } catch (e) { return null; } });   // app.js の S（今の場面）は、呼ぶ時に読む
 OTO.settei();
 window.OTO_ON = true;   // oto.js を読めなかった時は、app.js の側が黙って飛ばす

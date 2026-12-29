@@ -110,7 +110,7 @@ function edgeShow(on) {
     `回す ${ov.rot || 0}°・設定 ${ov.pref || '-'}・angle ${ov.angle}・orientation ${window.orientation === undefined ? '-' : window.orientation}`,
     `印 ${document.documentElement.className || '-'}`,
     `卓の画面 ${vW()}×${vH()}・端末 ${window.innerWidth}×${window.innerHeight}・screen ${screen.width}×${screen.height}`,
-    'タップで閉じます'].join('\n'));
+    '押すと閉じます'].join('\n'));
 }
 function infoBig() {
   let o = document.getElementById('infobig');
@@ -120,7 +120,7 @@ function infoBig() {
   o = el('div', '');
   o.id = 'infobig';
   const box = o.appendChild(el('div', 'ibig'));
-  o.appendChild(el('p', 'ibclose', 'タップで閉じます'));
+  o.appendChild(el('p', 'ibclose', '押すと閉じます'));
   o.addEventListener('click', () => o.remove());
   document.body.appendChild(o);
   box.addEventListener('scroll', () => infoBigMark(box));
@@ -137,7 +137,7 @@ function infoBigSync() {
   nwFit(box);
   box.scrollTop = y;
   infoBigMark(box);
-  setText(o.querySelector('.ibclose'), box.scrollHeight > box.clientHeight + 2 ? '上にスワイプで続き・タップで閉じます' : 'タップで閉じます');
+  setText(o.querySelector('.ibclose'), box.scrollHeight > box.clientHeight + 2 ? '上に送ると続き・押すと閉じます' : '押すと閉じます');
 }
 function markInfoMore() {
   const ib = document.querySelector('.ibox'), info = $('info');
@@ -526,7 +526,7 @@ function engineFail(err, name, args) {
         engDown = false;
         if (S.status !== 0) closeSheet();
         saveLocal();
-        flash(rvNow ? 'エンジンに異常が起きたので、開いていた画面を閉じて、対局に戻しました' : 'エンジンに異常が起きたので、エンジンを読み込み直しました（対局はそのままです）', 6000);
+        flash(rvNow ? '続けられない所があったので、開いていた画面を閉じて、対局に戻しました' : '続けられない所があったので、卓を整え直しました（対局はそのままです）', 6000);
         if (S.status === 0) { if (recd) showResult(); else endOfHand(); }
         return;
       }
@@ -540,10 +540,10 @@ function engineFail(err, name, args) {
     draw();
     if (S.status === 0) endOfHand();
     openLobby();
-    flash(recd ? 'エンジンに異常が起きました。終わった局の記録は残っています。次の局を始めます'
-      : raw ? rawMsg('エンジンに異常が起きて、戻した局を打ち直せなかったので')
-      : 'エンジンに異常が起きたので、この局を取り消しました（記録には残しません）。新しい局を始めます', 6000);
-  })().catch((e) => { engDown = false; console.error('engine boot', e); flash('エンジンを読み込み直せません。ページを開き直してください', 60000); });
+    flash(recd ? '卓を整え直しました。終わった局の記録は残っています。次の局を始めます'
+      : raw ? rawMsg('打ちかけの局を戻せなかったので')
+      : 'この局を続けられなくなったので、取り消しました（記録には残しません）。新しい局を始めます', 6000);
+  })().catch((e) => { engDown = false; console.error('engine boot', e); flash('卓を整えられませんでした。ページを開き直してください', 60000); });
 }
 async function drawAfterFail() {
   for (let t = 0; t < 2; t++) {
@@ -1395,7 +1395,7 @@ function swTap(k) {
   const on = !!G.sw[k];
   flash(k === 'a' ? (on ? '自動の和了：入' : '自動の和了：切。和了できる時に聞きます')
     : k === 'n' ? (on ? '鳴き：入' : '鳴き：切。ポンとカンを聞きません（ロンはできます）')
-      : on ? '自動の北抜き：入（次のツモから）' : '自動の北抜き：切。「北を抜く」で抜けます');
+      : on ? '自動の北抜き：入（次のツモから）' : '自動の北抜き：切。「北を抜く」で抜けます', 0, true);
 }
 function swDraw() {
   let b = $('tsw');
@@ -1658,11 +1658,13 @@ function callout(i, text, cls, ms) {
   if (i >= 0 && window.OTO_ON) OTO.yobi(rel(i), text, cls);
   const pos = i < 0 ? 'mid' : ['bottom', 'right', 'left'][rel(i)];
   document.querySelectorAll('.callout.' + pos).forEach((x) => x.remove());
-  const c = el('div', 'callout ' + pos + ' ' + cls, text);
+  const koe = !!window.EN && !!EN.aru && i >= 0 && !/pull/.test(cls) && EN.aru(text), seki = koe && rel(i) > 0;   // 掛け声：絵のある言葉だけ。横の席の置き場は EN.oku が決める
+  const c = el('div', 'callout ' + pos + ' ' + cls + (seki ? ' seki' : ''), koe ? '' : text);
+  if (koe) ms = EN.kakegoe(c, rel(i), text);
   $('table').appendChild(c);
-  if (pos === 'bottom') meOut(c); else if (pos !== 'mid') sideOut(c, pos);
+  if (pos === 'bottom') meOut(c); else if (pos !== 'mid' && !seki) sideOut(c, pos);
   outSoon();
-  setTimeout(() => c.remove(), ms || 1300);
+  setTimeout(() => { c.remove(); if (seki) EN.oku(); }, ms || 1300);
 }
 function announce(a, b) {
   let big = false;
@@ -1678,13 +1680,30 @@ function announce(a, b) {
   return big;
 }
 let flashTimer = 0;
-function flash(text, ms) {
+function flash(text, ms, aki) {   // aki＝卓の空きを探して置く（河・問い・ボタンを隠さない）
   const f = $('flash');
   setText(f, text);
   kanaNw(f);
+  f.removeAttribute('style'); f.classList.remove('aki');
+  if (aki) flashAki(f);
   f.classList.add('on');
   clearTimeout(flashTimer);
   flashTimer = setTimeout(() => f.classList.remove('on'), ms || 1800);
+}
+// 知らせを、牌・ボタン・説明の枠・盤・顔のどれにも重ならない空きに置く。無ければ、いつもの場所のまま
+function flashAki(f) {
+  const app = document.querySelector('.app'), cs = getComputedStyle(app), a = vRect(app), hard = [], soft = [];
+  if (!document.documentElement.classList.contains('kon') || document.body.classList.contains('review') || a.width < a.height) return;   // 縦の画面は、いつもの場所で何も隠さない
+  document.querySelectorAll('.app .t, .app button, .app .ibox, #center, #tsw, .app > .top, #info > *').forEach((e) => { const q = vRect(e); if (q.width && getComputedStyle(e).visibility !== 'hidden') (e.getAttribute('aria-label') === '伏せた牌' ? soft : hard).push(q); });
+  const c = vRect($('tsw')), o = { x0: a.left + (parseFloat(cs.paddingLeft) || 0) + 2, x1: a.right - (parseFloat(cs.paddingRight) || 0) - 2, y0: a.top + 2, y1: Math.min(a.bottom, vH()) - 2, hard, soft };
+  f.classList.add('aki');
+  for (const w of [340, 264, 200, 168, 140, 126]) {
+    f.style.padding = w < 140 ? '3px 6px' : ''; f.style.lineHeight = w < 140 ? '1.2' : '';
+    f.style.width = 'max-content'; f.style.maxWidth = w + 'px';
+    const W = f.offsetWidth, H = f.offsetHeight, g = spotFind(W, H, { ...o, xP: c.left, yP: c.bottom + 4 });
+    if (g) { f.style.left = g.p[0] + 'px'; f.style.top = g.p[1] + 'px'; return; }
+  }
+  f.removeAttribute('style'); f.classList.remove('aki');
 }
 function syncText() {
   const o0 = ownerOf(db), n = Object.keys(ARCH.dirty).filter((k) => dirtySplit(k)[1] === o0).length;
@@ -2254,7 +2273,7 @@ function waitBig(bits) {
   let n = 0;
   for (let k = 0; k < 27; k++) if ((bits >>> k) & 1) { ws.appendChild(tileEl(k * 4, 'sm')); n++; }
   box.append(el('p', '', `オープンリーチの待ち（${n}種）`), ws);
-  o.append(box, el('p', 'ibclose', 'タップで閉じます'));
+  o.append(box, el('p', 'ibclose', '押すと閉じます'));
   o.addEventListener('click', () => o.remove());
   document.body.appendChild(o);
 }
@@ -4075,14 +4094,16 @@ function reOut() {
     if (x.classList.contains('bubble')) { x.hidden = false; if (x.dataset.say) setText(x, sayText(x.dataset.say)); }
     if (x.classList.contains('callout') && !x.classList.contains('bottom') && /^オープン\n?リーチ$/.test(x.textContent)) setText(x, isLand() ? 'オープン\nリーチ' : 'オープンリーチ');
   });
-  if (!isLand()) return;
+  if (window.EN) EN.oku();
+  if (!isLand()) { xs.forEach((x) => { if (x.classList.contains('bottom') && x.classList.contains('ichi')) meIchi(x); }); return; }
   xs.sort((a, b) => a.classList.contains('bubble') - b.classList.contains('bubble')).forEach((x) => {
     const pos = ['right', 'left', 'bottom'].find((q) => x.classList.contains(q));
-    if (pos === 'bottom') meOut(x); else if (pos) sideOut(x, pos);
+    if (pos === 'bottom') meOut(x); else if (pos && !x.classList.contains('seki')) sideOut(x, pos);
   });
 }
 function meOut(c) {
-  if (!isLand()) return;
+  if (!isLand()) { if (c.classList.contains('ichi')) meIchi(c); return; }
+  // T6d：対局中は左下の枠に説明の箱が入るので、札は右下の枠（宣言のボタンの上）に置く
   const inR = !!document.querySelector('#bandL > .ibox'), band = $(inR ? 'bandR' : 'bandL'), top = band && band.querySelector('.bl1'), act = $(inR ? 'actr' : 'actl'), app = document.querySelector('.app');
   if (!band || !app || (!inR && !top)) return;
   const R = vRect, t = R($('table')), bd = R(band), a = R(app), cs = getComputedStyle(app);
@@ -4090,28 +4111,44 @@ function meOut(c) {
   const hard = [];
   band.querySelectorAll('button, .t, .lbl, .rvstrip, .ibox').forEach((e) => { if (e.offsetWidth) hard.push(R(e)); });
   document.querySelectorAll('#handrow .t, #handrow button, #riverL .t, #riverM .t, #center' + (newSeat() ? ', #mypull .t, #riverR .t, #center .ficon' : '')).forEach((e) => { if (e.offsetWidth) hard.push(R(e)); });
+  // 決まった所：左下の枠の真ん中、ドラ表示の段とボタンの段の間
   const ya = top ? R(top).bottom : bd.top, yb = act && act.offsetHeight ? R(act).top : bd.bottom;
   c.hidden = false;
-  for (const mini of [false, true]) {
-    c.classList.toggle('mini', mini);
+  const dan = c.classList.contains('ichi') ? ['', 's', 'ji', 'mini'] : ['', 'mini'], kata = (k) => ['s', 'ji', 'mini'].forEach((x) => c.classList.toggle(x, x === k));   // 掛け声の絵は、小さい絵、文字だけの順にも試す
+  for (const k of dan) {
+    kata(k);
     const W = c.offsetWidth, H = c.offsetHeight;
     const f = spotFind(W, H, { x0, x1, y0, y1, hard, k: 1.15, xP: (bd.left + bd.right) / 2 - W / 2, yP: (ya + yb) / 2 - H / 2 });
     if (f) { spotPut(c, f.p, t); return; }
   }
+  // 左下の枠に入らない（小さい画面）：自分の河の横、手牌の上のあいた所（牌・ボタン・ほかの知らせにかからない所）
   const cb = $('center') && R($('center')), hr = $('handrow') && R($('handrow')), br = $('bandR') && R($('bandR'));
   if (cb && hr) {
     const hard2 = hard.slice();
     document.querySelectorAll('#table .t, #bandR button, .aband .ibox, .callout:not(.bottom)').forEach((e) => { if (e.offsetWidth && !e.hidden) hard2.push(R(e)); });
-    for (const mini of [false, true]) {
-      c.classList.toggle('mini', mini);
+    for (const k of dan) {
+      kata(k);
       const W = c.offsetWidth, H = c.offsetHeight;
       const f = spotFind(W, H, { x0: inR ? R($('bandL')).left : x0, x1: br ? br.right : a.right - 4, y0: cb.bottom, y1: hr.top - 2, hard: hard2, k: 1.15, xP: bd.right, yP: (cb.bottom + hr.top) / 2 - H / 2 });
       if (f) { spotPut(c, f.p, t); return; }
     }
   }
+  // 札の入る所がない：札は出さず、手牌の右の列（抜いた牌・鳴いた牌）を短く光らせる
   c.hidden = true;
   const g = !c.classList.contains('riichi') && document.querySelector('#handrow .rgt');
-  if (g && !c.dataset.flashed) { c.dataset.flashed = '1'; g.classList.remove('meflash'); void g.offsetWidth; g.classList.add('meflash'); setTimeout(() => g.classList.remove('meflash'), 900); }
+  if (g && !c.dataset.flashed) { c.dataset.flashed = '1'; g.classList.remove('meflash'); void g.offsetWidth; g.classList.add('meflash'); setTimeout(() => g.classList.remove('meflash'), 900); }   // 置き直しのたびには光らせない
+}
+function meIchi(c) {
+  const R = vRect, a = R(document.querySelector('.app')), cb = R($('center')), hr = R($('handrow')), hard = [];
+  document.querySelectorAll('.app .t, .app button, .app .ibox, .app .lbl').forEach((e) => { if (e.offsetWidth) hard.push(R(e)); });
+  c.style.left = c.style.top = c.style.right = c.style.margin = '';
+  const kata = (k) => { ['s', 'ji', 'mini'].forEach((x) => c.classList.toggle(x, x === k)); c.style.width = ''; };
+  for (const k of ['', 's', 'ji', 'mini']) {
+    kata(k);
+    const W = c.offsetWidth, H = c.offsetHeight, f = spotFind(W, H, { x0: a.left + 4, x1: a.right - 4, y0: cb.bottom, y1: hr.top - 2, hard, xP: (cb.left + cb.right - W) / 2, yP: (cb.bottom + hr.top - H) / 2 });
+    if (f) { spotPut(c, f.p, R($('table'))); return; }
+  }
+  kata('ji');
 }
 function showWinArt(r, tsumo) {
   if (window.OTO_ON) OTO.agari(r, tsumo);
@@ -4289,8 +4326,8 @@ function replayOk(rec, K) {
   loadPast(rec);
   return ok;
 }
-const NO_REPLAY = 'この局は、いまのエンジンでは打ち直せません（古い版の記録です）。記録は残っていますが、比べる画面は出せません';
-const ENG_NO_REPLAY = 'この局では、エンジンに異常が起きました。ページを開き直すまで、この局は開きません（記録は残っています）';
+const NO_REPLAY = 'この局は、今の版では打ち直せません（古い版の記録です）。記録は残っていますが、比べる画面は出せません';
+const ENG_NO_REPLAY = 'この局は、続きを確かめられませんでした。ページを開き直すまで、この局は開きません（記録は残っています）';
 const noReplayMsg = (rec) => (BAD_REPLAY.has(recKey(rec)) ? ENG_NO_REPLAY : NO_REPLAY);
 function restoreLiveEngine() {
   pastLoaded = false; PAST_REC = null;
@@ -4756,7 +4793,7 @@ function drawDrill() {
   const r = rv, K = r.list[0], kind = r.kinds[K] || 1, q = r.quiz, w = kind === 2 ? '選択' : '打牌';
   info.appendChild(el('p', 'ask', `${r.turn}巡目${S.status === 2 ? `・${seatName(S.pfrom)}の ${tileLabel(S.ptile)}` : ''}`));
   if (q.ans === null) {
-    info.appendChild(el('p', 'hint', kind === 2 ? 'ポンしますか？' : 'どれを切りますか？（牌を選んで、もう一度タップすると答えます）'));
+    info.appendChild(el('p', 'hint', kind === 2 ? 'ポンしますか？' : 'どれを切りますか？（牌を選んで、もう一度押すと答えます）'));
     if (kind === 2) { right.appendChild(btn('ポン', 'call', () => drillAnswer(1))); right.appendChild(btn('スルー', 'pass suru', () => drillAnswer(0))); }
     left.appendChild(btn('おわる', 'ghost', drillClose));
     left.appendChild(btn('次の問題へ', 'ghost', drillStart));
@@ -6756,7 +6793,7 @@ async function mainRest() {
   if (MAIN_DONE) return;
   MAIN_DONE = true;
   if (!REC_OFF && !ZANMODE) loadArchive();
-  try { await loadEngine(); } catch (e) { setText($('info'), 'エンジンを読み込めませんでした。ページを開き直してください。'); return; }
+  try { await loadEngine(); } catch (e) { setText($('info'), '卓を整えられませんでした。ページを開き直してください。'); return; }
   if (ZANMODE) { zanBoot(); return; }
   const v = REC_OFF ? null : loadLocal();
   LOADED = true;
@@ -6779,6 +6816,7 @@ async function mainRest() {
   openLobby();
   try { uketsukeBoot(!!v && (G.decs || []).length > 0); } catch (e) {   }
   if (REC_OFF) { dbState = 'none'; drawSync(); } else connectDb();
+  setTimeout(() => { if (window.EN) EN.yomu(); }, 1200);   // 掛け声の絵を先に読む
   setTimeout(() => { if (typeof ART_IMG !== 'undefined') ['rei_good', 'koko_good', 'koko_cutin', 'rei_riichi', 'koko_riichi'].forEach((k) => { if (ART_IMG[k]) { const im = new Image(); im.src = artSrc(ART_IMG[k]); } }); }, 2500);
 }
 main();

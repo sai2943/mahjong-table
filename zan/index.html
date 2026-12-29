@@ -1638,10 +1638,15 @@ html.zan #sheetfoot:empty { display: none; }
 html.zan #sheetfoot .act.pass { background: #fff; border-color: var(--paper-line); color: var(--paper-ink); }
 .zanfail { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; background: #0e1a24; color: #fff; text-align: center; } .zanfail b { font-size: 18px; } .zanfail p { margin: 0; font-size: 14px; } .zfb { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; } .zfb button { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #5b7286; background: #1d3344; color: #fff; font-size: 14px; }
 .zantb { width: 100%; border-collapse: collapse; margin: 10px 0; } .zantb th, .zantb td { padding: 6px 8px; text-align: right; } .zantb :is(th, td):first-child { text-align: left; }
+html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1b28; color: #ffdda5; }
 </style>
 <link rel="stylesheet" href="kaisetsu.css?v=c14b-7e2c374637">
-<link rel="stylesheet" href="zan_gamen.css?v=c14b-7e2c374637">
-<link rel="stylesheet" href="../kekka.css?v=1.06.245">
+<link rel="stylesheet" href="zan_gamen.css?v=c14n-bebc37b6fe">
+<link rel="stylesheet" href="../koe.css?v=2e67aa38ff">
+<link rel="stylesheet" href="../kekka.css?v=fbec61225a">
+<link rel="stylesheet" href="../taikyoku.css?v=ef0bd35737">
+<link rel="stylesheet" href="../yamaba_zan.css?v=50b9d85328">
+<link rel="stylesheet" href="../komado.css?v=efd7027eac">
 </head>
 <body>
 <div class="app">
@@ -1682,7 +1687,7 @@ html.zan #sheetfoot .act.pass { background: #fff; border-color: var(--paper-line
     </div>
     <div class="bottom">
       <div id="openrow2"></div>
-      <div id="info" aria-live="polite"><p class="ask">エンジンを読み込んでいます。</p></div>
+      <div id="info" aria-live="polite"><p class="ask">卓を用意しています。</p></div>
       <div id="actions"><div id="actl"></div><div id="actr"></div></div>
     </div>
     <div id="handrow"><div id="hand" aria-label="手牌"></div><div id="mymeld" aria-label="自分の副露"></div></div>
@@ -1788,12 +1793,15 @@ html.zan #sheetfoot .act.pass { background: #fff; border-color: var(--paper-line
 <script src="zanrobi.js?v=c14b-7e2c374637"></script>
 <script>window.ZAN_SITE = "../";</script>
 <script src="half.js?v=c14b-7e2c374637"></script>
-<script src="zan_gamen.js?v=c14i-b475272765"></script>
-<script src="zan.js?v=c14n-a19e67707a"></script>
-<script src="zan_mondai_data.js?v=2"></script>
-<script src="zan_mondai.js?v=2"></script>
-<script src="../oto.js?v=1.06.245"></script>
-<script src="app.js?v=c14n-51c778100a"></script>
+<script src="../yamaba.js?v=c22f68e3ae"></script>
+<script src="../yamaba_zan.js?v=be8609370a"></script>
+<script src="zan_gamen.js?v=c14n-56c88d8e44"></script>
+<script src="zan.js?v=c14n-d75ed3a138"></script>
+<script src="zan_mondai_data.js?v=e052d91d01"></script>
+<script src="zan_mondai.js?v=6e70024ce8"></script>
+<script src="../oto.js?v=f1830ef7a9"></script>
+<script src="../enshutsu.js?v=e679f12d91"></script>
+<script src="app.js?v=c14n-948244204d"></script>
 <script src="kaisetsu.js?v=c14n-454d8b8a4d"></script>
 </body>
 </html>

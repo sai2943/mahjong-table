@@ -13,6 +13,7 @@
 .zg .zbtn:active { filter: brightness(.88); }
 .zg .zbtn.ko.on { border-color: var(--amber); background: rgba(245, 184, 61, .14); color: var(--amber); }
 .zg .zbtn.ko { min-height: 38px; min-width: 0; padding: 0 12px; font-size: 13px; flex: none; }
+.zg .zbtn.ko { position: relative; } .zg .zbtn.ko::after { content: ""; position: absolute; inset: -4px 0; }   .zg:not(.tate) .ztop { height: calc(max(38px, 34px * var(--k)) + 8px); margin: -4px 0; }   /* 見た目は38のまま、押せる高さは44。上の帯は、広げた分だけ外へ逃がす */
 .zg .zbtns { display: flex; gap: 8px; justify-content: flex-end; align-items: end; }
 .zg.kyo { grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto; grid-template-areas: "top top" "hand hand" "dora dora" "yaku ten" "ashi ashi"; }
 .zg .ztop { grid-area: top; display: flex; align-items: center; gap: 10px; min-width: 0; height: max(38px, calc(34px * var(--k))); }
@@ -43,6 +44,8 @@
 .zg .btn { grid-area: btn; }
 .zg.ryu { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "top" "seki" "btn"; } .zg.ryu .dor { display: none; }
 .zg.ryu .sk { align-self: center; gap: 10px; } .zg.ryu .sk .s { padding: max(11px, calc(12px * var(--k))) 14px; } .zg.ryu .sk .n { font-size: calc(15px * var(--k)); align-items: center; min-height: calc(28px * var(--k)); } .zg.ryu .sk .p { font-size: calc(32px * var(--k)); line-height: 1.35; } .zg.ryu .sk .m { font-size: calc(16px * var(--k)); }
+/* 流し役満：手牌と役が無い分、点の札を広く置く */
+.zg.nag { grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "top" "ten" "seki" "btn"; } @media (orientation: landscape) and (max-width: 760px) { .zg.nag .ztop .sub { display: none; } } .zg.nag .sk .s { padding: calc(8px * var(--k)) 14px; } .zg.nag .sk .p { font-size: calc(26px * var(--k)); line-height: 1.25; }
 .zg .sk .tp { display: flex; align-items: center; gap: 2px; min-height: calc(30px * var(--k)); font-size: calc(14px * var(--k)); font-weight: 700; color: #b9c9d3; } .zg .sk .tp.on { color: var(--amber); } .zg .sk .tp .t { --w: calc(20px * var(--k)); } .zg .sk .tp b { margin-right: 6px; }
 .zg.han { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "top" "jun" "btn"; }
 .zg.han .ztop .shu { font-size: calc(24px * var(--k)); }
@@ -56,7 +59,7 @@
 .zg .jr .ut { display: grid; grid-template-columns: 1fr auto; justify-content: end; gap: 0 8px; padding-left: 12px; font-size: calc(13px * var(--k)); line-height: 1.45; color: #c9d6df; white-space: nowrap; } .zg .jr .ut b { text-align: right; font-weight: 700; }
 .zg .jr .su { text-align: right; font-size: calc(30px * var(--k)); font-weight: 800; line-height: 1.25; white-space: nowrap; } .zg .jr.i1 .su { font-size: calc(36px * var(--k)); } .zg .jr .su small { font-size: .45em; margin-left: 2px; }
 .zg.han .btn { justify-content: flex-end; align-items: center; }
-.zg.tate .ztop { flex-wrap: wrap; height: auto; gap: 4px 10px; } .zg.tate .ztop::after { content: ''; flex-basis: 100%; order: 2; } .zg.tate .ztop .ko { order: 1; margin-left: auto; } .zg.tate .ztop .sub { order: 3; } .zg.tate .ztop .ba { order: 4; }   .zg.tate .ztop .ko[data-id="furikaeri"] { order: 5; margin-left: auto; min-height: 32px; padding: 0 10px; }
+.zg.tate .ztop { flex-wrap: wrap; height: auto; gap: 4px 10px; } .zg.tate .ztop::after { content: ''; flex-basis: 100%; order: 2; } .zg.tate .ztop .ko { order: 1; margin-left: auto; } .zg.tate .ztop .sub { order: 3; } .zg.tate .ztop .ba { order: 4; }   .zg.tate .ztop .ko[data-id="furikaeri"] { order: 5; margin-left: auto; min-height: 44px; padding: 0 10px; } .zg.tate .zbtn.ko { min-height: 44px; } .zg.tate .zbtn.ko::after { content: none; }
 .zg.tate.kyo { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto auto auto minmax(0, 1fr); grid-template-areas: "top" "hand" "dora" "yaku" "ten" "ashi"; gap: calc(9px * var(--k)); }
 .zg.tate .dor { flex-wrap: wrap; }
 .zg.tate .ashi { min-height: 0; gap: calc(8px * var(--k)); flex-direction: column; align-items: stretch; justify-content: space-between; } .zg.tate .ashi .sk { flex: none; max-width: none; align-self: stretch; } .zg.tate .ashi .zbtns { margin-left: 0; }

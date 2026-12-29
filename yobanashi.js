@@ -61,7 +61,7 @@ window.YOBA = (() => {
       P.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); toji(); } });
       document.getElementById('lobby').after(P);
     }
-    const yomu = mk('div', 'yb'), bun = mk('div', 'ybbun'), e = mk('div', 'ybe'), x = mk('button', 'ybx', 'ロビーへ');
+    const yomu = mk('div', 'yb'), bun = mk('div', 'ybbun'), e = mk('div', 'ybe'), x = mk('button', 'ybx', '受付へ');
     P.setAttribute('aria-label', `夜話「${h.dai}」`);
     e.style.backgroundImage = `url(${h.e})`; e.setAttribute('aria-hidden', 'true');
     bun.append(mk('small', '', 'レイの夜話'), mk('h2', '', h.dai), ...h.bun.map((t) => (t ? mk('p', /^「.*」$/.test(t) ? 'hana' : '', t) : mk('hr'))));

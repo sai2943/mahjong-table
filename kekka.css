@@ -101,3 +101,5 @@ html.kon .zg.han .jr :is(.c, .na) { font-family: var(--kmin); } html.kon .zg.han
 html.kon .zg.han .jr :is(.pt small, .pt .mae, .ut) { color: var(--kusu); }
 html.kon .zg.han .jr .pl { color: var(--kai); } html.kon .zg.han .jr .mi { color: var(--kshu); } html.kon .zg.han .jr .ze { color: var(--kusu); }
 html.kon .zg.han .fc.no { border-color: #cdae78; background: #284351; color: #ffe5b4; }
+/* 横の画面の右上の釦（卓を見る・ラストゲーム・場面を調べる）：見た目は36のまま、押せる高さは44 */
+@media (orientation: landscape) and (min-aspect-ratio: 13/10) { #sheet.res .rtop .rbtns .act { position: relative; } #sheet.res .rtop .rbtns .act::after { content: ""; position: absolute; inset: -5px 0; } }

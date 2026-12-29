@@ -7,7 +7,7 @@ const zanGamen = (() => {
   const relOf = (v, i) => (i - v.jibun + 3) % 3;
   function kao(v, i, mood) { const r = relOf(v, i), f = E('fc'); if (!r) { f.classList.add('no'); f.textContent = '自'; return f; } f.style.setProperty('--c', CHARS[r].color); f.innerHTML = charaSvg(r, true, mood); return f; }
   let deta = 0;
-  function btn(t, fn, main) { const b = E('zbtn' + (main ? ' main' : ''), t, 'button'); b.type = 'button'; b.addEventListener('click', (e) => { const z = b.closest('.zg'); if (!z || z.dataset.osu || performance.now() - deta < 400) return; z.dataset.osu = '1'; if (main && typeof renStart === 'function') renStart(e); if (fn) fn(); }); return b; }
+  function btn(t, fn, main) { const b = E('zbtn' + (main ? ' main' : ''), t, 'button'); b.type = 'button'; b.addEventListener('click', (e) => { const z = b.closest('.zg'); if (!z || z.dataset.osu || performance.now() - deta < 400) return; if (main && window.ZYAMA && ZYAMA.osu(z)) return; z.dataset.osu = '1'; if (main && typeof renStart === 'function') renStart(e); if (fn) fn(); }); return b; }
   const jun = (v, t) => [0, 1, 2].sort((a, b) => t[b] - t[a] || (v.kiya === undefined ? a - b : (a - v.kiya + 3) % 3 - (b - v.kiya + 3) % 3));
   function fit(z) {
     const T = z.clientHeight > z.clientWidth; z.classList.toggle('tate', T);
@@ -61,15 +61,17 @@ const zanGamen = (() => {
     big.append(E('cap', '点'), E('num', '+' + ten(u.kei)), E('u', '点'));
     uc.append(E('nw', `打点 ${u.ji}`)); if (hon) uc.append(E('nw', `本場 ${ten(hon)}`)); if (w.sekinin >= 0) uc.append(E('nw', w.tsumo ? `責任払い：${v.seki[w.sekinin]}が全部` : w.sekinin === w.from ? '責任払い' : `責任払い：${v.seki[w.sekinin]}と半分ずつ`)); if (w.kyotaku) uc.append(E('nw', `供託 ${ten(w.kyotaku)}${w.riichi ? '（うち自分1,000）' : ''}`));
     const c = v.chip[w.seki]; cp.append(E('cap', '祝儀'));
-    v.chipUchi[w.seki].forEach((q) => li.append(E('nw', `${q.name}${q.name === '色の牌' && w.iro.length && v.wins.length < 2 ? `（${w.iro.map((x) => x[0] + x[1]).join('・')}）` : ''} ${sgn(q.n)}`))); if (!li.childElementCount) li.append(E('ze', 'なし'));
+    v.chipUchi[w.seki].forEach((q) => li.append(E('nw', `${w.nagashi && q.name === '色の牌' ? '抜いた牌' : q.name}${q.name === '色の牌' && w.iro.length && v.wins.length < 2 ? `（${w.iro.map((x) => x[0] + x[1]).join('・')}）` : ''} ${sgn(q.n)}`))); if (!li.childElementCount) li.append(E('ze', 'なし'));
     cp.append(li); if (c) cp.append(E('go ' + iro(c), `${sgn(c)}枚`)); const a = E(''); a.append(big, uc); t.append(a, cp); return t;
   }
   const SAKI = { lobby: 0, yameru: 1, tsuzuku: 2, tsugi: 3, owaru: 4 };
   function botan(bs, act) { (act || []).filter((a) => !UE.includes(a.id)).sort((a, b) => SAKI[a.id] - SAKI[b.id]).forEach((a) => { const b = btn(a.text, a.go, a.id === 'owaru' || (!act.some((q) => q.id === 'owaru') && (a.id === 'tsugi' || a.id === 'tsuzuku'))); b.dataset.id = a.id; bs.append(b); }); }
   const UE = ['furikaeri', 'last', 'taku'];
   function taku(z, act) { UE.forEach((id) => { const a = (act || []).find((q) => q.id === id); if (!a) return; const b = btn(a.text, a.go); b.classList.add('ko'); if (a.on) b.classList.add('on'); b.dataset.id = id; z.querySelector('.ztop').append(b); }); }
+  // 流し役満の点の札に渡す中身。手牌と役が無いだけで、ほかは役満のツモと同じ
+  const nagare = (v) => (v.nagashi >= 0 && v.nagare ? { seki: v.nagashi, tsumo: true, from: -1, han: 0, rank: '', yakuman: 1, iro: [], sekinin: -1, nagashi: true, ...v.nagare } : null);
   function zanResult(hako, v, act, page) {
-    page = page || 0; const z = E('zg'), w = v.wins[page], ato = page + 1 < v.wins.length, bs = E('zbtns btn');
+    page = page || 0; const z = E('zg'), w = v.wins[page], nw = nagare(v), ato = page + 1 < v.wins.length, bs = E('zbtns btn');
     if (ato) bs.append(btn('次の和了へ', () => zanResult(hako, v, act, page + 1), true)); else botan(bs, act);
     if (w) {
       z.classList.add('kyo'); const from = w.from >= 0 ? `${v.seki[w.from]}から` : '', dr = E('dor'), g = (n, ts) => { if (!ts || !ts.length) return; const q = E('g', undefined, 'span'); q.append(E('', n, 'b'), ...ts.map((t) => tileEl(t, ''))); dr.append(q); };
@@ -78,9 +80,10 @@ const zanGamen = (() => {
       z.append(top(v, w.seki, w.tsumo ? 'ツモ' : 'ロン', [from, v.tez >= 0 ? `手詰まり放銃：${v.seki[v.tez]}へも役満払い` : '', v.wins.length > 1 ? `${page + 1}人め／${v.wins.length}人` : ''].filter(Boolean).join('　')), w.hand ? tehai(w) : E('hai'), dr, yaku(w), tensu(v, w, !ato));
     } else {
       z.classList.add('ryu'); const te = v.shurui === '手詰まり', na = v.nagashi >= 0;
-      z.append(top(v, null, na ? '流し役満' : te ? '手詰まり放銃' : '流局', na ? v.seki[v.nagashi] : te ? `${v.seki[v.houju]}が${v.seki[v.tez]}へ役満払い` : ''));
+      if (na) { z.classList.add('nag'); z.append(top(v, v.nagashi, '流し役満', '捨て牌が全部、一九字牌'), tensu(v, nw, true)); }   // 役満のツモと同じ精算なので、点の札も同じ物を出す
+      else z.append(top(v, null, te ? '手詰まり放銃' : '流局', te ? `${v.seki[v.houju]}が${v.seki[v.tez]}へ役満払い` : ''));
     }
-    if (w) { const a = E('ashi'); a.append(seki(v), bs); z.append(a); } else z.append(seki(v, true), bs); taku(z, act); hako.replaceChildren(z); fit(z); deta = performance.now(); return z;
+    if (w) { const a = E('ashi'); a.append(seki(v), bs); z.append(a); } else z.append(seki(v, true), bs); taku(z, act); if (window.ZYAMA) ZYAMA.tsukuru(z, v, w || nw); hako.replaceChildren(z); fit(z); deta = performance.now(); if (window.ZYAMA) ZYAMA.kyoku(z, v, w || nw, page, !ato); return z;
   }
   function zanOwari(hako, v, act) {
     const z = E('zg han'), t = E('ztop'), J = E('jun'), bs = E('zbtns btn');
@@ -92,7 +95,7 @@ const zanGamen = (() => {
       e.append(c, kao(v, i, r === 0 ? 'good' : r === 2 ? 'sad' : undefined), E('na', v.seki[i]), p, u, s); J.append(e);
     });
     botan(bs, act);
-    z.append(t, J, bs); taku(z, act); hako.replaceChildren(z); fit(z); deta = performance.now(); return z;
+    z.append(t, J, bs); taku(z, act); if (window.ZYAMA) ZYAMA.tsukuruHan(z, v); hako.replaceChildren(z); fit(z); deta = performance.now(); if (window.ZYAMA) ZYAMA.han(z, v); return z;
   }
   return { zanResult, zanOwari, uke };
 })();

@@ -1,0 +1,31 @@
+/* ザンと DUO の、局の終わりの見た目（紺の卓）と、見せ場の動き。色と縁は五等の結果の画面（kekka.css）と同じ物を使う。半荘の終わりの帳面は kekka.css */
+html.kon .zg:is(.kyo, .ryu) { background: var(--kji); }
+html.kon .zg:is(.kyo, .ryu) > :not(.ztb) { position: relative; z-index: 1; }
+html.kon .zg:is(.kyo, .ryu)::before, html.kon .zg:is(.kyo, .ryu)::after { content: ""; position: absolute; z-index: 0; top: 0; bottom: 0; left: 0; width: max(0px, calc(var(--sal) - 10px)); background: var(--kki); box-shadow: 0 0 18px #0008; pointer-events: none; }
+html.kon .zg:is(.kyo, .ryu)::after { left: auto; right: 0; width: max(0px, calc(var(--sar) - 10px)); }
+html.kon .zg:is(.kyo, .ryu) .ztop .shu { font-family: var(--kmin); font-weight: 700; color: #ffe0a3; text-shadow: 0 2px 3px #0009, 0 0 14px #e2b46a40; }
+html.kon .zg:is(.kyo, .ryu) .ztop .na { font-family: var(--kmin); }
+html.kon .zg.kyo .hai { border-radius: 0; background: #0a1a26d9; box-shadow: inset 0 1px 0 #b98d5880, 0 2px 0 #8d6034, 0 3px 0 #2a1a12; }
+html.kon .zg:is(.kyo, .nag) .hako { border-radius: 2px; background: #0a1a2699; box-shadow: inset 0 1px 0 #b98d5873; }
+html.kon .zg:is(.kyo, .nag) .cap { font-family: var(--kmin); color: #f3cc85; }
+html.kon .zg.kyo .yk .hr { font-family: var(--kmin); color: #ffe0a3; }
+html.kon .zg.kyo .yk li { border-left: 0; border-radius: 0; background: none; box-shadow: inset 0 -1px 0 #c9a26a40; } html.kon .zg.kyo .yk li.d span { color: #bfe0f5; }
+html.kon .zg:is(.kyo, .nag) .tn .cp { border-top-color: #c9a26a66; }
+html.kon .zg:is(.kyo, .ryu) .sk .s { border-radius: 2px; background: #0b192299; box-shadow: inset 0 1px 0 #c8a96a80; } html.kon .zg:is(.kyo, .ryu) .sk .s.up { background: linear-gradient(90deg, #54412a, #20303a 80%); box-shadow: inset 0 1px 0 #efc06a, inset 0 0 0 1px #c9995c66; }
+html.kon .zg:is(.kyo, .ryu) .sk .n { font-family: var(--kmin); } html.kon .zg:is(.kyo, .ryu) .sk .mi { color: #ffaea2; } html.kon .zg:is(.kyo, .ryu) .sk .pl { color: #ffda8b; }
+html.kon .zg:is(.kyo, .ryu) .zbtn.main { border: 0; border-radius: 4px; background: var(--knuri); color: #33200f; font-family: var(--kmin); letter-spacing: .06em; box-shadow: inset 0 0 0 2px #ad773e, inset 0 0 0 3px #ffedba, 0 3px 0 #452612; }
+html.kon .zg:is(.kyo, .ryu) .zbtn:not(.main) { border: 1px solid #bd9c6580; border-radius: 4px; background: #08192299; color: #fff3dd; } html.kon .zg:is(.kyo, .ryu) .zbtn.ko.on { border-color: var(--kkin); background: #4a3a1d; color: #ffdf9c; }
+/* 点の札の月。自分のアガリは金の月、相手のアガリは青白い月 */
+.zg .tn { container-type: inline-size; } .zg:is(.kyo, .nag) .tn .big { justify-content: space-between; } .zg:is(.kyo, .nag) .tn .num { margin-left: auto; font-size: min(calc(44px * var(--k)), 13.2cqw); }   /* 点の札が狭い時は、月と点を札の幅に合わせて小さくする */
+.zg .ymt { flex: none; width: min(calc(46px * var(--k)), 14cqw); height: min(calc(46px * var(--k)), 14cqw); }
+.zg .zt { display: flex; align-items: center; gap: min(calc(7px * var(--k)), 1.8cqw); white-space: nowrap; align-self: center; font-family: var(--kmin, serif); font-size: min(calc(22px * var(--k)), 6.4cqw); line-height: 1.1; color: #f7dfae; } .zg .zt b { font-weight: 700; } .zg .zt.naga { font-size: min(calc(16px * var(--k)), 4.7cqw); }
+.zg.jibun .zt .ymt { filter: drop-shadow(0 0 9px #ffd97080); }
+.zg.hoka .zt .ymt { filter: grayscale(1) sepia(.4) hue-rotate(172deg) saturate(1.35) brightness(.9) contrast(1.12) drop-shadow(0 0 7px #a9cdf580); } .zg.hoka .zt { color: #d3e3f5; } .zg.hoka .tn .big { color: #e4eefa; }
+.zg.han .ztop .ymt { width: calc(30px * var(--k)); height: calc(30px * var(--k)); }
+/* 動き */
+.zg :is(.yk li, .yk .hr, .zt, .num, .u, .uc, .cp, .m, .tp, .jr) { transition: opacity .2s, transform .24s; } .zg .zt { transition: opacity .4s, transform .5s ease-out; }
+.zg .zmada { opacity: 0; } .zg li.zmada { transform: translateX(-8px); } .zg .zt.zmada { transform: translateY(40%); } .zg .jr.zmada { transform: translateY(10px); }
+.zg .ztb { position: absolute; z-index: 2; left: 0; top: 0; width: 30px; height: 5px; border-radius: 2px; background: radial-gradient(circle at 50% 50%, #c33b2c 0 1.6px, transparent 2px), linear-gradient(#fffaf0, #e6d6b6); box-shadow: 0 1px 2px #0009; pointer-events: none; } .zg .ztb.ta { width: 5px; height: 30px; }
+@media (prefers-reduced-motion: reduce) { .zg * { transition: none !important; } }
+@media (orientation: landscape) and (max-width: 700px) { .zg.han .ztop .ymt { display: none; } }
+@media (orientation: landscape) and (max-width: 620px) { .zg .ztop { gap: 6px; } .zg .zbtn.ko { padding: 0 7px; font-size: 12px; } }

@@ -61,7 +61,7 @@ function monMenu() { monList(); }   // 右上のボタン。途中の組は残�
 function monPage(cls, label) { const p = $('monp'); p.className = 'panel on ' + cls; p.setAttribute('aria-label', label); p.replaceChildren(); p.scrollTop = 0; document.querySelector('.app').inert = true; monMatsu(); return p; }
 function monList() {
   Mon.page = 'list'; const p = monPage('monl', '点差の問題集'), v = monLoad(), D = Mon.D;
-  const h = el('div', 'monh'); h.append(el('h2', '', '点差の問題集'), monBtn('ロビーへ', 'sub', () => zanGo(false)));
+  const h = el('div', 'monh'); h.append(el('h2', '', '点差の問題集'), monBtn('受付へ', 'sub', () => zanGo(false)));
   const g = el('div', 'mong');
   D.kumi.forEach((k, i) => {
     const a = v.kumi[i], n = a ? k.toi.filter((q, j) => monOk(q, a[j])).length : 0, b = monBtn('', 'card' + (a ? ' done' : ''), () => monStart(i));

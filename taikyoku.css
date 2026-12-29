@@ -1,6 +1,7 @@
 /* 対局中の卓まわりを、月待の見た目に（上の帯＝藍の織り、小札と鳴き＝藍と真鍮、台詞＝生成りの紙）。
    色・縁・角だけを決める。置き場所、大きさ、押せる範囲、字の入れ方は、元の決まりのまま。
-   振り返り・問題の画面（body.review）では、何も変えない */
+   振り返り・問題の画面（body.review）では、何も変えない（掛け声の札と、前の並びの盤の色だけは、どちらも同じ）。
+   五等・ザン・DUO の3つのページが読む。ザンと DUO の index.html の ?v= は手書きなので、ここを替えたら上げる */
 html.kon body:not(.review) { --tmin: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP', serif; --tshin: #ab9061; --tkin: #f3d18f; --tori: repeating-linear-gradient(90deg, #d4e6f505 0 1px, transparent 1px 3px); --tai: linear-gradient(165deg, #244454, #132836); }
 
 /* 上の帯 */
@@ -42,3 +43,21 @@ html.kon.land .top > .bandsay.mini { padding: 2px 6px; border-radius: 4px; }
 /* 短い知らせ。aki は、卓の空きに置く時（置き場所は app.js の flashAki） */
 html.kon body:not(.review) #flash { border-radius: 4px; background: #102532f5; box-shadow: inset 0 0 0 1px #ab906199; }
 html.kon #flash.aki { bottom: auto; transform: none; box-sizing: border-box; padding: 6px 9px; font-size: 12px; line-height: 1.35; text-wrap: balance; }
+
+/* 掛け声の札（絵の付かない時）と、抜いた牌の札。リーチ＝朱、ほか＝藍に真鍮の縁。大きさは元のまま（縁は内側の影で引く） */
+html.kon .callout:is(.call, .riichi):not(.koe):not(.seki) { border-radius: 5px; background: #0c1b28; color: #ffdda5; font-family: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP', serif; box-shadow: inset 0 0 0 1px #e2b46a, 0 3px 14px #00000073; }
+html.kon .callout.riichi:not(.koe):not(.seki) { background: linear-gradient(165deg, #bd3a2e, #93251d); color: #fff6e4; }
+html.kon.land.pai .callout.bottom.pull.pull.pull { box-shadow: 0 3px 14px #00000073; }   /* こちらは元から縁がある */
+
+/* 前の並びの盤（縦の画面と、小さい横の画面） */
+html.kon:not(.land.pai) .center { background: radial-gradient(circle at 50% 46%, #1b3346, #0c1a26 78%); border-color: #89764e; }
+html.kon:not(.land.pai) .center .wind { background: #1a3344; color: #f6ecd6; box-shadow: inset 0 0 0 1px #ab906180; }
+html.kon:not(.land.pai) .center .wind.dealer { background: #f0c673; color: #2a1c06; box-shadow: none; }
+
+/* 受付のレイの挨拶（押すと、もう一度聞ける） */
+#profbody .reiai { min-height: 44px; margin: 4px 0; display: flex; align-items: center; cursor: pointer; }
+/* 1.06.271：右上の釦（受付・メニュー）は見た目36のまま、指の当たる所を44にする */
+html.kon #menubtn { position: relative; z-index: 3; } html.kon #menubtn::before { content: ""; position: absolute; inset: -4px -5px -7px; }
+/* 横長でない横の画面（667×375 など）：左の人の河の3段めに「迷った」が重ならないように、しおりの絵を省いて幅38に。ザンと DUO は画面ごと回すので、入れ物の形で見る */
+@media (orientation: landscape) and (max-aspect-ratio: 39/20) and (min-height: 341px) { html.land.pai #tsw:not(.open) { gap: 2px; } html.land.pai #tsw .tsm { width: 38px; padding: 0; justify-content: center; } html.land.pai #tsw .tsm i { display: none; } html.land.pai #tsw .tsm em { font-size: 11px; } }
+@container vp (max-aspect-ratio: 39/20) and (min-height: 341px) { html.land.pai #tsw:not(.open) { gap: 2px; } html.zan.land.pai #tsw:not(.open) .tsk { width: 66px; } html.land.pai #tsw .tsm { width: 38px; padding: 0; justify-content: center; } html.land.pai #tsw .tsm i { display: none; } html.land.pai #tsw .tsm em { font-size: 11px; } }

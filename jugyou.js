@@ -1,6 +1,6 @@
 // 「ミオの授業」の画面。目次と、1場面ずつの授業（左にミオと台詞、右の帳面に図）。台本は daihon.js、形は jugyou.css
 //   数字と牌は図にだけ出し、絵には描き込まない。台詞はミオの声（oto.js の OTO.mio）と同じ文で、声が無い台詞は、声なしで読み進める
-//   app.js の部品（el・tileEl・phr・pageMa・toTable・TAKU）を使う。無い時は、入口を出さないだけで、ほかの画面は今までどおり
+//   app.js の部品（el・tileEl・phr・pageMa・toTable・TAKU）と、yamaba.js のサイコロの絵を使う。無い時は、入口を出さないだけで、ほかの画面は今までどおり
 window.JUGYOU = (() => {
   const KEY = 'tsuki.jugyou.v1', $j = (id) => document.getElementById(id);
   let ru = 'go5', ba = -1, zen = [];   // ru＝卓、ba＝今の場面（-1＝目次）、zen＝全部の場面を1列に
@@ -25,7 +25,7 @@ window.JUGYOU = (() => {
   // 図：牌を並べる・2つを比べる・順番
   function narabe(D) {
     const d = el('div', 'jnara'); d.style.setProperty('--dan', D.length);
-    d.style.setProperty('--mai', Math.max(...D.map((r) => r.length)));
+    d.style.setProperty('--mai', Math.max(...D.map((r) => r.length))); if (D.every((r) => r.length < 5)) d.classList.add('yuru');
     D.forEach((r) => {
       const row = el('div', 'jdan' + (r.some((x) => x[1]) ? '' : ' nashi')); let g = null, mae = null;
       r.forEach(([n, fu]) => {   // 同じ札の付いた同じ牌（ポンなど）は、1つの札にまとめる
@@ -40,7 +40,15 @@ window.JUGYOU = (() => {
   function koma(k) {
     const d = el('div', 'jkoma'), m = el('div', 'jnaka');
     d.append(el('b', 'jna', k.na), m);
-    if (k.pai) { const p = el('span', 'jhai'); k.pai.forEach((n) => p.appendChild(hai(n))); m.appendChild(p); }
+    if (k.pai) {
+      const p = el('span', 'jhai'); m.appendChild(p);
+      k.pai.forEach((n, i) => {
+        const o = hai(n); if ((k.ata || []).includes(i)) o.classList.add('jata');
+        if (!(k.ura || []).includes(i)) { p.appendChild(o); return; }
+        const b = bt('jura', undefined, (e) => { e.stopPropagation(); if (b.classList.contains('fuse')) mekuru(b); else fuseru(b, 420); });   // 押せば、すぐめくれる。表の牌は、伏せてもう一度
+        b.append(tileEl(-1, 'jt'), o); p.appendChild(b); fuseru(b);
+      });
+    }
     (k.gyo || []).forEach((t) => m.appendChild(el('p', '', t)));
     if (k.kime) m.appendChild(el('strong', '', k.kime));
     return d;
@@ -55,12 +63,65 @@ window.JUGYOU = (() => {
       K.forEach((k, i) => { if (i && z.nagare) d.appendChild(el('i', 'jya')); d.appendChild(koma(k)); });
       f.appendChild(d);
     }
-    if (b.sita) f.appendChild(el('figcaption')).appendChild(phr(b.sita));
+    if (b.sai && window.YAMA && YAMA.sai) f.appendChild(saiba(b.sai));
+    const sita = [mae.kotae, b.sita].filter(Boolean);   // 選んだ答えへの一言は、次の図の下に出す
+    if (sita.length) { const c = f.appendChild(el('figcaption')); sita.forEach((t, i) => c.appendChild(el('span', mae.kotae && !i ? 'jkotae' : '')).appendChild(phr(t))); }
     return f;
+  }
+  // 伏せた牌。めくると表の牌に替わる
+  function mekuru(b) { b.classList.remove('fuse'); b.setAttribute('aria-label', 'もう一度めくる'); }
+  function fuseru(b, ms) { b.classList.add('fuse'); b.setAttribute('aria-label', '伏せた牌をめくる'); if (ms) ato(ms, () => mekuru(b)); }
+  // サイコロ。1回めは決まった目。その後は、押すたびに振れる
+  function saiba([, a, b]) {
+    const d = el('div', 'jsai'), z = el('span', 'jsz'), t = el('p', '', ' '), k = bt('jfuri', '振る', (e) => { e.stopPropagation(); furu(1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)); });
+    let ban = 0;
+    const deme = (x, y) => { z.classList.remove('mawaru'); z.replaceChildren(YAMA.sai(x), YAMA.sai(y)); t.textContent = `${x}と${y}で${x + y === 2 ? 20 : x + y}枚ずつ${x === y ? '、もう1回' : ''}`; };
+    function furu(x, y) {
+      const n = ++ban; let i = 0;
+      if (shizuka()) { deme(x, y); return; }
+      z.classList.add('mawaru'); t.textContent = ' ';
+      const mawasu = () => { if (n !== ban) return; if (i > 7) { deme(x, y); return; } z.replaceChildren(YAMA.sai(1 + (i * 2 + x) % 6), YAMA.sai(1 + (i * 5 + y) % 6)); i++; ato(70, mawasu); };
+      mawasu();
+    }
+    z.append(YAMA.sai(1), YAMA.sai(6)); d.append(z, t, k); d.hajime = () => furu(a, b); d.sugu = () => { if (!ban || z.classList.contains('mawaru')) { ban++; deme(a, b); } };
+    return d;
+  }
+  // 答えを選ぶ釦。「次へ」の代わりに並べる。どれを選んでも、数え方の図へ進む
+  function toi(L) {
+    const d = el('div', 'jtoi');
+    L.forEach(([t, k]) => d.appendChild(bt('jkin', t, () => iku(ba + 1, k))));
+    return d;
+  }
+
+  // 図を、台詞の順に1つずつ出す。時刻は、録った声の切れ目（kugiri）から。切れ目の間は字数で割る。台詞と合わない時は、平均の速さ（1字 約0.19秒）で。声が無い時も同じ間
+  //   図を押すと、残りを全部すぐ出す。動きを減らす設定の時は、初めから全部
+  const JI = 187, MAE = 150, yotei = new Set(), mae = { kotae: '' };
+  const shizuka = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function ato(ms, fn) { const t = setTimeout(() => { yotei.delete(t); fn(); }, ms); yotei.add(t); }
+  function tomeru() { yotei.forEach(clearTimeout); yotei.clear(); }
+  function dandan(f, x) {
+    tomeru();
+    const P = [...f.querySelectorAll('.jkoma, .jkumi')], K = x.zu.kurabe || x.zu.nagare || [], S = f.querySelector('.jsai'), k = x.kugiri || [], au = k.length > 1 && k[k.length - 1][0] === x.koe.length;
+    const toki = (w) => { const n = Math.max(0, x.koe.indexOf(w)), i = au ? Math.min(k.length - 2, k.filter(([c]) => c <= n).length - 1) : 0; return MAE + (au ? k[i][1] + (k[i + 1][1] - k[i][1]) * (n - k[i][0]) / (k[i + 1][0] - k[i][0]) : n * JI); };   // MAE＝声を鳴らし始めるまで（oto.js の mio）
+    const U = [...f.querySelectorAll('.jura')], zenbu = () => { P.forEach((e) => e.classList.remove('mada')); f.classList.remove('tochu'); U.forEach(mekuru); if (S) { S.classList.remove('mada'); S.sugu(); } };
+    f.onclick = () => { if (f.classList.contains('tochu')) { tomeru(); zenbu(); } };
+    if (shizuka()) { zenbu(); return; }
+    let owari = 0;
+    const G = (x.de || []).map((d, i) => (Array.isArray(d) ? [toki(d[0]), d.slice(1)] : [toki(d), [i]]));
+    if (G.length) G[0][0] = 0;   // 最初の1つは、待たせずに出す
+    G.forEach(([t, L]) => L.forEach((i) => {
+      const e = P[i]; if (!e) return;
+      e.classList.add('mada'); ato(t, () => e.classList.remove('mada')); owari = Math.max(owari, t);
+      const b = e.querySelector('.jura'); if (!b) return;
+      fuseru(b); const m = Math.max(t + 750, K[i] && K[i].me ? toki(K[i].me) : 0); ato(m, () => mekuru(b)); owari = Math.max(owari, m);
+    }));
+    if (S) { const t = toki(x.sai[0]); S.classList.add('mada'); ato(t, () => { S.classList.remove('mada'); S.hajime(); }); owari = Math.max(owari, t + 700); }
+    if (owari) { f.classList.add('tochu'); ato(owari + 50, () => f.classList.remove('tochu')); }
   }
 
   // 目次：4つの章と、続きから
   function mokuji() {
+    tomeru(); mae.kotae = '';
     const B = DAIHON[ru], o = yomu(), box = $j('jugyounaka'), kami = el('div', 'jkami'), na = el('nav', 'jsho'), h = el('header');
     h.append(mon(), el('h1', '', 'ミオの授業')); na.setAttribute('aria-label', '目次');
     let n = 0;
@@ -76,8 +137,9 @@ window.JUGYOU = (() => {
     box.replaceChildren(bt('jshizu', '習うへ戻る', tojiru), kami, kin); box.firstChild.id = 'jmodoru';
     ba = -1; $j('jugyou').dataset.men = 'mokuji';
   }
-  // 1場面
-  function iku(i) {
+  // 1場面。kotae＝前の場面で選んだ答えへの一言
+  function iku(i, kotae) {
+    tomeru(); mae.kotae = kotae || '';
     const x = zen[i], owari = i === zen.length - 1, box = $j('jugyounaka'), o = yomu();
     pageAt = performance.now() + 350; pageEnd = performance.now() + 1200;   // 続けて押した指で、台詞を飛ばさない
     ba = i; o.ima = x.id; o.mita[x.id] = 1; kaku(o);
@@ -86,14 +148,16 @@ window.JUGYOU = (() => {
     se.appendChild(phr(x.say)); koe.append(na, se); koe.setAttribute('aria-live', 'polite');
     const kami = el('div', 'jkami'), h = el('header'), kz = el('small', '', `${x.no}／${x.sho.ba.length}`);
     kz.setAttribute('aria-label', `${x.sho.ba.length}場面のうち${x.no}つめ`);
-    h.append(el('span', 'jno', x.sho.no), el('h1', '', x.sho.na), kz); kami.append(h, zu(x));
-    const na2 = el('nav', 'jbtn'), mo = bt('jshizu', '戻る', () => (i ? iku(i - 1) : (pageMa(), mokuji()))), mou = bt('jshizu', 'もう一度聞く', () => { if (window.OTO_ON) OTO.mio(x.koe, se); });
-    const r = TAKU.find((t) => t.id === ru) || {};
-    const ts = bt('jkin', owari ? '卓で打つ' : '次へ', owari ? (r.play || toTable) : () => iku(i + 1));
+    h.append(el('span', 'jno', x.sho.no), el('h1', '', x.sho.na), kz); const f = zu(x); kami.append(h, f);
+    if (x.no === 1 && i !== mae.i - 1 && !shizuka()) { const t = el('div', 'jtobira'); t.setAttribute('aria-hidden', 'true'); t.append(el('span', '', x.sho.no), el('b', '', x.sho.na)); kami.appendChild(t); }   // 章の頭は、題だけを短く見せる（戻って来た時は出さない）
+    mae.i = i;
+    const na2 = el('nav', 'jbtn'), mo = bt('jshizu', '戻る', () => (i ? iku(i - 1) : (pageMa(), mokuji()))), mou = bt('jshizu', 'もう一度聞く', () => { if (window.OTO_ON) OTO.mio(x.koe, se); dandan(f, x); });
+    const tsugi = zen[i + 1], r = TAKU.find((t) => t.id === ru) || {};
+    const ts = bt('jkin', owari ? '卓で打つ' : x.kotae ? '答えを見る' : tsugi.sho !== x.sho ? `${tsugi.sho.no}へ` : '次へ', owari ? (r.play || toTable) : () => iku(i + 1));
     mo.id = 'jmae'; mou.id = 'jmou'; ts.id = 'jtsugi'; mou.hidden = true;
-    na2.append(mo, mou, ts);
+    na2.append(mo, mou, x.toi ? toi(x.toi) : ts); if (x.toi) { na2.classList.add('erabu'); mou.textContent = 'もう一度'; }
     box.replaceChildren(ue, koe, kami, na2); $j('jugyou').dataset.men = 'ba';
-    awase(se);
+    awase(se); dandan(f, x);
     // 声がある台詞だけ読む。「もう一度聞く」も、声が鳴る時だけ出す
     mou.hidden = !(window.OTO_ON && OTO.mio && OTO.mio(x.koe, se));
     if (!mou.hidden && OTO.mioSaki) OTO.mioSaki(x.koe, zen[i + 1] && zen[i + 1].koe);   // 次の台詞だけ先に読み、離れた台詞は手放す
@@ -106,7 +170,7 @@ window.JUGYOU = (() => {
     ru = id; zen = []; DAIHON[ru].forEach((c) => c.ba.forEach((x, k) => zen.push({ ...x, koe: x.say.replace(/\|/g, ''), sho: c, no: k + 1 })));
     pageMa(); mokuji(); $j('jugyou').classList.add('on');
   }
-  function tojiru() { pageMa(); $j('jugyounaka').replaceChildren(); $j('jugyou').classList.remove('on'); ba = -1; }
+  function tojiru() { tomeru(); pageMa(); $j('jugyounaka').replaceChildren(); $j('jugyou').classList.remove('on'); ba = -1; }
   // 背景は、「習う」を開いた時に先に読む
   let yonda = null;
   function yobu() { if (!yonda && aru('go5')) { yonda = new Image(); yonda.src = 'mado_ame.webp'; } }

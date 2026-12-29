@@ -1385,8 +1385,8 @@ html.land .bubble { word-break: keep-all; line-break: strict; text-wrap: balance
 html.land .callout.mini { min-width: 0; padding: 2px 6px; border-radius: 8px; font-size: 12px; }
 @keyframes meflash { 0%, 100% { box-shadow: none; } 30% { box-shadow: 0 0 0 3px #ffe9a8, 0 0 12px 4px rgba(255, 233, 168, .8); } }
 html.land #handrow .rgt.meflash { border-radius: 6px; animation: meflash .9s ease-out; }
-/* 逃げ道：横長でない横向き（幅÷高さ が 1.95 以下）は、卓の牌と手牌の大きさも 1.06.2 の式のまま（app.js の newLand と同じ線） */
-@media (orientation: landscape) and (min-aspect-ratio: 13/10) and (max-aspect-ratio: 39/20) { :root {
+/* 逃げ道：横長でない横向き（幅÷高さ が 1.7 以下）は、卓の牌と手牌の大きさも 1.06.2 の式のまま（app.js の newLand と同じ線） */
+@media (orientation: landscape) and (min-aspect-ratio: 13/10) and (max-aspect-ratio: 17/10) { :root {
   --rw: min(56px, calc((100vh - 44px) / 11.8), calc((100vw - 43px) / 18.24));
   --rw: min(56px, calc((var(--SH) - 44px) / 11.8), calc((var(--SW) - 43px) / 18.24));
   --LW: min(calc(var(--rw) * 1.35), calc((var(--SW) - 26px - var(--rw) * 2.4) / 14.4), 72px); } }
@@ -1567,7 +1567,7 @@ html.land:not(.pai) .land:not(.review) .ibox > #info { height: calc(100% - min(2
 html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.open { top: 4px; }   /* 新しい並びは左上、上の帯のすぐ下 */
 html.land.pai #tsw.rest { left: calc(var(--EC, 36px) + 12px); }   /* 局の終わりは、開いた左の席の手牌（伏せた牌より太い）を避ける */
 </style>
-<link rel="stylesheet" href="kaisetsu.css?v=1.06.245-202612292028">
+<link rel="stylesheet" href="kaisetsu.css?v=1.06.281-202612300218">
 <style>#kai { --vw: 100vw; --vh: 100dvh; } #info .rvw { display: inline-block; } #info .rvw, #info .rvev { text-indent: 0; }</style>
 <style>
 /* 詳しく調べる：対局中の印は、切り替えの札の隣。打牌・リーチのボタンからは離す */
@@ -1604,50 +1604,20 @@ html:not(.land) body.land .cmid .clast { order: 9; padding: 0 4px; font-size: 10
 .lastr { display: flex; justify-content: space-between; gap: 10px; } .lastr .act.big { flex: 0 0 auto; width: auto; min-width: 124px; min-height: 46px; margin: 0; white-space: nowrap; }
 #sheet.res.owari .inner { display: flex; box-sizing: border-box; min-height: 100%; margin-bottom: 0; padding-bottom: calc(10px + var(--sab)); }
 @media (max-height: 420px) { .lastm { gap: 7px; } .lastm h2 { font-size: 20px; } .lasts > div { padding: 5px 14px; } }
-/* 対局中の、レイとココの大きい絵・掛け声・結果の画面のセリフ（enshutsu.js） */
-.enh { position: absolute; z-index: 7; box-sizing: border-box; width: 92px; height: 92px; display: flex; flex-direction: column; align-items: center; padding-top: 2px; pointer-events: none; color: #ffe8be; }
-.enh[hidden], .callout.koe[hidden], html.land .callout.seki[hidden] { display: none; }
-.enh .fc { box-sizing: border-box; width: 72px; height: 72px; border-radius: 50%; overflow: hidden; background: #26394b; border: 2.5px solid var(--c); box-shadow: 0 0 0 1px #fff2cc, 0 0 16px 3px rgba(226, 180, 106, .45); }
-.enh .fc svg { width: 100%; height: 100%; display: block; }
-.enh b { font: 600 13px/16px "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif; text-shadow: 0 1px 3px #000, 0 0 3px #000; }
-html.land.pai .center .ficon.enk :is(.fc, .nm), html.land.pai .center .ficon.kg .frc { opacity: 0; }
-html.land.pai .center .ficon .fc { transform-origin: 50% 100%; } html.land.pai .center .ficon[data-en="think"] .fc { transform: scale(1.12); } html.land.pai .center .ficon[data-en="good"] .fc { transform: scale(1.05); }
-@keyframes ensatsu { 0% { opacity: 0; } 8%, 90% { opacity: 1; } 100% { opacity: 0; } }
-/* 抜いた牌の札（北・春夏秋冬） */
-html.land .callout.seki.seki.pull { box-sizing: border-box; min-width: 0; width: 34px; height: 36px; padding: 0; border: 1px solid #e2b46a; border-radius: 8px; background: #0c1b28; color: #ffdda5; font: 700 18px/34px "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif; animation-name: ensatsu; }
-html.land .callout.seki.seki.pull.mini { width: 24px; height: 26px; font-size: 14px; line-height: 24px; }
-/* 掛け声：月を背にした絵の肩に、文字を重ねた1組（.ari）。入らない時は .s、文字だけは .ji、さらに小さく .mini。--d は声の長さ、--k は大きさ */
-@keyframes koede { 0% { opacity: 0; transform: scale(.86); } 14% { opacity: 1; transform: none; } 86% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes mojide { 0% { transform: rotate(-8deg) scale(1.3); } 20%, 100% { transform: rotate(-8deg); } }
-.callout.koe.koe.koe { --k: 1; box-sizing: border-box; min-width: 0; max-width: none; width: max-content; height: auto; padding: 4px 8px; border: 0; border-radius: 0; background: none; box-shadow: none; animation: koede var(--d) ease-out both; }
-.callout.koe.koe.koe.ari:not(.ji):not(.mini) { width: calc(156px * var(--k)); height: calc(118px * var(--k)); padding: 0; } .callout.koe.koe.koe.ari.s { --k: .8; } .callout.koe.koe.koe.ari.s.ss { --k: .66; }
-.callout.koe.koe.koe.me:not(.ji):not(.mini) { width: calc(122px * var(--k)); height: calc(80px * var(--k)); padding: 0; } .callout.koe.koe.koe.me.s { --k: .8; }
-.koe .kao { position: absolute; inset: 0; } .koe .kao img { width: 100%; height: 100%; object-fit: contain; }
-.koe .kao:not(:has(img))::before { content: ''; position: absolute; left: calc(6px * var(--k)); top: calc(16px * var(--k)); width: calc(98px * var(--k)); height: calc(98px * var(--k)); border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff3cf, #e2b46a 55%, color-mix(in srgb, var(--c) 55%, #0c1b28)); box-shadow: 0 0 14px rgba(226, 180, 106, .5); }
-.koe .kao svg { position: absolute; left: 0; top: 0; width: calc(114px * var(--k)); height: calc(117px * var(--k)); -webkit-mask: linear-gradient(#000 80%, transparent); mask: linear-gradient(#000 80%, transparent); filter: drop-shadow(0 0 1.5px #0c1b28); }
-.koe:is(.ji, .mini) .kao, .koe.ichi:not(.ji):not(.mini) .moji { display: none; }
-.moji { --a: #fff; --b: #ffe2a0; --f: #7d1f16; --z: 36px; position: relative; z-index: 0; display: block; font: 700 var(--z)/1.1 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif; font-weight: 900; white-space: nowrap; transform: rotate(-8deg); animation: mojide var(--d) cubic-bezier(.2, .9, .3, 1) both; }
-.moji i { position: relative; display: inline-block; font-style: normal; color: var(--b); background: linear-gradient(var(--a) 35%, var(--b) 75%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-.moji i::before { content: attr(data-t); position: absolute; z-index: -1; inset: 0; color: var(--f); -webkit-text-fill-color: var(--f); -webkit-text-stroke: .2em var(--f); text-shadow: 0 .06em .14em rgba(0, 0, 0, .75); }
-.moji:is(.n4, .n7) { --z: 28px; } .koe.mini .moji { --z: 19px; }
-.koe.call .moji { --b: #bfe6d6; --f: #123f38; } .koe.win .moji { --a: #fffbe8; --b: #ffc95c; --f: #5a1a08; }
-/* 2字は肩の横に、段を付けて斜めに。3字から先は、胸の前を右上がりに */
-.koe.ari:not(.ji):not(.mini) .moji { position: absolute; inset: 0; } .koe.ari:not(.ji):not(.mini) .moji i { position: absolute; line-height: 1; }
-.koe.ari:not(.ji):not(.mini) .n2 { --z: calc(56px * var(--k)); } .koe.ari:not(.ji):not(.mini) .n2 i { right: calc((3px + var(--i) * 10px) * var(--k)); top: calc((8px + var(--i) * 48px) * var(--k)); }
-.koe.ari:not(.ji):not(.mini) .n3 { --z: calc(50px * var(--k)); } .koe.ari:not(.ji):not(.mini) .n3 i { left: calc((4px + var(--i) * 45px) * var(--k)); top: calc((64px - var(--i) * 5px) * var(--k)); }
-.koe.ari:not(.ji):not(.mini) .n4 { --z: calc(40px * var(--k)); } .koe.ari:not(.ji):not(.mini) .n4 i { left: calc((4px + var(--i) * 35px) * var(--k)); top: calc((74px - var(--i) * 3px) * var(--k)); }
 html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1b28; color: #ffdda5; }
 .ensay { box-sizing: border-box; display: flex; align-items: center; gap: 6px; min-width: 0; border: 1px solid var(--c); border-radius: 12px; background: #fff; color: #1f2b26; font-size: 15px; font-weight: 700; line-height: 1.35; pointer-events: none; animation: wafade .2s ease-out; }
 .ensay .fc { flex: none; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; background: #26394b; } .ensay .fc svg { width: 100%; height: 100%; display: block; }
 .ensay.yoko { flex: 0 1 auto; padding: 3px 11px 3px 4px; font-size: 13px; line-height: 1.25; } .ensay.yoko .tx { min-width: 0; }
 .rmid.art > .ensay { grid-area: art; align-self: start; justify-self: center; justify-content: center; margin-top: 126px; height: min(200px, calc(100% - 130px)); max-width: 86px; padding: 8px 5px; writing-mode: vertical-rl; } .rmid.art > .ensay .tx { max-height: 100%; word-break: keep-all; line-break: strict; text-wrap: balance; }
-@media (prefers-reduced-motion: reduce) { html.land .callout.seki.seki.pull, .callout.koe.koe.koe, .moji, .ensay { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ensay { animation: none; } }
 </style>
-<link rel="stylesheet" href="uketsuke.css?v=1.06.245-202612292028">
-<link rel="stylesheet" href="kekka.css?v=1.06.245-202612292028">
-<link rel="stylesheet" href="taikyoku.css?v=1.06.245-202612292028">
-<link rel="stylesheet" href="choumen.css?v=1.06.245-202612292028">
-<link rel="stylesheet" href="jugyou.css?v=1.06.245-202612292028">
+<link rel="stylesheet" href="koe.css?v=1.06.281-202612300218">
+<link rel="stylesheet" href="uketsuke.css?v=1.06.281-202612300218">
+<link rel="stylesheet" href="kekka.css?v=1.06.281-202612300218">
+<link rel="stylesheet" href="yamaba.css?v=1.06.281-202612300218">
+<link rel="stylesheet" href="taikyoku.css?v=1.06.281-202612300218">
+<link rel="stylesheet" href="choumen.css?v=1.06.281-202612300218">
+<link rel="stylesheet" href="jugyou.css?v=1.06.281-202612300218">
 </head>
 <body>
 <div class="app">
@@ -1658,7 +1628,7 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
     <span class="total" id="total"></span>
     <span class="seatlbl" id="seatlbl"></span>
     <span id="mystate2"></span>
-    <button class="iconbtn" id="menubtn" type="button">ロビー</button>
+    <button class="iconbtn" id="menubtn" type="button">受付</button>
   </header>
   <main>
     <div class="table" id="table">
@@ -1711,7 +1681,7 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
     <div id="tashika" class="sx"></div>
     <h3>怪しい手 <span class="fuda">速報</span> <small>損かもしれない手。まだ言い切れません</small></h3>
     <div id="ayalist" class="sx"></div>
-    <details class="oku" id="mae"><summary>前の返事<small>古い版の計算です。今の版で確かめ直すまで、結論には使いません</small></summary>
+    <details class="oku" id="mae"><summary>前の返事<small>文は前の答えです。開くと、今のミオの答えが上に出ます</small></summary>
       <div class="pastlist" id="asklist"></div>
       <h4>前にもらったメモ</h4><p id="note"></p>
     </details>
@@ -1764,13 +1734,13 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
     </div>
     </section>
   </div>
-  <div class="foot"><button class="act ghost" id="tolobby" type="button">‹ ロビーへ</button><button class="act primary big" id="menuclose" type="button">卓に戻る</button></div>
+  <div class="foot"><button class="act ghost" id="tolobby" type="button">‹ 受付へ</button><button class="act primary big" id="menuclose" type="button">卓に戻る</button></div>
 </div>
 <div class="panel" id="ask" role="dialog" aria-label="解析の依頼">
   <div class="inner" id="askbody"></div>
   <div class="foot" id="askfoot"></div>
 </div>
-<div class="panel on" id="lobby" role="dialog" aria-label="ロビー">
+<div class="panel on" id="lobby" role="dialog" aria-label="受付">
   <div class="inner robi iri mada" id="lobbybody"><div class="rbart"><img class="rbbg" src="robi_uketsuke.webp" alt="" draggable="false"><span class="rbkaz"></span></div><p class="rbmachi">少々お待ちください</p></div>
 </div>
 <script>
@@ -1828,7 +1798,7 @@ window.IRI = (() => {
 <div class="panel" id="mio" role="dialog" aria-label="習う">
   <nav class="ntabs" aria-label="習うの項目"><button type="button" id="miojug" hidden>ミオの<wbr>授業</button><button type="button" data-t="omoi">思い出す</button><button type="button" data-t="youten">要点</button><button type="button" data-t="jugyo">ミオの<wbr>ノート</button><button type="button" data-t="open">オープンの<wbr>基準</button></nav>
   <div class="inner" id="miobody"></div>
-  <div class="foot"><div class="mfrow2"><button class="act pass big" id="mioclose" type="button">ロビーへ</button><button class="act pass big" id="mioichi" type="button">章の一覧</button><button class="act primary big" id="miogo" type="button">この卓で打つ</button></div></div>
+  <div class="foot"><div class="mfrow2"><button class="act pass big" id="mioclose" type="button">受付へ</button><button class="act pass big" id="mioichi" type="button">章の一覧</button><button class="act primary big" id="miogo" type="button">この卓で打つ</button></div></div>
 </div>
 <div class="panel" id="jugyou" role="dialog" aria-label="ミオの授業">
   <img class="jroom" src="mado_ame.webp" alt="" loading="lazy" draggable="false"><div class="jveil"></div><img class="jmio" src="mio.webp" alt="ミオ" loading="lazy" draggable="false"><div class="jkage"></div>
@@ -1838,19 +1808,21 @@ window.IRI = (() => {
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.245-202612292028"></script>
-<script src="mio.js?v=1.06.245-202612292028"></script>
-<script src="engine.js?v=1.06.245-202612292028"></script>
-<script src="backend.js?v=1.06.245-202612292028"></script>
-<script src="zanrobi.js?v=1.06.245-202612292028"></script>
-<script src="oto.js?v=1.06.245-202612292028"></script>
-<script src="enshutsu.js?v=1.06.245-202612292028"></script>
-<script src="shirabe.js?v=1.06.245-202612292028"></script>
-<script src="ugoku.js?v=1.06.245-202612292028"></script>
-<script src="yobanashi.js?v=1.06.245-202612292028"></script>
-<script src="daihon.js?v=1.06.245-202612292028"></script>
-<script src="jugyou.js?v=1.06.245-202612292028"></script>
-<script src="app.js?v=1.06.245-202612292028"></script>
-<script src="kaisetsu.js?v=1.06.245-202612292028"></script>
+<script src="chara.js?v=1.06.281-202612300218"></script>
+<script src="mio.js?v=1.06.281-202612300218"></script>
+<script src="engine.js?v=1.06.281-202612300218"></script>
+<script src="backend.js?v=1.06.281-202612300218"></script>
+<script src="zanrobi.js?v=1.06.281-202612300218"></script>
+<script src="oto.js?v=1.06.281-202612300218"></script>
+<script src="yamaba.js?v=1.06.281-202612300218"></script>
+<script src="enshutsu.js?v=1.06.281-202612300218"></script>
+<script src="shirabe.js?v=1.06.281-202612300218"></script>
+<script src="naoshi.js?v=1.06.281-202612300218"></script>
+<script src="ugoku.js?v=1.06.281-202612300218"></script>
+<script src="yobanashi.js?v=1.06.281-202612300218"></script>
+<script src="daihon.js?v=1.06.281-202612300218"></script>
+<script src="jugyou.js?v=1.06.281-202612300218"></script>
+<script src="app.js?v=1.06.281-202612300218"></script>
+<script src="kaisetsu.js?v=1.06.281-202612300218"></script>
 </body>
 </html>

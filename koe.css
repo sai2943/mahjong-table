@@ -1,0 +1,34 @@
+/* 掛け声の絵と札（enshutsu.js）。五等・ザン・DUO の3つのページが読む */
+/* 対局中の、レイとココの大きい絵・掛け声・結果の画面のセリフ（enshutsu.js） */
+.enh { position: absolute; z-index: 7; box-sizing: border-box; width: 92px; height: 92px; display: flex; flex-direction: column; align-items: center; padding-top: 2px; pointer-events: none; color: #ffe8be; }
+.enh[hidden], .callout.koe[hidden], html.land .callout.seki[hidden] { display: none; }
+.enh .fc { box-sizing: border-box; width: 72px; height: 72px; border-radius: 50%; overflow: hidden; background: #26394b; border: 2.5px solid var(--c); box-shadow: 0 0 0 1px #fff2cc, 0 0 16px 3px rgba(226, 180, 106, .45); }
+.enh .fc svg { width: 100%; height: 100%; display: block; }
+.enh b { font: 600 13px/16px "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif; text-shadow: 0 1px 3px #000, 0 0 3px #000; }
+html.land.pai .center .ficon.enk :is(.fc, .nm), html.land.pai .center .ficon.kg .frc { opacity: 0; }
+html.land.pai .center .ficon .fc { transform-origin: 50% 100%; } html.land.pai .center .ficon[data-en="think"] .fc { transform: scale(1.12); } html.land.pai .center .ficon[data-en="good"] .fc { transform: scale(1.05); }
+@keyframes ensatsu { 0% { opacity: 0; } 8%, 90% { opacity: 1; } 100% { opacity: 0; } }
+/* 抜いた牌の札（北・春夏秋冬） */
+html.land .callout.seki.seki.pull { box-sizing: border-box; min-width: 0; width: 34px; height: 36px; padding: 0; border: 1px solid #e2b46a; border-radius: 8px; background: #0c1b28; color: #ffdda5; font: 700 18px/34px "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif; animation-name: ensatsu; }
+html.land .callout.seki.seki.pull.mini { width: 24px; height: 26px; font-size: 14px; line-height: 24px; }
+/* 掛け声：月を背にした絵の肩に、文字を重ねた1組（.ari）。入らない時は .s、文字だけは .ji、さらに小さく .mini。--d は声の長さ、--k は大きさ */
+@keyframes koede { 0% { opacity: 0; transform: scale(.86); } 14% { opacity: 1; transform: none; } 86% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes mojide { 0% { transform: rotate(-8deg) scale(1.3); } 20%, 100% { transform: rotate(-8deg); } }
+.callout.koe.koe.koe { --k: 1; box-sizing: border-box; min-width: 0; max-width: none; width: max-content; height: auto; padding: 4px 8px; border: 0; border-radius: 0; background: none; box-shadow: none; animation: koede var(--d) ease-out both; }
+.callout.koe.koe.koe.ari:not(.ji):not(.mini) { width: calc(156px * var(--k)); height: calc(118px * var(--k)); padding: 0; } .callout.koe.koe.koe.ari.s { --k: .8; } .callout.koe.koe.koe.ari.s.ss { --k: .66; }
+.callout.koe.koe.koe.me:not(.ji):not(.mini) { width: calc(122px * var(--k)); height: calc(80px * var(--k)); padding: 0; } .callout.koe.koe.koe.me.s { --k: .8; }
+.koe .kao { position: absolute; inset: 0; } .koe .kao img { width: 100%; height: 100%; object-fit: contain; }
+.koe .kao:not(:has(img))::before { content: ''; position: absolute; left: calc(6px * var(--k)); top: calc(16px * var(--k)); width: calc(98px * var(--k)); height: calc(98px * var(--k)); border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff3cf, #e2b46a 55%, color-mix(in srgb, var(--c) 55%, #0c1b28)); box-shadow: 0 0 14px rgba(226, 180, 106, .5); }
+.koe .kao svg { position: absolute; left: 0; top: 0; width: calc(114px * var(--k)); height: calc(117px * var(--k)); -webkit-mask: linear-gradient(#000 80%, transparent); mask: linear-gradient(#000 80%, transparent); filter: drop-shadow(0 0 1.5px #0c1b28); }
+.koe:is(.ji, .mini) .kao, .koe.ichi:not(.ji):not(.mini) .moji { display: none; }
+.moji { --a: #fff; --b: #ffe2a0; --f: #7d1f16; --z: 36px; position: relative; z-index: 0; display: block; font: 700 var(--z)/1.1 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif; font-weight: 900; white-space: nowrap; transform: rotate(-8deg); animation: mojide var(--d) cubic-bezier(.2, .9, .3, 1) both; }
+.moji i { position: relative; display: inline-block; font-style: normal; color: var(--b); background: linear-gradient(var(--a) 35%, var(--b) 75%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.moji i::before { content: attr(data-t); position: absolute; z-index: -1; inset: 0; color: var(--f); -webkit-text-fill-color: var(--f); -webkit-text-stroke: .2em var(--f); text-shadow: 0 .06em .14em rgba(0, 0, 0, .75); }
+.moji:is(.n4, .n7) { --z: 28px; } .koe.mini .moji { --z: 19px; }
+.koe.call .moji { --b: #bfe6d6; --f: #123f38; } .koe.win .moji { --a: #fffbe8; --b: #ffc95c; --f: #5a1a08; }
+/* 2字は肩の横に、段を付けて斜めに。3字から先は、胸の前を右上がりに */
+.koe.ari:not(.ji):not(.mini) .moji { position: absolute; inset: 0; } .koe.ari:not(.ji):not(.mini) .moji i { position: absolute; line-height: 1; }
+.koe.ari:not(.ji):not(.mini) .n2 { --z: calc(56px * var(--k)); } .koe.ari:not(.ji):not(.mini) .n2 i { right: calc((3px + var(--i) * 10px) * var(--k)); top: calc((8px + var(--i) * 48px) * var(--k)); }
+.koe.ari:not(.ji):not(.mini) .n3 { --z: calc(50px * var(--k)); } .koe.ari:not(.ji):not(.mini) .n3 i { left: calc((4px + var(--i) * 45px) * var(--k)); top: calc((64px - var(--i) * 5px) * var(--k)); }
+.koe.ari:not(.ji):not(.mini) .n4 { --z: calc(40px * var(--k)); } .koe.ari:not(.ji):not(.mini) .n4 i { left: calc((4px + var(--i) * 35px) * var(--k)); top: calc((74px - var(--i) * 3px) * var(--k)); }
+@media (prefers-reduced-motion: reduce) { html.land .callout.seki.seki.pull, .callout.koe.koe.koe, .moji { animation: none; } }

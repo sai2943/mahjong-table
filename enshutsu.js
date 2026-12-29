@@ -4,6 +4,7 @@
 //   設定（なし・表情だけ・全部）は、この端末の中に覚える。掛け声の文字は「なし」でも出す（何が起きたかを伝える物なので。絵は付けない）
 //   置き場所を卓の空きから探すのは、横長の新しい並び（newSeat）だけ。ほかの画面は、決まった場所に出す
 window.EN = (() => {
+  const NE = document.currentScript ? document.currentScript.src.replace(/[^/]*$/, '') : '';   // 絵の置き場＝この台本と同じ所（ザンと DUO のページは1つ下にある）
   const KEY = 'tsuki.en.v1', REI = 1, KOKO = 2, CHUN = 26, HARU = 27, NATSU = 28, FUYU = 30, KITA = 23;   // REI・KOKO＝席（下家・上家）
   // 番号: [セリフ, 顔]。REI の番号は 23 まで、KOKO は 24 から
   const L = {
@@ -156,13 +157,14 @@ window.EN = (() => {
   // 人物と文字が1枚になった絵（koe_rei_riichi.webp など。横4：縦3）。me＝あなた（文字だけの絵、450×294）。
   //   先に読んでおき、読み終えた絵だけを使う。まだの時・読めない時は、下の組み立て（あなたは文字）で出す
   const GO = { 'リーチ': 'riichi', 'オープン': 'open', 'オープンリーチ': 'open', 'ポン': 'pon', 'カン': 'kan', 'ロン': 'ron', 'ツモ': 'tsumo' };
+  const aru = (text) => !!GO[text.replace(/\n/g, '')];   // 絵のある言葉か（ザンと DUO は、絵のある言葉だけを掛け声の絵にする）
   const ICHI = {};   // 'rei_riichi' など → { x：絵, ok：読み終えた }
   function yomu() {
     if (!mode()) return;   // 「なし」では絵を出さない
     ['rei', 'koko', 'me'].forEach((w) => new Set(Object.values(GO)).forEach((g) => {
       const k = w + '_' + g; if (ICHI[k]) return;
       const x = new Image(), o = ICHI[k] = { x, ok: false };
-      x.alt = ''; x.draggable = false; x.src = artSrc({ src: `koe_${k}.webp` });
+      x.alt = ''; x.draggable = false; x.src = artSrc({ src: `${NE}koe_${k}.webp` });
       x.decode().then(() => { o.ok = true; }, () => { delete ICHI[k]; });   // 読めなかった絵は、次の掛け声の時にもう一度読んでみる
     }));
   }
@@ -371,5 +373,5 @@ window.EN = (() => {
       b.addEventListener('click', () => { v.m = i; save(); if (i < 2) { yame(); mae = null; matsu = null; } if (!i) ['left', 'right'].forEach(kesu); settei(); }); return b;
     }));
   }
-  return { mode, kyoku, hajime, dekigoto, owari, kekka, kao, kaoK, kakegoe, yomu, oku, yame, settei };
+  return { mode, kyoku, hajime, dekigoto, owari, kekka, kao, kaoK, kakegoe, aru, yomu, oku, yame, settei };
 })();

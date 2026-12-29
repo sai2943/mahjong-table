@@ -96,6 +96,26 @@
 #jugyou .jya { position: relative; align-self: center; flex: 0 1 34px; min-width: 14px; height: 1px; margin: 0 6px; background: linear-gradient(90deg, #d0ae6b44, #f7d79b); }
 #jugyou .jya::after { content: ""; position: absolute; right: 0; top: 50%; width: 8px; height: 8px; transform: translateY(-50%) rotate(45deg); border: solid #f5d8a4; border-width: 1.5px 1.5px 0 0; }
 
+/* 図を1つずつ出す（場所は初めから取っておくので、ほかは動かない）。伏せた牌、サイコロ、答えの釦、章の扉 */
+#jugyou :is(.jkoma, .jkumi, .jsai) { transition: opacity .32s, transform .32s; }
+#jugyou :is(.jkoma, .jkumi, .jsai).mada { opacity: 0; transform: translateY(7px); pointer-events: none; }
+#jugyou .jya { transition: opacity .32s; } #jugyou .jya:has(+ .mada) { opacity: 0; }
+#jugyou .jura { display: block; min-width: 0; min-height: 0; overflow: visible; } #jugyou .jura::before { content: ""; position: absolute; inset: -8px -6px; }
+#jugyou .jura .jt { transition: transform .15s ease-in; backface-visibility: hidden; } #jugyou .jura .jt + .jt { position: absolute; inset: 0; }
+#jugyou .jura:not(.fuse) .jt:first-child, #jugyou .jura.fuse .jt + .jt { transform: scaleX(0); }
+#jugyou .jura:not(.fuse) .jt + .jt, #jugyou .jura.fuse .jt:first-child { transition: transform .17s .15s ease-out; }
+#jugyou .jhai .jata { transition: box-shadow .35s .3s; box-shadow: 0 0 0 2px #ffd970, 0 0 13px 3px #ffcf5cb8; } #jugyou :is(.jhai:has(.fuse), .mada) .jata { box-shadow: none; }
+#jugyou .jzu > .jsai { flex: none; display: flex; align-items: center; justify-content: center; gap: .9em; padding: 3px 0 6px; --s: clamp(24px, 12.5cqh, 44px); }
+#jugyou .jsai .jsz { display: flex; gap: .4em; } #jugyou .jsai p { min-width: 9.5em; font-weight: 700; color: #ffe1a4; white-space: nowrap; }
+#jugyou .jfuri { border: 1px solid #dab576; border-radius: 3px; color: #ffedcc; background: linear-gradient(#24505b, #173c48); font-size: 1em; }
+#jugyou .jfuri { padding: 0 14px; }
+#jugyou .jbtn.erabu { grid-template-columns: 17fr 25fr 58fr; } #jugyou .jtoi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+#jugyou .yuru .jdan { gap: 14px; } #jugyou figcaption > span { display: block; } #jugyou .jkotae { font-weight: 700; color: #ffe1a4; }
+#jugyou .jtobira { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5em; pointer-events: none; border-radius: inherit; background: linear-gradient(90deg, #e4c399, #f5e6cf 11%, #f7ebd6 65%, #ebd7b2); color: #4e2c1c; font: 700 clamp(20px, 6.4cqw, 40px) var(--jmin); letter-spacing: .06em; animation: jtobira 1.5s ease-in both; }
+#jugyou .jtobira span { font-size: .68em; color: #713e22; letter-spacing: .2em; }
+@keyframes jtobira { 0%, 66% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { #jugyou :is(.jkoma, .jkumi, .jsai, .jya, .jt) { transition: none; } }
+
 @media (min-width: 850px) and (orientation: landscape) { #jugyou { --pad: max(68px, 7.46vw); } }
 @media (orientation: landscape) and (max-width: 760px) {
   #jugyou .jmio { width: min(48%, 91vh); left: 25.8%; bottom: 1%; max-height: 98%; }
@@ -107,6 +127,7 @@
   #jugyou .jzu { padding-left: 17px; padding-right: 17px; } #jugyou .jnaga strong { font-size: 1.12em; letter-spacing: -.02em; } #jugyou .jya { margin: 0 4px; }
 }
 @media (orientation: landscape) and (max-width: 620px) {
+  #jugyou .jzu > .jsai { margin: -5px 0 -3px; padding: 0; } #jugyou .jfuri { z-index: 0; border: 0; background: none; } #jugyou .jfuri::before { content: ""; position: absolute; z-index: -1; inset: 7px 0; border: 1px solid #dab576; border-radius: 3px; background: linear-gradient(#24505b, #173c48); } #jugyou .jkoma { gap: .2em; }
   #jugyou .jue .jmon { font-size: 12px; } #jugyou .jue .jshizu { font-size: 13px; padding: 0 3px 3px; }
   #jugyou .jkoe { top: 61%; } #jugyou .jse { font-size: 13px; line-height: 1.36; } #jugyou .jnafuda { margin-bottom: 2px; font-size: 13px; }
   #jugyou .jzu { padding: 12px 14px 10px; font-size: 12px; } #jugyou .jnaga strong { font-size: 1em; } #jugyou .jnaga .jna { font-size: 1em; } #jugyou .jya { min-width: 9px; margin: 0 2px; } #jugyou .jya::after { width: 6px; height: 6px; }
