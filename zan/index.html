@@ -1537,6 +1537,7 @@ html.land.pai #table.r3ex > #bandR { bottom: calc(var(--rw) * 1.3334 * var(--men
 html.land.pai #bandL > .ibox { margin-top: 0; }
 html.land.pai body:not(.review) #bandR { margin: 0 -2px 0 2px; }
 html.land.pai body:not(.review) #bandR #actr { margin: 0; display: flex; flex-wrap: wrap-reverse; justify-content: flex-start; gap: 5px; width: 100%; } html.land.pai body:not(.review) #bandR #actr > .act { flex: 1 1 40%; min-width: max-content; min-height: 43px; padding: 0; border-radius: 16px; font-size: min(15px, calc(var(--rw) * .5)); white-space: nowrap; }
+html.land.pai #bandR #actr:has(> .suru:nth-child(3)) > :nth-child(2) { order: 1; }   /* ポン・カン・スルーの3つの時、カンを上へ。いつも「スルー」のある所に、カンが来ないように */
 html.land.pai body:not(.review) #bandR #actr:has(> :nth-child(5)), html.land.pai body:not(.review) #table.r3ex #actr:has(> :nth-child(3)) { gap: 4px; } html.land.pai body:not(.review) #bandR #actr:has(> :nth-child(5)) > .act, html.land.pai body:not(.review) #table.r3ex #actr:has(> :nth-child(3)) > .act { min-height: 36px; }
 html.land.pai body:not(.review) #table.r3ex #actr:has(> :nth-child(3)) { width: calc(100% + var(--rw) * 2.1); } html.land.pai body:not(.review) #table.r3ex #actr:has(> :nth-child(3)) > .act { flex-basis: 22%; }
 html.land.pai body:not(.review) #table.r3ex #actr:has(> .nagai) > .act { font-size: min(13px, calc(var(--rw) * .43)); }
