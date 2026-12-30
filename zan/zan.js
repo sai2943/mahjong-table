@@ -50,7 +50,7 @@ function zanName(t) {
   return k === 4 ? 'p5r' : k === 13 ? 's5r' : k === 23 ? 'north_gold' : null;
 }
 const zanLabel = (t) => (t >= 108 ? `華牌（${'春夏秋冬'[t - 108]}）` : (t >> 2) === 4 ? '赤5筒' : (t >> 2) === 13 ? '赤5索' : (t >> 2) === 23 ? '北' : null);
-const zanYobi = (t) => '春夏秋冬'[t - 108];   // 抜いた時の呼び名
+const zanYobi = () => '華';   // 抜いた時の呼び名
 const ZAN_DOUKOU = false;   // 三色同刻は、ザンの役の一覧に無い
 const ZAN_ZENKAI = true;   // オープンリーチは、手牌を全部見せる
 const ZAN_CCAT = ['一発', '色の牌', '白ぽっち', '裏ドラ', '役満', '飛び賞'];

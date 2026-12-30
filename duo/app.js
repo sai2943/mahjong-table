@@ -2202,7 +2202,7 @@ function kazeShow(ms) { const c = $('center'); if (!c) return; c.classList.add('
 function kazeHide() { clearTimeout(kazeTimer); const c = $('center'); if (c) c.classList.remove('kaze'); }
 let syuTimer = 0;
 const SYU_KEY = 'tsuki_syu', syuN = () => { try { return +localStorage.getItem(SYU_KEY) || 0; } catch (e) { return 9; } }, syuPut = (n) => { try { localStorage.setItem(SYU_KEY, String(n)); } catch (e) {   } };
-function syuHint() { const n = syuN(); if (n >= 3 || G.handNo < 2 || !newSeat()) return; syuPut(n + 1); if (syuN() === n + 1) flash(S.ten ? '盤を押すと点差が出ます' : '盤を押すと3人の収支が出ます', 2600); }
+function syuHint() { const n = syuN(); if (n >= 3 || G.handNo < 2 || !newSeat()) return; syuPut(n + 1); if (syuN() === n + 1) flash(S.ten ? '点数か盤を押すと点差が出ます' : '盤を押すと3人の収支が出ます', 2600); }
 function syuShow() { if (syuN() < 3) syuPut(9); const c = $('center'); c.classList.add('syu'); syuDraw(c); clearTimeout(syuTimer); syuTimer = setTimeout(syuHide, 3000); }
 function syuHide() { clearTimeout(syuTimer); const c = $('center'); if (!c) return; c.classList.remove('syu'); c.querySelectorAll('.sybox').forEach((e) => e.remove()); }
 function syuDraw(c) {
@@ -2221,17 +2221,20 @@ function tenJun(i) { const p = S.ten.pts, r = tenRank(i) + '着'; return !p.some
 // 上の帯の空き。相手の一言（リーチなど）が出る分を残せない時は、長い言い方をやめる
 function obiAki(mid) { const t = document.querySelector('.app > .top'); return t.clientWidth - [...t.children].reduce((a, e) => a + (e.id === 'tmid' || e.classList.contains('bandsay') ? 0 : e.offsetWidth), 40) - mid.offsetWidth; }
 function tenRank(i) { const t = S.ten, k = (x) => (x - (t.kiya | 0) + 3) % 3; return 1 + [0, 1, 2].filter((j) => j !== i && (t.pts[j] > t.pts[i] || (t.pts[j] === t.pts[i] && k(j) < k(i)))).length; }
+const TOBI = typeof TENOBI === 'undefined' ? { dasu() {}, kesu() {}, aru() {} } : TENOBI;   // 前の index.html と混ざって開いた時は、前の形のまま
+function tenOsu() { if (!S || !S.ten || !newSeat() || ending || (rv && rv.set) || !$('center')) return; tenSaSet(!tenSa); drawTen($('center')); }   // 点数の帯と盤は、同じ切り替え
 function drawTen(c) {
   const b = c.querySelector('.ban'), t = S && S.ten;
   c.classList.toggle('ten', !!t); document.querySelector('.app').classList.toggle('tenrule', !!t);
-  if (!b) return; b.querySelectorAll('.dp').forEach((e) => e.remove()); if (!t) return;
+  if (!b) return; b.querySelectorAll('.dp').forEach((e) => e.remove()); if (!t) { TOBI.kesu(); return; }
+  if (TOBI.dasu(b)) return;   // 上の帯に出せた時は、盤の中には出さない
   for (let i = 0; i < 3; i++) {
     const pos = ['bottom', 'right', 'left'][rel(i)], d = tenSa && i !== G.human, v = d ? t.pts[i] - t.pts[G.human] : t.pts[i], x = (v < 0 ? '−' : d && v > 0 ? '+' : '') + Math.abs(v).toLocaleString('en-US');
     const e = el('div', 'dp ' + pos + (i === S.dealer ? ' oy' : '') + (v < 0 ? ' m' : d && v > 0 ? ' p' : '') + (x.length > 6 && pos !== 'bottom' ? ' naga' : '')); e.append(el('i', '', windOf(i)), el('b', '', x)); b.appendChild(e);
   }
 }
 function drawBan(c) {
-  if (!c.dataset.ban) { c.dataset.ban = '1'; c.addEventListener('click', (e) => { if (!newSeat() || ending || (rv && rv.set) || e.target.closest('.ficon, .cwait')) return; e.stopPropagation(); if (S.ten) { tenSaSet(!tenSa); drawTen(c); } else if (c.classList.contains('syu')) syuHide(); else syuShow(); }); }
+  if (!c.dataset.ban) { c.dataset.ban = '1'; c.addEventListener('click', (e) => { if (!newSeat() || ending || (rv && rv.set) || e.target.closest('.ficon, .cwait')) return; e.stopPropagation(); if (S.ten) tenOsu(); else if (c.classList.contains('syu')) syuHide(); else syuShow(); }); }
   const me = S.players[G.human], fu = me.furiten && S.status !== 0, k0 = JSON.stringify([S.left, S.dealer, G.human, fu, G.sid]);
   let b = banEl;
   if (!b || b.dataset.k !== k0) { b = banEl = banMake(fu); b.dataset.k = k0; }
@@ -2304,6 +2307,7 @@ function drawCenter() {
     c.appendChild(g);
     if (S.players[i].riichi) c.appendChild(el('span', 'stick ' + pos));
   }
+  if (!newSeat()) TOBI.kesu();
   if (newSeat()) {
     drawBan(c);
     ky.replaceChildren(jpText('供託 '), el('i', 'cten'), el('b', '', '×' + (S.ten ? S.kyotaku / 1000 : S.kyotaku)));
@@ -3992,6 +3996,7 @@ function faceFit() {
 const sayText = (text) => jaCut(String(text).replace(/([、。！？!?…])(?=[^、。！？!?…）」』\s])/g, '$1\u0001').replace(/(て)(?=[ぁ-ゖ]{2})/g, '$1\u0001')).join('​');
 const sayShort = (text) => String(text).replace(/(^|\s)(オープン)?リーチ[。！!、]?/g, '$1').replace(/…+/g, '').trim();
 function bandSay(r, text, ms) {
+  if (TOBI.aru()) return TOBI.iu(r, text, ms);
   const top = document.querySelector('.app > .top'), tm = $('tmid');
   if (!top || !tm || tm.parentNode !== top) return;
   top.querySelectorAll('.bandsay').forEach((x) => x.remove());
@@ -4068,6 +4073,7 @@ function spotPut(b, p, t) {
 }
 function sideOut(b, pos) {
   if (!isLand()) return;
+  if (b.classList.contains('kao')) { TOBI.oku(b, pos); return; }
   const rv = $(pos === 'right' ? 'riverR' : 'riverL'), app = document.querySelector('.app'), tb = $('table');
   if (!rv || !app || !tb) return;
   const R = vRect, talk = b.classList.contains('bubble');

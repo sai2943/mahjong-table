@@ -15,7 +15,7 @@ window.ANNAI = (() => {
   }
   function hikaru() {
     if (ugoku.matches || document.hidden || (window.EN && !EN.mode())) return;   // 動きを減らす設定と、演出「なし」では光らせない
-    const b = document.querySelector(document.querySelector('#tmid > .cmid') ? '#tmid > .cmid > b' : '#center > .cmid > b'); if (!b) return;
+    const b = document.querySelector(document.querySelector('#tmid > .cmid') ? '#tmid > .cmid > b' : '#center .cmid > b'); if (!b) return;
     const r = b.getBoundingClientRect(); if (!r.width || r.top < 0 || r.left < 0 || r.right > innerWidth || r.bottom > innerHeight) return;   // 画面からはみ出す時は光らせない
     t0 = performance.now(); nuru(b); yotei = setTimeout(kesu, NAGASA + 30);
   }

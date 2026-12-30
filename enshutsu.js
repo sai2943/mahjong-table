@@ -243,7 +243,7 @@ window.EN = (() => {
       const x0 = mig ? cr.right + 3 : a.left + (parseFloat(cs.paddingLeft) || 0) + 2, x1 = mig ? a.right - (parseFloat(cs.paddingRight) || 0) - 2 : cr.left - 3;
       const y0 = Math.max(a.top + (parseFloat(cs.paddingTop) || 0) + 2, top && top.offsetHeight ? R(top).bottom + 2 : 0), y1 = Math.min(a.bottom - 2, vH() - 2, R($('handrow')).top - 2);
       const hard = [], soft = [], add = (q, s) => { if (q.width && q.right > x0 - 4 && q.left < x1 + 4) (s ? soft : hard).push(q); };
-      document.querySelectorAll('#table .t, #handrow .t').forEach((e) => add(R(e), e.getAttribute('aria-label') === '伏せた牌'));
+      document.querySelectorAll('#table .t, #handrow .t, #table .hnum').forEach((e) => add(R(e), e.getAttribute('aria-label') === '伏せた牌'));
       document.querySelectorAll('.edge.hout .ehand .cell.bk').forEach((e) => add(R(e), true));
       document.querySelectorAll('#center .cwait > *').forEach((e) => add(R(e)));
       const frc = fi.querySelector('.frc:not(:empty)');   // 顔の下のリーチの札。その人の掛け声の絵だけは、重なってよい
