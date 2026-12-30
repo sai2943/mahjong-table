@@ -24,7 +24,8 @@ html.kon .zg:is(.kyo, .ryu) .zbtn:not(.main) { border: 1px solid #bd9c6580; bord
 .zg.han .ztop .ymt { width: calc(30px * var(--k)); height: calc(30px * var(--k)); }
 /* 動き */
 .zg :is(.yk li, .yk .hr, .zt, .num, .u, .uc, .cp, .m, .tp, .jr) { transition: opacity .2s, transform .24s; } .zg .zt { transition: opacity .4s, transform .5s ease-out; }
-.zg .zmada { opacity: 0; } .zg li.zmada { transform: translateX(-8px); } .zg .zt.zmada { transform: translateY(40%); } .zg .jr.zmada { transform: translateY(10px); }
+.zg .zmada { opacity: 0; transition: none !important; }   /* 隠す時は、すぐ消す（動きを付けると、初めの0.2秒だけ全部見える）。出す時だけ、ゆっくり */
+ .zg li.zmada { transform: translateX(-8px); } .zg .zt.zmada { transform: translateY(40%); } .zg .jr.zmada { transform: translateY(10px); }
 .zg .ztb { position: absolute; z-index: 2; left: 0; top: 0; width: 30px; height: 5px; border-radius: 2px; background: radial-gradient(circle at 50% 50%, #c33b2c 0 1.6px, transparent 2px), linear-gradient(#fffaf0, #e6d6b6); box-shadow: 0 1px 2px #0009; pointer-events: none; } .zg .ztb.ta { width: 5px; height: 30px; }
 @media (prefers-reduced-motion: reduce) { .zg * { transition: none !important; } }
 @media (orientation: landscape) and (max-width: 700px) { .zg.han .ztop .ymt { display: none; } }

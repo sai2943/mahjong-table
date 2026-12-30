@@ -6,7 +6,7 @@
 //   te＝ミオの手（相手の型の番号 DUO_AITE は自動で入る。同じ番号のまま中身や決まりを替えたら上げる）
 //   kei＝打ち比べ（配り直し・続きの型・値段の表・枚数の決まりを替えたら上げる。間違いが見つかった時も、ここを1つ上げれば、前の答えが全部作り直される）
 // NA_KEI＝番号を付ける前の答えのための表。[エンジンの版, その版から後の番号]。新しい順（版は字の順で比べる）
-const KOTAE = { get te() { return `${DUO_AITE}.1`; }, kei: 1 };
+const KOTAE = { get te() { return `${DUO_AITE}.2`; }, kei: 1 };   // te の .2＝ポンした直後に同じ種類の牌を勧めなくなった（c14s）。打ち比べへの響きは誤差よりずっと小さいので、kei は上げない
 const NA_KEI = [['c14m', 1]];   // c14m＝オープンは手牌を全部見せる、使い切りはノーテン、流し役満の後の親
 const naKeiOf = (e) => (typeof e === 'string' ? (NA_KEI.find((x) => e >= x[0]) || [0, 0])[1] : 0);
 const naKei = (j) => (j.kei === undefined ? naKeiOf(j.e) : j.kei);

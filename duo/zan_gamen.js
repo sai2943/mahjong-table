@@ -83,7 +83,7 @@ const zanGamen = (() => {
       if (na) { z.classList.add('nag'); z.append(top(v, v.nagashi, '流し役満', '捨て牌が全部、一九字牌'), tensu(v, nw, true)); }   // 役満のツモと同じ精算なので、点の札も同じ物を出す
       else z.append(top(v, null, te ? '手詰まり放銃' : '流局', te ? `${v.seki[v.houju]}が${v.seki[v.tez]}へ役満払い` : ''));
     }
-    if (w) { const a = E('ashi'); a.append(seki(v), bs); z.append(a); } else z.append(seki(v, true), bs); taku(z, act); if (window.ZYAMA) ZYAMA.tsukuru(z, v, w || nw); hako.replaceChildren(z); fit(z); deta = performance.now(); if (window.ZYAMA) ZYAMA.kyoku(z, v, w || nw, page, !ato); return z;
+    if (w) { const a = E('ashi'); a.append(seki(v), bs); z.append(a); } else z.append(seki(v, true), bs); taku(z, act); if (window.ZYAMA) ZYAMA.tsukuru(z, v, w || nw); hako.replaceChildren(z); fit(z); deta = performance.now(); if (window.ZYAMA) ZYAMA.kyoku(z, v, w || nw, page, !ato); if (!ato && typeof zanMise === 'function') zanMise(); return z;
   }
   function zanOwari(hako, v, act) {
     const z = E('zg han'), t = E('ztop'), J = E('jun'), bs = E('zbtns btn');

@@ -1,7 +1,7 @@
 'use strict';
 const APP_VER = '1.06';
 const APP_DEV = '';
-const ENGINE_VER = 'c14m';
+const ENGINE_VER = 'c14t';
 const RULE = 'rocket5';
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
   SUG_TILE: 24, SUG_FLAGS: 25, SUG_KAN: 26, SUG_PON: 27, NDECS: 28, NKANS: 29, RTYPE: 30, NWIN: 31, WINNER: 32, LOSER: 34, NEXT_DEALER: 35, NEXT_HONBA: 36,
@@ -1443,7 +1443,7 @@ function swDraw() {
     const part = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text) x.textContent = text; return x; };
     const btn = (cls, go, ...kids) => { const x = part('button', cls); x.type = 'button'; x.append(...kids); x.addEventListener('click', (e) => { e.stopPropagation(); go(); }); b.appendChild(x); return x; };
     b = part('div'); b.id = 'tsw'; b.setAttribute('role', 'group'); b.setAttribute('aria-label', '対局中の切り替えと、1手戻す');
-    btn('tsk', swFold, ...SW_KEYS.map(([, ch]) => part('b', '', ch)), part('i', '', '▶'), part('em', '', '◀ たたむ'));
+    btn('tsk', swFold, ...SW_KEYS.map(([, ch]) => part('b', '', ch)), part('b', 'tsr', '戻'), part('i', '', '▶'), part('em', '', '◀ たたむ'));
     btn('tsu', () => { if (!swFresh()) undoTap(); }, part('em', '', '1手戻す'));
     SW_KEYS.forEach(([k, ch, name]) => { const x = btn('tsb', () => swTap(k), part('b', '', ch), part('em', '', name), part('u')); x.dataset.k = k; x.setAttribute('role', 'switch'); x.setAttribute('aria-label', name); });
     b.addEventListener('click', (e) => e.stopPropagation());
@@ -1458,9 +1458,9 @@ function swDraw() {
   b.classList.toggle('open', G.swo);
   const fold = b.querySelector('.tsk'), off = SW_KEYS.filter(([k]) => !G.sw[k]);
   SW_KEYS.forEach(([k], i) => { const x = b.querySelector(`.tsb[data-k="${k}"]`), on = !!G.sw[k]; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); fold.children[i].classList.toggle('off', !on); });
-  b.querySelector('.tsu').setAttribute('aria-disabled', String(!canUndo()));
+  b.querySelector('.tsu').setAttribute('aria-disabled', String(!canUndo())); fold.querySelector('.tsr').classList.toggle('mada', !canUndo());
   fold.setAttribute('aria-expanded', String(G.swo));
-  fold.setAttribute('aria-label', G.swo ? '切り替えをたたむ' : `切り替えを開く${off.length ? `（切：${off.map((x) => x[2]).join('、')}）` : ''}`);
+  fold.setAttribute('aria-label', G.swo ? '切り替えをたたむ' : `切り替えと「1手戻す」を開く${off.length ? `（切：${off.map((x) => x[2]).join('、')}）` : ''}`);
 }
 let swFoldAt = -1e9, swFoldEnd = 0;
 function swFresh() { const now = performance.now(); if (now - swFoldAt >= 400) return false; if (now < swFoldEnd) swFoldAt = now; return true; }
@@ -1497,7 +1497,7 @@ function drawAsk(info, right) {
     info.appendChild(el('p', 'ask', `${tileLabel(S.ptile)} でカンできます。${left0 ? `待ちの残り ${left0}枚` : '待ちはもう残っていません'}`));
     if (hit.length) info.appendChild(el('p', 'ask', `切ると、${hit.map((x) => seatName(x.i)).join('と')}に当たります`));
     else if (gen.length) info.appendChild(el('p', 'ask', `${gen.map((x) => seatName(x.i)).join('と')}には現物`));
-    right.appendChild(btn(`カン ${KIND_JA[k]}`, 'call', go(1)));
+    right.appendChild(btn(`カン ${KIND_JA[k]}`, 'call kan', go(1)));
     right.appendChild(btn('カンせず切る', 'pass nagai', go(0)));
   }
   if (G.hint) info.appendChild(el('p', 'hint', `ミオなら：${describe(botCode(), S.status)}`));
@@ -1600,16 +1600,15 @@ async function endOfHand() {
   ending = true; skip = false; skipAt = Date.now() + 600;
   try {
   draw();
-  const ow = !S.nagashi ? S.wins.find((w) => rel(w.who) !== 0 && w.who !== S.tezWho) : null;
-  if (ow) { hold = 1700; showWinArt(rel(ow.who), !!ow.tsumo); }
-  if (S.tezumari) { callout(S.loser, '手詰まり', 'win', hold); S.wins.forEach((w) => { if (w.who !== S.tezWho && w !== ow) callout(w.who, 'ロン', 'win', hold); }); }
-  else if (S.nagashi) callout(S.winner[0], '流し役満', 'win', hold);
-  else if (S.wins.length) S.wins.forEach((w) => { if (!(ow && w.who === ow.who)) callout(w.who, w.tsumo ? 'ツモ' : 'ロン', 'win', hold); });
+  if (S.wins.length && !S.tezumari && !S.nagashi) hold = 1200;   // 掛け声（0.6秒ほど）の後、開いた手を見てから結果へ
+  if (S.tezumari) { callout(S.loser, '手詰まり', 'win'); S.wins.forEach((w) => { if (w.who !== S.tezWho) callout(w.who, 'ロン', 'win'); }); }
+  else if (S.nagashi) callout(S.winner[0], '流し役満', 'win');
+  else if (S.wins.length) S.wins.forEach((w) => callout(w.who, w.tsumo ? 'ツモ' : 'ロン', 'win'));
   else callout(-1, '流局', 'call', hold);
+  if (window.HIRAKU) HIRAKU.hajime();   // 自分1人のアガりだけ、手を倒す（待ちの長さは変えない）
   const t0 = Date.now();
   while (Date.now() - t0 < hold && !skip && seq === endSeq) await sleep(40);
   } catch (err) { console.error('endOfHand', err); }
-  hideWinArt();
   if (seq !== endSeq) return;
   ending = false;
   drawActions();
@@ -1953,7 +1952,7 @@ function drawTop() {
   }
   setText($('honba'), S ? String(S.honba) : '0');
   setText($('kyotaku'), S ? String(S.kyotaku) : '0');
-  setText($('total'), rv && rv.set ? '' : S && S.ten ? `自分 ${tenRank(G.human)}着` : `通算 ${signed(G.totals[G.human] + (S && S.status !== 0 ? S.delta[G.human] : 0))}枚`);
+  setText($('total'), rv && rv.set ? '' : S && S.ten ? `自分 ${tenJun(G.human)}` : `通算 ${signed(G.totals[G.human] + (S && S.status !== 0 ? S.delta[G.human] : 0))}枚`);
   if (S) $('seatlbl').replaceChildren(el('small', '', 'あなた'), el('b', '', `${['東', '南', '西'][(G.human - S.dealer + 3) % 3]}家${S.dealer === G.human ? '（親）' : ''}`));
 }
 function isDora(t) { return t >= 0 && !!S && S.dora.some((d) => (d < 108 ? doraNext(tileKind(d)) : ZANMODE ? 27 : -1) === tileKind(t)); }   // 華牌が表示牌の時は、華牌の全部がドラ
@@ -2217,6 +2216,10 @@ function syuDraw(c) {
 }
 let tenSa = false, tenTimer = 0;
 function tenSaSet(on) { clearTimeout(tenTimer); tenSa = on; if (on) tenTimer = setTimeout(() => { tenSaSet(false); if (S && S.ten && $('center')) drawTen($('center')); }, 3000); }
+// 画面に出す今の着順。同じ点の人がいる間は、東場では何着とは言い切らない。南場は判断に要るので、このまま終わった時の着順（起家に近い順）も添える
+function tenJun(i) { const p = S.ten.pts, r = tenRank(i) + '着'; return !p.some((x, j) => j !== i && x === p[i]) ? r : S.ten.kyoku[0] === '東' ? '同点' : `同点・このままなら${r}`; }
+// 上の帯の空き。相手の一言（リーチなど）が出る分を残せない時は、長い言い方をやめる
+function obiAki(mid) { const t = document.querySelector('.app > .top'); return t.clientWidth - [...t.children].reduce((a, e) => a + (e.id === 'tmid' || e.classList.contains('bandsay') ? 0 : e.offsetWidth), 40) - mid.offsetWidth; }
 function tenRank(i) { const t = S.ten, k = (x) => (x - (t.kiya | 0) + 3) % 3; return 1 + [0, 1, 2].filter((j) => j !== i && (t.pts[j] > t.pts[i] || (t.pts[j] === t.pts[i] && k(j) < k(i)))).length; }
 function drawTen(c) {
   const b = c.querySelector('.ban'), t = S && S.ten;
@@ -2273,6 +2276,7 @@ function drawCenter() {
   mid.appendChild(stk);
   const tm = isLand() ? $('tmid') : null;
   if (tm) tm.replaceChildren(mid); else c.appendChild(mid);
+  if (window.ANNAI && !rv) ANNAI.nuru(hb0);
   if (S.status !== 0) S.players.forEach((p, i) => {
     if (i === G.human || !p.open || !p.visible) return;
     const w = el('div', 'cwait ' + (rel(i) === 1 ? 'right' : 'left'));
@@ -2303,7 +2307,7 @@ function drawCenter() {
   if (newSeat()) {
     drawBan(c);
     ky.replaceChildren(jpText('供託 '), el('i', 'cten'), el('b', '', '×' + (S.ten ? S.kyotaku / 1000 : S.kyotaku)));
-    if (S.ten) { setText(hb0, S.ten.kyoku); const m = el('span', 'cme'); m.append(jpText('自分 '), el('b', '', tenRank(G.human) + '着')); mid.appendChild(m); }
+    if (S.ten) { setText(hb0, S.ten.kyoku); const m = el('span', 'cme'), b = el('b', '', tenJun(G.human)); m.append(jpText('自分 '), b); mid.appendChild(m); if (b.textContent.length > 2 && obiAki(mid) < 150) setText(b, tenRank(G.human) + '着'); }
     else if (!(rv && rv.set)) { const v = rv ? S.delta[G.human] : G.totals[G.human] + (S.status !== 0 ? S.delta[G.human] : 0), m = el('span', 'cme'); m.append(jpText('自分 '), el('b', '', signed(v)), jpText('枚')); mid.appendChild(m); }
   }
   if (isLand() && c.offsetWidth) { fitLeft(); if (c.querySelector('.cwait') && !newSeat()) fitWaits(); }
@@ -2530,6 +2534,7 @@ function drawHand() {
     gp.setAttribute('aria-hidden', 'true');
     box.appendChild(gp);
   }
+  if (window.HIRAKU) HIRAKU.nao();
   fitOlab(box);
 }
 function fitOlab(box) {
@@ -2568,7 +2573,8 @@ function tapTile(x) {
   if (!x.o.can) { flash(kirenai(x.t)); return; }
   if (mode) {
     if (!x.o.riichi && !(mode === 'open' && x.o.oonly)) { flash(x.o.oonly ? 'フリテンなので、ふつうのリーチはできません（オープンはできます）' : 'その牌では、リーチできません'); return; }
-    decide(x.t + (mode === 'open' ? 2000 : 1000));
+    if (sel === x.t) { decide(x.t + (mode === 'open' ? 2000 : 1000)); return; }   // 宣言牌も、ふだんの打牌と同じ：触れて選び、もう一度押すと切る
+    sel = x.t; drawHand(); drawActions();
     return;
   }
   if (sel === x.t) { decide(x.t); return; }
@@ -2680,8 +2686,8 @@ function drawActions() {
   }
   if (mode) {
     info.appendChild(el('p', 'ask', `${mode === 'open' ? 'オープン' : 'リーチ'}の宣言牌を選んでください`));
-    if (G.oadv && o.openOk) info.appendChild(openLine(null, mode));
-    right.appendChild(btn('やめる', 'pass', () => { mode = null; drawHand(); drawActions(); }));
+    if (G.oadv && o.openOk) info.appendChild(openLine(o.tiles.find((v) => v.t === sel) || null, mode));
+    right.appendChild(btn('やめる', 'pass', () => { mode = null; sel = -1; drawHand(); drawActions(); }));
     return;
   }
   if (o.openOk && !o.tiles.some((v) => v.can && v.riichi) && o.tiles.some((v) => v.can && v.oonly)) right.appendChild(btn('オープン', 'call', () => { mode = 'open'; sel = -1; drawHand(); drawActions(); }));
@@ -2694,8 +2700,8 @@ function drawActions() {
   const norths = S.manual && !S.pafter ? S.players[G.human].hand.filter((t) => tileKind(t) === 23) : [];
   if (norths.length && G.sw.p && yaochuKinds() >= KOKUSHI_FROM) info.appendChild(el('p', 'ask', `么九牌 ${yaochuKinds()}種。北を1枚残しています`));
   if (norths.length) right.appendChild(btn('北を抜く', 'call', () => decide(7000 + (norths.includes(sel) ? sel : Math.max(...norths)))));
-  o.ankan.forEach((k) => right.appendChild(btn(`カン ${KIND_JA[k]}`, 'call', () => decide(5000 + k))));
-  o.kakan.forEach((k) => right.appendChild(btn(`カン ${KIND_JA[k]}`, 'call', () => decide(6000 + k))));
+  o.ankan.forEach((k) => right.appendChild(btn(`カン ${KIND_JA[k]}`, 'call kan', () => decide(5000 + k))));
+  o.kakan.forEach((k) => right.appendChild(btn(`カン ${KIND_JA[k]}`, 'call kan', () => decide(6000 + k))));
   const x = o.tiles.find((v) => v.t === sel);
   if (x && G.hint) {
     const sh = shText(x);
@@ -3832,7 +3838,6 @@ function setup() {
   $('mioclose').addEventListener('click', () => { $('mio').classList.remove('on'); openLobby(); });
   $('menuclose').addEventListener('click', () => { blurTyping(); $('menu').classList.remove('on'); });
   $('profclose').addEventListener('click', () => $('prof').classList.remove('on'));
-  $('winart').addEventListener('click', () => { if (ending && Date.now() >= skipAt) skip = true; });
   $('sheet').addEventListener('click', (e) => { if (Date.now() < sheetAt) { sheetAt = Math.min(Date.now() + 400, sheetEnd); e.stopPropagation(); e.preventDefault(); } }, true);
   window.addEventListener('pointerdown', tapMiru, { capture: true, passive: true });
   document.querySelector('.app').addEventListener('click', (e) => { if (tapTome(e)) { e.stopPropagation(); e.preventDefault(); } }, true);
@@ -4192,31 +4197,6 @@ function meIchi(c) {
   }
   kata('ji');
 }
-function showWinArt(r, tsumo) {
-  if (window.OTO_ON) OTO.agari(r, tsumo);
-  const w = $('winart'), c = CHARS[r], base = typeof ART_IMG !== 'undefined' ? ART_IMG[c.id] : null;
-  const im = base ? charaImg(c, 'cutin') : null;
-  w.replaceChildren();
-  w.className = 'cut';
-  w.style.setProperty('--c', c.color);
-  w.style.setProperty('--fx', im ? ((im.face[0] + im.face[2] / 2) / im.w).toFixed(3) : '0.5');
-  w.style.setProperty('--fy', im ? (im.face[1] / im.h).toFixed(3) : '0.08');
-  w.style.setProperty('--ah', im ? (0.4 / (im.face[2] / im.h)).toFixed(3) : '2.3');
-  w.style.setProperty('--ar', im ? (im.w / im.h).toFixed(4) : '.6667');
-  const band = el('div', 'band');
-  band.appendChild(el('div', 'lines'));
-  const a = el('div', 'cart');
-  a.innerHTML = charaSvg(r, false, 'cutin');
-  band.appendChild(a);
-  const t = el('div', 'ctext');
-  t.appendChild(el('div', 'ckind', tsumo ? 'ツモ' : 'ロン'));
-  t.appendChild(el('div', 'cwho', c.short));
-  band.appendChild(t);
-  w.appendChild(band);
-  void w.offsetWidth;
-  w.classList.add('on');
-}
-function hideWinArt() { $('winart').classList.remove('on'); }
 function openProfile(r) {
   const c = typeof r === 'object' ? r : CHARS[r], b = $('profbody');
   b.replaceChildren();

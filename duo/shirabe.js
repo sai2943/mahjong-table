@@ -17,6 +17,7 @@ function sbAwase() {
     }); });
     ima.forEach((y, i) => { if (!aru.has(i) && !mae.has(i)) SB[k].push(y); });
   });
+  sbRaw = raw;
 }
 function sbSave() {
   sbKakenai = false;
@@ -69,6 +70,7 @@ function sbUndo() { const k = sbHk(sbLive()), n = SB.M.length; SB.M = SB.M.filte
 const sbTori = (m) => !(Date.now() - Date.parse(m.t) < 864e5);   // 記録の無い局の印を、捨ててよいか（別のタブで、いま打っている局かもしれない）
 function sbOsame() {
   if (!S || S.status !== 0 || rv || !sbAru()) return;
+  try { sbAwase(); } catch (e) { /* 読めない控えとは合わせない */ }   // 印に触る前に合わせる（別のタブで外した印を、済みにして戻さない）
   const k = sbHk(sbLive()), L = SB.M.filter((m) => !m.rec && sbHk(m) === k), n = SB.M.length;
   if (L.length) { const r = sbNow(); L.forEach((m) => { if (m.K < r.decs.length) m.rec = r; }); }
   SB.M = SB.M.filter((m) => m.rec || (sbHk(m) !== k && !sbTori(m)));
@@ -129,6 +131,7 @@ function sbTsukuru(rec, K, a, b) {   // 調べる物を作るだけ（場面が 
   return j;
 }
 function sbUtsusu() {
+  try { sbAwase(); } catch (e) { /* 読めない控えとは合わせない */ }   // 印に触る前に合わせる（別のタブで外した印を、済みにして戻さない）
   let ch = false;
   for (const m of SB.M.filter((x) => x.rec && !x.done)) {
     m.done = 1; ch = true;

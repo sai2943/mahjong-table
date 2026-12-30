@@ -80,6 +80,8 @@ const OTO = ((GAME) => {
   // ---- ここから下が、アプリとのつなぎ。音を差し替える時は、上の S・曲、koe/ の中身、次の3つの表だけを直す ----
   // 声：人物ごとに、ある語だけ書く。無い語・無い人は効果音だけ（レイは仮の声）
   const KOE = { rei: ['pon', 'kan', 'riichi', 'open', 'ron', 'tsumo'], koko: ['pon', 'kan', 'riichi', 'open', 'ron', 'tsumo'] };
+  // 場の案内（annai.js）：〜だよ は、ココが同卓している時。mise_ は、いない時に店の奥から掛けるコール（小さめで少しこもった声。響きは付けない）。ザンと DUO だけが読む。ここに名前が無い間は、光だけで知らせる
+  const BA_KOE = ['koko_nannyu', 'koko_orasu', 'koko_mise_nannyu', 'koko_mise_orasu'];
   // 効果音の音声（koe/se_*.mp3）。打牌は6つから、直前と違う物を選ぶ。ここに無い物（冬）は、上の S で合成する
   const NAMA = { dahai: ['se_dahai1', 'se_dahai2', 'se_dahai3', 'se_dahai4', 'se_dahai5', 'se_dahai6'], riichi: ['se_riichi'], ron: ['se_ron'], tsumo: ['se_tsumo'], agarare: ['se_agarare'], yose: ['se_yose'] };
   // 鳴き：牌がまとまって寄る音。打牌の「置く当たり」と区別がつくよう、当たりを並べず、短くこすれ続ける音にする。買った音なら、鳴きの録音の、牌を寄せる所だけを使う
@@ -208,7 +210,7 @@ const OTO = ((GAME) => {
   function hiite(t, end, k) { const g = hiku.gain; g.cancelScheduledValues(t); g.setTargetAtTime(k, t, .03); g.setTargetAtTime(1, end, .5); }
   function yomu() {
     if (!c) return;
-    for (const f of [...(v.se ? Object.values(NAMA).flat().concat(Object.keys(AGARI)) : []), ...(v.koe ? Object.keys(KOE).flatMap((h) => KOE[h].map((w) => h + '_' + w)) : [])]) {
+    for (const f of [...(v.se ? Object.values(NAMA).flat().concat(Object.keys(AGARI)) : []), ...(v.koe ? Object.keys(KOE).flatMap((h) => KOE[h].map((w) => h + '_' + w)).concat(NE ? BA_KOE : []) : [])]) {
       if (buf[f]) continue;
       buf[f] = 1;
       toru(f).catch(() => { const n = dame[f] = (dame[f] || 0) + 1; if (n < 12) setTimeout(() => { delete buf[f]; }, Math.min(60, 2.5 * 2 ** n) * 1000); });
@@ -445,6 +447,24 @@ const OTO = ((GAME) => {
     if (ima && ima.end > n) { if (n - ima.at < .15) t = ima.end + .04; else try { ima.s.stop(n + .03); } catch (e) { /* 終わっていた */ } }   // 同時なら順に、後から来た声は前の声を止めて出す
     s.buffer = b; s.connect(koG); s.start(t); ima = { s, at: n, end: t + b.duration }; hiite(n, ima.end + .1, w === 'riichi' || w === 'open' ? .12 : .4);
   }
+  // 場の案内（w＝nannyu・orasu、r＝ココの席。いなければ 0）。ポン・リーチ・ロンなどの声や音が優先で、重なる時は案内を出さず、後から来たら案内を消す
+  let an = null, yobiAt = -9;   // an＝鳴っている案内 { s, g }、yobiAt＝最後に掛け声があった時
+  function annaiTome() {
+    if (!an) return; const { s, g } = an, n = c.currentTime; an = null;
+    g.gain.setTargetAtTime(0, n, .015); try { s.stop(n + .1); } catch (e) { /* 終わっていた */ }
+  }
+  function annai(w, r) {
+    annaiTome(); if (!dete() || !v.koe) return;
+    const f = 'koko_' + (r ? '' : 'mise_') + w; if (!BA_KOE.includes(f)) return;
+    const n = c.currentTime, b = buf[f]; if (!b || !b.duration) { yomu(); return; }   // まだ読めていない時は、遅れて鳴らさず、今回は省く
+    if ((ima && ima.end > n) || n - yobiAt < .3) return;
+    try {
+      const s = c.createBufferSource(), g = c.createGain(), p = r && c.createStereoPanner ? c.createStereoPanner() : null;
+      if (p) { p.pan.value = r === 1 ? .35 : -.35; g.connect(p).connect(koG); } else g.connect(koG);
+      s.buffer = b; s.connect(g); s.start(n + .12); an = { s, g }; hiite(n, n + .12 + b.duration, .6);
+      s.onended = () => { g.disconnect(); if (p) p.disconnect(); if (an && an.s === s) an = null; };
+    } catch (e) { /* 鳴らせなくても続ける */ }
+  }
   // ミオの声：画面の決まった台詞と、文字がぴったり同じ時だけ読む（文を直したら、声を作り直すまで鳴らない）。数字の入る台詞は読まない
   const MIO = {
     '迷った場面は、期待値で考えましょう。': 'mio_furi',
@@ -540,7 +560,7 @@ const OTO = ((GAME) => {
   const SE = { pon: 'pon', kan: 'kan', kita: 'nuki', riichi: 'riichi', open: 'open' };
   // ロン・ツモは、声が終わった直後に1回だけ。声が続く時（ダブロン）は、最後の声の後。その間にロビーへ移ったら鳴らさない
   function yobi(r, text, cls) {
-    const w = na(text);
+    const w = na(text); if (w && c) { yobiAt = c.currentTime; annaiTome(); }
     if (w === 'ron' || w === 'tsumo') { koe(r, w); clearTimeout(owari); owari = setTimeout(() => { if (taku()) se(r ? 'agarare' : w, r); }, c && ima ? Math.max(0, (ima.end - c.currentTime) * 1000) : 0); return; }
     if (w) { se(SE[w], r, kazu[r]); koe(r, w); } else if (/pull/.test(cls || '')) se('nuki', r, kazu[r]);   // 春夏秋冬は声なし、抜いた音だけ
   }
@@ -561,7 +581,7 @@ const OTO = ((GAME) => {
     const box = document.getElementById('otoset');
     if (!box) return;
     if (kesuTojiru) kesuTojiru();   // 様子が変わったら、確かめの紙はしまう
-    box.replaceChildren(...[['se', '効果音', '打牌・鳴き・リーチ・和了'], ['koe', '声', NE ? '相手の掛け声' : '<span class="ore">相手の掛け声と、</span><span class="ore">ミオの決まった台詞</span>'], ['kyoku', '曲', '受付・対局中。声の間は小さく']].map(([k, n, m]) => {
+    box.replaceChildren(...[['se', '効果音', '打牌・鳴き・リーチ・和了'], ['koe', '声', NE ? '相手の掛け声と、南入・オーラスの案内' : '<span class="ore">相手の掛け声と、</span><span class="ore">ミオの決まった台詞</span>'], ['kyoku', '曲', '受付・対局中。声の間は小さく']].map(([k, n, m]) => {
       const d = document.createElement('div'); d.className = NE ? 'field' : 'sxr';
       d.innerHTML = NE ? `<span>${n}（${m}）</span>` : `<span class="g"><b>${n}</b><small>${m}</small></span>`;
       const g = document.createElement('div'); g.className = NE ? 'segs' : 'sg'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', n);
@@ -608,7 +628,7 @@ const OTO = ((GAME) => {
   ['pointerup', 'click', 'keydown'].forEach((e) => document.addEventListener(e, hiraku, { capture: true, passive: true }));
   const kakure = () => { if (document.visibilityState === 'hidden') yasumu(); else if (!zenbuKiri()) okiru(); };   // 戻った時に起こせなければ、次に触った時に起こす
   document.addEventListener('visibilitychange', kakure); addEventListener('pageshow', kakure); addEventListener('pagehide', yasumu);
-  return { sa, yobi, agari: (r, tsumo) => yobi(r, tsumo ? 'ツモ' : 'ロン', 'win'), fuyu: (n) => se(n ? 'atari' : 'mekuru', 0), korogaru, korobiTome, tomaru, goukei, chip, chipTome, tenbou, mio, mioSaki, settei, toru: kauToru };
+  return { sa, yobi, annai, agari: (r, tsumo) => yobi(r, tsumo ? 'ツモ' : 'ロン', 'win'), fuyu: (n) => se(n ? 'atari' : 'mekuru', 0), korogaru, korobiTome, tomaru, goukei, chip, chipTome, tenbou, mio, mioSaki, settei, toru: kauToru };
 })(() => { try { return S && S.players && S.players.length === 3 ? S : null; } catch (e) { return null; } });   // app.js の S（今の場面）は、呼ぶ時に読む
 OTO.settei();
 window.OTO_ON = true;   // oto.js を読めなかった時は、app.js の側が黙って飛ばす

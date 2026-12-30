@@ -64,7 +64,7 @@ const zanGamen = (() => {
     v.chipUchi[w.seki].forEach((q) => li.append(E('nw', `${w.nagashi && q.name === '色の牌' ? '抜いた牌' : q.name} ${sgn(q.n)}`))); if (!li.childElementCount) li.append(E('ze', 'なし'));
     cp.append(li); if (c) cp.append(E('go ' + iro(c), `${sgn(c)}枚`)); const a = E(''); a.append(big, uc); t.append(a, cp); return t;
   }
-  const SAKI = { lobby: 0, yameru: 1, tsuzuku: 2, tsugi: 3, owaru: 4 };
+  const SAKI = { lobby: 0, kao: 1, yameru: 1, tsuzuku: 2, tsugi: 3, owaru: 4 };
   function botan(bs, act) { (act || []).filter((a) => !UE.includes(a.id)).sort((a, b) => SAKI[a.id] - SAKI[b.id]).forEach((a) => { const b = btn(a.text, a.go, a.id === 'owaru' || (!act.some((q) => q.id === 'owaru') && (a.id === 'tsugi' || a.id === 'tsuzuku'))); b.dataset.id = a.id; bs.append(b); }); }
   const UE = ['furikaeri', 'last', 'taku'];
   function taku(z, act) { UE.forEach((id) => { const a = (act || []).find((q) => q.id === id); if (!a) return; const b = btn(a.text, a.go); b.classList.add('ko'); if (a.on) b.classList.add('on'); b.dataset.id = id; z.querySelector('.ztop').append(b); }); }
@@ -83,7 +83,7 @@ const zanGamen = (() => {
       if (na) { z.classList.add('nag'); z.append(top(v, v.nagashi, '流し役満', '捨て牌が全部、一九字牌'), tensu(v, nw, true)); }   // 役満のツモと同じ精算なので、点の札も同じ物を出す
       else z.append(top(v, null, te ? '手詰まり放銃' : '流局', te ? `${v.seki[v.houju]}が${v.seki[v.tez]}へ役満払い` : ''));
     }
-    if (w) { const a = E('ashi'); a.append(seki(v), bs); z.append(a); } else z.append(seki(v, true), bs); taku(z, act); if (window.ZYAMA) ZYAMA.tsukuru(z, v, w || nw); hako.replaceChildren(z); fit(z); deta = performance.now(); if (window.ZYAMA) ZYAMA.kyoku(z, v, w || nw, page, !ato); return z;
+    if (w) { const a = E('ashi'); a.append(seki(v), bs); z.append(a); } else z.append(seki(v, true), bs); taku(z, act); if (window.ZYAMA) ZYAMA.tsukuru(z, v, w || nw); hako.replaceChildren(z); fit(z); deta = performance.now(); if (window.ZYAMA) ZYAMA.kyoku(z, v, w || nw, page, !ato); if (!ato && typeof zanMise === 'function') zanMise(); return z;
   }
   function zanOwari(hako, v, act) {
     const z = E('zg han'), t = E('ztop'), J = E('jun'), bs = E('zbtns btn');

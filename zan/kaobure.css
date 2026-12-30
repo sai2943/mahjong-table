@@ -1,0 +1,32 @@
+/* 「今夜の顔ぶれ」と「これまで」。大きさは画面でなく、この器で決める（縦に持つと、中身ごと横に回るため） */
+.kaob { position: absolute; inset: 0; z-index: 70; container-type: size; overflow: hidden; color: #fbeed6; background: #081421; font-family: "Hiragino Mincho ProN", "Noto Serif CJK JP", "Noto Serif JP", serif; -webkit-user-select: none; user-select: none; }
+.kaob * { box-sizing: border-box; }
+.kaob button { appearance: none; -webkit-appearance: none; border: 0; padding: 0; min-height: 44px; color: inherit; background: none; font-family: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.kaob button:focus-visible { outline: 2px solid #ffe0a7; outline-offset: 2px; } .kaob button:active { filter: brightness(.88); }
+.kbhei { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 40% 40%; }
+.kbkage { position: absolute; inset: 0; background: linear-gradient(90deg, #06101a33 0, #06101ab0 40%, #06101aee 58%, #06101af5); }
+.kbhito { position: absolute; left: calc(var(--sal) * .4 + 1%); bottom: -6%; width: 38%; height: 102%; object-fit: contain; object-position: 50% 0; filter: drop-shadow(0 6px 16px #0009); pointer-events: none; }
+.kbiu { position: absolute; left: max(12px, var(--sal)); bottom: max(14px, var(--sab)); width: 33%; margin: 0; padding: 6px 12px 8px; font-size: 17px; line-height: 1.5; background: linear-gradient(90deg, #06101ae0, #06101ab0 70%, transparent); text-shadow: 0 1px 3px #000; }
+.kbiu b { display: block; font-size: 15px; letter-spacing: .12em; color: #f0c484; }
+.kaob .kbmodoru { position: absolute; left: max(10px, var(--sal)); top: max(2px, var(--sat)); padding: 0 10px; font-size: 17px; font-weight: 700; letter-spacing: .06em; text-shadow: 0 1px 3px #000, 0 0 8px #000; } .kbmodoru::after { content: ""; position: absolute; left: 0; right: 0; bottom: 5px; border-bottom: 1px solid #be9154; }
+.kbmigi { position: absolute; left: 43%; right: max(16px, var(--sar)); top: max(10px, var(--sat)); bottom: max(12px, var(--sab)); display: flex; flex-direction: column; gap: 10px; }
+.kbatama { flex: none; display: flex; align-items: flex-end; justify-content: space-between; border-bottom: 3px double #a87943a6; } .kbatama h2 { margin: 0; padding-bottom: 6px; font-size: 24px; line-height: 1.3; font-weight: 700; letter-spacing: .1em; } .kaob .kbmoji { padding: 0 8px; font-size: 16px; font-weight: 700; color: #f0c484; }
+.kbseki { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px 10px; }
+.kaob .kbfuda { min-width: 0; display: flex; align-items: center; gap: 9px; padding: 6px 8px; border: 1px solid #a8794340; background: #0b1622a8; font-size: 17px; font-weight: 700; letter-spacing: .02em; text-align: left; white-space: nowrap; }
+.kbfuda small { display: block; margin-top: 2px; font-size: 14px; color: #ffd993; letter-spacing: .1em; } .kaob .kbfuda.on { border-color: #e9bf7e; background: linear-gradient(90deg, #4a321acc, #1c1d22cc); }
+.kbmaru { flex: none; display: block; width: 64px; height: 64px; border-radius: 50%; overflow: hidden; border: 2px solid #8a7150; background: #16293a; } .kbmaru svg { display: block; width: 100%; height: 100%; } .on > .kbmaru { border-color: #ffd993; box-shadow: 0 0 14px #f0c48488; }
+.kbshi { flex: none; display: flex; gap: 10px; } .kaob .kbshi button { flex: 1; min-height: 48px; border: 1px solid #d4ac7791; background: #101d28; font-size: 18px; font-weight: 700; letter-spacing: .06em; } .kaob .kbshi .omo { flex: 1.25; color: #38200f; border-color: #ffe9b8; background: linear-gradient(#f7d794, #d9a558); }
+.kbhon { position: absolute; left: max(18px, var(--sal)); right: max(18px, var(--sar)); top: max(6px, var(--sat)); bottom: max(8px, var(--sab)); display: flex; flex-direction: column; }
+.kbkei { flex: none; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 20px; padding: 7px 2px 5px; font-size: 16px; } .kbkei b { font-size: 26px; line-height: 1.2; color: #ffd993; } .kbkei p { margin: 0 0 0 auto; font-size: 15px; } .kbusu { font-size: 14px; color: #dcc7a4; }
+.kbhyo { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 26px; grid-auto-rows: 1fr; }
+.kbgyo { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 4px 2px; border-top: 1px solid #a879433d; font-size: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; } .kbgyo .kbmaru { width: 46px; height: 46px; }
+.kbgyo b { font-size: 17px; } .kbgyo small { display: block; font-size: 14px; font-weight: 400; color: #dcc7a4; } .kbjun { display: flex; gap: 14px; } .kbgyo u { min-width: 66px; text-align: right; text-decoration: none; font-size: 19px; font-weight: 700; }
+.kbashi { flex: none; margin: 0; padding-top: 6px; border-top: 1px solid #a8794366; font-size: 14px; line-height: 1.4; color: #dcc7a4; }
+@container (max-width: 760px) {
+  .kbatama h2 { font-size: 20px; } .kaob .kbmoji { font-size: 15px; } .kbiu { font-size: 15px; width: 36%; } .kbmigi { left: 41%; gap: 7px; } .kbseki { gap: 6px; } .kaob .kbfuda { gap: 7px; padding: 4px 6px; font-size: 15px; } .kbfuda small { font-size: 13px; } .kbmaru { width: 46px; height: 46px; } .kaob .kbshi button { min-height: 44px; font-size: 16px; letter-spacing: .02em; }
+  .kbkei { font-size: 14px; gap: 1px 12px; } .kbkei b { font-size: 21px; } .kbkei p { font-size: 13px; } .kbusu { font-size: 13px; } .kbhyo { column-gap: 16px; } .kbgyo { gap: 8px; font-size: 14px; } .kbgyo .kbmaru { width: 38px; height: 38px; } .kbgyo b { font-size: 15px; } .kbgyo small { font-size: 13px; } .kbjun { gap: 8px; } .kbgyo u { min-width: 52px; font-size: 16px; } .kbashi { font-size: 13px; }
+}
+@container (max-width: 600px) { .kaob .kbfuda { flex-direction: column; justify-content: center; gap: 2px; text-align: center; } .kbfuda small { display: inline; margin-left: 5px; } .kbmaru { width: 42px; height: 42px; } .kbgyo .kbmaru { display: none; } .kbjun { gap: 6px; font-size: 13px; } }
+@container (orientation: portrait) {   /* 縦に持っても回らない設定の時：顔を上に、席を下に */
+  .kbhito { left: 25%; width: 50%; height: 40%; top: max(6px, var(--sat)); bottom: auto; } .kbkage { background: linear-gradient(#06101a33, #06101aee 40%, #06101af5); } .kbiu { left: 12px; right: 12px; width: auto; bottom: 60%; } .kbmigi { left: 14px; right: 14px; top: 41%; } .kbseki { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kbhyo { grid-template-columns: 1fr; }
+}

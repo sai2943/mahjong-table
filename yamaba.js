@@ -3,7 +3,7 @@
 //   大きさは3つ：0＝ふつう（場面を出さず、合計だけ）、1＝満貫から、2＝三倍満・役満・大きい合計。月は、アガリが大きいほど満ちる
 window.YAMA = (() => {
   const E = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
-  const nemu = (ms) => new Promise((r) => setTimeout(r, ms)), shizuka = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const nemu = (ms) => new Promise((r) => setTimeout(r, ms)), shizuka = () => matchMedia('(prefers-reduced-motion: reduce)').matches, koma = () => new Promise((r) => { const t = setTimeout(r, 60); requestAnimationFrame(() => { clearTimeout(t); r(); }); });   // koma＝次の1コマ。画面が裏に回っても止まらない
   const oto = (k, ...a) => { if (!window.OTO_ON || !OTO[k]) return false; OTO[k](...a); return true; };   // 音（oto.js）。古い oto.js と混ざった時は偽
   let ima = null;   // いま出している場面 { z, tobu：押したら進む, machi：振るのを待っている }
   // ---- 月：f＝光っている割合（0〜1）。右から満ちる ----
@@ -31,18 +31,20 @@ window.YAMA = (() => {
   function sai(n) { const d = E('span', 'yms' + (n === 1 ? ' pin' : '')); d.dataset.n = n; ME[n].forEach((k) => { const p = E('i'); p.style.gridArea = `${Math.ceil(k / 3)} / ${(k - 1) % 3 + 1}`; d.append(p); }); return d; }
   // q：{ wake：[要素]（振れる理由）, rolls：[[目, 目, 枚数]], goukei：合計の枚数, waki：脇の言葉, jibun：自分で振るか }
   async function saikoro(s, q, c) {
-    const z = dasu(s, 'saiba', c.oku), L = E('div', 'yml'), M = E('div', 'ymm'), R = E('div', 'ymr'), kiroku = E('div', 'ymk'), num = E('b', '', '0'), kai = q.rolls.length;
+    const K = window.SAIKI && SAIKI.tsukuru(), z = dasu(s, 'saiba' + (K ? ' kiba' : ''), c.oku), L = E('div', 'yml'), M = E('div', 'ymm'), R = E('div', 'ymr'), kiroku = E('div', 'ymk'), num = E('b', '', '0'), kai = q.rolls.length;
     L.append(E('b', 'ymh', 'サイコロ'), ...q.wake, kiroku); R.append(num, E('span', '', '枚')); z.append(L, M, R); let t = 0;
-    ima.uke = Date.now() + 400; M.append(sai(1), sai(6)); M.classList.add('mada');
+    ima.uke = Date.now() + 400; M.classList.add('mada'); let mae = [1, 6];
+    const D = K ? E('div', 'ymd') : M, me = (...a) => D.replaceChildren(...a.map(sai)); if (K) { M.append(K); R.prepend(D); K.egaku(0, mae); } me(...mae);
     for (let i = 0; i < kai; i++) {
       const [a, b, v] = q.rolls[i], zoro = a === b;
-      if (q.jibun) { ima.furu = i ? 'もう1回 ▶' : '振る ▶'; c.kaku(); while (c.iru() && !c.tobu() && ima && ima.furu) await nemu(20); if (!c.iru()) { shimau(z); return false; } if (c.tobu()) break; c.kaku(); }
+      if (q.jibun) { ima.furu = i ? 'もう1回 ▶' : '振る ▶'; M.classList.add('osu'); c.kaku(); while (c.iru() && !c.tobu() && ima && ima.furu) await nemu(20); if (!c.iru()) { shimau(z); return false; } if (c.tobu()) break; c.kaku(); }
       else if (!await matsu(c, i ? 250 : 500)) break;
-      M.classList.remove('mada'); M.classList.add('mawaru');
-      const t0 = Date.now(), naga = shizuka() ? 0 : 620; ima.osi = false; let k = 0; if (naga) oto('korogaru');
-      while (c.iru() && !c.tobu() && !ima.osi && Date.now() - t0 < naga) { M.replaceChildren(sai(1 + (k * 2 + i) % 6), sai(1 + (k * 5 + 3) % 6)); k++; await nemu(70); }
+      M.classList.remove('mada', 'osu', 'zoro'); M.classList.add('mawaru');
+      const t0 = Date.now(), naga = shizuka() ? 0 : !K ? 620 : c.hayai ? 560 : SAIKI.NAGA, nokori = () => naga - (Date.now() - t0); ima.osi = false; let k = 0; if (naga) oto('korogaru');
+      if (K) { while (c.iru() && !c.tobu() && !ima.osi && nokori() > 0) { K.egaku(1 - nokori() / naga, [a, b], mae, i % 2); if (!k && nokori() < naga - 560) { k = 1; oto('korogaru'); } await koma(); } if (c.iru()) K.egaku(1, [a, b], null, i % 2); mae = [a, b]; }
+      else while (c.iru() && !c.tobu() && !ima.osi && nokori() > 0) { me(1 + (k * 2 + i) % 6, 1 + (k * 5 + 3) % 6); k++; await nemu(70); }
       if (!c.iru()) { shimau(z); return false; }
-      M.classList.remove('mawaru'); M.replaceChildren(sai(a), sai(b)); M.classList.toggle('zoro', zoro); if (!oto('tomaru', zoro)) c.oto(zoro); t += v; num.textContent = String(t); ima.osi = false; ima.uke = Date.now() + 450; kiroku.append(E('span', zoro ? 'zo' : '', a === 1 && b === 1 ? `ピンゾロ ${v}` : `${a}と${b}で${v}`));
+      M.classList.remove('mawaru'); me(a, b); M.classList.toggle('zoro', zoro); if (!oto('tomaru', zoro)) c.oto(zoro); t += v; num.textContent = String(t); ima.osi = false; ima.uke = Date.now() + 450; kiroku.append(E('span', zoro ? 'zo' : '', a === 1 && b === 1 ? `ピンゾロ ${v}` : `${a}と${b}で${v}`));
       if (zoro && i < kai - 1) R.dataset.mo = 'もう1回'; else delete R.dataset.mo;
       if (!await matsu(c, i < kai - 1 ? 700 : 1100)) break;
     }

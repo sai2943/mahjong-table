@@ -26,7 +26,7 @@
 #mio .ntaku { margin-left: auto; display: flex; align-items: center; gap: 7px; font: 700 18px var(--jmin); letter-spacing: .05em; white-space: nowrap; text-shadow: 0 1px 4px #050a11; }
 #mio .ntaku img { width: 1.4em; height: 1.4em; object-fit: contain; }
 #mio .nutsu { padding: 0 16px; border: 1px solid #d4ac7791; border-radius: 2px; background: #101d28; font: 700 16px var(--jmin); letter-spacing: .06em; white-space: nowrap; color: #ffdfad; }
-#mio:not([data-men=iri]) .ntaku { visibility: hidden; }
+#mio:not([data-men=iri]):has(#miofuda) .ntaku { visibility: hidden; }
 
 /* 紙の見出しの、卓の札（ザンの教本と同じ形。色だけ卓ごと） */
 #mio .kyona { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
@@ -34,7 +34,8 @@
 #mio .kyotaku img { width: 20px; height: 20px; object-fit: contain; }
 @media (orientation: portrait) { html:not(.rot) #mio .kyona:not(.tate) { flex-direction: column; align-items: flex-end; gap: 2px; } }
 #mio .kyona.tate { flex-direction: column; align-items: flex-end; gap: 1px; line-height: 1.35; }   /* 名前の長い卓は、横に並べると章の題が折れるので、縦に積む */
-@media (max-width: 340px) and (orientation: portrait) { #mio .tate .kyotaku { font-size: 0; padding: 2px 6px; } }
+@media (orientation: portrait) { html:not(.rot) #mio .nhon > header:has(#miofuda) { flex-wrap: wrap; gap: 1px 12px; } html:not(.rot) #mio .nhon > header > .kyona:has(#miofuda) { order: -1; width: 100%; flex-direction: row; align-items: center; justify-content: space-between; } }   /* 縦は、卓の札を題の上の段に置く。長い章の題が語の途中で折れないように */
+@media (max-width: 340px) and (orientation: portrait) { html:not(.rot) #mio .nhon > header:has(#miofuda) h1 { font-size: 20px; letter-spacing: 0; } }
 #mio .kokowa { display: block; }
 
 /* 入口の、ミオの一言 */
@@ -127,7 +128,7 @@ html.rot #mio .nhon > .inner { overflow: auto; }   /* 縦に持って横に回�
 :is(#mio, #monp) .nkami :is(.mqbtn, .omans button):disabled { opacity: 1; box-shadow: none; }
 :is(#mio, #monp) .nkami :is(.mqbtn.right, .omans .ok) { border: 1px solid #1f6a5a; border-bottom-width: 5px; background: #e2ecd9; color: #14463b; }
 :is(#mio, #monp) .nkami :is(.mqbtn.wrong, .omans .ng) { border: 2px dashed #a5452f; background: #f5e0cd; color: #7d2c1b; }
-:is(#mio, #monp) .nkami .mfuda { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); padding: 0 9px; white-space: nowrap; border-radius: 2px; background: currentColor; font-size: 12px; line-height: 19px; } :is(#mio, #monp) .nkami .mfuda i { font-style: normal; color: #fff8e8; }
+:is(#mio, #monp) .nkami .mfuda { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); padding: 0 9px; white-space: nowrap; border-radius: 2px; background: var(--ai); font-size: 12px; line-height: 19px; } :is(#mio, #monp) .nkami .mfuda i { font-style: normal; color: #fff8e8; }
 :is(#mio, #monp) .nkami .mqres { display: block; font-size: inherit; } :is(#mio, #monp) .nkami .mqres > .mioface { display: none; } :is(#mio, #monp) .nkami .mqres:empty { display: none; }
 :is(#mio, #monp) .nkami :is(.mqres, .omoi) .ok:not(button) { color: #1c6152; } :is(#mio, #monp) .nkami :is(.mqres, .omoi) .ng:not(button) { color: var(--beni); }
 
@@ -161,6 +162,9 @@ html.rot #mio .nhon > .inner { overflow: auto; }   /* 縦に持って横に回�
   #mio:not([data-men=iri]) .nhon { padding-left: 34px; }
   #mio .nhyo { padding-block: 6px 9px; } #mio .nhyo > span:not(.shiori) { padding: 7px 0; } #mio .nomo { min-height: 56px; gap: 14px; font-size: 14px; } #mio .nomo b { font-size: 19px; } #mio .ntsuki { min-height: 44px; font-size: 14px; }
 }
+/* 小さい横画面：確かめ問題と思い出す5問は、字と文中の牌を大きく */
+@media (orientation: landscape) and (max-width: 800px) { #mio .nkami :is(.mquiz, .omoi) { font-size: 17px; line-height: 1.6; } #mio .nkami :is(.mquiz, .omoi) .t.it { --w: 21px; } #mio .nkami :is(.mquiz, .omoi) .yjo { font-size: 16px; } }
+@media (orientation: portrait) and (max-height: 800px) { html.rot #mio .nkami :is(.mquiz, .omoi) { font-size: 17px; line-height: 1.6; } html.rot #mio .nkami :is(.mquiz, .omoi) .t.it { --w: 21px; } }
 /* 縦に持って横に回った小さい端末（ザンのページ）：すぐ上の、横の小さい画面と同じ形 */
 @media (orientation: portrait) and (max-height: 800px) {
   /* 横が短い時は、ミオを細くして、紙を広く取る */

@@ -1,0 +1,13 @@
+{
+  "han": 1,
+  "id": "mukai",
+  "na": "向かいの席（席を待つツバメ）",
+  "yusen": 4,
+  "itsu": { "haizen": "kawari", "nankai": 6 },
+  "nagasa": 7000,
+  "haikei": {
+    "fusagu": true, "ippai": true, "koma": [{ "e": "mukai_seki.webp" }],
+    "yoko": { "zurasu": -8, "semai": { "zurasu": -16.5 }, "nokosu": [17, 5, 45, 97] },
+    "tate": { "takasa": 59, "mannaka": 25, "nokosu": [18, 5, 37, 64] }
+  }
+}

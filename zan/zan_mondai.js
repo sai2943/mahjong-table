@@ -43,8 +43,8 @@ function monSa(q, h) { const v = q.sa[monNorm(h)]; return v === undefined ? '計
 function monLoad() { try { const v = JSON.parse(localStorage.getItem(MON_KEY) || 'null'); return v && v.han === Mon.D.han && v.kumi && typeof v.kumi === 'object' ? v : { han: Mon.D.han, kumi: {} }; } catch (e) { return { han: Mon.D.han, kumi: {} }; } }
 function monSave(k, picks) { const v = monLoad(); v.kumi[k] = picks; try { localStorage.setItem(MON_KEY, JSON.stringify(v)); } catch (e) {   } }
 // 押し続けの守り：画面が替わった後 MON_MAMORI の間は押せない。その間に押されたら、そこから数え直す（指を止めるまで先へ進まない）
-function monMatsu() { Mon.lock = performance.now() + MON_MAMORI; }
-function monGuard(e) { if (performance.now() < Mon.lock) { monMatsu(); if (e.type === 'click') { e.stopPropagation(); e.preventDefault(); } } }
+function monMatsu() { Mon.kae = performance.now(); Mon.lock = Mon.kae + MON_MAMORI; }
+function monGuard(e) { if (e.type === 'pointerdown') Mon.oshi = performance.now(); if (performance.now() < Mon.lock || (e.type === 'click' && e.detail && Mon.oshi <= Mon.kae)) { monMatsu(); if (e.type === 'click') { e.stopPropagation(); e.preventDefault(); } } }
 function monBtn(text, cls, go) { const b = el('button', 'monbtn ' + cls, text); b.type = 'button'; b.addEventListener('click', go); return b; }
 function monBoot() {
   Object.assign(G, { sid: 'mondai', handNo: 1, human: 0, hint: false, oadv: false, speed: 0, pol: [150, 150, 150], inHand: false, hold: -1 });
@@ -61,20 +61,36 @@ function monBoot() {
 }
 // 一覧が画面より長い時だけ、下の縁に「続きは下に」を出す（押す物ではない。押下は下の札へ通る）。送った所は覚えて、組を解いて戻った時に続きから見せる
 function monSue() { const p = $('monp'); if (Mon.page === 'list' && p.clientHeight) Mon.okuri = p.scrollTop; p.classList.toggle('tsuzuki', p.scrollHeight - p.clientHeight - p.scrollTop > 8); }
-function monMenu() { monList(); }   // 右上のボタン。途中の組は残さず、一覧へ戻る
+function monMenu() { if (Mon.page === 'ask' || Mon.page === 'ans') monKumi(); else monList(); }   // 右上のボタン。途中の組は残さず、一覧へ戻る
 function monPage(cls, label) { const p = $('monp'); p.className = 'panel on ' + cls; p.setAttribute('aria-label', label); p.replaceChildren(); p.scrollTop = 0; document.querySelector('.app').inert = true; monMatsu(); return p; }
+// 「習う」の一覧と、点差の問題集の組。教本の章と同じ紙に並べる。章の所だけが動き、問題集の入口はいつも下に見えている
+function monKami(page, dai, migi, modoru) {
+  Mon.page = page; const m = kyoKami(), box = $('miobody'); if (!$('mioshita')) monMae(m); $('monp').classList.remove('on'); document.querySelector('.app').inert = true;
+  m.classList.add('on'); m.dataset.zan = page; m.setAttribute('aria-label', dai); $('miodai').textContent = dai; $('miono').textContent = migi; m.querySelector('.nmodoru').textContent = modoru;
+  box.replaceChildren(); box.scrollTop = 0; kyoKao('mio'); setTimeout(kyoTsuzuki, 0); monMatsu(); return box;
+}
+// 教本の部品だけが前の版の時（公開の直後に起きる）：足りない下の段と、戻る釦の行き先を、ここで足す
+function monMae(m) {
+  const s = el('div', 'zshita'), o = m.querySelector('.nmodoru'), n = o.cloneNode(true), hiraku = kyoOpen; s.id = 'mioshita'; $('miohon').append(s);
+  n.addEventListener('click', () => (Mon.page === 'list' ? zanGo(false) : monList())); o.replaceWith(n);
+  kyoOpen = (i) => { hiraku(i); m.dataset.zan = 'sho'; n.textContent = 'ザンの一覧へ'; s.replaceChildren(); monMatsu(); };
+}
 function monList() {
-  Mon.page = 'list'; const p = monPage('monl', 'ザンを習う'), v = monLoad(), D = Mon.D;
-  const h = el('div', 'monh'); h.append(el('h2', '', 'ザンを習う'), monBtn('受付へ', 'sub', () => zanGo(false)));
-  const g = el('div', 'mong');
+  if (typeof kyoKami !== 'function') { const s = el('script'); s.src = 'zan_kyohon.js?' + Date.now(); s.onload = () => { if (typeof kyoKami === 'function') monList(); }; s.onerror = () => zanGo(false); document.head.appendChild(s); return; }   // 教本を読めなかった時は、もう1回だけ読む
+  const box = monKami('list', 'ザンの教本', `全${KYO.sho.length}章`, '受付へ'), D = Mon.D;
+  box.append(kyoCards());
+  if (window.NOTE && NOTE.kazu) { const n = monBtn('', 'nchou', () => NOTE.hiraku('ザン')), w = el('div', 'nfutaz'); n.append(el('b', '', 'ミオのノート'), el('span', '', `全${NOTE.kazu}ページ　${NOTE.hi}まで`)); w.append(n); box.append(w); }   // ザンのいちばん新しいページから開く
+  const b = monBtn('', 'zmon', monKumi); b.append(el('b', '', '点差の問題集'), el('span', '', `${D.kumi.length}組・${D.kumi.reduce((a, k) => a + k.toi.length, 0)}問`)); const g = typeof gonCard === 'function' && Gon.D ? [gonCard()] : []; g.forEach((x) => x.addEventListener('click', () => $('mio').classList.remove('on'), true)); $('mioshita').replaceChildren(...g, b);
+}
+function monKumi() {
+  const box = monKami('kumi', '点差の問題集', `全${Mon.D.kumi.length}組`, 'ザンの一覧へ'), v = monLoad(), D = Mon.D, g = el('div', 'zkumi');
   D.kumi.forEach((k, i) => {
-    const a = v.kumi[i], n = a ? k.toi.filter((q, j) => monOk(q, a[j])).length : 0, b = monBtn('', 'card' + (a ? ' done' : ''), () => monStart(i));
+    const a = v.kumi[i], n = a ? k.toi.filter((q, j) => monOk(q, a[j])).length : 0, b = monBtn('', 'zfuda' + (a ? ' done' : ''), () => monStart(i));
     b.append(el('b', '', `${i + 1}組`), el('span', '', a ? `2問中 ${n}問正解` : 'まだ')); g.appendChild(b);
   });
-  p.append(h, ...(typeof kyoCards === 'function' ? [el('h3', 'monmi', '教本'), kyoCards()] : []), el('h3', 'monmi', '点差の問題集'), el('p', 'monlead', '同じ手、同じ河で、持ち点だけが違う2問を続けて解きます。切る牌が替わる組と、替わらない組があります。'), g, el('p', 'monnote', D.kotowari));
-  p.scrollTop = Mon.okuri || 0; monSue();
+  box.append(el('p', 'zhito', '同じ手、同じ河で、持ち点だけが違う2問を続けて解きます。切る牌が替わる組と、替わらない組があります。'), g, el('p', 'small', D.kotowari)); $('mioshita').replaceChildren();
 }
-function monStart(i) { Mon.k = i; Mon.picks = []; monAsk(0); }
+function monStart(i) { $('mio').classList.remove('on'); Mon.k = i; Mon.picks = []; monAsk(0); }
 function monAsk(j) {
   Mon.j = j; Mon.page = 'ask';
   $('monp').classList.remove('on'); document.querySelector('.app').inert = false;
@@ -137,7 +153,8 @@ function monComp() {
     c.append(el('h3', '', `${j + 1}問目`), t, r, el('p', '', q.riyu)); g.appendChild(c);
   });
   const f = el('div', 'monf'), last = Mon.k + 1 >= Mon.D.kumi.length;
-  f.append(monBtn('一覧へ', 'sub', monList), monBtn('この組をもう一度', 'sub', () => monStart(Mon.k)));
+  f.append(monBtn('一覧へ', 'sub', monKumi), monBtn('この組をもう一度', 'sub', () => monStart(Mon.k)));
   if (!last) f.append(monBtn('次の組へ', 'main', () => monStart(Mon.k + 1)));
   h.appendChild(f); p.append(h, el('p', 'monm', k.matome), g);
 }
+// 見た目の版 1.06.321

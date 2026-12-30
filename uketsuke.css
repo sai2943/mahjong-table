@@ -239,3 +239,14 @@
   #menu .stg .sxr:has(.sg) { flex-wrap: nowrap; } #menu .stg .sxr:not(.dan):not(#otokau) .sg { width: max(54%, 192px); } .stg select { width: 58%; max-width: 58%; }
 }
 @media (prefers-reduced-motion: reduce) { .rbhi { animation: none; } }
+
+/* ザンの席に座っている二人の顔（押すと「今夜の顔ぶれ」）。「卓を替える」の上の、空いた所に置く */
+.rbkao { box-sizing: border-box; display: flex; justify-content: center; gap: clamp(8px, 1.6vw, 18px); min-height: 44px; } .rbza .rbkae:has(.rbkao) { gap: 5px; }
+#lobby .rbkae button.rbkao { height: auto; border: 0; align-items: flex-start; letter-spacing: 0; } .rbkao > span { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.rbkao i { position: relative; display: block; width: clamp(38px, 4.6vw, 46px); aspect-ratio: 1; border-radius: 50%; overflow: hidden; border: 2px solid #d8b27a; background: #16293a; box-sizing: border-box; } .rbkao img { position: absolute; height: auto; max-width: none; } .rbkao small { font: 600 13px/1.25 var(--serif); letter-spacing: .02em; color: #ffe9c9; }
+/* 戻る釦は、どの画面でも左上（習う・振り返ると同じ場所）。右上は、卓へ進む釦だけ */
+#menu.stari .stkami { padding-right: 137px; }
+#menu.stari[data-tab="set"] > .foot { inset: 0; display: block; pointer-events: none; } #menu.stari[data-tab="set"] > .foot :is(#tolobby, #menuclose) { position: absolute; top: max(8px, var(--sat)); pointer-events: auto; }
+#menu.stari[data-tab="set"] > .foot #tolobby { left: max(15px, var(--sal)); text-shadow: 0 1px 3px #05080e, 0 2px 6px #05080e; background: linear-gradient(90deg, transparent, #0b1217b0 22%, #0b1217a6 80%, transparent); } #menu.stari[data-tab="set"] > .foot #tolobby::before { content: none; } #menu.stari[data-tab="set"] > .foot #menuclose { right: max(var(--sar), var(--pad)); }
+@media (min-width: 860px) and (min-aspect-ratio: 192/100) { #menu.stari[data-tab="set"] > .foot #tolobby { left: max(68px, var(--sal)); } }
+@media (orientation: portrait) { #menu.stari[data-tab="set"] > .foot #menuclose { top: min(44vh, 101vw); right: max(15px, var(--sar)); } }

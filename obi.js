@@ -22,6 +22,15 @@ window.OBI = (() => {
   }
   // 受け渡し：顔・矢印・枚数。矢印は、出す人の札から、もらう人の札へ引く
   const NS = 'http://www.w3.org/2000/svg';
+  // 役満の「薄に月」：役の段の左に、満月と薄。初めて見せる時だけ、月が昇り、手牌の下を光が一度通る（1.6秒）。放っておくか、押せばいつでも次の段へ進む
+  let tsukiMita = '';
+  const susuki = (e) => { if (e.classList.contains('usu')) return; const z = el('div', 'usz'), m = el('img', 'usm'), k = el('img', 'usk'); z.setAttribute('aria-hidden', 'true'); m.src = 'tsuki_akarui.webp'; k.src = 'makie_susuki.webp'; m.alt = k.alt = ''; z.append(el('i', 'ush'), m, el('i', 'usg'), el('i', 'usg b'), k); [[14, 58], [22, 20], [30, 74], [70, 12], [80, 30], [88, 56], [93, 22]].forEach(([x, y], i) => { const c = el('i', 'usc'); c.style.cssText = `left:${x}%;top:${y}%;--t:${1 + i * 5 % 4 * .4}px`; z.append(c); }); e.prepend(z); e.classList.add('usu'); };
+  function noboru(s, e) { if (tsukiMita === fyKagi() || shizuka()) return false; tsukiMita = fyKagi(); const h = s.querySelector('.rhand'); e.classList.add('noboru'); if (h && e.classList.contains('me')) h.classList.add('ushikari'); setTimeout(() => { e.classList.remove('noboru'); if (h) h.classList.remove('ushikari'); }, 1700); return true; }
+  // 数え役満の「穂を渡る灯」：役満と読み上げた時（裏をめくる役なら、めくった後）に、役の段の右下の穂を、光が一度だけ渡る（1.08秒）。それより前には何も置かない。月は出さない（本役満だけの物）
+  function akari(e, ugoku) {
+    let z = e.querySelector('.hoz'); if (!z) { z = el('div', 'hoz'); z.setAttribute('aria-hidden', 'true'); ['hok', 'hol'].forEach((c) => { const g = el('img', c); g.src = 'makie_susuki.webp'; g.alt = ''; z.append(g); }); e.append(z); }
+    if (!ugoku || tsukiMita === fyKagi() || shizuka()) return; tsukiMita = fyKagi(); z.classList.add('wataru'); setTimeout(() => z.classList.remove('wataru'), 1150);
+  }
   function yajirushi(box) {
     box.querySelectorAll('.obya, .obyn').forEach((e) => e.remove()); if (!box.offsetWidth) return;
     const g = document.createElementNS(NS, 'svg'); g.setAttribute('class', 'obya'); g.setAttribute('width', box.clientWidth); g.setAttribute('height', box.clientHeight); g.setAttribute('aria-hidden', 'true'); box.append(g);
@@ -46,7 +55,7 @@ window.OBI = (() => {
   const matsu = (ms) => new Promise((r) => { const a = ima; const t = ms === Infinity ? 0 : setTimeout(() => a.nuke('jikan'), ms); a.nuke = (w) => { clearTimeout(t); a.nuke = () => {}; r(w); }; });
   function oboeru(i, m) { const k = fyKagi(); oboe = { k, i, m: Math.max(m, oboe.k === k ? oboe.m : 0), te: ima.te }; }
   function dasu(i, hajime) {   // i の段を見せる。hajime＝初めて見せる（動きを付ける）
-    const { s, D } = ima, q = D[i]; ima.i = i; oboeru(i, q.id === 'sai' ? i + 1 : i); ima.uke = Date.now() + 350; D.forEach((x, k) => x.e.classList.toggle('on', k === i)); q.e.classList.toggle('ima', !!hajime);
+    const { s, D } = ima, q = D[i], h = s.querySelector('.rhand.ushikari'); ima.i = i; if (i) { D[0].e.classList.remove('noboru'); if (h) h.classList.remove('ushikari'); } oboeru(i, q.id === 'sai' ? i + 1 : i); ima.uke = Date.now() + 350; D.forEach((x, k) => x.e.classList.toggle('on', k === i)); q.e.classList.toggle('ima', !!hajime);
     s.querySelector('.obm').disabled = !i; const k = s.querySelector('.obk'); k.replaceChildren(...(q.ashi || [...new Map(D.slice(0, i).filter((x) => x.kei).map((x) => x.kei))].map(([a, v]) => el('span', '', `${a} ${v}枚`))));
     fyBotan();
   }
@@ -57,12 +66,17 @@ window.OBI = (() => {
   }
   // 帯を初めから（または、続きから）見せる
   async function hajimeru(s, seq) {
-    const D = s.obi, kagi = fyKagi(), n = D.length, ym = yamaHyou(s), hy = Math.max(.6, Math.min(1.4, (G.speed || 400) / 400)) * (ym.dai ? 1 : .7), fz = s.querySelector('.wfy'), jibun = fyJibun(s.yama.w), mada = () => !!fz && fz.isConnected;
+    const D = s.obi, kagi = fyKagi(), n = D.length, ym = yamaHyou(s), hy = Math.max(.6, Math.min(1.4, (G.speed || 400) / 400)), fz = s.querySelector('.wfy'), jibun = fyJibun(s.yama.w), mada = () => !!fz && fz.isConnected;
     const mi = new Set(), zenbu = !G.decl || declMita(), tsuzuki = oboe.k === kagi && oboe.te;   // mi＝見せた段、tsuzuki＝戻って見ていた続き
     ima = { s, D, i: 0, te: tsuzuki, kaeru: false, uke: 0, nuke: () => {}, fuyuMae: () => jibun && mada() }; fyMachi = 0; declSkip = false;
     let i = zenbu && !tsuzuki ? n - 1 : oboe.k === kagi ? oboe.i : 0; for (let k = 0; k < (zenbu ? n : oboe.k === kagi ? Math.max(i, oboe.m) : 0); k++) mi.add(k);
-    const ura = () => { s.classList.add('urashown'); D[0].e.classList.add('zen'); fyBotan(); }; if (mi.size) ura();
+    const ym8 = s.yama.w.det.yakuHan.some((x) => x.y >= 29);   // 本役満だけ。数え役満は、このルールでは15回に1回ほど出るので、今までどおり合計の満月だけ
+    const kazoe = !ym8 && s.yama.w.rank >= 5 && !s.yama.w.riinomi && !(s.yama.w.det.rights & 256);
+    D[0].e.classList.toggle('me', !!s.yama.me); if (ym8) { susuki(D[0].e); awaseru(s); } if (ym.sai && window.SAIKI) SAIKI.junbi();
+    const ura = (hajime) => { if (kazoe) akari(D[0].e, hajime); s.classList.add('urashown'); const m = !D[0].e.classList.contains('zen'); D[0].e.classList.add('zen'); if (m) awaseru(s); fyBotan(); }; if (mi.size) ura();
     const iru = () => seq === declSeq && $('sheet').classList.contains('on');
+    // 段の長さ。小さい和了は短くするが、大きさは「その段までに見せた枚数」だけで決める（最後の合計で決めると、めくる前の待ち時間で先が分かる）
+    const nagasa = (i) => D[i].ms * hy * (D[0].ura && !D[0].e.classList.contains('zen') || YAMA.ookisa({ rank: ym.gou.rank, me: ym.me, goukei: D[i].e.kazu ?? [...new Map(D.slice(0, i + 1).filter((x) => x.kei).map((x) => x.kei)).values()].reduce((a, v) => a + v, 0) }) ? 1 : .7);
     for (let osita = ''; ;) {
       const q = D[i], hajime = !mi.has(i);
       if (q.id === 'fuyu' && mada()) {   // 冬をめくる。自分の和了は、めくる前に、押すのを待つ
@@ -71,14 +85,13 @@ window.OBI = (() => {
         fyShimau(); fyMachi = 0; declSkip = false; sheetMamoru();
         if (!s.yama.w.det.fuyuChips) { mi.add(i++); osita = ''; continue; }   // 当たりが無い時は、場面の終わりで見せたので、段は飛ばす（戻れば見られる）
       }
-      if (q.id === 'sai' && hajime && ym.sai) { ima.i = i; fyBotan(); if (!await YAMA.saikoro(s, ym.sai, { iru, tobu: () => false, oku: fyOku, kaku: fyBotan, oto: (z) => { if (window.OTO_ON) OTO.fuyu(z ? 1 : 0); } })) return; sheetMamoru(); sheetEnd = Date.now() + 800; }
-      dasu(i, hajime); mi.add(i); let ms = q.ms * hy, w = '';
+      if (q.id === 'sai' && hajime && ym.sai) { ima.i = i; fyBotan(); if (!await YAMA.saikoro(s, ym.sai, { iru, tobu: () => false, oku: fyOku, kaku: fyBotan, hayai: (G.speed || 400) < 300, oto: (z) => { if (window.OTO_ON) OTO.fuyu(z ? 1 : 0); } })) return; sheetMamoru(); sheetEnd = Date.now() + 800; }
+      dasu(i, hajime); mi.add(i); if (i === n - 1) declOku(); let ms = nagasa(i), w = ''; if (hajime && q.id === 'ten' && ym8) noboru(s, q.e);
       if (hajime) {
-        if (q.id === 'ten' && q.ura) { w = await matsu(ms); if (seq !== declSeq) return; if (w !== 'modoru') { ura(); ima.uke = Date.now() + 350; } } else if (q.id === 'ten') ura();
+        if (q.id === 'ten' && q.ura) { w = await matsu(ms); if (seq !== declSeq) return; if (w !== 'modoru') { ura(true); ima.uke = Date.now() + 350; ms = nagasa(i); } } else if (q.id === 'ten') ura(true); if (q.e.classList.contains('noboru')) ms = Math.max(ms, 1700); if (q.id === 'ten' && kazoe && w !== 'modoru') ms = Math.max(ms, 1150);
         if (q.id === 'gou') { if (window.EN) EN.kekka(true); if (!await kazoeru(q.e, seq)) return; }
         if (q.id === 'uke' && yamaChip !== kagi) { yamaChip = kagi; if (G.decl) YAMA.chip(q.e.querySelector('.rflow'), ...q.e.querySelector('.rflow').yama); }
       }
-      if (i === n - 1) declOku();
       w = osita = await matsu(i === n - 1 || ima.te ? Infinity : ms); if (seq !== declSeq) return;
       if (w === 'modoru') { ima.te = true; if (i) i--; } else if (i < n - 1) i++;
     }

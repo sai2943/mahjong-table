@@ -1,0 +1,17 @@
+/* 南1局・南3局に入った時、局名に1回だけ通す光（annai.js）。色・長さは、ブラウンの「南1局のひと筆」。字の大きさ・位置は変えない */
+/* 濃さと線の長さを数で動かす（重ねる層を増やすと、すぐ下の月の絵の色がわずかに変わったため）。数を動かせない古い端末では、字の色だけが変わる */
+@property --hito-ji { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --hito-sen { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --hito-haba { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+.cmid > b.hitofude {
+  background: linear-gradient(90deg, rgba(255, 216, 135, 0), rgba(255, 216, 135, var(--hito-sen)) 18%, rgba(255, 216, 135, var(--hito-sen)) 82%, rgba(255, 216, 135, 0)) 0 100% / var(--hito-haba) 1.3px no-repeat,
+    radial-gradient(min(61%, 47px) 100% at 50% 100%, rgba(169, 104, 28, var(--hito-ji)), rgba(169, 104, 28, 0)) no-repeat;
+  animation: hitofude 720ms linear var(--hito, 0ms);
+}
+@keyframes hitofude {
+  0% { --hito-ji: 0; --hito-sen: 1; --hito-haba: 0%; }
+  20.8% { color: #ffd887; --hito-ji: .38; }
+  30.5% { --hito-sen: 1; --hito-haba: 100%; }
+  45.8% { color: #ffd887; --hito-ji: .38; --hito-sen: 1; }
+  100% { --hito-ji: 0; --hito-sen: 0; --hito-haba: 100%; }
+}

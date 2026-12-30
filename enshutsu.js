@@ -141,7 +141,7 @@ window.EN = (() => {
       if (katta) return w && w.ippatsu && r === KOKO ? 'surprise' : 'good';
       if (ending && now() < endAt + 600) return p.riichi ? 'riichi' : '';   // 先にアガった人、次に払う人
       if ((S.rtype >= 2 || S.tezumari) && S.loser === i) return 'sad';
-      if (S.wins.length || S.nagashi || S.tezumari) return S.delta[i] < 0 ? (r === KOKO ? 'surprise' : 'think') : '';
+      if (S.wins.length || S.nagashi || S.tezumari) return kaoDelta(i) < 0 ? (r === KOKO ? 'surprise' : 'think') : '';
       return r === KOKO && S.tenpai[i] ? 'think' : '';
     }
     if (p.riichi) return 'riichi';
@@ -156,13 +156,16 @@ window.EN = (() => {
   const E = { 'リーチ': 'riichi', 'オープン': 'riichi', '手詰まり': 'sad', 'ロン': 'cutin', 'ツモ': 'cutin' };
   // 人物と文字が1枚になった絵（koe_rei_riichi.webp など。横4：縦3）。me＝あなた（文字だけの絵、450×294）。
   //   先に読んでおき、読み終えた絵だけを使う。まだの時・読めない時は、下の組み立て（あなたは文字）で出す
-  const GO = { 'リーチ': 'riichi', 'オープン': 'open', 'オープンリーチ': 'open', 'ポン': 'pon', 'カン': 'kan', 'ロン': 'ron', 'ツモ': 'tsumo' };
+  const GO = { 'リーチ': 'riichi', 'オープン': 'open', 'オープンリーチ': 'open', 'ポン': 'pon', 'カン': 'kan', 'ロン': 'ron', 'ツモ': 'tsumo', '流し役満': 'nagashi', '手詰まり': 'tezumari' };
+  const MEZURA = { nagashi: 1, tezumari: 1 };   // めったに出ない言葉の絵は、いつもの絵の後から読む
+  let mezuraOk = false, mezuraMatsu = 0;
   const aru = (text) => !!GO[text.replace(/\n/g, '')];   // 絵のある言葉か（ザンと DUO は、絵のある言葉だけを掛け声の絵にする）
   const ICHI = {};   // 'rei_riichi' など → { x：絵, ok：読み終えた }
   function yomu() {
     if (!mode()) return;   // 「なし」では絵を出さない
+    if (!mezuraMatsu) mezuraMatsu = setTimeout(() => { mezuraOk = true; yomu(); }, 6000);
     ['rei', 'koko', 'me'].forEach((w) => new Set(Object.values(GO)).forEach((g) => {
-      const k = w + '_' + g; if (ICHI[k]) return;
+      const k = w + '_' + g; if (ICHI[k] || (MEZURA[g] && !mezuraOk)) return;
       const x = new Image(), o = ICHI[k] = { x, ok: false };
       x.alt = ''; x.draggable = false; x.src = artSrc({ src: `${NE}koe_${k}.webp` });
       x.decode().then(() => { o.ok = true; }, () => { delete ICHI[k]; });   // 読めなかった絵は、次の掛け声の時にもう一度読んでみる

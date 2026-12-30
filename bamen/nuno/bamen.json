@@ -1,0 +1,13 @@
+{
+  "han": 1,
+  "id": "nuno",
+  "na": "布を替えて",
+  "yusen": 3,
+  "itsu": { "haizen": "kawari", "nankai": 3 },
+  "nagasa": 7000,
+  "haikei": {
+    "fusagu": true, "koma": [{ "e": "nuno_awase.webp" }],
+    "yoko": { "haba": 61, "zurasu": -6, "semai": { "haba": 57, "zurasu": -8 }, "nokosu": [12, 6, 89, 80] },
+    "tate": { "takasa": 59, "mannaka": 15, "nokosu": [12, 7, 33, 68] }
+  }
+}

@@ -31,4 +31,6 @@ html.land .callout.seki.seki.pull.mini { width: 24px; height: 26px; font-size: 1
 .koe.ari:not(.ji):not(.mini) .n2 { --z: calc(56px * var(--k)); } .koe.ari:not(.ji):not(.mini) .n2 i { right: calc((3px + var(--i) * 10px) * var(--k)); top: calc((8px + var(--i) * 48px) * var(--k)); }
 .koe.ari:not(.ji):not(.mini) .n3 { --z: calc(50px * var(--k)); } .koe.ari:not(.ji):not(.mini) .n3 i { left: calc((4px + var(--i) * 45px) * var(--k)); top: calc((64px - var(--i) * 5px) * var(--k)); }
 .koe.ari:not(.ji):not(.mini) .n4 { --z: calc(40px * var(--k)); } .koe.ari:not(.ji):not(.mini) .n4 i { left: calc((4px + var(--i) * 35px) * var(--k)); top: calc((74px - var(--i) * 3px) * var(--k)); }
+/* 「流局」：横の画面の .table .mid（卓の段。枠を持たない）と名前が重なり、左上の隅に字だけ出ていた */
+.table .callout.mid { display: block; }
 @media (prefers-reduced-motion: reduce) { html.land .callout.seki.seki.pull, .callout.koe.koe.koe, .moji { animation: none; } }

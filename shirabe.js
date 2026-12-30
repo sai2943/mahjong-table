@@ -22,6 +22,7 @@ function sbAwase() {
     }); });
     ima.forEach((y, i) => { if (!aru.has(i) && !mae.has(i)) (typeof jibunNo !== 'function' || jibunNo(y.sid) ? SB : SBH)[k].push(y); });
   });
+  sbRaw = raw;
 }
 function sbSave() {
   sbKakenai = false;
@@ -151,6 +152,7 @@ function sbTsukuru(rec, K, a, b, q) {   // 調べる物を作るだけ（場面�
 // 終わった局の印を、調べる物へ移す
 const sbTori = (m) => !(Date.now() - Date.parse(m.t) < 864e5);   // 記録の無い局の印を、捨ててよいか（別のタブで、いま打っている局かもしれない）
 function sbUtsusu() {
+  try { sbAwase(); } catch (e) { /* 読めない控えとは合わせない */ }   // 印に触る前に合わせる（別のタブで外した印を、済みにして戻さない）
   let ch = false;
   for (const m of SB.M.filter((x) => !x.done)) {
     const rec = sbRec(m);

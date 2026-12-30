@@ -1,0 +1,11 @@
+{
+  "han": 1,
+  "id": "mio-note",
+  "na": "ミオのノートが開いている",
+  "yusen": 5,
+  "itsu": { "note": [] },
+  "nagasa": 0,
+  "mono": [
+    { "e": "note.png", "dai": "akari", "hira": 0.64, "osu": "note", "yomi": "ミオのノートを開く", "fuda": "ミオのノート" }
+  ]
+}

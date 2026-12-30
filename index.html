@@ -348,7 +348,7 @@ body.review .ficon { top: 26px; }
 /* 縦の流局：釦が1段に入らない時は2段にし、「次の局へ」を下の段の幅いっぱいに置く */
 @media (orientation: portrait) { #sheet.res .foot .rbtns:not(:has(> .rnext:nth-child(-n+4))):has(> .rnext) { flex-wrap: wrap; } #sheet.res .foot .rbtns > .rnext:nth-child(n+5) { flex-basis: 100%; } #sheet.res .foot .rbtns:has(> .rnext:nth-child(n+5)) > :not(.rnext) { flex: 1 1 auto; padding: 0 3px; } #sheet.res:not(.pay):has(> .foot .rnext:nth-child(n+5)) .inner { margin-bottom: calc(112px + var(--sab)); } }
 @media (orientation: portrait) and (max-width: 409px) { #sheet.res .foot .rbtns:has(> .rnext:nth-child(n+5)) > :not(.rnext) { font-size: 12.5px; } }
-@media (orientation: portrait) and (max-width: 389px) { #sheet.res:not(.pay) .foot .rbtns:has(> .rnext:nth-child(4)) { flex-wrap: wrap; } #sheet.res:not(.pay) .foot .rbtns > .rnext:nth-child(4) { flex-basis: 100%; } #sheet.res:not(.pay):has(> .foot .rnext:nth-child(4)) .inner { margin-bottom: calc(112px + var(--sab)); } }
+@media (orientation: portrait) and (max-width: 389px) { #sheet.res .foot .rbtns:has(> .rnext:nth-child(4)) { flex-wrap: wrap; } #sheet.res .foot .rbtns > .rnext:nth-child(4) { flex-basis: 100%; } #sheet.res .foot .rbtns:has(> .rnext:nth-child(4)) > :not(.rnext) { flex: 1 1 auto; } #sheet.res:has(> .foot .rnext:nth-child(4)) .inner { margin-bottom: calc(112px + var(--sab)); } }
 .rbtns .act.big { min-height: 46px; font-size: 14px; white-space: nowrap; padding: 0 8px; }
 .rbtns .act.peek { flex: 0 0 auto; width: auto; padding: 0 12px; border-radius: 10px; background: rgba(0, 0, 0, .25); border: 1px solid rgba(255, 255, 255, .25); color: var(--ink); }
 .rbtns .act.pass { flex: 0 0 auto; width: auto; background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .22); color: var(--ink); }
@@ -1349,8 +1349,14 @@ html.land.pai #bandL > .ibox { margin-top: 0; }
 /* 対局中のボタン：高さ 43px、2つ並ぶ時は同じ幅。3段になる時と、自分の河の3段めが伸びて2段になる時だけ、下家の河に届かないように低くする */
 html.land.pai body:not(.review) #bandR { margin: 0 -2px; }
 html.land.pai body:not(.review) #bandR #actr { margin: 0; display: flex; flex-wrap: wrap-reverse; justify-content: flex-start; gap: 5px; width: 100%; } html.land.pai body:not(.review) #bandR #actr > .act { flex: 1 1 40%; min-width: max-content; min-height: 43px; padding: 0; border-radius: 16px; font-size: min(15px, calc(var(--rw) * .5)); white-space: nowrap; }
+html:not(.land) #actr:has(> .suru:nth-child(3)) > :nth-child(2) { order: -1; } html:not(.land) body.land #actr#actr:has(> .suru:nth-child(3)) > :nth-child(2) { order: 1; flex: 1 0 100%; }   /* 前の並びの横は上の段へ。 縦の画面：カンを左の端へ。いつも「ポン」のある所に、カンが来ないように */
 html.land.pai #bandR #actr:has(> .suru:nth-child(3)) > :nth-child(2) { order: 1; }   /* ポン・カン・スルーの3つの時、カンを上へ。いつも「スルー」のある所に、カンが来ないように */
 html.land.pai body:not(.review) #bandR #actr:has(> :nth-child(5)), html.land.pai body:not(.review) #table.r3ex #actr:has(> :nth-child(3)) { gap: 4px; } html.land.pai body:not(.review) #bandR #actr:has(> :nth-child(5)) > .act, html.land.pai body:not(.review) #table.r3ex #actr:has(> :nth-child(3)) > .act { min-height: 36px; }
+html.land.pai body:not(.review) #table.r3ex #bandR #actr:has(> .suru) > .act { min-height: 36px; }   /* 自分の河が長い時も、「スルー」の大きさと場所を、ポンだけの時と同じに */
+/* 自分の番のカン：いつも「スルー」のある所に出さない。横の画面は上の段（自分の河が長い時は左）、縦の画面は「スルー」の左 */
+html.land.pai body:not(.review) #table:not(.r3ex) #bandR #actr:not(:has(> .suru)) > .kan { order: 1; } html.land.pai body:not(.review) #table:not(.r3ex) #bandR #actr:not(:has(> .suru)) > .act:not(.kan) + .kan:last-child { flex-basis: 100%; } html.land.pai body:not(.review) #table:not(.r3ex) #bandR #actr:not(:has(> :not(.kan))) > .kan { margin-bottom: 48px; }
+html.land.pai body:not(.review) #table.r3ex #bandR #actr:not(:has(> :not(.kan))) { width: calc(50% - 2.5px); } html.land.pai body:not(.review) #table.r3ex #bandR #actr:not(:has(> :not(.kan))) > .kan { flex: 1 1 100%; min-width: 0; font-size: min(13px, calc(var(--rw) * .43)); letter-spacing: -.03em; } html.land.pai body:not(.review) #table.r3ex #bandR #actr:not(:has(> .suru, > .nagai)) > .act:not(.kan) + .kan:nth-child(2):last-child { order: -1; } html.land.pai body:not(.review) #bandR #actr:has(> .nagai) > .kan { order: 1; flex-basis: 100%; }
+html:not(.land) body:not(.review) #actr:not(:has(> .suru)) > .kan { order: -1; } html:not(.land) body:not(.review) #actr:not(:has(> :not(.kan))) { margin-right: 99px; }
 html.land.pai body:not(.review) #table.r3ex #actr:has(> .nagai) > .act { font-size: min(13px, calc(var(--rw) * .43)); }   /* 「カンせず切る」は、1段に収める */
 /* 縦の並び・小さい横の画面（前の卓） */
 body:not(.land):not(.review) #actions { min-height: 54px; }   /* ボタンの有る無しで、手牌が上下しないように */
@@ -1440,9 +1446,10 @@ html.land.pai #hand > .tilebtn.sel { transform: none; bottom: 9px; }
 #tsw :is(b, i, em, u) { font-style: normal; text-decoration: none; }
 #tsw b { width: 19px; text-align: center; font-size: 16px; font-weight: 700; color: #f3dc9a; }
 #tsw em { font-size: 13px; }
-#tsw .tsk { position: relative; z-index: 0; height: 44px; width: 96px; gap: 4px; justify-content: center; }
+#tsw .tsk { position: relative; z-index: 0; height: 44px; width: 96px; gap: 2px; justify-content: center; }
 #tsw .tsk::before { content: ''; position: absolute; z-index: -1; inset: 5px 0; border-radius: 17px; background: #0b1620; border: 1px solid rgba(214, 190, 130, .28); }   /* 見た目は 34px、押せるのは 44px */
 #tsw .tsk i { font-size: 11px; color: #d8c896; }
+#tsw .tsk b { width: 17px; } #tsw .tsk .tsr { color: #dfe5e8; } #tsw .tsk .tsr.mada { opacity: .35; }
 #tsw .tsk b.off { color: #7b8994; text-decoration: line-through; text-decoration-thickness: 1.5px; }
 #tsw:not(.open) :is(.tsu, .tsb, .tsk em), #tsw.open .tsk :is(b, i) { display: none; }
 /* 「たたむ」は、畳んだ札と同じ場所に、右と下へ少し広く置く（札のどこを続けて押しても、「1手戻す」や切り替えに当たらない） */
@@ -1474,7 +1481,8 @@ html.land:not(.pai) .land:not(.review) .ibox > #info { height: calc(100% - min(2
 html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.open { top: 4px; }   /* 新しい並びは左上、上の帯のすぐ下 */
 html.land.pai #tsw.rest { left: calc(var(--EC, 36px) + 12px); }   /* 局の終わりは、開いた左の席の手牌（伏せた牌より太い）を避ける */
 </style>
-<link rel="stylesheet" href="kaisetsu.css?v=1.06.311-202612300922">
+<link rel="stylesheet" href="bamen.css?v=1.06.379-202612301949">
+<link rel="stylesheet" href="kaisetsu.css?v=1.06.379-202612301949">
 <style>#kai { --vw: 100vw; --vh: 100dvh; } #info .rvw { display: inline-block; } #info .rvw, #info .rvev { text-indent: 0; }</style>
 <style>
 /* 詳しく調べる：対局中の印は、切り替えの札の隣。打牌・リーチのボタンからは離す */
@@ -1518,15 +1526,17 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
 .rmid.art > .ensay { grid-area: art; align-self: start; justify-self: center; justify-content: center; margin-top: 126px; height: min(200px, calc(100% - 130px)); max-width: 86px; padding: 8px 5px; writing-mode: vertical-rl; } .rmid.art > .ensay .tx { max-height: 100%; word-break: keep-all; line-break: strict; text-wrap: balance; }
 @media (prefers-reduced-motion: reduce) { .ensay { animation: none; } }
 </style>
-<link rel="stylesheet" href="koe.css?v=1.06.311-202612300922">
-<link rel="stylesheet" href="uketsuke.css?v=1.06.311-202612300922">
-<link rel="stylesheet" href="kekka.css?v=1.06.311-202612300922">
-<link rel="stylesheet" href="yamaba.css?v=1.06.311-202612300922">
-<link rel="stylesheet" href="obi.css?v=1.06.311-202612300922">
-<link rel="stylesheet" href="taikyoku.css?v=1.06.311-202612300922">
-<link rel="stylesheet" href="choumen.css?v=1.06.311-202612300922">
-<link rel="stylesheet" href="jugyou.css?v=1.06.311-202612300922">
-<link rel="stylesheet" href="narau.css?v=1.06.311-202612300922">
+<link rel="stylesheet" href="koe.css?v=1.06.379-202612301949">
+<link rel="stylesheet" href="uketsuke.css?v=1.06.379-202612301949">
+<link rel="stylesheet" href="kekka.css?v=1.06.379-202612301949">
+<link rel="stylesheet" href="yamaba.css?v=1.06.379-202612301949">
+<link rel="stylesheet" href="obi.css?v=1.06.379-202612301949">
+<link rel="stylesheet" href="taikyoku.css?v=1.06.379-202612301949">
+<link rel="stylesheet" href="choumen.css?v=1.06.379-202612301949">
+<link rel="stylesheet" href="jugyou.css?v=1.06.379-202612301949">
+<link rel="stylesheet" href="narau.css?v=1.06.379-202612301949">
+<link rel="stylesheet" href="note.css?v=1.06.379-202612301949">
+<link rel="stylesheet" href="zanfuri.css?v=1.06.379-202612301949">
 </head>
 <body>
 <div class="app">
@@ -1721,22 +1731,29 @@ window.IRI = (() => {
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=1.06.311-202612300922"></script>
-<script src="mio.js?v=1.06.311-202612300922"></script>
-<script src="engine.js?v=1.06.311-202612300922"></script>
-<script src="backend.js?v=1.06.311-202612300922"></script>
-<script src="zanrobi.js?v=1.06.311-202612300922"></script>
-<script src="oto.js?v=1.06.311-202612300922"></script>
-<script src="yamaba.js?v=1.06.311-202612300922"></script>
-<script src="obi.js?v=1.06.311-202612300922"></script>
-<script src="enshutsu.js?v=1.06.311-202612300922"></script>
-<script src="shirabe.js?v=1.06.311-202612300922"></script>
-<script src="naoshi.js?v=1.06.311-202612300922"></script>
-<script src="ugoku.js?v=1.06.311-202612300922"></script>
-<script src="yobanashi.js?v=1.06.311-202612300922"></script>
-<script src="daihon.js?v=1.06.311-202612300922"></script>
-<script src="jugyou.js?v=1.06.311-202612300922"></script>
-<script src="app.js?v=1.06.311-202612300922"></script>
-<script src="kaisetsu.js?v=1.06.311-202612300922"></script>
+<script src="bamen.js?v=1.06.379-202612301949"></script>
+<script src="chara.js?v=1.06.379-202612301949"></script>
+<script src="mio.js?v=1.06.379-202612301949"></script>
+<script src="engine.js?v=1.06.379-202612301949"></script>
+<script src="backend.js?v=1.06.379-202612301949"></script>
+<script src="zanrobi.js?v=1.06.379-202612301949"></script>
+<script src="oto.js?v=1.06.379-202612301949"></script>
+<script src="saikoro.js?v=1.06.379-202612301949"></script>
+<script src="haipai.js?v=1.06.379-202612301949"></script>
+<script src="yamaba.js?v=1.06.379-202612301949"></script>
+<script src="obi.js?v=1.06.379-202612301949"></script>
+<script src="enshutsu.js?v=1.06.379-202612301949"></script>
+<script src="hiraku.js?v=1.06.379-202612301949"></script>
+<script src="shirabe.js?v=1.06.379-202612301949"></script>
+<script src="naoshi.js?v=1.06.379-202612301949"></script>
+<script src="ugoku.js?v=1.06.379-202612301949"></script>
+<script src="yobanashi.js?v=1.06.379-202612301949"></script>
+<script src="daihon.js?v=1.06.379-202612301949"></script>
+<script src="jugyou.js?v=1.06.379-202612301949"></script>
+<script src="notebun.js?v=1.06.379-202612301949"></script>
+<script src="note.js?v=1.06.379-202612301949"></script>
+<script src="zanfuri.js?v=1.06.379-202612301949"></script>
+<script src="app.js?v=1.06.379-202612301949"></script>
+<script src="kaisetsu.js?v=1.06.379-202612301949"></script>
 </body>
 </html>

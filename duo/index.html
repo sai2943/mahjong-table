@@ -63,7 +63,7 @@ html, body { height: 100%; margin: 0; }
 body { background: var(--felt-deep); color: var(--ink); font-family: var(--font); font-weight: 500; font-size: 13px; line-height: 1.5; -webkit-text-size-adjust: 100%; }
 button, select, textarea { font: inherit; }
 button { touch-action: manipulation; }
-.app, #sheet, #winart, #flash, #lobby, #infobig, #edgeov, button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.app, #sheet, #flash, #lobby, #infobig, #edgeov, button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea { -webkit-user-select: text; user-select: text; }
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
@@ -345,35 +345,7 @@ body.review:not(.land) .ficon .frc.gone { display: none; }
 .bubble { position: absolute; z-index: 7; max-width: 62%; padding: 6px 10px; border-radius: 12px; background: #fff; color: #1f2b26; font-size: 14px; font-weight: 700; line-height: 1.35; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); pointer-events: none; word-break: keep-all; overflow-wrap: anywhere; }
 .bubble.left { left: calc(var(--eh) + 8px); top: 56px; }
 .bubble.right { right: calc(var(--eh) + 8px); top: 56px; }
-#winart { position: fixed; inset: 0; z-index: 30; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(8, 24, 17, .74); }
-#winart.on { display: flex; animation: wafade .25s ease-out; }
-#winart .art { height: min(calc(var(--vh) * .6), 460px); aspect-ratio: var(--ar, .6667); filter: drop-shadow(0 6px 16px rgba(0, 0, 0, .45)); animation: waslide .35s ease-out; }
-#winart .art svg { width: 100%; height: 100%; }
-#winart .say { max-width: 86%; padding: 10px 16px; border-radius: 14px; background: #fff; color: #1f2b26; font-size: 18px; font-weight: 700; text-align: center; border: 3px solid var(--c); }
-#winart .kind { font-size: 34px; font-weight: 800; color: var(--amber); letter-spacing: .08em; text-shadow: 0 2px 8px rgba(0, 0, 0, .5); }
-#winart .who { color: var(--ink); font-size: 13px; }
 @keyframes wafade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes waslide { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { #winart.on, #winart .art { animation: none; } }
-#winart.cut { display: none; overflow: hidden; background: rgba(0, 0, 0, .32); --bh: min(calc(var(--vh) * .38), 330px); }
-#winart.cut.on { display: block; animation: wafade .15s ease-out; }
-#winart.cut .band { position: absolute; left: calc(var(--vw) * -.12); width: calc(var(--vw) * 1.24); top: 50%; height: var(--bh); margin-top: calc(var(--bh) / -2); overflow: hidden;
-  transform: skewY(-6deg); background: linear-gradient(100deg, color-mix(in srgb, var(--c) 70%, #fff) 0%, var(--c) 42%, color-mix(in srgb, var(--c) 55%, #000) 100%);
-  border-top: 4px solid #fff; border-bottom: 4px solid #fff; box-shadow: 0 12px 34px rgba(0, 0, 0, .5); animation: cutband .22s cubic-bezier(.2, .9, .25, 1) both; }
-#winart.cut .lines { position: absolute; inset: 0; background: repeating-linear-gradient(105deg, rgba(255, 255, 255, 0) 0 26px, rgba(255, 255, 255, .17) 26px 30px, rgba(255, 255, 255, 0) 30px 47px, rgba(255, 255, 255, .09) 47px 49px);
-  animation: cutlines .45s linear infinite; }
-#winart.cut .cart { position: absolute; height: calc(var(--bh) * var(--ah, 2.3)); aspect-ratio: var(--ar, .6667); left: calc(var(--vw) * .4 - var(--fx) * var(--ah, 2.3) * var(--ar, .6667) * var(--bh)); top: calc(var(--bh) * (0.07 - var(--fy) * var(--ah, 2.3)));
-  transform: skewY(6deg); filter: drop-shadow(6px 0 0 rgba(255, 255, 255, .55)) drop-shadow(0 8px 14px rgba(0, 0, 0, .35)); animation: cutart .34s cubic-bezier(.2, .9, .25, 1) .05s both; }
-#winart.cut .cart svg { width: 100%; height: 100%; display: block; }
-#winart.cut .ctext { position: absolute; right: calc(var(--vw) * .16 + var(--sar, 0px) + 10px);    top: 50%; transform: translateY(-50%) skewY(6deg); text-align: center; animation: cuttext .3s cubic-bezier(.2, 1.4, .4, 1) .12s both; }
-#winart.cut .ckind { font-size: min(calc(var(--vw) * .18), 120px); line-height: 1; font-weight: 900; color: #fff; letter-spacing: .02em;
-  -webkit-text-stroke: 3px color-mix(in srgb, var(--c) 45%, #000); paint-order: stroke fill; text-shadow: 0 5px 0 color-mix(in srgb, var(--c) 40%, #000), 0 10px 18px rgba(0, 0, 0, .45); }
-#winart.cut .cwho { margin-top: 6px; display: inline-block; padding: 2px 12px; border-radius: 999px; background: rgba(0, 0, 0, .35); color: #fff; font-size: 14px; font-weight: 700; letter-spacing: .1em; }
-@keyframes cutband { from { transform: skewY(-6deg) translateX(105%); } to { transform: skewY(-6deg) translateX(0); } }
-@keyframes cutart { from { transform: skewY(6deg) translateX(-35%); opacity: 0; } to { transform: skewY(6deg) translateX(0); opacity: 1; } }
-@keyframes cuttext { from { transform: translateY(-50%) skewY(6deg) scale(1.9); opacity: 0; } to { transform: translateY(-50%) skewY(6deg) scale(1); opacity: 1; } }
-@keyframes cutlines { from { background-position: 0 0; } to { background-position: -98px 0; } }
-@media (prefers-reduced-motion: reduce) { #winart.cut .band, #winart.cut .cart, #winart.cut .ctext, #winart.cut .lines { animation: none; } }
 #sheet.res { background: radial-gradient(130% 70% at 15% 0%, #23735a 0%, #12503b 45%, #0b3326 100%) fixed; color: var(--ink); }
 #sheet.res .inner { padding: 8px 10px 84px; gap: 6px; }
 #sheet.res .foot { padding: 8px 10px 12px; background: linear-gradient(to top, #0b3326 70%, rgba(11, 51, 38, 0)); }
@@ -927,8 +899,6 @@ body:not(.pset) #psb { display: none; }
   :where(html.land) #sheet.res.one.withart .rpanel { grid-area: mid; margin: 0; align-self: stretch; }
   :where(html.land) #sheet.res.one.withart .rhand { --rsw: min(26px, calc((var(--vw) * .58 - 40px) / 17)); }
   :where(html.land) #sheet.res .rpanel .rpts b { font-size: 40px; }
-  :where(html.land) #winart.cut { --bh: min(calc(var(--vh) * .58), 330px); }
-  :where(html.land) #winart.cut .ckind { font-size: min(calc(var(--vw) * .18), 120px, calc(var(--bh) * .5)); }
 #lobby { z-index: 30; background: radial-gradient(130% 80% at 20% 0%, #23735a 0%, #12503b 50%, #0b3326 100%) fixed; color: var(--ink); }
 #lobby .inner { max-width: 720px; padding-bottom: 24px; }
 .lhead h2 { font-size: 22px; letter-spacing: .04em; }
@@ -1079,7 +1049,6 @@ body:not(.pset) #psb { display: none; }
   :where(html.land) #ask.ansmode .ans-top .ans-title { font-size: 16px; }
   :where(html.land) #ask.ansmode .ans-top { flex-direction: row; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; min-height: 0; max-height: 44px; padding-bottom: 6px; }
   :where(html.land) #ask.ansmode .ans-top .ans-wl { display: none; }
-  :where(html.land) body:has(#winart.on) #actl, :where(html.land) body:has(#winart.on) #actr { visibility: hidden; }
   :where(html.land) #ask.ansmode .ans-hero { grid-area: hero; min-height: 0; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; align-self: start; }
   :where(html.land) #ask.ansmode .ans-hero { align-items: flex-start; }
   :where(html.land) #ask.ansmode .ans-art, :where(html.land) #ask.ansmode .ans-bubble { margin-top: auto; }
@@ -1501,7 +1470,7 @@ html.kon #infobig { background: rgba(6, 14, 22, .8); } html.kon #infobig .ibig {
 html.kon #sheet.res, html.kon #lobby { background: radial-gradient(130% 70% at 15% 0%, #1a3044 0%, #152738 45%, #0c1a26 100%) fixed; }
 html.kon.land #sheet.res:not(.one) .rtop { background: #16293b; }
 html.kon .rhand, html.kon .rp { background: rgba(4, 13, 22, .5); } html.kon .rpanel, html.kon .rline, html.kon .rflow, html.kon .rdiff { background: rgba(4, 13, 22, .45); } html.kon .rdora { background: rgba(4, 13, 22, .32); } html.kon .rmore { background: rgba(4, 13, 22, .3); } html.kon .panel h3.rwho2 { background: rgba(4, 13, 22, .55); } html.kon .rmid.art .rpanel { background: linear-gradient(90deg, rgba(4, 13, 22, .2), rgba(4, 13, 22, .6) 22%); }
-html.kon #winart { background: rgba(6, 14, 22, .76); } html.kon .ans-scene, html.kon .mtiles { background: #1c3346; }
+html.kon .ans-scene, html.kon .mtiles { background: #1c3346; }
 html.kon.land .ibox.more::after { background: rgba(16, 32, 46, .94); }
 html.kon #sheet.res .foot { background: linear-gradient(to top, #0c1a26 70%, rgba(12, 26, 38, 0)); }
 html.kon.land .pxn { color: #0c1a26; } html.kon.land #mypull.tightp.tight0 .pxn { background: #0c1a26; color: #ffd76a; }
@@ -1540,6 +1509,12 @@ html.land.pai body:not(.review) #bandR #actr { margin: 0; display: flex; flex-wr
 html.land.pai #bandR #actr:has(> .suru:nth-child(3)) > :nth-child(2) { order: 1; }   /* ポン・カン・スルーの3つの時、カンを上へ。いつも「スルー」のある所に、カンが来ないように */
 html.land.pai body:not(.review) #bandR #actr:has(> :nth-child(5)), html.land.pai body:not(.review) #table.r3ex #actr:has(> :nth-child(3)) { gap: 4px; } html.land.pai body:not(.review) #bandR #actr:has(> :nth-child(5)) > .act, html.land.pai body:not(.review) #table.r3ex #actr:has(> :nth-child(3)) > .act { min-height: 36px; }
 html.land.pai body:not(.review) #table.r3ex #actr:has(> :nth-child(3)) { width: calc(100% + var(--rw) * 2.1); } html.land.pai body:not(.review) #table.r3ex #actr:has(> :nth-child(3)) > .act { flex-basis: 22%; }
+html.land.pai body:not(.review) #table.r3ex #bandR #actr:has(> .suru:nth-child(3)) { gap: 5px; } html.land.pai body:not(.review) #table.r3ex #bandR #actr:has(> .suru:nth-child(3)) > .act { min-height: 43px; } html.land.pai body:not(.review) #table.r3ex #bandR #actr:has(> .suru:nth-child(3)) { flex-wrap: nowrap; --p: calc((100% - var(--rw) * 2.1 - 5px) / 2); } html.land.pai body:not(.review) #table.r3ex #bandR #actr:has(> .suru:nth-child(3)) > :is(:nth-child(1), .suru) { flex: none; width: var(--p); min-width: 0; } html.land.pai body:not(.review) #table.r3ex #bandR #actr:has(> .suru:nth-child(3)) > :nth-child(2) { flex: 1 1 0; min-width: 0; }   /* 自分の河が長い時も、「スルー」の大きさと場所を、ポンだけの時と同じに */
+/* 自分の番のカン：いつも「スルー」のある所に出さない。横の画面は上の段（自分の河が長い時は左）、縦の画面は「スルー」の左 */
+html.land.pai body:not(.review) #table:not(.r3ex) #bandR #actr:not(:has(> .suru)) > .kan { order: 1; } html.land.pai body:not(.review) #table:not(.r3ex) #bandR #actr:not(:has(> .suru)) > .act:not(.kan) + .kan:last-child { flex-basis: 100%; } html.land.pai body:not(.review) #table:not(.r3ex) #bandR #actr:not(:has(> :not(.kan))) > .kan { margin-bottom: 48px; }
+html.land.pai body:not(.review) #table.r3ex #bandR #actr:not(:has(> :not(.kan))) { width: calc(50% - 2.5px); } html.land.pai body:not(.review) #table.r3ex #bandR #actr:not(:has(> :not(.kan))) > .kan { flex: 1 1 100%; min-width: 0; font-size: min(13px, calc(var(--rw) * .43)); letter-spacing: -.03em; } html.land.pai body:not(.review) #table.r3ex #bandR #actr:not(:has(> .suru, > .nagai)) > .act:not(.kan) + .kan:nth-child(2):last-child { order: -1; } html.land.pai body:not(.review) #bandR #actr:has(> .nagai) > .kan { order: 1; flex-basis: 100%; }
+html.land.pai body:not(.review) #table.r3ex #bandR #actr:has(> .act:not(.kan):nth-child(2) + .kan:last-child) { flex-wrap: nowrap; gap: 5px; --p: calc((100% - var(--rw) * 2.1 - 5px) / 2); } html.land.pai body:not(.review) #table.r3ex #bandR #actr:has(> .act:not(.kan):nth-child(2) + .kan:last-child) > .act { flex: none; width: var(--p); min-width: 0; min-height: 43px; letter-spacing: -.04em; } html.land.pai body:not(.review) #table.r3ex #bandR #actr:has(> .act:not(.kan):nth-child(2) + .kan:last-child) > .kan { flex: 1 1 0; width: auto; padding: 0; white-space: normal; line-height: 1.15; font-size: min(12px, calc(var(--rw) * .42)); letter-spacing: -.03em; }
+html:not(.land) body:not(.review) #actr:not(:has(> .suru)) > .kan { order: -1; } html:not(.land) body:not(.review) #actr:not(:has(> :not(.kan))) { margin-right: 99px; }
 html.land.pai body:not(.review) #table.r3ex #actr:has(> .nagai) > .act { font-size: min(13px, calc(var(--rw) * .43)); }
 body:not(.land):not(.review) #actions { min-height: 54px; }
 html:not(.land) body:not(.review) #actr { gap: 7px; margin-bottom: 1px; } html:not(.land) body:not(.review) #actr > .act { min-height: 49px; min-width: 88px; padding: 0 10px; border-radius: 25px; font-size: 17px; white-space: nowrap; }
@@ -1613,9 +1588,10 @@ html.land.pai #hand > .tilebtn.sel { transform: none; bottom: 9px; }
 #tsw :is(b, i, em, u) { font-style: normal; text-decoration: none; }
 #tsw b { width: 19px; text-align: center; font-size: 16px; font-weight: 700; color: #f3dc9a; }
 #tsw em { font-size: 13px; }
-#tsw .tsk { position: relative; z-index: 0; height: 44px; width: 96px; gap: 4px; justify-content: center; }
+#tsw .tsk { position: relative; z-index: 0; height: 44px; width: 96px; gap: 2px; justify-content: center; }
 #tsw .tsk::before { content: ''; position: absolute; z-index: -1; inset: 5px 0; border-radius: 17px; background: #0b1620; border: 1px solid rgba(214, 190, 130, .28); }
 #tsw .tsk i { font-size: 11px; color: #d8c896; }
+#tsw .tsk b { width: 17px; } #tsw .tsk .tsr { color: #dfe5e8; } #tsw .tsk .tsr.mada { opacity: .35; }
 #tsw .tsk b.off { color: #7b8994; text-decoration: line-through; text-decoration-thickness: 1.5px; }
 #tsw:not(.open) :is(.tsu, .tsb, .tsk em), #tsw.open .tsk :is(b, i) { display: none; }
 #tsw.open { display: grid; grid-template-columns: 102px 62px; width: 164px; margin-left: calc(50% - 48px); background: #0b1620; border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(214, 190, 130, .28), 0 4px 14px rgba(0, 0, 0, .35); }
@@ -1631,6 +1607,7 @@ html.land.pai #hand > .tilebtn.sel { transform: none; bottom: 9px; }
 #tsw .on u { background: #3b3523; border-color: #b99c58; } #tsw .on u::after { left: 18px; background: radial-gradient(circle at 42% 38%, #fff6d8, #ecd08a 75%); }
 #tsw button:focus-visible { outline: 2px solid #fff; outline-offset: -3px; border-radius: 10px; }
 #tsw.rest { opacity: .45; }
+html.land.pai #tsw.rest { left: calc(var(--EC, 36px) + 12px); }   /* 局の終わりは、開いた左の席の手牌を避ける */
 html.land #tsw { --rh: clamp(34px, calc(var(--SH) * .097), 44px); position: absolute; z-index: 5; margin: 0; left: calc(var(--EC, 36px) + 2px); bottom: 6px; }
 html.land:not(.pai) #tsw.open :is(.tsk, .tsu) { order: 2; }
 html.land:not(.pai) .land:not(.review) .ibox > #info { height: calc(100% - min(28px, calc(var(--SH) * .066)) - 8px); }
@@ -1651,10 +1628,11 @@ html:not(.land) #duohi .dhr { flex-direction: column; }
 </style>
 <link rel="stylesheet" href="kaisetsu.css?v=duo-af62fa9419">
 <link rel="stylesheet" href="zan_gamen.css?v=duo-bebc37b6fe">
-<link rel="stylesheet" href="../koe.css?v=2e67aa38ff">
+<link rel="stylesheet" href="../koe.css?v=9e9c283620">
+<link rel="stylesheet" href="../annai.css?v=a190f082fd">
 <link rel="stylesheet" href="../kekka.css?v=fbec61225a">
-<link rel="stylesheet" href="../taikyoku.css?v=ef0bd35737">
-<link rel="stylesheet" href="../yamaba_zan.css?v=50b9d85328">
+<link rel="stylesheet" href="../taikyoku.css?v=d2378218c1">
+<link rel="stylesheet" href="../yamaba_zan.css?v=0842a9e481">
 <link rel="stylesheet" href="../komado.css?v=efd7027eac">
 <style>
 
@@ -1844,27 +1822,29 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
   <div class="foot"><button class="act primary big" id="mioclose" type="button">ロビーに戻る</button></div>
 </div>
 <div class="panel" id="yas" role="dialog" aria-label="ひと休み"></div>
-<div id="winart" aria-live="polite"></div>
 <div class="panel" id="prof" role="dialog" aria-label="キャラクター">
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=duo-af62fa9419"></script>
-<script src="engine.js?v=duo-af62fa9419"></script>
+<script src="chara.js?v=duo-3b83976924"></script>
+<script src="engine.js?v=duo-c1fe106f71"></script>
 <script src="backend.js?v=duo-af62fa9419"></script>
 <script src="zanrobi.js?v=duo-af62fa9419"></script>
 <script>window.ZAN_SITE = "../";</script>
 <script src="duo_model.js?v=duo-5c64b8b69c"></script>
 <script src="half.js?v=duo-5c64b8b69c"></script>
-<script src="../yamaba.js?v=7d8ee36679"></script>
+<script src="../haipai.js?v=684dd634cd"></script>
+<script src="../yamaba.js?v=c6ab40315d"></script>
 <script src="../yamaba_zan.js?v=be8609370a"></script>
-<script src="zan_gamen.js?v=duo-c511f4662c"></script>
-<script src="zan.js?v=duo-a27444f15e"></script>
-<script src="../oto.js?v=e8f50bee2f"></script>
-<script src="../enshutsu.js?v=e679f12d91"></script>
-<script src="shirabe.js?v=duo-895ceab731"></script>
-<script src="naoshi.js?v=duo-fadc9b06fb"></script>
-<script src="app.js?v=duo-c29eedc59b"></script>
+<script src="zan_gamen.js?v=duo-dc2d3dc406"></script>
+<script src="zan.js?v=duo-0ee1435554"></script>
+<script src="../oto.js?v=8d414fc99f"></script>
+<script src="../annai.js?v=84253d4298"></script>
+<script src="../enshutsu.js?v=a1166d2a75"></script>
+<script src="../hiraku.js?v=852f672056"></script>
+<script src="shirabe.js?v=duo-84677179e8"></script>
+<script src="naoshi.js?v=duo-e8c1d1bab7"></script>
+<script src="app.js?v=duo-883ec5341c"></script>
 <script src="kaisetsu.js?v=duo-454d8b8a4d"></script>
 </body>
 </html>
