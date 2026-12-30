@@ -114,7 +114,7 @@ function zanBoot() {
   REC_OFF = true;
   let set = null;
   try { set = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch (e) {   }
-  Object.assign(G, { speed: set && Number.isFinite(set.speed) ? set.speed : 400, hint: false, oadv: false, decl: false, pol: [DUO_AITE, DUO_AITE, DUO_AITE], polv: DUO_AITE, human: 0, sid: 'duo', swk: true });
+  Object.assign(G, { speed: set && Number.isFinite(set.speed) ? set.speed : 400, hint: false, oadv: false, decl: false, pol: [DUO_AITE, DUO_AITE, DUO_AITE], polv: DUO_AITE, human: 0, sid: 'duo', swk: false });
   ZH = window.HALVES.create({ ex: new Proxy({}, { get: (_, k) => ex[k] }), store: localStorage, ver: ENGINE_VER, now: () => new Date().toISOString(), rand: () => crypto.getRandomValues(new Uint32Array(1))[0],
     canWrite: () => WRITER, db: () => null, owner: () => '' });
   LOADED = true; swIn = true;
@@ -203,6 +203,7 @@ function zanLoad(resume) {
     handMn: cur.mn, handPol: cur.pol.slice(), undo: 0, hinted: 0, oa: 0, hseen: false, inHand: true, hown: 'n', sid: half.id, hold: resume ? n : -1 });
   curStart = { d: G.dealer, h: G.honba, k: G.kyotaku, pol: cur.pol.slice(), mn: cur.mn };
   heroPolNow = cur.pol[G.human]; pastLoaded = false; PAST_REC = null;
+  if (!resume && !G.swk) G.sw = swBase();   // 「和」「鳴」の切り替えは、局ごとに初めの形へ戻す（五等の startHand と同じ）
   sel = -1; mode = null; myDrawn = -1;
   document.querySelectorAll('.callout, .bubble').forEach((e) => e.remove());
   S = readState();
