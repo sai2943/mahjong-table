@@ -614,7 +614,7 @@ const OTO = ((GAME) => {
   let mamoru = 0;   // 紙をしまった直後の押下は受けない
   function kauFuda() {   // 設定の「買った音」の行
     const d = document.createElement('div'), g = document.createElement('div'), aru = !!kau, on = aru && kau.on, s = shirushi(), nokori = !!s[''] || (dare === undefined ? Object.keys(s).length > 0 : !!s[dare]);
-    const m = kmsg || (on ? '入っています。効果音をこの音で鳴らします' : aru ? '外しています。いつもの音で鳴らします' : NE ? '入れるのは、最初の画面の設定で' : '音の束のファイルを選ぶと、この端末に入ります。ログイン中なら、あなただけが読める場所にも保存し、ほかの端末でも鳴ります');
+    const m = kmsg || (on ? '入っています。効果音をこの音で鳴らします' : aru ? '外しています。いつもの音で鳴らします' : NE ? '入れるのは、最初の画面の設定で' : '買った音のファイルを選ぶと、効果音がその音に替わります。ログイン中は、あなただけが読める場所にも預かり、ほかの端末でも鳴ります');
     const na = aru ? '<small><span class="ore">麻雀の音：</span><span class="ore">ハングリーガイ・</span><span class="ore">ハングリーハヤシ</span></small>' : '';
     d.className = NE ? 'field' : 'sxr' + (aru || nokori ? ' keseru' : ''); d.id = 'otokau';
     d.innerHTML = NE ? `<span>買った音（${m}）${na}</span>` : `<span class="g"><b>買った音</b><small aria-live="polite">${m}</small>${na}</span>`;

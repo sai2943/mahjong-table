@@ -10,10 +10,6 @@ window.EN = (() => {
   const L = {
     1: ['どうぞ。始めましょう。', ''],
     2: ['そろそろ中が来る頃ね。', ''],
-    3: ['リーチ。来るなら、どうぞ。', 'riichi'],
-    4: ['リーチ。覚悟はできて？', 'riichi'],
-    5: ['リーチ。……押してみる？', 'riichi'],
-    6: ['リーチ。……さあ、押してこられる？', 'riichi'],
     7: ['チューリップ。……咲いたわね。', 'good'],
     8: ['追いかけるわ。リーチ。', 'riichi'],
     9: ['オープン。隠す気はないわ。', 'riichi'],
@@ -306,7 +302,7 @@ window.EN = (() => {
   function kouho(x) {
     const rei = x.r === REI, g = [];
     if (x.k === 'open') g.push([rei ? 9 : 31]);
-    if (x.k === 'reach') g.push([...(x.oi ? [rei ? 8 : 30] : []), ...(v.rc[x.r - 1] === 1 ? [rei ? 3 + v.d % 4 : 27 + v.d % 2] : [])]);   // 2回目からは、掛け声だけ
+    if (x.k === 'reach') g.push([...(x.oi ? [rei ? 8 : 30] : []), ...(v.rc[x.r - 1] === 1 ? (rei ? [] : [27 + v.d % 2]) : [])]);   // 2回目からと、レイのリーチは、掛け声だけ
     if (x.k === 'pon' && rei && x.t === CHUN) { g.push([10]); if (v.st === 2 && !v.rep) { v.rep = 1; g.push([37]); } }
     if (x.k === 'pon' && !rei && v.pc[1] === 1) g.push([32]);
     if (x.k === 'pull' && x.t === HARU) {

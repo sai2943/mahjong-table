@@ -1,0 +1,48 @@
+/* ザンの対局を iPhone のアプリの中で開いた時だけの配置（河を大きく）。印（html[data-app]）はアプリが付けるので、Safari では1つも当たらない。
+   見直しの画面と、横850×縦400より小さい画面は、前の配置のまま
+   考え方：盤を横長にして縦を空け、左右の河は盤の下の端より下まで伸ばす。河の外側の帯（--zw）に、顔・抜いた華牌・オープンの待ちを縦に並べる。下の帯は、左が説明、右が釦 */
+@media (min-width: 850px) and (min-height: 400px) and (orientation: landscape) {
+html[data-app].zan.land.pai:not(.rot):not(:has(body.review)) {
+  --rw: calc(var(--SH) * .0878); --rh: calc(var(--rw) * 4 / 3); --TB: 40px; --LW: min(calc((var(--SW) - var(--LN) * 2 - 2px) / 14.4), 50px);
+  --tk: calc(var(--SH) - 46px - var(--LW) * 1.55); --Hc: calc(var(--tk) - var(--rw) * 3.57 - 11px);
+  --zw: calc(var(--SW) / 2 - var(--rw) * 3 - var(--rh) * 5 - 3px); --zx: calc(var(--rh) + 1px); --obi: calc(var(--rw) * 5.97 + 7px);
+
+  .app > .top { --rw: 27.9px; --rh: 37.2px; } .top > .dorabox { margin-left: 17px; } .top > .dorabox .lbl { display: none; }
+  main { justify-content: flex-start; padding-top: 0; } main > .table { flex: none; height: var(--tk); margin-top: 4px; grid-template-rows: var(--Hc) auto; }
+  #riverL, #riverR { grid-row: 1 / 3; align-self: start; } .center { height: var(--Hc); }
+  .edge:is(.left, .right) { top: 0; }
+
+  /* 自分の河が18枚を超えた時は、3段めだけを縮めて6枚分の幅に収める（右の釦に当てない） */
+  #riverM .rrow:nth-child(3):has(> :nth-child(7)) { transform: scale(.845); transform-origin: 0 100%; } #riverM .rrow:nth-child(3):has(> :nth-child(8)) { transform: scale(.74); } #riverM .rrow:nth-child(3):has(> :nth-child(9)) { transform: scale(.66); } #riverM .rrow:nth-child(3):has(> :nth-child(10)) { transform: scale(.59); }
+
+  /* 盤：器は横長、月は丸のまま */
+  .center.ten > .ban::before, .ban > .wa, .ban > svg { left: calc(50% - var(--Hc) / 2); right: auto; width: var(--Hc); } .ban > .cmid > b:first-child, .ban > .cmid .clast { margin-top: 5px !important; } .ban > .cmid .csticks { bottom: 6px !important; }
+
+  /* 河の外側の帯 */
+  .center .ficon:is(.left, .right) { width: var(--zw); } .center .ficon.left { left: calc(var(--rw) * 3 - var(--SW) / 2 + var(--zx)); top: 122px; bottom: auto; } .center .ficon.right { right: calc(var(--rw) * 3 - var(--SW) / 2 + var(--zx)); top: 46px; }
+  #pullL { left: calc(var(--zx) + 2px); bottom: 8px; } #pullR { right: calc(var(--zx) + 2px); top: 0; } #pullR .hnum { right: auto; left: calc(100% + 3px); } :is(#mypull, #pullL) .hnum { right: auto; top: auto; left: 50%; bottom: calc(100% + 1px); transform: translateX(-50%); } .table > #mypull { right: calc(var(--zx) + 6px); bottom: 7px; }
+  #center .cwait { --ww: var(--zw); --wx: calc(var(--rw) * 3 - var(--SW) / 2 + var(--zx)); --wt: 18px; } #center .cwait.left { top: 6px; bottom: auto; } #center .cwait.right, #center .cwait.right:is(.n5, .kawa4) { top: 134px; } #center .cwait:is(.n5, .w9, .kawa4) .t, #center .cwait.right.n5 .t { --w: min(18px, calc((var(--zw) - 3px) / 3)); } #center .cwait.right.kawa4 { --ww: calc(var(--zw) - 3px); }
+
+  /* 下の帯 */
+  #table > #bandL { left: calc(var(--zx) + var(--rh) + 10px); right: calc(50% + var(--rw) * 3 + 6px); top: var(--obi); bottom: 5px; } #table > #bandR, #table.r3ex > #bandR { left: calc(50% + var(--rw) * 3 + 6px); right: calc(var(--zx) + var(--rw) + 11px); top: var(--obi); bottom: 7px; }
+  /* 釦：左からカン・決める釦・「スルー」。3つの場所は、いくつ出ても動かさない */
+  #table#table > #bandR > #actr#actr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row dense; align-items: end; gap: 5px; width: 100%; margin: 0; } #table#table > #bandR > #actr#actr > .act { grid-column: auto; order: 0; width: auto; min-width: 0; min-height: 52px; margin: 0; padding: 0 1px; font-size: 14px; letter-spacing: 0; white-space: normal; line-height: 1.2; }
+  #table#table > #bandR > #actr#actr:not(:has(> :not(.kan):nth-child(3))) > :not(.kan) { grid-column: 2; grid-row: 1; } #table#table > #bandR > #actr#actr:not(:has(> :not(.kan):nth-child(3))) > :not(.kan) ~ :not(.kan) { grid-column: 3; } #table#table > #bandR > #actr#actr > .kan { grid-column: 1; grid-row: 1; font-size: 13px; }
+
+  /* 「ポン・カン・スルー」の時も、ポンは決める釦の場所のまま。カンはカンの場所 */
+  #table#table > #bandR > #actr#actr:has(> .suru:nth-child(3)) > .act.act:nth-child(1) { grid-column: 2; grid-row: 1; }
+  #table#table > #bandR > #actr#actr:has(> .suru:nth-child(3)) > .act.act:nth-child(2) { grid-column: 1; grid-row: 1; }
+  #table#table > #bandR > #actr#actr:has(> .suru:nth-child(3)) > .act.act:nth-child(3) { grid-column: 3; grid-row: 1; }
+
+  /* カンが2つ以上の時だけ、釦を細くして横に並べる */
+  #table#table > #bandR > #actr#actr:has(> .kan ~ .kan) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; } #table#table > #bandR > #actr#actr:has(> .kan ~ .kan) > .act.act.act { grid-column: auto; grid-row: 1; order: 1; font-size: min(11.5px, calc(var(--rw) * .31)); letter-spacing: -.05em; } #table#table > #bandR > #actr#actr:has(> .kan ~ .kan) > .kan.kan.kan { order: 0; }
+  #bandL > .ibox { margin-top: 0; } #info > p { line-height: 1.24; } #info > .t.kikuhai.hoso { --w: 26px; margin-right: 6px; }
+
+  #center .cwait.right.w9 { top: 129px; gap: 1px; } #center .cwait.right.w9 .ws { gap: 1px; }
+
+  #handrow > .jmachi { --jw: calc(var(--rw) * .64); }
+
+  /* 切り替えの札は、上の帯の左へ */
+  #tsw:not(.open) { position: fixed; left: calc(var(--sal) + 1px); top: -2px; }
+}
+}

@@ -134,7 +134,7 @@ window.BAMEN = (() => {
         const s = h.yoko.semai || h.yoko; w.style.cssText = `--haba2:${s.haba}%;--zurasu2:${s.zurasu || 0}%;--haba:${h.yoko.haba}%;--zurasu:${h.yoko.zurasu || 0}%`;
         w.append(...K); art.append(w); if (!hamaru()) { console.warn(`場面を出しません：${kei.id}（この大きさでは、切ってはいけない所が切れる）`); keiHiku(); return; } koma(h, K);
         w.append(...K); art.append(w); koma(h, K);
-        if (kei.kotoba) { const p = E('p', 'rbkoto bmkoto'); p.append(E('b', '', kei.kotoba.dare), E('span', '', kei.kotoba.bun)); box.querySelector('.rbza').append(p); }
+        if (kei.kotoba) { const p = E('p', 'rbkoto bmkoto ' + { レイ: 'rei', ココ: 'koko', ミオ: 'mio' }[kei.kotoba.dare]); p.append(E('b', '', kei.kotoba.dare), E('span', '', kei.kotoba.bun)); box.querySelector('.rbza').append(p); }
         if (yukkuri) void box.offsetWidth; else w.classList.add('sugu');
         box.classList.add('bm'); basho();
       }

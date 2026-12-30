@@ -336,12 +336,13 @@ function sbHirakuLive() {
 const sbRvRec = () => (!rv ? null : rv.src === 'past' ? rv.rec : rv.sbrec || (rv.sbrec = { ...sbNow(), delta: rv.sbdelta }));
 function sbReview(left, right, info) {
   const K = rv.list[rv.pos], kd = rv.kinds[K] || 1, a = rv.decs[K], m = rv.sugs[K], rec = sbRvRec(), tez = tezBa(a, kd);   // 手詰まりの場面は、ミオと比べず、調べもしない
-  const opt = (c) => (S.status === 1 && c < 3000 && S.opts ? S.opts.tiles.find((v) => v.t === c % 1000) : null), line = (who, c) => { const x = opt(c), p = el('p', 'sbr', `${who}：${sbName(c, kd)}`); if (x) p.appendChild(el('small', '', `　${shText(x)}・${ukeText(x, true)}`)); return p; };
+  const opt = (c) => (S.status === 1 && c < 3000 && S.opts ? S.opts.tiles.find((v) => v.t === c % 1000) : null), fuda = (who, t) => { const p = el('div', `sbr ${who === 'ミオ' ? 'bot' : 'me'}`), m = el('span', 'sbte'); String(t).replace('（', '・（').split('・').forEach((q) => { const z = el('span', q.length > 5 ? 'nagai' : ''); q.replace(/。(?=.)|だけ(?=ダマ)/g, '$&|').split('|').forEach((k) => z.appendChild(el('i', '', k))); m.appendChild(z); }); p.append(el('b', '', who), m); return p; }, line = (who, c) => { const x = opt(c), p = fuda(who, sbName(c, kd)); if (x) { const s = el('small'); const u = el('span'); ukeText(x, true).split(/(?=\d+枚)/).forEach((q) => u.appendChild(el('i', '', q))); s.append(el('span', '', shText(x)), u); p.appendChild(s); } return p; }, R = el('div', 'sbrow');
   info.appendChild(el('p', 'ask', `${rv.turn}巡目${S.status === 2 || (S.status === 3 && S.pfrom >= 0) ? `・${seatName(S.pfrom)}の ${tileLabel(S.ptile)}` : S.status >= 3 ? `・ツモ ${tileLabel(S.ptile)}` : ''}${sbMarks(rec).includes(K) ? '　「迷った」の印' : ''}`));
-  if (a === 9999) info.appendChild(el('p', 'sbr', 'あなた：進む'));
-  else { info.appendChild(line('あなた', a)); const mae = rv.src === 'past' && typeof naIma === 'function' && !tez ? naMae(rec, K) : undefined, onaji = sameChoice(a, m, kd), e = m >= 0 && !tez && !onaji ? line('ミオ', m) : mae !== undefined ? el('p', 'sbr', 'ミオ：今は、あなたと同じ手') : null;
-    if (e && mae !== undefined) e.insertBefore(el('small', 'nakae', `　前は ${sbName(mae, kd)}`), e.querySelector('small')); if (e) info.appendChild(e); }
-  if (tez) info.appendChild(el('p', 'sbr', '手詰まりの場面です。ミオとは比べません'));
+  if (a === 9999) R.appendChild(fuda('あなた', '進む'));
+  else { R.appendChild(line('あなた', a)); const mae = rv.src === 'past' && typeof naIma === 'function' && !tez ? naMae(rec, K) : undefined, onaji = sameChoice(a, m, kd), e = m >= 0 && !tez && !onaji ? line('ミオ', m) : mae !== undefined ? fuda('ミオ', '今は、あなたと同じ手') : null;
+    if (e && mae !== undefined) e.insertBefore(el('small', 'nakae', `前は ${sbName(mae, kd)}`), e.querySelector('small')); if (e) R.appendChild(e); }
+  info.appendChild(R);
+  if (tez) info.appendChild(el('p', 'sbz1', '手詰まりの場面です。ミオとは比べません'));
   left.append(btn('◀ 前', 'ghost', () => reviewShow(rv.pos - 1), rv.pos === 0), btn('次 ▶', 'ghost', () => reviewShow(rv.pos + 1), rv.pos >= rv.list.length - 1));
   if (a !== 9999 && !tez) { const L = sbJobs(rec, K), j = L.find((x) => x.st === 'done') || L.find((x) => x.st === 'go') || L[0]; right.appendChild(btn(j ? (j.st === 'go' ? '調べ中' : '結果') : '調べる', 'call sbg', () => (j ? sbMiru(j) : sbErabu()))); }
   right.appendChild(btn('戻る', 'pass', () => reviewClose(true)));

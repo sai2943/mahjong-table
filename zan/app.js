@@ -40,7 +40,7 @@ function newSeat() { return isLand() && document.documentElement.classList.conta
 function lineSeat(box, hand, melds, side) {
   const U = vRect($('center')).width / 6 + 1 / 6, L = vRect(box).height - (side === 'right' ? 5.5 : 0), up = [...hand.children].filter((c) => !c.classList.contains('bk')).length, bk = hand.children.length - up, men = .9, so = .28 * U, gap = melds.children.length ? U * .5 : 0;
   box.style.setProperty('--mk', '1');
-  const mh = melds.children.length ? vRect(melds).height : 0, hb0 = Math.min(19, U * .7), hu0 = U, need = (hb, hu) => bk * hb + (up ? up * hu * men + .28 * hu : 0);
+  const mh = melds.children.length ? vRect(melds).height : 0, hb0 = Math.min(19, U * .7), hu0 = U, need = (hb, hu) => bk * hb + (up ? up * hu * men + .28 * hu : 0) + (hand.querySelector('.agp') ? .42 * (up ? hu : hb) : 0);
   let k = Math.min(1, (L - mh - gap) / need(hb0, hu0)); const kmin = up ? .72 : bk > 2 ? 8 / hb0 : 11 / hb0;
   if (k < kmin && mh) { k = kmin; box.style.setProperty('--mk', Math.min(1, (L - gap - need(hb0 * k, hu0 * k) - so) / (mh - so)).toFixed(4)); }
   box.style.setProperty('--hp', (hb0 * k).toFixed(2) + 'px'); box.style.setProperty('--hd', Math.min(24, hb0 * 1.35).toFixed(1) + 'px'); box.style.setProperty('--hu', (hu0 * k).toFixed(2) + 'px');
@@ -1443,7 +1443,7 @@ function swDraw() {
     const part = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text) x.textContent = text; return x; };
     const btn = (cls, go, ...kids) => { const x = part('button', cls); x.type = 'button'; x.append(...kids); x.addEventListener('click', (e) => { e.stopPropagation(); go(); }); b.appendChild(x); return x; };
     b = part('div'); b.id = 'tsw'; b.setAttribute('role', 'group'); b.setAttribute('aria-label', '対局中の切り替えと、1手戻す');
-    btn('tsk', swFold, ...SW_KEYS.map(([, ch]) => part('b', '', ch)), part('b', 'tsr', '戻'), part('i', '', '▶'), part('em', '', '◀ たたむ'));
+    btn('tsk', swFold, ...SW_KEYS.map(([k, ch]) => part('b', '', { a: '和了', n: '鳴き' }[k] || ch)), part('b', 'tsr', '戻す'), part('i', '', '▶'), part('em', '', '◀ たたむ'));
     btn('tsu', () => { if (!swFresh()) undoTap(); }, part('em', '', '1手戻す'));
     SW_KEYS.forEach(([k, ch, name]) => { const x = btn('tsb', () => swTap(k), part('b', '', ch), part('em', '', name), part('u')); x.dataset.k = k; x.setAttribute('role', 'switch'); x.setAttribute('aria-label', name); });
     b.addEventListener('click', (e) => e.stopPropagation());
@@ -1479,10 +1479,13 @@ function myWaitLeft() {
   return left;
 }
 let askKey = '', askAt = 0;
+// 聞かれている牌の絵。文の左に置く。hoso＝文の多い問い（低い画面では出さない）
+function kikuHai(info, c) { const t = tileEl(S.ptile, 'sm kikuhai' + (c ? ' ' + c : '')); t.setAttribute('aria-hidden', 'true'); info.prepend(t); }
 function drawAsk(info, right) {
   const me = S.players[G.human], key = `${G.sid}:${G.handNo}:${G.decs.length}`;
   if (key !== askKey) { askKey = key; askAt = performance.now(); }
   const go = (code) => () => { if (performance.now() - askAt >= 350) decide(code); };
+  if (!G.hint) kikuHai(info, 'hoso');
   if (S.status === 3) {
     const tsumo = S.pfrom < 0;
     info.appendChild(el('p', 'ask', tsumo ? `${tileLabel(S.ptile)} でツモ？` : `${seatName(S.pfrom)}${ankanRon() ? 'が暗槓した' : 'の'} ${tileLabel(S.ptile)} でロン？`));
@@ -1536,7 +1539,7 @@ function decide(code, auto) {
   if (recOn() && !G.hown && GAME_READY && switchNeeded(idKey())) { trySwitch(); return; }
   const kept = S.status === 1 && !S.pafter && S.sugPull >= 0 && !tezCode(code) && code < 7000;
   const bot = kept ? -1 : botCode(), turn = S.players[G.human].river.length + 1, kind = S.status, prevE = S.ev, before = S, prior = G.decs.length;
-  const oaShown = !auto && G.oadv && kind === 1 && !!S.opts && S.opts.openOk && S.opts.tiles.some((v) => v.can && v.riichi);
+  const oaShown = !auto && G.oadv && kind === 1 && !!S.opts && S.opts.openOk && S.opts.tiles.some(riKa);
   const st = ex.api_decide(code);
   if (st < 0) { flash('その手は選べません'); S = readState(); draw(); return; }
   G.decs.push(code); G.sugs.push(bot); G.turns.push(turn); G.kinds.push(kind);
@@ -1598,6 +1601,7 @@ async function endOfHand() {
   let hold = 1800;
   ending = true; skip = false; skipAt = Date.now() + 600;
   try {
+  if (window.AGARI && await AGARI.hiku() && seq !== endSeq) return;
   draw();
   if (S.wins.length && !S.tezumari && !S.nagashi) hold = 1200;   // 掛け声（0.6秒ほど）の後、開いた手を見てから結果へ
   if (S.tezumari) { callout(S.loser, '手詰まり', 'win'); S.wins.forEach((w) => { if (w.who !== S.tezWho) callout(w.who, 'ロン', 'win'); }); }
@@ -1700,6 +1704,7 @@ function callout(i, text, cls, ms) {
   const koe = !!window.EN && !!EN.aru && i >= 0 && !/pull/.test(cls) && EN.aru(text), seki = koe && rel(i) > 0;   // 掛け声：絵のある言葉だけ。横の席の置き場は EN.oku が決める
   const c = el('div', 'callout ' + pos + ' ' + cls + (seki ? ' seki' : ''), koe ? '' : text);
   if (koe) ms = EN.kakegoe(c, rel(i), text);
+  if (window.AGARI && /win/.test(cls)) AGARI.iro(c, text);
   $('table').appendChild(c);
   if (pos === 'bottom') meOut(c); else if (pos !== 'mid' && !seki) sideOut(c, pos);
   outSoon();
@@ -1711,7 +1716,7 @@ function announce(a, b) {
   if (window.OTO_ON) OTO.sa(a, b);
   for (let i = 0; i < 3; i++) {
     const pa = a.players[i], pb = b.players[i];
-    if (!pa.riichi && pb.riichi) { callout(i, pb.open ? (rel(i) && isLand() ? 'オープン\nリーチ' : 'オープンリーチ') : 'リーチ', 'riichi'); if (rel(i)) bubble(i, CHARS[rel(i)].lines.riichi); big = true; }
+    if (!pa.riichi && pb.riichi) { callout(i, pb.open ? (rel(i) && isLand() ? 'オープン\nリーチ' : 'オープンリーチ') : 'リーチ', 'riichi'); if (rel(i)) { const k = CHARS[rel(i)].lines.riichi; if (k !== 'リーチ') bubble(i, k); }; big = true; }
     else if (pb.melds.length > pa.melds.length) callout(i, pb.melds[pb.melds.length - 1].type === 0 ? 'ポン' : 'カン', 'call', 900);
     else if (pb.melds.some((m, j) => pa.melds[j] && m.type !== pa.melds[j].type)) callout(i, 'カン', 'call', 900);
     else if (pb.pulled && pa.pulled && pb.pulled.length > pa.pulled.length) callout(i, pullYobi(pb.pulled[pb.pulled.length - 1]), 'call pull', 800);
@@ -1991,7 +1996,7 @@ function riverTiles(i) {
     out.push({ t, tsumogiri: !!(f & 1), decl: !!(f & 2) || carry });
     carry = false;
   });
-  if (out.length && S.lastWho === i && !pulledRon(S)) out[out.length - 1].last = true;
+  if (out.length && S.lastWho === i && !pulledRon(S) && !(window.AGARI && AGARI.owari())) out[out.length - 1].last = true;
   return out;
 }
 function riverCell(x, side) {
@@ -2064,14 +2069,18 @@ function drawEdge(id, i, side) {
   const ended = S.status === 0;
   const shown = ended && (S.wins.some((w) => w.who === i) || (S.rtype === 0 && !S.nagashi && !S.tezumari && S.tenpai && S.tenpai[i]));
   let tiles;
-  if (p.visible && shown) tiles = p.hand.slice().sort((x, y) => x - y);
+  const agt = window.AGARI ? AGARI.tsumo(i) : -1, fus = agt >= 0 && AGARI.fuse();
+  if (fus) tiles = p.hand.map(() => -1);
+  else if (p.visible && shown) tiles = p.hand.slice().sort((x, y) => x - y);
   else if (p.visible && p.open) {
     const sh = openShowSeat(p);
     const up = p.hand.filter((t) => sh.has(t)).sort((x, y) => x - y);
     tiles = p.hand.filter((t) => !sh.has(t)).map(() => -1).concat(up);
   } else tiles = p.hand.map(() => -1);
+  if (agt >= 0 && !fus) { const j = tiles.indexOf(agt); if (j >= 0) tiles.push(tiles.splice(j, 1)[0]); }
   if (side === 'right') tiles.reverse();
   tiles.slice(0, 14).forEach((t) => { const c = exCell(t, side); if (t < 0) c.classList.add('bk'); hand.appendChild(c); });
+  if (agt >= 0 && hand.children.length) (side === 'right' ? hand.firstChild : hand.lastChild).classList.add('agp', ...(fus ? ['hiku'] : []));
   const sp = el('div', 'sp');
   if (p.riichi) sp.appendChild(el('span', 'rchip', p.open ? 'オープン' : 'リーチ'));
   if (side === 'right') { box.appendChild(melds); box.appendChild(hand); box.appendChild(sp); } else { box.appendChild(sp); box.appendChild(hand); box.appendChild(melds); }
@@ -2238,16 +2247,27 @@ function drawTen(c) {
 }
 function drawBan(c) {
   if (!c.dataset.ban) { c.dataset.ban = '1'; c.addEventListener('click', (e) => { if (!newSeat() || ending || (rv && rv.set) || e.target.closest('.ficon, .cwait')) return; e.stopPropagation(); if (S.ten) tenOsu(); else if (c.classList.contains('syu')) syuHide(); else syuShow(); }); }
-  const me = S.players[G.human], fu = me.furiten && S.status !== 0, k0 = JSON.stringify([S.left, S.dealer, G.human, fu, G.sid]);
+  const me = S.players[G.human], k0 = JSON.stringify([S.left, S.dealer, G.human, G.sid]);
   let b = banEl;
-  if (!b || b.dataset.k !== k0) { b = banEl = banMake(fu); b.dataset.k = k0; }
+  if (!b || b.dataset.k !== k0) { b = banEl = banMake(); b.dataset.k = k0; }
   c.prepend(b);
-  { const hr = $('hand').parentNode, rs = me.riichi && S.status !== 0; if (hr) { hr.classList.toggle('jri', !!rs); hr.classList.toggle('jop', !!(rs && me.open)); } }
+  { const hr = $('hand').parentNode, rs = me.riichi && S.status !== 0; if (hr) { hr.classList.toggle('jri', !!rs); hr.classList.toggle('jop', !!(rs && me.open)); jmachi(hr, rs ? me : null); } }
   const key = G.sid + ':' + G.handNo; if (!rv && S.status !== 0 && c.dataset.te !== key) { c.dataset.te = key; syuHide(); if (!G.decs.length) { kazeShow(1800); syuHint(); } }
   if (c.classList.contains('syu')) syuDraw(c);
   drawTen(c);
 }
-function banMake(fu) {
+// 自分のリーチが成立した後だけ、自分の待ちを手牌の左上に出す。宣言牌が通るまで（次の人が引くか鳴くまで）と、カンやロンを聞かれている間（同じ所に問いが出る）、振り返り・問題では出さない
+let jmK = '', jmB = 0;
+function jmachi(hr, me) {
+  const old = hr.querySelector('.jmachi'), n = me ? me.river.length : 0, mada = n && (me.rflag[n - 1] & 2) && S.lastWho === G.human && !S.players.some((p) => p.nHand % 3 === 2);
+  if (!me || rv || S.status !== 9 || mada) { if (old) old.remove(); return; }
+  const k = G.sid + ':' + G.handNo; if (jmK !== k) { jmK = k; jmB = 0; } if (me.tenpai) jmB = me.tenpai;   // 引いた牌を持つ間は 0 になる事があるので、同じ局の前の値を使う
+  const c = {}; me.hand.concat(...me.melds.map((m) => m.tiles)).forEach((t) => { const q = tileKind(t); c[q] = (c[q] || 0) + 1; });
+  const w = []; for (let i = 0; i < 27; i++) if ((jmB >>> i) & 1 && (c[i] || 0) < 4) w.push(i);
+  if (old && old.dataset.k === w.join()) return; if (old) old.remove(); if (!w.length) return;
+  const e = el('div', 'jmachi'), ws = el('div', 'ws'); e.dataset.k = w.join(); w.forEach((i) => ws.appendChild(tileEl(i * 4, 'xs'))); e.append(el('span', '', '待ち'), ws); hr.appendChild(e);
+}
+function banMake() {
   const b = el('div', 'ban'), n = Math.max(0, S.left), r = 37.6, m = 81.5, sue = n <= 4, x = m + 2 * r * Math.min(1, n / BAN_MAX), at = (deg, q) => [m + q * Math.cos(deg * Math.PI / 180), m + q * Math.sin(deg * Math.PI / 180)];
   const ang = { bottom: 90, left: 180, right: 0 };
   const op = ['bottom', 'right', 'left'][rel(S.dealer)];
@@ -2258,7 +2278,6 @@ function banMake(fu) {
   b.appendChild(el('i', 'oya ' + { bottom: 'sita', left: 'hidari', right: 'migi' }[op]));
   const put = (cl, deg, q, t) => { const [u, v] = at(deg, q), e = el('span', cl, t || ''); e.style.left = u / 1.63 + '%'; e.style.top = v / 1.63 + '%'; b.appendChild(e); };
   for (let i = 0; i < 3; i++) { const pos = ['bottom', 'right', 'left'][rel(i)]; put('bw' + (i === S.dealer ? ' oy' : '') + (pos === 'bottom' ? ' me' : ''), ang[pos], 61, windOf(i)); }
-  if (fu) b.appendChild(el('span', 'chip warn fu', 'フリテン'));
   return b;
 }
 function turnSeat() { if (!S || !S.players || S.status === 0) return -1; const h = S.players.findIndex((p) => p.nHand % 3 === 2); return h >= 0 ? h : playing ? (S.lastWho + 1) % 3 : -1; }
@@ -2305,7 +2324,6 @@ function drawCenter() {
     if (i === G.human) {
       const me = S.players[i];
       if (me.riichi) g.appendChild(el('span', 'chip hot', me.open ? 'オープン' : 'リーチ'));
-      if (me.furiten && S.status !== 0) g.appendChild(el('span', 'chip warn', 'フリテン'));
     }
     c.appendChild(g);
     if (S.players[i].riichi) c.appendChild(el('span', 'stick ' + pos));
@@ -2405,7 +2423,6 @@ function drawMine() {
   const st = $('mystate');
   st.replaceChildren();
   if (me.riichi) st.appendChild(el('span', 'chip hot', me.open ? 'オープン' : 'リーチ'));
-  if (me.furiten) st.appendChild(el('span', 'chip warn', 'フリテン'));
   $('mystate2').replaceChildren(...[...st.children].map((x) => x.cloneNode(true)));
 }
 function draw() {
@@ -2449,6 +2466,7 @@ function draw() {
   faceFit();
   requestAnimationFrame(markInfoMore);
   outSoon();
+  if (window.AGARI) AGARI.nao();
 }
 function drawnNow() {
   const h = S.players[G.human].hand;
@@ -2511,8 +2529,8 @@ function drawHand() {
     } else if (live && x.o) {
       const north = S.manual && !S.pafter && tileKind(x.t) === 23;
       if (!x.o.can && !north) b.classList.add('locked');
-      if (mode) b.classList.add(x.o.can && x.o.riichi ? 'cand' : 'dim');
-      if (mode && G.oadv && S.opts.openOk && x.o.can && x.o.riichi) { const ok = openAdvice(x.o).kind; if (ok !== 'out') { const k = ok === 'open' ? 'oyes' : ok === 'hold' ? 'ohold' : 'ono', lab = el('span', 'olab'); lab.dataset.t = { oyes: 'オープン', ohold: 'どちら\u200bでも', ono: 'リーチ' }[k]; b.classList.add(k); b.appendChild(lab); } }
+      if (mode) b.classList.add(riKa(x.o) ? 'cand' : 'dim');
+      if (mode && G.oadv && S.opts.openOk && riKa(x.o)) { const ok = openAdvice(x.o).kind; if (ok !== 'out') { const k = ok === 'open' ? 'oyes' : ok === 'hold' ? 'ohold' : 'ono', lab = el('span', 'olab'); lab.dataset.t = { oyes: 'オープン', ohold: 'どちら\u200bでも', ono: 'リーチ' }[k]; b.classList.add(k); b.appendChild(lab); } }
       if (x.t === sel) b.classList.add('sel');
       if (G.hint && x.t === S.sugTile && S.sugKan < 0) b.classList.add('botpick');
       b.addEventListener('click', () => tapTile(x));
@@ -2566,6 +2584,12 @@ function fitWide(root) {
     for (let k = 0; k < 8 && fs > 12 && wide() > w + .5; k++) { fs -= .5; v.style.fontSize = fs + 'px'; }
   });
 }
+// リーチの釦を出すか、牌を明るくするか。ザンで、その切り方だとふつうのリーチができない聴牌も、同じに見せる（釦の数や牌の明るさで、訳が分かってしまわないように）。断るのは、宣言を決めた時
+const riKa = (v) => v.can && (v.riichi || (!rv && !!v.oonly));
+function sengen(o) {
+  if (!o.riichi && !(mode === 'open' && o.oonly)) { flash(o.oonly ? 'その牌では、ふつうのリーチはできません（オープンはできます）' : 'その牌では、リーチできません'); return; }
+  decide(o.t + (mode === 'open' ? 2000 : 1000));
+}
 function tapTile(x) {
   if (playing || rv) return;
   if (performance.now() - handChangedAt < 320) return;
@@ -2579,8 +2603,8 @@ function tapTile(x) {
   }
   if (!x.o.can) { flash(kirenai(x.t)); return; }
   if (mode) {
-    if (!x.o.riichi && !(mode === 'open' && x.o.oonly)) { flash(x.o.oonly ? 'フリテンなので、ふつうのリーチはできません（オープンはできます）' : 'その牌では、リーチできません'); return; }
-    if (sel === x.t) { decide(x.t + (mode === 'open' ? 2000 : 1000)); return; }   // 宣言牌も、ふだんの打牌と同じ：触れて選び、もう一度押すと切る
+    if (!riKa(x.o)) { flash('その牌では、リーチできません'); return; }
+    if (sel === x.t) { sengen(x.o); return; }   // 宣言牌も、ふだんの打牌と同じ：触れて選び、もう一度押すと切る
     sel = x.t; drawHand(); drawActions();
     return;
   }
@@ -2671,7 +2695,7 @@ function drawActions() {
   }
   if (playing) { if (S.players[G.human].riichi) left.appendChild(btn('早送り', 'ghost', () => { skip = true; })); else if (db) left.appendChild(btn('相談', 'ghost', () => flash('相談は、自分の番に送れます'))); return; }
   if (S.status === 2) {
-    info.appendChild(el('p', 'ask', `${seatName(S.pfrom)}の ${tileLabel(S.ptile)}`));
+    kikuHai(info, G.hint ? 'yoso' : ''); info.appendChild(el('p', 'ask', `${seatName(S.pfrom)}の ${tileLabel(S.ptile)}`));
     if (G.hint) info.appendChild(el('p', 'hint', `ミオなら：${S.sugPon ? 'ポン' : 'スルー'}`));
     if (ponNokoru()) right.appendChild(btn('ポン', 'call', () => decide(1)));
     else info.appendChild(el('p', 'ask', 'ポンすると切れる牌が残らないので、ポンはできません'));
@@ -2692,13 +2716,14 @@ function drawActions() {
     return;
   }
   if (mode) {
-    info.appendChild(el('p', 'ask', `${mode === 'open' ? 'オープン' : 'リーチ'}の宣言牌を選んでください`));
+    info.appendChild(el('p', 'ask', sel >= 0 ? `${tileLabel(sel)}切り${mode === 'open' ? 'オープン' : 'リーチ'}。もう一度押すと決定` : `${mode === 'open' ? 'オープン' : 'リーチ'}の宣言牌を選んでください`));
     if (G.oadv && o.openOk) info.appendChild(openLine(o.tiles.find((v) => v.t === sel) || null, mode));
+    const eru = o.tiles.find((v) => v.t === sel);   // 選んである宣言牌。決める釦は初めから置き（選ぶまでは薄い）、選んだ時に「やめる」の場所を動かさない
+    right.appendChild(btn(`${mode === 'open' ? 'オープン' : 'リーチ'}`, 'call', () => sengen(eru), !eru));
     right.appendChild(btn('やめる', 'pass', () => { mode = null; sel = -1; drawHand(); drawActions(); }));
     return;
   }
-  if (o.openOk && !o.tiles.some((v) => v.can && v.riichi) && o.tiles.some((v) => v.can && v.oonly)) right.appendChild(btn('オープン', 'call', () => { mode = 'open'; sel = -1; drawHand(); drawActions(); }));
-  if (o.tiles.some((v) => v.can && v.riichi)) {
+  if (o.tiles.some(riKa)) {
     right.appendChild(btn('リーチ', 'call', () => { mode = 'riichi'; sel = -1; drawHand(); drawActions(); }));
     if (o.openOk) right.appendChild(btn('オープン', 'call', () => { mode = 'open'; sel = -1; drawHand(); drawActions(); }));
     else info.appendChild(el('p', 'ask', '3件目のリーチなので、オープンにはできません'));
@@ -2765,10 +2790,10 @@ function openAdvice(x) {
   const nc = kokushiAfter(x) ? '国士無双' : northKept(x) ? '北を手に残す手' : '';
   if (nc) return { kind: 'out', label: OPEN_LABEL.out, fact: nc, why: 'この欄では、待ちの枚数を確かめられない', bot: '', nocount: true };
   const chase = S.players.some((p, i) => i !== G.human && p.riichi), u = x.uke, kind = openRuleKind(u, chase);
-  const bo = x.open ? 'オープン' : '普通のリーチ';
+  const op = !!x.open || (!rv && !!x.oonly && !chase && u >= 9), bo = op ? 'オープン' : '普通のリーチ';   // oonly の牌はエンジンの答えが入らないので、ミオの基準（先制で9枚以上はオープン）を当てる
   if (kind === 'out') return { kind, label: OPEN_LABEL.out, fact: 'すでにリーチ者がいる', why: '決まりは、先制の時だけ', bot: `ミオの基準では、${bo}` };
   const why = kind === 'riichi' ? '8枚以下' : kind === 'open' ? '10枚以上' : 'どちらでも正解';
-  const bot = kind === 'hold' || (kind === 'open') !== !!x.open ? `ミオの基準では、${bo}` : '';
+  const bot = kind === 'hold' || (kind === 'open') !== op ? `ミオの基準では、${bo}` : '';
   return { kind, label: OPEN_LABEL[kind], fact: `見た目${u}枚`, why, bot };
 }
 function doraNext(k) {
@@ -2781,8 +2806,8 @@ function doraNext(k) {
   return -1;
 }
 function openLine(x, m) {
-  const cands = S.opts.tiles.filter((v) => v.can && v.riichi);
-  const chosen = !!(x && x.can && x.riichi);
+  const cands = S.opts.tiles.filter(riKa);
+  const chosen = !!(x && riKa(x));
   const rem = ex.api_remain && REMAIN_OFF !== liveKey() ? Array.from(new Int32Array(ex.memory.buffer, ex.api_remain(), 27)) : null;
   const ws = (c) => (rem && c.waits ? Math.round(waitStrength(c, rem).v * 100) : c.uke * 100);
   const tgt = chosen ? x : cands.slice().sort((a, b) => ws(b) - ws(a) || (b.ohan || 0) - (a.ohan || 0) || b.uke - a.uke)[0];
@@ -2849,7 +2874,7 @@ function openRulesEl() {
   const list = (title, items) => { box.appendChild(el('h3', '', title)); const ul = el('ul', ''); items.forEach((t) => ul.appendChild(el('li', '', t))); box.appendChild(ul); };
   list('使える場面', ['先制リーチの時だけ。追っかけリーチは、この決まりの対象外です。',
     'リーチするかどうか、どの牌を切るかは、この決まりでは決めません。決めた後の、普通のリーチかオープンかの2択だけです。',
-    'フリテンでも、ダマでロンできる役がなくても、先制リーチをすると決めた後は同じ決まりを使います。それぞれに分けた時の期待値の差は、まだ確かめていません。',
+    'ザンのフリテンは、オープンリーチしかできません。この案内は、フリテンかどうかを見ずに出します。',
     '研究で指定した打ち方を相手にした計算で確かめた決まりです（月待の相手とは版が違います）。人が相手の時にも成り立つかは、まだ確認できていません。']);
   list('9枚をどちらでも正解にする理由', ['枚数だけの決まりを比べると、上位の2つは「9枚以上で開ける」と「10枚以上で開ける」でした。この2つで答えが分かれるのが9枚です。',
     'どちらの期待値が高いかは、研究では決まっていません（配牌と山を替えて計算し直すと首位が入れ替わり、調べた卓によって、有利なほうが逆になりました）。']);
@@ -3849,6 +3874,7 @@ function setup() {
   window.addEventListener('pointerdown', tapMiru, { capture: true, passive: true });
   document.querySelector('.app').addEventListener('click', (e) => { if (tapTome(e)) { e.stopPropagation(); e.preventDefault(); } }, true);
   document.querySelector('.app').addEventListener('click', (e) => { if (renda(e)) { e.stopPropagation(); e.preventDefault(); } }, true);
+  document.querySelector('.app').addEventListener('pointerdown', renda, { capture: true, passive: true });   // 相手の番の間は、手牌を押しても click が来ない（五等と同じ）
   $('hintsw').addEventListener('change', (e) => { G.hint = e.target.checked; saveLocal(); if (S && S.status !== 0 && !playing) draw(); });
   $('tpsw').addEventListener('change', (e) => { G.tp = e.target.checked; saveLocal(); });
   document.querySelectorAll('#speedset [data-speed]').forEach((b) => b.addEventListener('click', () => { G.speed = Number(b.dataset.speed); saveLocal(); syncSegs(); }));
@@ -4222,10 +4248,9 @@ function openProfile(r) {
   c.profile.forEach(([k, v]) => { dl.appendChild(el('dt', '', k)); dl.appendChild(el('dd', '', v)); });
   box.appendChild(dl);
   b.appendChild(box);
-  b.appendChild(el('h3', '', 'セリフ'));
   const ul = el('ul', 'lines');
-  (c.guideLines || [['リーチ', c.lines.riichi], ['ロン', c.lines.ron], ['ツモ', c.lines.tsumo]]).forEach(([k, v]) => ul.appendChild(el('li', '', `${k}：「${v}」`)));
-  b.appendChild(ul);
+  (c.guideLines || [['リーチ', c.lines.riichi], ['ロン', c.lines.ron], ['ツモ', c.lines.tsumo]]).filter(([k, v]) => k !== v).forEach(([k, v]) => ul.appendChild(el('li', '', `${k}：「${v}」`)));
+  if (ul.children.length) b.append(el('h3', '', 'セリフ'), ul);
   $('prof').classList.add('on');
   $('prof').scrollTop = 0;
 }

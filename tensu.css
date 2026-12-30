@@ -38,6 +38,6 @@ html.tenobi.land #table > .bubble.kao.right { --fuchi: #beb9ef; border-radius: 1
 html.zan.land.pai #mypull .hkz > .t::before { display: block !important; }
 #pullL .pcol:has(.hkz) + .pcol:empty { display: none; }
 .t > .hana { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #a3301f; font: 700 calc(var(--w) * .72)/1 var(--tmin, serif); }
-html.zan.land.pai .hkz > .t:not(.it):not([aria-label="伏せた牌"]) { background-image: none, var(--tai); }
+html.pai .hkz > .t > .hana { display: none; } html:not(.pai) .hkz > .t { background: #f6f4ee; } /* 華は牌の絵の中にある。絵が読めない時だけ、字で出す */
 .hkz > .hnum { position: absolute; z-index: 3; color: #ffe9a8; font: 800 17px/1 var(--font); font-variant-numeric: tabular-nums; white-space: nowrap; text-shadow: 0 1px 2px #0b1626, 0 0 4px #0b1626; } .hkz > .hnum small { font-size: 12px; margin-right: 1px; }
 .cell.r90.hkz > .hnum { left: calc(100% + 5px); top: 50%; transform: translateY(-50%); } .cell.l90.hkz > .hnum { right: calc(100% + 5px); top: 50%; transform: translateY(-50%); } #mypull .hkz > .hnum { right: calc(100% + 5px); top: 50%; transform: translateY(-50%); }

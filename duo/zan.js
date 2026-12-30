@@ -99,6 +99,7 @@ function zanKyoku(s, x, c, names, kiya) {
   return { v: 1, name: ZAN_KYOKU[c.ky], ky: c.ky, honba: c.h, kyotaku: c.k, oya: c.d, kiya: kiya | 0, seki: names || null, jibun: s.human,
     tez: s.tezumari ? s.tezWho : -1, shurui: s.tezumari ? '手詰まり' : s.nagashi ? '流し役満' : !wins.length ? '流局' : wins.length > 1 ? 'ダブロン' : wins[0].tsumo ? 'ツモ' : 'ロン',
     wins, nagashi: s.nagashi ? s.winner[0] : -1, nagare: s.nagashi ? { ten: s.cat[s.winner[0]][0], kyotaku: s.wins[0].det.kyotaku, riichi: s.players[s.winner[0]].riichi } : null, houju: s.loser, tenpai: s.tenpai.map((q) => !!q), machi: s.players.map((p, i) => (s.tenpai[i] ? three9.filter((k) => (p.tenpai >>> k) & 1) : [])),
+    te: !s.nagashi && !s.tezumari && !wins.length ? s.players.map((p, i) => (s.tenpai[i] ? { hand: p.hand.slice(), melds: p.melds.map((m) => ({ type: m.type, from: m.from, tiles: m.tiles.slice() })) } : null)) : null,   // 流局：聴牌の人だけ、手を開く
     dora: s.dora.slice(), ura: s.ura.slice(),
     mae: c.pts.slice(), ugoki: s.delta.slice(), ato: three.map((i) => c.pts[i] + s.delta[i]), kyotakuAto: s.kyAfter,
     chip: three.map((i) => x[12 + i]), chipUchi: three.map((i) => ZAN_CCAT.map((name, k) => ({ name, n: x[21 + i * 6 + k] })).filter((q) => q.n)), tobi: three.map((i) => !!x[15 + i]), renchan: !!x[18] };
@@ -169,7 +170,7 @@ function duoErabu() {
   if (sbKazu()) { const q = el('button', 'dhl', `迷った場面 ${sbKazu()}`); q.type = 'button'; q.addEventListener('click', (e) => { if (e.detail && !ok) return; sbIchiran(); }); duoMayoi = q; }
   const l = el('button', 'dhl', '受付へ'); l.type = 'button'; l.addEventListener('click', () => zanGo(false));
   box.append(el('p', '', '35,000点持ちの東南戦。1着から順に +20・0・−20 と、1着に +15。祝儀1枚は2,000点として足します。'),
-    el('p', 'dhk', '試しの卓です。仮の決まり：2つの虹の日の違いは役満の枚数だけ。お正月の責任払いの25枚は、放銃した人が13枚、責任者が12枚。青の牌とウサギの絵も仮。ヒントは無し。'), duoSita);
+    ((p) => { p.appendChild(el('span', 'nw', '（1枚の差は、仮の決まり）。')); return p; })(el('p', 'dhk', '2つの虹の日の違いは、役満の祝儀だけ。お正月の責任払いは半分ずつで、25枚は放銃した人が13枚、責任者が12枚')), duoSita);
   if (duoMayoi) duoSita.append(duoMayoi); duoSita.append(l);
   document.body.appendChild(box);
 }
@@ -364,7 +365,7 @@ function zanMenu() {
   const box = zanSheet('zmenu duo'), v = ZH.stats(duoHi);
   const act = [{ id: 'tsugi', text: '卓に戻る', go: () => { closeSheet(); draw(); if (zanEnd) zanShowEnd(); } }, { id: 'lobby', text: '受付へ（続きは残る）', go: () => zanGo(false) }];
   if (sbKazu()) act.push({ id: 'mayoi', text: `迷った場面 ${sbKazu()}`, go: () => sbIchiran() });
-  zanTable(box, `DUO（試し）　${duoNow().na}`, [duoNow().bun, v.n ? `この日の終わった半荘 ${v.n}、平均着順 ${v.rank.toFixed(2)}、途中でやめた半荘 ${v.quit}` : 'この日の終わった半荘は、まだありません', 'オープンリーチは、手牌を全部見せます。流し役満は和了と同じ扱いで、親なら連荘です。待ち牌を4枚とも自分で使っている形はノーテンです。', '相手は、点差と着順を見ずに打ちます。迷った時は「迷った」を押すと、局の後で2つの手を打ち比べられます。ヒントはまだありません。'], [], [], act);
+  zanTable(box, `DUO　${duoNow().na}`, [duoNow().bun, v.n ? `この日の終わった半荘 ${v.n}、平均着順 ${v.rank.toFixed(2)}、途中でやめた半荘 ${v.quit}` : 'この日の終わった半荘は、まだありません', 'オープンリーチは、手牌を全部見せます。流し役満は和了と同じ扱いで、親なら連荘です。待ち牌を4枚とも自分で使っている形はノーテンです。', '相手は、点差と着順を見ずに打ちます。迷った時は「迷った」を押すと、局の後で2つの手を打ち比べられます。'], [], [], act);
   const q = btn('この半荘をやめる', 'pass big', () => { if (q.dataset.armed !== '1') { q.dataset.armed = '1'; q.osita = performance.now(); setText(q, 'もう一度押すと、やめます'); return; } const n = performance.now(), m = q.osita; q.osita = n; if (n - m < 700) return; if (!zanYame()) { q.dataset.armed = ''; setText(q, 'この半荘をやめる'); flash(ZAN_YAMENAI, 8000); return; } zanGo(false); });
   if (!zanEnd) $('sheetfoot').firstChild.appendChild(q);
 }

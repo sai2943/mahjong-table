@@ -28,7 +28,7 @@
 #menu > .inner { grid-column: 1 / 4; grid-row: 2; display: flex; flex-direction: column; width: calc(100% - 2 * var(--yoko)); max-width: 1000px; max-height: 560px; justify-self: center; align-self: stretch; margin: 14px 0 max(18px, var(--sab)); padding: 6px var(--g) 8px;
   border: 5px solid transparent; border-radius: 3px; background: var(--kami) border-box; box-shadow: inset 0 0 0 1px #af8d614f, 0 1px 0 #d7bb83, 0 3px 0 #a5834f, 0 9px 25px #060708a3; }
 /* 成績と見直しは、綴じた帳面 */
-#menu:is([data-tab="st"], [data-tab="past"]) > .inner { --ito: linear-gradient(#ffefb2, #a88758); border-left-width: 24px; padding-left: calc(var(--g) * .75); border-radius: 2px 6px 4px 2px;
+#menu:is([data-tab="st"], [data-tab="past"], [data-tab="ask"]) > .inner { --ito: linear-gradient(#ffefb2, #a88758); border-left-width: 24px; padding-left: calc(var(--g) * .75); border-radius: 2px 6px 4px 2px;
   background: var(--ito) 0 9% / 14px 3px no-repeat border-box, var(--ito) 0 36.5% / 14px 3px no-repeat border-box, var(--ito) 0 63.5% / 14px 3px no-repeat border-box, var(--ito) 0 91% / 14px 3px no-repeat border-box,
     linear-gradient(90deg, #dcc196, #fff3d5 55%, #b18d57 77%, #faeacd 80%, #67431e20 91%, transparent) 0 0 / 22px 100% no-repeat border-box, var(--kami) border-box;
   box-shadow: inset 0 0 0 1px #af8d614f, 0 1px 0 #d7bb83, 0 2px 0 #665137, 0 3px 0 #c29f67, 0 5px 0 #193835, 0 7px 0 #132d30, 0 11px 25px #060708a3; }
@@ -248,3 +248,16 @@ html.land body.drill.land #info .drillv { font-size: 12.5px; }
 @media (orientation: portrait) {   /* 説明の箱に続きがある時だけ、見出しの右に出す */
   body.review:not(.drill):not(.land) #info.tuzuku .rvh::after { content: "下に続く ↓"; float: right; font-size: 12px; font-weight: 500; letter-spacing: .06em; color: #ebce91; }
 }
+/* ==== 解析：前の返事も、同じ帳面の行にする ==== */
+#menu .mtab[data-t="ask"] h3 small { display: inline-block; } #menu .mtab[data-t="ask"] .sxn, #menu #mae > summary small { text-wrap: pretty; line-break: strict; }
+#menu .mtab[data-t="ask"] h3 .fuda { border: 0; border-block: 1px solid #9a5415; border-radius: 0; color: #894015; vertical-align: 2px; }
+#menu #mae > summary { position: relative; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; min-height: 52px; padding: 6px 30px 6px 2px; border-bottom: 1px solid var(--kei); list-style: none; font: 700 16px/1.4 var(--serif); letter-spacing: .05em; color: var(--sxg); } #menu #mae > summary::-webkit-details-marker { display: none; }
+#menu #mae > summary small { font: 400 13px/1.5 -apple-system, "Hiragino Sans", "Noto Sans CJK JP", sans-serif; letter-spacing: 0; }
+#menu #mae > summary::after { content: ""; position: absolute; right: 9px; top: 50%; width: 8px; height: 8px; margin-top: -7px; border: solid #94703e; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); } #menu #mae[open] > summary::after { margin-top: -2px; transform: rotate(225deg); }
+#menu #asklist { gap: 0; } #menu .askfilter { flex-wrap: nowrap; gap: 0; margin: 0; border-bottom: 1px solid var(--kei); }
+#menu .askfilter button { flex: 1 1 0; min-width: 44px; min-height: 44px; padding: 0 2px; border: 0; border-radius: 0; background: none; color: var(--sxs); font-weight: 500; white-space: nowrap; } #menu .askfilter button.on { background: linear-gradient(transparent, #1351511c); box-shadow: inset 0 -2px #135951; color: #135951; font-weight: 700; }
+#menu #asklist .askday { margin: 0; padding: 9px 2px 3px; font-size: 13px; font-weight: 600; color: var(--sxs); }
+#menu #asklist .pastitem { min-height: 48px; margin: 0; padding: 7px 2px; border: 0; border-bottom: 1px solid var(--kei); border-radius: 0; background: none; align-items: center; } #menu #asklist .pastl { word-break: keep-all; } #menu #asklist .pastitem:active { background: #bc8d4826; } #menu #asklist .pastitem > :not(.pastl) { flex: none; white-space: nowrap; }
+#menu #mae > h4 { padding: 12px 2px 4px; } #menu #mae #note { margin: 0; padding: 8px 12px; border-left: 3px double #135951a6; background: #ead9b866; font-size: 14px; line-height: 1.6; }
+/* 行の見出しは「3局／目」のように言葉の途中で折らない */
+#menu .mtab .sxr .g > b { word-break: keep-all; overflow-wrap: anywhere; }

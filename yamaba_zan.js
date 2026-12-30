@@ -79,7 +79,7 @@ window.ZYAMA = (() => {
     } else { L.push([t, null, Q('.sk .tp')]); t += 420; }
     if (saigo) {
       P.forEach(oboe); J.forEach(oboe); const c = seki.map((i) => v.ugoki[i]);
-      L.push([t, () => { P.forEach((e, i) => { if (c[i]) kazoe(e, mae[i], v.ato[seki[i]], 560); }); J.forEach((e) => { e.firstChild.data = e.dataset.moto; }); tenbou(z, S, c); }, M]);
+      L.push([t, () => { P.forEach((e, i) => { if (c[i]) kazoe(e, mae[i], v.ato[seki[i]], 560); }); const me = ima; setTimeout(() => { if (ima === me) J.forEach((e) => { e.firstChild.data = e.dataset.moto; }); }, 580); tenbou(z, S, c); }, M]);   // 着順は、点を数え終わってから
     }
     hajime(z, key, L); if (ima && saigo) maeni();
   }

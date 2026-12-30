@@ -40,3 +40,9 @@
 #zf .zfmr { grid-template-columns: 70px minmax(0, 1.3fr) minmax(0, 1.2fr); min-height: 72px; } .zfte { display: flex; gap: 18px; } .zfhito { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; gap: 1px 6px; } .zfhito small { grid-column: 1 / -1; } .zfhito b { font-size: 13.5px; font-weight: 600; } .zfhito .t { --w: 24px; } .zfmr .zfp b { font-size: 15.5px; color: var(--aka); }
 @media (max-width: 599px) { html:not(.land) #zf .zfmr { grid-template-columns: 62px minmax(0, 1fr); padding: 7px 0; } html:not(.land) .zfmr .zfp { grid-column: 1 / -1; } html:not(.land) .zfmr .zfp b, html:not(.land) .zfmr small { white-space: normal; } }
 #zf .zfb { display: block; line-height: var(--bar); }
+/* 下に続きがある時だけ、紙の下の端に「続きは下へ」（習うの本と同じ言葉）。押す物ではなく、押下は下の行へ通る */
+#zf > .zfk { grid-area: 2 / 1; } .zftsu { display: none; position: relative; z-index: 1; grid-area: 2 / 1; align-self: end; justify-self: center; box-sizing: border-box; width: calc(100% - 2 * var(--yoko)); max-width: 1000px; margin-bottom: max(18px, var(--sab)); border: solid transparent; border-width: 0 6px 5px 24px; padding: 10px 20px 1px; background: linear-gradient(#f6edd700, #f6edd7 62%) padding-box; font-size: 12.5px; line-height: 18px; text-align: right; color: #79401f; pointer-events: none; }
+#zf.tsu .zftsu { display: block; } .zftsu::after { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 2px 3px 7px; border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(45deg); }
+/* 押せる行の右の端に「›」 */
+#zf button.zfr { position: relative; padding-right: 20px; } #zf button.zfr::after { content: ""; position: absolute; right: 5px; top: 50%; width: 7px; height: 7px; margin-top: -4px; border: solid #a07c4a; border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
+@media (max-width: 599px) { html:not(.land) #zf button.zfr { padding-right: 14px; } html:not(.land) #zf button.zfr::after { right: 2px; width: 6px; height: 6px; } }

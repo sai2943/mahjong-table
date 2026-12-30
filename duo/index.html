@@ -33,7 +33,7 @@
   if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', window.mjOrientUpdate);
 })();
 </script>
-<title>DUO（試し）｜月待</title>
+<title>DUO｜月待</title>
 <link rel="icon" href="../icons/favicon-32.png?v=3" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png?v=3">
 <meta name="theme-color" content="#0c1a26">
@@ -41,7 +41,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="月待">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="claude:search" content="三人麻雀「DUO」のルールで、コンピュータ2人を相手に東南戦の半荘を打てる「月待」の試しの卓です。">
+<meta name="claude:search" content="三人麻雀「DUO」のルールで、コンピュータ2人を相手に東南戦の半荘を打てる「月待」の卓です。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700&display=swap" rel="stylesheet">
@@ -1488,7 +1488,7 @@ html.land.pai .edge:is(.left, .right) { top: calc(var(--rw) / -3 + 1px); bottom:
 html.land.pai .edge.left { left: 0; } html.land.pai .edge.right { right: 0; align-items: flex-end; padding-bottom: 5.5px; }
 html.land.pai .edge:is(.left, .right) .ehand { position: relative; inset: auto; margin: auto 0; width: auto; flex: none; align-items: inherit; --cw: var(--hu, var(--hp)); --ch: calc(var(--cw) * 4 / 3); }
 html.land.pai .edge:is(.left, .right) .ehand.gone { display: flex; } html.land.pai .edge .sp { display: none; }
-html.land.pai .edge:is(.left, .right) .emelds { position: relative; flex: none; margin: 0; gap: .5px; }
+html.land.pai .edge:is(.left, .right) .emelds { position: relative; flex: none; margin: 0; gap: calc(var(--rw) * .2 * var(--mk, 1)); }
 html.land.pai .edge.right .emelds { padding-bottom: var(--so); }
 html.land.pai .edge.left .emelds:not(:empty) { margin-top: calc(var(--rw) * .5); } html.land.pai .edge.right .emelds:not(:empty) { margin-bottom: calc(var(--rw) * .5); }
 html.land.pai .pullcol:is(#pullL, #pullR) { height: auto; padding: 0; } html.land.pai #pullL { left: var(--NK); bottom: calc(1px + var(--so0)); } html.land.pai #pullR { right: var(--NK); top: calc(var(--rw) / -3 + 2px); }
@@ -1497,7 +1497,7 @@ html.land.pai .center .ficon:is(.left, .right) { flex-direction: column; flex-wr
 html.land.pai .center .ficon.left { left: calc(var(--rw) * 3 - var(--SW) / 2 + var(--NK)); bottom: calc(var(--so0) + var(--pai4) - var(--rw) * 4 + 12px); } html.land.pai .center .ficon.right { right: calc(var(--rw) * 3 - var(--SW) / 2 + var(--NK)); top: calc(var(--rw) / -3 + var(--pai4) + var(--so0) + 9px); }
 html.land.pai .center .ficon .frc:not(:empty) { position: static; transform: none; margin: 0; }
 html.land.pai main > #handrow { margin: 0 var(--LN); padding-left: 0; padding-right: 0; grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr); } html.land.pai #handrow .rgt { justify-content: flex-end; padding-left: calc(var(--LW) * 1.35 + var(--rw) * .5); }
-html.land.pai #mymeld { gap: .5px; }
+html.land.pai #mymeld { gap: calc(var(--rw) * .22); } html.land.pai #handrow .rgt:has(#mymeld > .grp) { padding-left: calc(var(--LW) * 1.35 + var(--rw) * .35); }
 html.land.pai .table > .aband { height: auto; min-width: 0; padding: 0; display: flex; }
 html.land.pai #table > :is(#bandL, #bandR) { grid-area: auto; }
 html.land.pai #table > #bandL { left: calc(var(--NK) + var(--rh) * 2 + 6px); right: calc(50% + var(--rw) * 3 + 6px); top: calc(var(--rw) * 6 + 9px); bottom: 7px; }
@@ -1506,6 +1506,13 @@ html.land.pai #table.r3ex > #bandR { bottom: calc(var(--rw) * 1.3334 * var(--men
 html.land.pai #bandL > .ibox { margin-top: 0; }
 html.land.pai body:not(.review) #bandR { margin: 0 -2px 0 2px; }
 html.land.pai body:not(.review) #bandR #actr { margin: 0; display: flex; flex-wrap: wrap-reverse; justify-content: flex-start; gap: 5px; width: 100%; } html.land.pai body:not(.review) #bandR #actr > .act { flex: 1 1 40%; min-width: max-content; min-height: 43px; padding: 0; border-radius: 16px; font-size: min(15px, calc(var(--rw) * .5)); white-space: nowrap; }
+/* 畳んだ札は2段：上に「戻す ▶」、下に今の切り替え */
+#tsw:not(.open) .tsk { flex-wrap: wrap; align-content: center; gap: 4px 5px; }
+#tsw:not(.open) .tsk::after { content: ''; order: 0; flex: 0 0 100%; height: 0; margin: -2px 0; }
+#tsw:not(.open) .tsk b { order: 1; width: auto !important; font-size: 11.5px; } #tsw:not(.open) .tsk .tsr { order: -2; font-size: 14px; } #tsw:not(.open) .tsk i { order: -1; align-self: center; }
+#tsw:not(.open) .tsk .tsr.mada { opacity: .5; }
+#tsw:not(.open) :is(.tsk, .tsm)::before { inset: 1px 0; border-radius: 12px; }
+#info > .t.kikuhai { display: none; } html.land #info > .t.kikuhai { display: inline-block; --w: clamp(21px, calc(var(--SH, 375px) * .14 - 23px), 34px); float: left; margin: 2px 9px 2px 0; } @media (max-height: 400px) and (orientation: landscape), (max-width: 400px) and (orientation: portrait) { html.land #info > .t.kikuhai.hoso { display: none; } } @media (max-height: 340px) and (orientation: landscape), (max-width: 340px) and (orientation: portrait) { html.land #info > .t.kikuhai.yoso { display: none; } }
 html.land.pai #bandR #actr:has(> .suru:nth-child(3)) > :nth-child(2) { order: 1; }   /* ポン・カン・スルーの3つの時、カンを上へ。いつも「スルー」のある所に、カンが来ないように */
 html.land.pai body:not(.review) #bandR #actr:has(> :nth-child(5)), html.land.pai body:not(.review) #table.r3ex #actr:has(> :nth-child(3)) { gap: 4px; } html.land.pai body:not(.review) #bandR #actr:has(> :nth-child(5)) > .act, html.land.pai body:not(.review) #table.r3ex #actr:has(> :nth-child(3)) > .act { min-height: 36px; }
 html.land.pai body:not(.review) #table.r3ex #actr:has(> :nth-child(3)) { width: calc(100% + var(--rw) * 2.1); } html.land.pai body:not(.review) #table.r3ex #actr:has(> :nth-child(3)) > .act { flex-basis: 22%; }
@@ -1537,8 +1544,8 @@ html.land.pai .center > :is(.cside, .stick) { display: none; }
 .ban .oya::before, .ban .oya::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
 .ban .bw { position: absolute; width: 17%; height: 17%; margin: -8.5% 0 0 -8.5%; display: none; align-items: center; justify-content: center; border-radius: 50%; background: #14253a; box-shadow: inset 0 0 0 1px #b08a4c; color: #f3ead6; font-size: calc(var(--rw) * .6); font-weight: 800; line-height: 1; } .ban .bw.oy { color: #ffcf7a; box-shadow: inset 0 0 0 1.5px #ffc566; }
 .ban .bw { display: flex; } .center:not(.kaze) .ban .bw { background: none; box-shadow: none; font-size: calc(var(--rw) * .5); color: rgba(243, 234, 214, .78); text-shadow: 0 0 3px #0c1626, 0 0 3px #0c1626; } .center:not(.kaze) .ban .bw.me { color: #fffaf0; } .center:not(.kaze) .ban .bw.oy { color: #ffcf7a; }
-.ban .fu { position: absolute; padding-left: 4px; padding-right: 4px; left: 4.5%; bottom: 5%; }
-.center.syu .ban svg { opacity: .3; } .center.syu .ban :is(.nokori, .bw, .fu) { visibility: hidden; }
+.center.syu .ban svg { opacity: .3; } .center.syu .ban :is(.nokori, .bw) { visibility: hidden; }
+#riverM { -webkit-tap-highlight-color: transparent; }
 .sybox { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .sybox .sy { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 46%; height: 36%; border-radius: 10px; background: rgba(12, 24, 40, .86); box-shadow: inset 0 0 0 1px rgba(176, 138, 76, .55); color: #f3ead6; line-height: 1.05; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; } .sybox .sy.oy { box-shadow: inset 0 0 0 1.5px #ffc566; }
 .sybox .left { left: 3%; top: 12%; } .sybox .right { right: 3%; top: 12%; } .sybox .bottom { left: 27%; bottom: 9%; }
@@ -1568,6 +1575,10 @@ html.land.pai #center .cwait .t { --w: min(18px, var(--wt)); } html.land.pai #ce
 html.land.pai .tenrule .center .ficon .frc:not(:empty) { flex-direction: column; gap: 1px; margin-top: 3px; padding: 0; background: none; font-size: 10px; color: #f3ead6; }
 html.land.pai .tenrule .center .ficon .frc:not(:empty)::before, html.land.pai .tenrule .center .ficon.copen .frc:not(:empty)::before { width: 46px; height: 5px; border-radius: 2.5px; background: radial-gradient(circle at 50% 50%, #c8372d 0 1.5px, transparent 2px), linear-gradient(#fffdf4, #e6dcc2); }
 html.land.pai .tenrule .center .ficon.copen .frc:not(:empty), html.land.pai .tenrule .jri.jop > #hand::before { color: #ffd970; }
+/* 自分のリーチ：供託の千点棒を1本、手牌の上に置く（点棒を使う卓だけ。五等はチップのまま） */
+html.land.pai .tenrule #handrow.jri::before, html.land.pai .tenrule #handrow.jri.jop::before { top: -17px; height: 17px; padding: 0 0 0 74px; border-radius: 0; background: radial-gradient(circle at 50% 50%, #c8372d 0 1.9px, transparent 2.4px) 0 50% / 68px 7px no-repeat, linear-gradient(#fffdf4, #fffdf4 55%, #d3c6a4) 0 50% / 68px 7px no-repeat; color: #f3ead6; filter: drop-shadow(0 1.5px 1px rgba(0, 0, 0, .55)); }
+html.land.pai .tenrule #handrow.jri.jop::before { color: #ffd970; }
+html.land .tenrule #handrow > .jmachi { bottom: calc(100% + 19px); }
 html.land.pai .tenrule .jri > #hand::before, html.land.pai .tenrule .jri.jop > #hand::before { padding: 9px 0 0; min-width: 40px; text-align: center; border-radius: 0; background: radial-gradient(circle at 50% 2.5px, #c8372d 0 1.5px, transparent 2px), linear-gradient(#fffdf4, #e6dcc2) 0 0 / 100% 5px no-repeat; }
 html.land.pai .tenrule > .top #tmid .cten { background: radial-gradient(circle at 50% 50%, #c8372d 0 1.5px, transparent 2px), linear-gradient(#fffdf4, #e6dcc2); width: 26px; height: 5px; border-radius: 2.5px; filter: none; display: inline-block; vertical-align: middle; margin: 0 3px; }
 html.land.pai :is(#hand .tilebtn.dora > .t, .dm > .t, .t.dm):not(.it):not([aria-label="伏せた牌"]) { background-image: url("pai_zu_duo.webp"), linear-gradient(transparent var(--d0, 0), rgba(255, 244, 200, .97) var(--d0, 0), rgba(255, 250, 228, .92) 60%, rgba(255, 254, 246, .8)), none, var(--tai); background-size: calc(var(--w) * 8 * var(--zk)) calc(var(--w) * 8 * var(--zv, var(--zk))), 100% 100%, 100% 100%, 100% 100%; }
@@ -1627,14 +1638,14 @@ html:not(.land) #duohi .dhr { flex-direction: column; }
 @media (max-height: 380px) { #duohi { gap: 6px; } #duohi .dhb { padding: 9px 12px; gap: 6px; } #duohi .dhx { line-height: 1.45; } }
 </style>
 <link rel="stylesheet" href="kaisetsu.css?v=duo-af62fa9419">
-<link rel="stylesheet" href="zan_gamen.css?v=duo-bebc37b6fe">
+<link rel="stylesheet" href="zan_gamen.css?v=duo-7ca3906169">
 <link rel="stylesheet" href="../koe.css?v=9e9c283620">
 <link rel="stylesheet" href="../annai.css?v=a190f082fd">
 <link rel="stylesheet" href="../kekka.css?v=fbec61225a">
 <link rel="stylesheet" href="../taikyoku.css?v=d2378218c1">
-<link rel="stylesheet" href="../tensu.css?v=c5fae3634c">
+<link rel="stylesheet" href="../tensu.css?v=aee9da2059">
 <link rel="stylesheet" href="../yamaba_zan.css?v=0842a9e481">
-<link rel="stylesheet" href="../komado.css?v=efd7027eac">
+<link rel="stylesheet" href="../komado.css?v=84578f9334">
 <style>
 
 #tsw:not(.open) { display: flex; gap: 4px; } #tsw[hidden], #tsw.open .tsm, #tsw .tsm[hidden] { display: none; }
@@ -1827,26 +1838,27 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="chara.js?v=duo-3b83976924"></script>
+<script src="chara.js?v=duo-6928a2cc13"></script>
 <script src="engine.js?v=duo-c1fe106f71"></script>
 <script src="backend.js?v=duo-af62fa9419"></script>
 <script src="zanrobi.js?v=duo-af62fa9419"></script>
 <script>window.ZAN_SITE = "../";</script>
 <script src="duo_model.js?v=duo-5c64b8b69c"></script>
 <script src="half.js?v=duo-5c64b8b69c"></script>
-<script src="../haipai.js?v=684dd634cd"></script>
 <script src="../yamaba.js?v=c6ab40315d"></script>
-<script src="../yamaba_zan.js?v=be8609370a"></script>
-<script src="zan_gamen.js?v=duo-dc2d3dc406"></script>
-<script src="zan.js?v=duo-06b37a8726"></script>
-<script src="../oto.js?v=8d414fc99f"></script>
+<script src="../yamaba_zan.js?v=bf54494e50"></script>
+<script src="zan_gamen.js?v=duo-b4a8f425fe"></script>
+<script src="zan.js?v=duo-ffac76b06b"></script>
+<script src="../oto.js?v=878746a475"></script>
 <script src="../annai.js?v=3eb61973c3"></script>
-<script src="../enshutsu.js?v=7a624ac4f4"></script>
+<script src="../enshutsu.js?v=8e58652a72"></script>
 <script src="../hiraku.js?v=852f672056"></script>
-<script src="shirabe.js?v=duo-84677179e8"></script>
+<script src="../agari.js?v=c0cca947a0"></script>
+<script src="shirabe.js?v=duo-3940eea6f7"></script>
 <script src="naoshi.js?v=duo-e8c1d1bab7"></script>
 <script src="../tensu.js?v=4be4e18aa4"></script>
-<script src="app.js?v=duo-5d0db3333d"></script>
+<script src="app.js?v=duo-4e02d4aa5d"></script>
+<script src="../kawa.js?v=045cc7a434"></script>
 <script src="kaisetsu.js?v=duo-454d8b8a4d"></script>
 </body>
 </html>

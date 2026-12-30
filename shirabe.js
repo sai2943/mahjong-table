@@ -297,7 +297,7 @@ function sbList(box) {
     b.appendChild(el('span', 'ar', '›')); box.appendChild(b);
   });
   if (fin.length > sbShow) box.appendChild(sxMore(fin.length - sbShow, '手', () => { sbShow += 10; sbList(box); }));
-  if (!box.children.length) box.appendChild(el('p', 'sxn', 'まだありません。対局中に「迷った」を押した場面と、見直しで「詳しく調べる」を押した場面が、ここに並びます。'));
+  if (!(fin.length || go.length || erabu.length)) box.appendChild(el('p', 'sxn', 'まだありません。対局中に「迷った」を押した場面と、見直しで「詳しく調べる」を押した場面が、ここに並びます。'));
 }
 function sbEgaku() {   // 開いている所だけ描き直す
   const t = $('tashika'); if (t && $('menu').classList.contains('on')) sbList(t);

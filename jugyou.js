@@ -134,7 +134,8 @@ window.JUGYOU = (() => {
     kami.append(h, na);
     const i = zen.findIndex((x) => x.id === o.ima), tsu = i > 0 && !(i === zen.length - 1 && o.mita[o.ima]);
     const kin = bt('jkin', tsu ? `${zen[i].sho.no}の続きから` : '第一章から始める', () => iku(tsu ? i : 0)); kin.id = 'jhajime';
-    box.replaceChildren(bt('jshizu', '習うへ戻る', tojiru), kami, kin); box.firstChild.id = 'jmodoru';
+    box.replaceChildren(bt('jshizu', '習うへ戻る', tojiru), kami, kin); if (window.KEIKO) { const k = bt('jkeiko', '待ちの稽古', () => KEIKO.hiraku('授業')); k.id = 'jkeiko'; box.append(k); }   // 台本でなく、手を動かす方（keiko.js）。決まった事の章とは分けて、下に並べる
+    box.firstChild.id = 'jmodoru';
     ba = -1; $j('jugyou').dataset.men = 'mokuji';
   }
   // 1場面。kotae＝前の場面で選んだ答えへの一言

@@ -90,6 +90,7 @@ function zanKyoku(s, x, c, names, kiya) {
   return { v: 1, name: ZAN_KYOKU[c.ky], ky: c.ky, honba: c.h, kyotaku: c.k, oya: c.d, kiya: kiya | 0, seki: names || null, jibun: s.human,
     tez: s.tezumari ? s.tezWho : -1, shurui: s.tezumari ? '手詰まり' : s.nagashi ? '流し役満' : !wins.length ? '流局' : wins.length > 1 ? 'ダブロン' : wins[0].tsumo ? 'ツモ' : 'ロン',
     wins, nagashi: s.nagashi ? s.winner[0] : -1, nagare: s.nagashi ? { ten: s.cat[s.winner[0]][0], kyotaku: s.wins[0].det.kyotaku, riichi: s.players[s.winner[0]].riichi } : null, houju: s.loser, tenpai: s.tenpai.map((q) => !!q), machi: s.players.map((p, i) => (s.tenpai[i] ? three9.filter((k) => (p.tenpai >>> k) & 1) : [])),
+    te: !s.nagashi && !s.tezumari && !wins.length ? s.players.map((p, i) => (s.tenpai[i] ? { hand: p.hand.slice(), melds: p.melds.map((m) => ({ type: m.type, from: m.from, tiles: m.tiles.slice() })) } : null)) : null,   // 流局：聴牌の人だけ、手を開く
     dora: s.dora.slice(), ura: s.ura.slice(),
     mae: c.pts.slice(), ugoki: s.delta.slice(), ato: three.map((i) => c.pts[i] + s.delta[i]), kyotakuAto: s.kyAfter,
     chip: three.map((i) => x[12 + i]), chipUchi: three.map((i) => ZAN_CCAT.flatMap((name, k) => zanUchi(name, x[21 + i * 6 + k], wins.find((w) => w.seki === i))).filter((q) => q.n)), tobi: three.map((i) => !!x[15 + i]), renchan: !!x[18] };
@@ -341,7 +342,7 @@ function zanMenu() {
   const box = zanSheet('zmenu'), v = ZH.stats('zan');
   const act = [{ id: 'tsugi', text: '卓に戻る', go: () => { closeSheet(); draw(); if (zanEnd) zanShowEnd(); } }, { id: 'lobby', text: '受付へ（続きは残る）', go: () => zanGo(false) }];
   const a = zanSei(true), b = zanSei(false), wake = b.n > 0, gyo = (t, x) => [t, `${x.n}`, x.n ? x.rank.toFixed(2) : '－', ...x.ranks.map(String)];
-  zanTable(box, 'ザン（試し）', [wake ? `途中でやめた半荘 ${v.quit}。成績は、受付の「振り返る」で。ヒントは、まだありません。` : v.n ? `終わった半荘 ${v.n}、平均着順 ${v.rank.toFixed(2)}、途中でやめた半荘 ${v.quit}` : 'まだ終わった半荘はありません', (zanMiru(zanPol || ZAN_AITE) ? `${seatName(1)}と${seatName(2)}は、点差と残りの局を見て打ちます。` : zanKumi(zanPol) === '150,150' ? '相手は、点差と着順を見ずに打ちます。' : '') + (wake ? '' : '成績は、受付の「振り返る」で。ヒントは、まだありません。')].filter(Boolean),
+  zanTable(box, 'ザン', [wake ? `途中でやめた半荘 ${v.quit}。成績は、受付の「振り返る」で。` : v.n ? `終わった半荘 ${v.n}、平均着順 ${v.rank.toFixed(2)}、途中でやめた半荘 ${v.quit}` : 'まだ終わった半荘はありません', (zanMiru(zanPol || ZAN_AITE) ? `${seatName(1)}と${seatName(2)}は、点差と残りの局を見て打ちます。` : zanKumi(zanPol) === '150,150' ? '相手は、点差と着順を見ずに打ちます。' : '') + (wake ? '' : '成績は、受付の「振り返る」で。')].filter(Boolean),
     wake ? ['', '半荘', '平均着順', '1着', '2着', '3着'] : [], wake ? [gyo('いまの二人', a), gyo('ほかの半荘', b)] : [], act);
   if (wake) { const t = box.querySelector('.zantb'); t.style.display = 'table'; box.insertBefore(t, box.querySelector('p')); }   // komado.css は空の表を隠している。小さい画面でも見えるように、文より先に置く
   const q = btn('この半荘をやめる', 'pass big', () => { if (q.dataset.armed !== '1') { q.dataset.armed = '1'; q.osita = performance.now(); setText(q, 'もう一度押すと、やめます'); return; } const n = performance.now(), m = q.osita; q.osita = n; if (n - m < 700) return; if (!zanYame()) { q.dataset.armed = ''; setText(q, 'この半荘をやめる'); flash(ZAN_YAMENAI, 8000); return; } zanGo(false); });

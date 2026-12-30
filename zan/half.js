@@ -12,14 +12,15 @@
   const RANK = { open: 0, void: 1, done: 2 };
   const newer = (a, b) => (isPrefix(a, b) && isPrefix(b, a) ? (RANK[b.st] > RANK[a.st] ? b : a) : isPrefix(a, b) ? b : isPrefix(b, a) ? a : null);
   // 300を超えて消す古い半荘の、まとめ。成績はこれも足して数える。手順は残さないので、局の見直しには使えない
-  //   k＝[局数, 和了, 放銃]。和了は点が増えた局、放銃はロンの局でいちばん減らした席（受付の成績 zanfuri.js の kyoku と同じ）
+  //   k＝[局数, 和了, 放銃]。数え方は、受付の成績 zanfuri.js の kyoku と同じ（訳もそちらに書いた）
+  const hoju = (h, s) => { const d = h.delta[s]; if (h.type < 2 || d >= 0) return false; if (Number.isInteger(h.lo)) return h.lo === s; const o = h.delta.filter((x, i) => i !== s); return o.every((x) => x >= d) && (o.every((x) => x > d) || !(h.decs || []).some((c) => c >= 1000 && c < 3000)); };
   const isMae = (r) => !!r && typeof r.id === 'string' && !!r.id && Object.prototype.hasOwnProperty.call(RULES, r.rule) && (r.st === 'void' || (r.st === 'done' && [0, 1, 2].includes(r.hs) && !!r.end && ['pts', 'rank', 'score', 'chip'].every((k) => ints(r.end[k], 3)) && ints(r.k, 3)));
   function matome(r) {
     const o = { id: r.id, t: r.t, rule: r.rule, hs: r.hs, pol: r.pol, st: r.st };
     if (r.hito) o.hito = r.hito;
     if (r.st !== 'done') return copy(o);
     const k = [r.hands.length, 0, 0];
-    r.hands.forEach((h) => { const d = h.delta[r.hs]; if (h.type >= 1 && d > 0) k[1]++; else if (h.type >= 2 && d < 0 && h.delta.every((x, i) => i === r.hs || x > d)) k[2]++; });
+    r.hands.forEach((h) => { const d = h.delta[r.hs]; if (h.type >= 1 && d > 0) k[1]++; else if (hoju(h, r.hs)) k[2]++; });
     return copy(Object.assign(o, { end: r.end, k }));
   }
   function create(env) {
@@ -160,6 +161,7 @@
       const mine = c.d === half.hs, ans = mine ? (yame ? 1 : 0) : 2, r = halfOf(half.kiya, ans);
       if (!r.ok) return null;
       const rec = { ky: c.ky, d: c.d, h: c.h, k: c.k, ky2: s[37], pts: c.pts || x.slice(9, 12), seed: cur.seed, pol: cur.pol, mn: cur.mn, decs: cur.decs, sugs: cur.sugs, e: env.ver, delta: s.slice(40, 43), chip: x.slice(12, 15), type: s[30] };
+      if (rec.type >= 2) rec.lo = s[34];   // 放銃した席。点の増減だけでは、リーチ棒と同じ額の時に決まらない
       if (r.yameOk) rec.ya = r.over ? 1 : 0;
       if (!r.over) rec.next = { ky: r.ky, d: r.d, h: r.h, k: r.k, pts: r.pts };
       half.hands.push(rec);

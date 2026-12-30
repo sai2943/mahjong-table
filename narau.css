@@ -196,3 +196,4 @@ html.rot #mio .nhon > .inner { overflow: auto; }   /* 縦に持って横に回�
 @media (max-width: 340px) and (orientation: portrait) { html:not(.rot) #mio .ntaku { font-size: 0; } html:not(.rot) #mio .ntaku img { width: 22px; height: 22px; } }
 /* 表：いちばん左の短い言葉を、1字ずつ縦に折らない */
 #mio .nkami .mtbl :is(th, td) { min-width: calc(3em + 16px); } #mio .nkami .mtbl :is(th, td):first-child { min-width: calc(4em + 16px); }
+#mio[data-men=iri] .kire { display: inline-block; }

@@ -80,7 +80,10 @@ function monList() {
   const box = monKami('list', 'ザンの教本', `全${KYO.sho.length}章`, '受付へ'), D = Mon.D;
   box.append(kyoCards());
   if (window.NOTE && NOTE.kazu) { const n = monBtn('', 'nchou', () => NOTE.hiraku('ザン')), w = el('div', 'nfutaz'); n.append(el('b', '', 'ミオのノート'), el('span', '', `全${NOTE.kazu}ページ　${NOTE.hi}まで`)); w.append(n); box.append(w); }   // ザンのいちばん新しいページから開く
-  const b = monBtn('', 'zmon', monKumi); b.append(el('b', '', '点差の問題集'), el('span', '', `${D.kumi.length}組・${D.kumi.reduce((a, k) => a + k.toi.length, 0)}問`)); const g = typeof gonCard === 'function' && Gon.D ? [gonCard()] : []; g.forEach((x) => x.addEventListener('click', () => $('mio').classList.remove('on'), true)); $('mioshita').replaceChildren(...g, b);
+  if (window.KEIKO) { const k = monBtn('', 'kiriguchi', () => (window.JOUKEN ? JOUKEN.hiraku() : KEIKO.hiraku('ザンの一覧'))), w = box.querySelector('.nfutaz') || el('div', 'nfutaz'); k.append(el('b', '', window.JOUKEN ? '稽古' : '待ちの稽古'), el('span', '', window.JOUKEN ? '待ち・条件戦' : `聴牌の前の支度　${KEIKO.kazu}問`)); w.prepend(k); box.append(w); }   // 清一色の聴牌の前を解く。ノートと横に並べる
+  const b = monBtn('', 'zmon', monKumi); b.append(el('b', '', '点差の問題集'), el('span', '', `${D.kumi.length}組・${D.kumi.reduce((a, k) => a + k.toi.length, 0)}問`)); const g = typeof gonCard === 'function' && Gon.D ? [gonCard()] : []; g.forEach((x) => x.addEventListener('click', () => $('mio').classList.remove('on'), true)); const s = $('mioshita'); s.replaceChildren(...g, b);
+  // 稽古とノートも下の段へ。章の下に置くと、開いた時に見えない。狭いので、2行めは短く（問の数・ページの数だけ）
+  const w = box.querySelector('.nfutaz'); if (w) { s.append(...w.children); w.remove(); s.querySelectorAll('.kiriguchi > span, .nchou > span').forEach((e) => { const x = e.textContent.match(/全?\d+(問|ページ)/); if (x) e.textContent = x[0]; }); }
 }
 function monKumi() {
   const box = monKami('kumi', '点差の問題集', `全${Mon.D.kumi.length}組`, 'ザンの一覧へ'), v = monLoad(), D = Mon.D, g = el('div', 'zkumi');

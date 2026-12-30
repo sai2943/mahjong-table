@@ -1,0 +1,94 @@
+/* 「待ちの稽古」（keiko.js）。左に雨の窓辺のミオと台詞、右に藍の板、下に手牌。五等の「ミオの授業」とザンの「習う」の両方から開く。
+   絵は mado_ame.webp・mio.webp だけで、紙・板・釦は CSS で描く。大きさは画面でなく、この枠の広さで決める（縦に持って横に回した時も同じ） */
+.keiko { --jmin: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP', 'Noto Serif JP', serif; --kin: #edc48b;
+  position: fixed; inset: 0; z-index: 60; container-type: size; overflow: hidden; background: #09151f; color: #fff3dc; font: 500 15px/1.5 var(--font); -webkit-user-select: none; user-select: none; }
+.keiko :is(h1, p, ol) { margin: 0; } .keiko [hidden] { display: none !important; }
+.keiko .kheya { position: absolute; left: 0; top: 0; width: 70%; height: 100%; object-fit: cover; object-position: center top; pointer-events: none; }
+.keiko .kkage { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, #070d1626, #0a1826bf 38%, #091725 60%, #06121b), linear-gradient(0deg, #040e1bfa 0, #051322da 24%, transparent 62%); }
+.keiko button { appearance: none; -webkit-appearance: none; position: relative; min-width: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: 700 16px/1.3 var(--jmin); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.keiko button:not(:disabled):active { filter: brightness(1.15); }
+.keiko :is(button, .knai, .kyomi):focus-visible { outline: 2px solid #ffc768; outline-offset: -2px; } .keiko .kami :focus-visible { outline-color: #9c411c; }
+.keiko .t { --w: var(--kw); display: inline-block; vertical-align: middle; border-radius: calc(var(--w) * .12); }
+.kooi { position: fixed; inset: 0; z-index: 60; }
+
+/* 部品：静かな釦、金の釦、綴じた帳面 */
+.keiko .kshizu { padding: 0 12px 3px; letter-spacing: .06em; white-space: nowrap; color: #fbe7c8; text-shadow: 0 1px 3px #05080e, 0 2px 6px #05080e; background: linear-gradient(90deg, transparent, #0b12179c 22%, #0b121779 80%, transparent); }
+.keiko .kshizu::after { content: ""; position: absolute; left: 4%; right: 4%; bottom: 5px; height: 1px; background: linear-gradient(90deg, transparent, #cf9d5e 18%, #efd3a2 53%, #bf9054 82%, transparent); }
+.keiko .kshizu.on { color: #392212; text-shadow: none; background: #efbb77; }
+.keiko .kkin { padding: 0 10px; border-radius: 3px; color: #392212; letter-spacing: .06em; white-space: nowrap; text-shadow: 0 1px 1px #ffe1a4; background: linear-gradient(105deg, #d59a58, #ffe2aa 44%, #efbb77 78%, #ce924e); box-shadow: inset 0 0 0 1px #f0d493, inset 0 0 0 3px #a27441bc, inset 0 0 0 4px #fbe1ac, 0 3px 0 #714a29, 0 5px 10px #01070ebb; }
+.keiko .kkin:disabled { color: #d8c8a8; text-shadow: none; background: #24323c; box-shadow: inset 0 0 0 1px #6d6148; }
+.keiko .kami { grid-area: ita; min-height: 0; display: flex; flex-direction: column; padding: 0 16px 10px 34px; color: #38261e; border-radius: 2px 5px 5px 2px;
+  background: linear-gradient(90deg, #e0bc82, #e4c399 5px, #eed8b8 10px, #d2b280 16px, #f3e0c1 21px, #f5e6cf 46px, #f7ebd6 65%, #ebd7b2); box-shadow: 0 7px 23px #02070d99, inset 0 1px #ffefce, inset 0 -2px #a47c4e, inset 0 -4px #f5e4bc, inset 0 -5px #bd9868; }
+.keiko .kami header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; margin-bottom: 2px; border-bottom: 3px double #975e36a1; }
+.keiko .kami h1 { font: 700 21px/1.3 var(--jmin); letter-spacing: .05em; white-space: nowrap; color: #4e2c1c; } .keiko .kami header small { font: 700 15px var(--jmin); white-space: nowrap; color: #713e22; }
+.keiko .kset { font-size: 14px; line-height: 1.5; text-wrap: pretty; } .keiko .kita > .kset { text-wrap: balance; }
+
+/* 枠：横は、左にミオと台詞、右に板、下に手牌と釦 */
+.keiko .knaka { position: absolute; inset: 0; padding: max(8px, var(--sat)) max(16px, var(--sar)) max(10px, var(--sab)) max(16px, var(--sal)); display: grid; gap: 8px 12px; grid-template-columns: minmax(150px, 25%) minmax(0, 1fr); }
+.keiko .kmio { grid-area: mio; min-height: 0; position: relative; pointer-events: none; } .keiko .kmio img { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 100%; height: 100%; object-fit: contain; object-position: center bottom; -webkit-mask-image: linear-gradient(black 84%, transparent); mask-image: linear-gradient(black 84%, transparent); }
+.keiko .kse { grid-area: se; text-shadow: 0 2px 5px #000b; } .keiko .kse b { display: block; font: 700 15px/1.4 var(--jmin); letter-spacing: .17em; color: var(--kin); } .keiko .kse p { min-height: 5.8em; font-size: 15px; line-height: 1.45; line-break: strict; text-wrap: balance; }
+.keiko:is([data-men=top], [data-men=jun]) .knaka { grid-template: "modoru ita" 44px "mio ita" minmax(0, 1fr) "se shita" auto / minmax(200px, 36%) minmax(0, 1fr); }
+.keiko:is([data-men=top], [data-men=jun]) .kse p { min-height: 0; }
+.keiko .kmodoru { grid-area: modoru; justify-self: start; }
+.keiko .kshita { grid-area: shita; align-self: end; display: grid; grid-template-columns: 2fr 3fr; gap: 12px; } .keiko .kshita button { min-height: 50px; }
+.keiko .kban { flex: 1; min-height: 0; margin-top: 8px; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: minmax(48px, 74px); align-content: center; gap: 8px; }
+.keiko .kban button { display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid #b48a5c; border-radius: 2px; background: linear-gradient(100deg, #fdf3df, #efdcb8); box-shadow: 0 2px 3px #6b41202b; }
+.keiko .kban b { font: 700 19px/1.2 var(--jmin); color: #63321c; } .keiko .kban small { font: 700 13px/1.3 var(--jmin); color: #7a5a42; } .keiko .kban .sumi small { color: #1f6055; } .keiko .kban .mina small { color: #97391d; }
+.keiko .kyomi { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; font-size: 15px; line-height: 1.6; } .keiko .kyomi ol { padding-left: 1.5em; } .keiko .kyomi li { margin-bottom: 6px; } .keiko .kchu { margin-top: 6px; font-size: 13px; line-height: 1.5; }
+
+.keiko .ktab { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-bottom: 1px solid #a7714066; } .keiko .ktab button { padding: 0 2px; font-size: 14px; white-space: nowrap; color: #7a5a42; } .keiko .ktab button[aria-pressed=true] { color: #63321c; box-shadow: inset 0 -3px #97391d; }
+.keiko .kban.ooi { grid-template-columns: repeat(6, 1fr); gap: 5px; grid-auto-rows: minmax(44px, 66px); } .keiko .kban.ooi b { font-size: 16px; line-height: 1.15; } .keiko .kban.ooi small { font-size: 12px; line-height: 1.2; }
+.keiko .kner b { margin-right: .7em; font-size: 13px; color: #ffe1a4; }
+
+/* 1問 */
+.keiko[data-men=toi] .knaka { grid-template: "obi obi" 44px "mio ita" minmax(0, 1fr) "se ita" auto "hand hand" auto / minmax(150px, 27%) minmax(0, 1fr); }
+.keiko .kobi { grid-area: obi; display: flex; align-items: center; gap: 14px; } .keiko .kobi b { font: 700 17px var(--jmin); letter-spacing: .06em; color: #ffedcc; }
+.keiko .kdan { display: flex; gap: 7px; } .keiko .kdan i { width: 22px; height: 4px; border-radius: 2px; background: #42525c; } .keiko .kdan .mae { background: #a07b4a; } .keiko .kdan .ima { background: #ffdb92; }
+.keiko .kbtn { grid-area: obi; justify-self: end; z-index: 1; display: flex; gap: 12px; } .keiko .kbtn .kkin { min-width: 128px; }
+.keiko .kita { grid-area: ita; position: relative; min-height: 0; padding: 10px 14px; display: flex; flex-direction: column; justify-content: center; gap: 8px; color: #f6ead0;
+  background: repeating-linear-gradient(90deg, #0618210e 0 1px, transparent 1px 3px), radial-gradient(ellipse at 49% 6%, #2b535c, #163a46 49%, #0b2432); box-shadow: inset 0 3px 10px #031626ba, 0 0 0 1px #dab576, 0 0 0 3px #78503455; }
+.keiko .kdai { text-align: center; font: 700 17px/1.4 var(--jmin); letter-spacing: .04em; color: #ffe1a4; } .keiko .kita > .kset { text-align: center; color: #eadcbd; }
+.keiko .kpal { --kw: min(44px, calc((100cqw - 32px) * .1), calc(100cqh * .115)); display: grid; grid-template-columns: repeat(5, auto); justify-content: center; gap: 6px; } .keiko .kpal button { padding: 4px 8px; border-radius: 4px; line-height: 0; }
+.keiko .kpal button.on { background: #efbb77; box-shadow: 0 0 0 2px #ffe2aa; }
+.keiko .khand { grid-area: hand; --kw: min(56px, calc((100cqw - 44px - max(16px, var(--sal)) - max(16px, var(--sar))) / 14)); display: flex; justify-content: center; align-items: flex-end; gap: 1px; padding-top: 8px; }
+.keiko .khand > * { flex: none; min-width: 0; min-height: 0; padding: 0; line-height: 0; border-radius: 4px; transition: transform .1s; } .keiko .khand button::before { content: ""; position: absolute; inset: -8px 0 -6px; } .keiko .khand .tsumo { margin-left: 10px; }
+.keiko .khand .on { transform: translateY(-8px); } .keiko .khand .on .t { --ring: 0 0 0 2px var(--amber); } .keiko .khand .hit .t { --ring: 0 0 0 3px #ffd970, 0 0 12px 3px #ffcf5cb8; }
+
+/* 答え：札で切り替える。中だけが動く */
+.keiko.kota .kita { justify-content: flex-start; gap: 6px; padding: 6px 12px 8px; }
+.keiko .kfuda { flex: none; display: flex; align-items: center; gap: 4px; min-height: 40px; border-bottom: 1px solid #dab57677; } .keiko .kfuda .khan { margin-right: auto; padding-left: 2px; font: 700 17px var(--jmin); color: #ffd3ae; white-space: nowrap; } .keiko .kfuda .khan.ok { color: #ffe1a4; }
+.keiko .kfuda button { padding: 0 9px; font-size: 14px; white-space: nowrap; color: #cfdad6; } .keiko .kfuda button[aria-pressed=true] { color: #ffe1a4; box-shadow: inset 0 -3px #edc48b; }
+.keiko .knai { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; --kw: 23px; font-size: 14px; line-height: 1.5; } .keiko .kmen { padding-bottom: 14px; }
+.keiko .ktsu { display: none; position: absolute; right: 10px; bottom: 3px; padding: 0 8px; border-radius: 9px; font: 700 12px/18px var(--font); color: #ffe1a4; background: #0b2432e8; pointer-events: none; } .keiko .kita.tsu .ktsu { display: block; }
+.keiko .kte { display: inline-flex; flex-wrap: wrap; gap: 1px; vertical-align: middle; } .keiko .kte.hd { padding: 1px; box-shadow: 0 0 0 1.5px #f0a48a; border-radius: 3px; } .keiko .kte.nk { padding: 1px; box-shadow: 0 0 0 1.5px #a5d4cf; border-radius: 3px; }
+.keiko .kgyo { display: grid; grid-template-columns: 34px 46px minmax(0, 1fr) auto; align-items: center; gap: 2px 6px; padding: 4px 6px; border-bottom: 1px solid #dab57633; } .keiko .kgyo.ichi { background: #efbb7726; } .keiko .kgyo.mine { box-shadow: inset 3px 0 #ffdb92; } .keiko .kgyo b { font-size: 15px; white-space: nowrap; } .keiko .kgyo small { grid-column: 1 / -1; font-size: 13px; color: #eadcbd; } .keiko .kkn { font-weight: 700; white-space: nowrap; }
+.keiko .kf { font-size: 13px; font-weight: 700; color: #ffe1a4; white-space: nowrap; } .keiko .ksaki { margin: 6px 0; } .keiko .kyo { margin: 6px 0; line-height: 2.1; } .keiko .kyo .kf { margin: 0 6px 0 10px; }
+.keiko .kkura { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; padding: 6px 4px; }
+.keiko .kiri { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 5px 12px; } .keiko .kasira { font-size: 12px; color: #d8c8a8; white-space: nowrap; } .keiko .kiri .hiro { grid-column: 2 / -1; font-size: 13px; color: #d8c8a8; } .keiko .kiri b { text-align: right; }
+
+@container (max-height: 340px) {
+  .keiko .knaka { gap: 5px 10px; } .keiko .kse b { font-size: 13px; } .keiko .kse p { font-size: 13px; } .keiko .kset { font-size: 13px; line-height: 1.4; }
+  .keiko .kami header { min-height: 38px; margin-bottom: 5px; } .keiko .kami h1 { font-size: 18px; } .keiko .kami header small { font-size: 13px; } .keiko .kami { padding-bottom: 8px; } .keiko .kban { gap: 6px; margin-top: 5px; grid-auto-rows: minmax(44px, 74px); } .keiko .kshita button { min-height: 46px; } .keiko .kshizu { padding: 0 7px 3px; font-size: 15px; }
+  .keiko .kami header { min-height: 32px; margin-bottom: 0; } .keiko .ktab button { padding: 0; font-size: 12.5px; letter-spacing: -.03em; } .keiko .kban.ooi { gap: 4px 5px; } .keiko .kami:has(.ooi) { padding-left: 27px; padding-right: 9px; } .keiko .ktab + .kset { padding-top: 4px; }
+  .keiko .kfuda button { padding: 0 6px; font-size: 13px; } .keiko .kfuda .khan { font-size: 15px; } .keiko .knai { --kw: 21px; font-size: 13px; } .keiko .kgyo { grid-template-columns: 26px 40px minmax(0, 1fr) auto; } .keiko .kf { font-size: 12px; }
+}
+@container (min-width: 800px) { .keiko .kse p { font-size: 17px; } .keiko .knai { --kw: 27px; font-size: 15px; } .keiko .kgyo { grid-template-columns: 40px 54px minmax(0, 1fr) auto; } }
+/* 縦：上にミオと台詞、中に板、下に手牌（2段）と釦 */
+@container (orientation: portrait) {
+  .keiko .kheya { width: 100%; height: 46%; } .keiko .kkage { background: linear-gradient(90deg, transparent 8%, #0411228f 45%, #071520d0 80%), linear-gradient(0deg, #081520 58%, transparent 78%); }
+  .keiko:is([data-men=top], [data-men=jun]) .knaka { grid-template: "modoru modoru" 44px "mio se" minmax(120px, 24cqh) "ita ita" minmax(0, 1fr) "shita shita" auto / 42% minmax(0, 1fr); }
+  .keiko[data-men=toi] .knaka { grid-template: "obi obi" 44px "mio se" minmax(96px, 17cqh) "ita ita" minmax(0, 1fr) "hand hand" auto "btn btn" auto / 36% minmax(0, 1fr); }
+  .keiko .kse { align-self: center; } .keiko .kse p { min-height: 0; } .keiko .kobi { justify-content: space-between; } .keiko .kbtn { grid-area: btn; justify-self: stretch; } .keiko .kbtn > * { flex: 1; min-height: 50px; }
+  .keiko .khand { --kw: min(56px, calc((100cqw - 54px) / 7)); display: grid; grid-template-columns: repeat(7, auto); gap: 9px 3px; } .keiko .khand .tsumo { margin-left: 0; } .keiko .khand .tsumo .t { --ring: 0 0 0 2px #a5d4cf; }
+  .keiko .kban { grid-auto-rows: minmax(56px, 84px); } .keiko .kfuda { flex-wrap: wrap; } .keiko .kpal { --kw: min(44px, calc((100cqw - 32px) * .11)); }
+}
+@media (prefers-reduced-motion: reduce) { .keiko .khand > * { transition: none; } }
+
+/* 入口：五等の「ミオの授業」の目次（下の釦を2つに分ける）と、ザンの「習う」の一覧（ノートの隣） */
+#jugyou #jkeiko { position: absolute; right: var(--r); bottom: var(--b); width: calc((100% - var(--hashi) - var(--r)) * .42); height: 54px; border: 1px solid #dab576; border-radius: 3px; color: #ffedcc; letter-spacing: .05em; background: linear-gradient(#24505b, #173c48); box-shadow: 0 3px 8px #01070ebb; }
+#jugyou:has(#jkeiko) #jhajime { right: calc(var(--r) + (100% - var(--hashi) - var(--r)) * .42 + 10px); letter-spacing: .03em; }
+#mio .nfutaz:has(.kiriguchi) { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
+#mio .kiriguchi { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; min-height: 48px; padding: 4px 14px; border: 1px solid #dab576; border-radius: 2px; text-align: left; color: #eadcbd; background: linear-gradient(100deg, #24505b, #173c48); }
+#mio .kiriguchi b { font: 700 18px/1.35 var(--jmin); letter-spacing: .03em; white-space: nowrap; color: #ffe1a4; } #mio .kiriguchi b span { font: inherit; color: inherit; } #mio .kiriguchi > span { font-size: 13px; font-weight: 700; white-space: nowrap; }
+@media (max-width: 620px), (max-height: 340px) { #jugyou:has(#jkeiko) :is(#jhajime, #jkeiko) { font-size: 15px; letter-spacing: 0; } #mio .nfutaz:has(.kiriguchi) .nchou { padding: 4px 4px 4px 15px; font-size: 11.5px; } #mio .kiriguchi { padding: 4px 11px; } #mio .kiriguchi > span { font-size: 12px; } }
+@media (orientation: portrait) and (max-width: 420px) { html:not(.rot) #mio .nfutaz:has(.kiriguchi) { grid-auto-flow: row; gap: 8px; } }

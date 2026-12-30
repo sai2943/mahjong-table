@@ -50,7 +50,7 @@ function miruHiraku(i, K0) {
   if (!ok) { miruDame('月待が新しくなったので、この局の続きが記録と合わなくなりました。成績は、そのまま残っています。'); return; }
   MIRU.r = r; MIRU.ma = performance.now() + 350;
   openReview('past', r, true); if (rv && !miruOnaji(x.e) && !MIRU.furu) { MIRU.furu = 1; flash(MIRU_FURU, 6000); }   // 説明の枠では下に隠れる事があるので、最初の1回だけ見える所へ
-  if (rv) reviewShow(Math.max(0, rv.list.indexOf(K0))); else miruKekka();   // 選ぶ場面が1つも無い局は、結果だけ
+  if (rv) reviewShow(Math.max(0, rv.list.indexOf(K0))); else { MIRU.ma = 0; miruKekka(); }   // 選ぶ場面が1つも無い局は、結果だけ（続けて押した時の守りは、結果の紙の側にある）
 }
 // 打ち直して、記録と同じ結果になるかを確かめ、1手ずつの種類（打牌・ポン…）と、切る順番だけの違いを書き込む
 function miruYomu(r) {

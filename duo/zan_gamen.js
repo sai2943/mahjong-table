@@ -31,7 +31,7 @@ const zanGamen = (() => {
       if (ryu) n.append(kao(v, i));
       n.append(E('j', `${j.indexOf(i) + 1}着`), E('', v.seki[i])); if (v.oya === i) n.append(E('oy', '親'));
       s.append(n);
-      if (ryu && v.shurui === '流局') { const p = E('tp' + (v.tenpai[i] ? ' on' : '')), mc = v.machi && v.machi[i]; p.append(E('', v.tenpai[i] ? '聴牌' : 'ノーテン', 'b')); if (v.tenpai[i] && mc) mc.slice(0, 6).forEach((k) => p.append(tileEl(k * 4, ''))); s.append(p); }
+      if (ryu && v.shurui === '流局') { const p = E('tp' + (v.tenpai[i] ? ' on' : '')), mc = v.machi && v.machi[i]; p.append(E('', v.tenpai[i] ? '聴牌' : 'ノーテン', 'b')); if (v.tenpai[i] && v.te && v.te[i]) { const h = E('te', undefined, 'span'); v.te[i].hand.slice().sort((a, b) => a - b).forEach((t) => h.append(tileEl(t, ''))); v.te[i].melds.forEach((d) => h.append(meldEl(d, 'rs', i))); p.append(h); } if (v.tenpai[i] && mc && mc.length) { const c = E('mc', undefined, 'span'); c.append(E('', '待ち', 'i'), ...mc.slice(0, 6).map((k) => tileEl(k * 4, ''))); p.append(c); } s.append(p); }
       s.append(E('p', (v.ato[i] < 0 ? '−' : '') + ten(v.ato[i])));
       m.append(E(iro(v.ugoki[i]), sgn(v.ugoki[i]))); if (v.chip[i]) m.append(E(iro(v.chip[i]), `${sgn(v.chip[i])}枚`)); s.append(m); o.append(s);
     }); return o;
@@ -80,6 +80,7 @@ const zanGamen = (() => {
       z.append(top(v, w.seki, w.tsumo ? 'ツモ' : 'ロン', [from, v.tez >= 0 ? `手詰まり放銃：${v.seki[v.tez]}へも役満払い` : '', v.wins.length > 1 ? `${page + 1}人め／${v.wins.length}人` : ''].filter(Boolean).join('　')), w.hand ? tehai(w) : E('hai'), dr, yaku(w), tensu(v, w, !ato));
     } else {
       z.classList.add('ryu'); const te = v.shurui === '手詰まり', na = v.nagashi >= 0;
+      if (!na && !te && v.te) z.classList.add('retsu');
       if (na) { z.classList.add('nag'); z.append(top(v, v.nagashi, '流し役満', '捨て牌が全部、一九字牌'), tensu(v, nw, true)); }   // 役満のツモと同じ精算なので、点の札も同じ物を出す
       else z.append(top(v, null, te ? '手詰まり放銃' : '流局', te ? `${v.seki[v.houju]}が${v.seki[v.tez]}へ役満払い` : ''));
     }

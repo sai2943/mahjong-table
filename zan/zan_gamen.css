@@ -72,3 +72,39 @@
 .cmid .clast { padding: 1px 7px; border-radius: 999px; background: var(--amber); color: #2a1c00; font-size: 11px; font-weight: 700; line-height: 1.5; white-space: nowrap; } .cmid .clast > i { font-style: normal; }
 @media (max-width: 700px) { html.land .cmid .clast > i { display: none; } }
 @media (max-width: 600px) { html.land .top:has(#dora > :nth-child(4)) .clast { display: none; } }
+/* ==== 1手ずつ見る画面：二人の手を並べる。帯と釦は、店の夜の色と真鍮の線 ==== */
+body.review:not(.drill):not(.pset) .rvstrip { background: linear-gradient(120deg, #213b4b, #112531 58%); box-shadow: inset 0 1px #ceb986; color: #ffe9b8; }
+body.land.review:not(.drill):not(.pset) .rvstrip { border-radius: 4px; }
+body.land.review:not(.drill):not(.pset) .ibox { border-radius: 4px; background: #0a1b26; box-shadow: inset 0 0 0 1px #cabd8a2b; }
+html.land.pai body.review:not(.drill):not(.pset) #bandR #actl > .act, html:not(.land) body.land.review:not(.drill):not(.pset) #actl > .act { min-height: 44px; border: 0; border-block: 3px solid transparent; border-radius: 8px; background: linear-gradient(120deg, #213b4b, #112531 58%) padding-box; box-shadow: inset 0 0 0 1px #817352; color: #f8f2df; }
+body.land.review:not(.drill):not(.pset) :is(#bandR, .aband) #actl > .act.act.call { background: linear-gradient(120deg, #f0d89a, #d3ad62) padding-box; box-shadow: none; color: #2b2314; }
+html.miru body.land.review #info { display: flex; flex-direction: column; gap: 2px; padding: 2px 3px 7px; }
+html.miru body.land.review #info > * { flex: none; margin: 0; }
+html.miru body.land.review #info > .rvline { order: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 3px; }
+html.miru body.land.review #info > :not(.ask):not(.rvline) { order: 2; }
+html.miru body.land.review #info > .ask { order: 0; font-size: 11px; line-height: 1.15; white-space: nowrap; }
+html.miru body.land.review #info > .ask > .jt:first-child { display: none; }   /* 局の名は、上の帯にいつも出ている */
+html.miru body.land.review .rvline > :is(.me, .bot) { min-width: 0; padding: 2px 3px; border-radius: 3px; text-align: center; line-height: 1.2; box-shadow: inset 0 0 0 1px #e3907840; background: linear-gradient(130deg, #492e2ca8, #261f2399); color: #ffc3b8; }
+html.miru body.land.review .rvline > .bot { box-shadow: inset 0 0 0 1px #8bcbef4d; background: linear-gradient(130deg, #253e57b0, #142f4699); color: #b4e0ff; }
+html.miru body.land.review .rvline > .me:only-child, html.miru body.land.review .rvline > .sh { grid-column: 1 / -1; }
+html.miru body.land.review .rvline > div .sh { padding-left: 0; }
+@media (max-height: 400px), (max-width: 400px) {   /* 小さい画面：名前と手で2行に決める */
+html.miru body.land.review #info { gap: 1px; }
+html.miru body.land.review .rvline > :is(.me, .bot) { padding: 1px 0; font-size: 11px; line-height: 1.15; letter-spacing: -.03em; }
+html.miru body.land.review .rvline > div .mv > .jt { white-space: nowrap; }
+html.miru body.land.review #info:has(.mv > .jt:nth-of-type(3):not(.pm)) > .ask { display: none; }   /* 曲げる手は3行。巡目の行を譲って、宣言まで見せる */
+html.miru body.land.review .rvline > div .sh { font-size: 10px; letter-spacing: -.07em; }
+html.miru body.land.review .rvline > div .sh :is(.nw, .jt) { white-space: normal; }
+}
+@media (max-height: 340px), (max-width: 340px) { html.miru body.land.review .rvline > div .mv > .jt.jt:nth-of-type(3):not(.pm) { display: inline-block; max-width: 4.4em; line-break: strict; vertical-align: top; }   /* 「オープン／リーチ」と割り、3行めだけで「リーチ」と見分ける */
+html.miru body.land.review #info { padding-top: 1px; } html.miru body.land.review .rvline > :is(.me, .bot) { padding: 0; line-height: 1.1; }
+html.land.pai body.review:not(.drill):not(.pset) #bandR #actl > .act.act { min-height: 38px; } }
+html.miru body.land.review .rvline > div .mv > .jt.jt:nth-of-type(n+3), html.miru body.land.review .rvline > div .mv > .jt:nth-of-type(n+3) .nw { white-space: normal; overflow-wrap: anywhere; font-size: 10px; letter-spacing: -.04em; }   /* 「オープンリーチ」が札から出ないように */
+html.miru body.land.review .ibox.more::after { top: 5px; right: 6px; bottom: auto; }   /* 送れる印は、手の字に掛からない上の段へ */
+/* ==== 流局：1人1行。聴牌の人は手を開き、待ちを右に置く ==== */
+.zg.retsu .sk .tp { gap: 10px; } .zg.retsu .sk .tp b { margin: 0; min-width: 4.2em; } .zg.retsu .tp :is(.te, .mc) { display: flex; align-items: flex-end; gap: 1px; } .zg.retsu .tp .mc { align-items: center; gap: 2px; margin-left: auto; } .zg.retsu .tp .mc i { margin-right: 4px; font-style: normal; font-size: max(11px, calc(12px * var(--k))); color: #dbe5ec; }
+.zg.retsu .tp .te { --rsw: calc(24px * var(--k)); --sw: calc(24px * var(--k)); } .zg.retsu .sk .tp .te > .t { --w: calc(24px * var(--k)); } .zg.retsu .tp .te > :not(.t) { margin-left: 7px; } .zg.retsu .sk .tp .mc .t { --w: calc(22px * var(--k)); }
+.zg.retsu:not(.tate) .sk { grid-template-columns: minmax(0, 1fr); gap: calc(8px * var(--k)); } .zg.retsu:not(.tate) .sk .s { display: grid; grid-template-columns: calc(136px * var(--k)) minmax(0, 1fr) calc(118px * var(--k)); grid-template-rows: auto auto; align-items: center; gap: 0 14px; padding: calc(9px * var(--k)) 14px; }
+.zg.retsu:not(.tate) .sk .n { grid-row: 1 / 3; } .zg.retsu:not(.tate) .sk .tp { grid-column: 2; grid-row: 1 / 3; min-height: calc(44px * var(--k)); } .zg.retsu:not(.tate) .sk .p { grid-column: 3; grid-row: 1; font-size: calc(27px * var(--k)); line-height: 1.15; text-align: right; } .zg.retsu:not(.tate) .sk .m { grid-column: 3; grid-row: 2; justify-content: flex-end; font-size: calc(15px * var(--k)); line-height: 1.2; }
+.zg.retsu .sk .tp :is(b, i) { white-space: nowrap; }
+@media (orientation: landscape) { .zg.retsu:not(.tate) .sk .s { grid-template-columns: calc(128px * var(--k)) minmax(0, 1fr) calc(108px * var(--k)); column-gap: 10px; padding-block: calc(6px * var(--k)); } .zg.retsu .sk .tp { flex-wrap: wrap; gap: calc(4px * var(--k)) 6px; } .zg.retsu .sk .tp b { min-width: 0; } .zg.retsu .tp .mc { margin-left: 6px; } .zg.retsu .tp .te { order: 3; flex: none; width: 100%; } }   /* 待ちを上、手を下の2段に */
