@@ -3582,7 +3582,7 @@ async function revealRes() {
 let resPage = 0, resKey = '';
 let resHold = '', resSeen = '';
 function resMustSee() { const k = `${G.sid}:${G.handNo}`; return resHold === k && resSeen !== k; }
-const REN_MAX = 10000, REN_MA = 900;   // REN_MA＝これより間があけば、連打は途切れた
+const REN_MAX = 60000, REN_MA = 900;   // REN_MA＝これより間があけば、連打は途切れた
 let tableAt = 0, tableX = 0, tableY = 0, renEnd = 0, renLast = 0;
 // 押した時刻。画面が固まっている間の押しは後からまとめて届くので、届いた時でなく、触れた時で数える。
 //   click の時刻は、端末によっては届いた時になる。直前の押し始めが遅れて届いた分（okure）も引く。キーボード（e.detail が 0）や、時刻が読めない・10秒より離れている時は、いまの時刻
@@ -3603,12 +3603,14 @@ function renStart(e) {
 }
 let renBan = 0;
 function nextHand(e) { skip = true; renStart(e); startHand(false); }
-// kubari＝配っている間の押し（kubaru.js が受け止めた物）。守りが切れた後でも、入った所と同じなら、そこからまた連打と数える
+// kubari＝配っている間の押し（kubaru.js が受け止めた物）。守りが切れた後でも、入った所と同じなら、そこからまた連打と数える。2＝速い連打なら、押した所へ守りを移す
 function renda(e, kubari) {
-  const now = itsu(e); if ((now >= tableAt && !tableMada && kubari !== true) || !(e.clientX || e.clientY) || Math.hypot(e.clientX - tableX, e.clientY - tableY) > 48) return false;
-  if (kubari === true) renEnd = Math.max(renEnd, now + REN_MAX); else if (now - renLast > REN_MA) renEnd = 0;
+  const now = itsu(e); if ((now >= tableAt && !tableMada && !kubari) || !(e.clientX || e.clientY) || (kubari !== 2 && Math.hypot(e.clientX - tableX, e.clientY - tableY) > 48)) return false;
+  if (kubari) renEnd = Math.max(renEnd, now + REN_MAX); else if (now - renLast > REN_MA) renEnd = 0;
   tableX = e.clientX; tableY = e.clientY; renLast = now; tableAt = Math.max(tableAt, Math.min(now + REN_MA, renEnd)); return true;
 }
+// 守りの間でも、まだ選んでいない牌を選ぶ押しは通す（切る・鳴く・釦は止める）。選ばれて持ち上がるので、押しが無視されたように見えない
+function erabuDake(e) { const b = e.target.closest ? e.target.closest('#hand .tilebtn') : null; return !!b && !tableMada && !!S && S.status === 1 && !playing && !rv && !b.classList.contains('sel'); }
 function resLast() { return !S.wins.length || resPage >= S.wins.length; }
 function resFlow() {
   const box = el('div', 'rflow'), me = G.human, L = (me + 2) % 3, R = (me + 1) % 3;
@@ -3894,7 +3896,7 @@ function setup() {
   $('sheet').addEventListener('click', (e) => { if (Date.now() < sheetAt) { sheetAt = Math.min(Date.now() + 400, sheetEnd); e.stopPropagation(); e.preventDefault(); } }, true);
   window.addEventListener('pointerdown', tapMiru, { capture: true, passive: true });
   document.querySelector('.app').addEventListener('click', (e) => { if (tapTome(e)) { e.stopPropagation(); e.preventDefault(); } }, true);
-  document.querySelector('.app').addEventListener('click', (e) => { if (renda(e)) { e.stopPropagation(); e.preventDefault(); } }, true);
+  document.querySelector('.app').addEventListener('click', (e) => { if (renda(e) && !erabuDake(e)) { e.stopPropagation(); e.preventDefault(); } }, true);
   document.querySelector('.app').addEventListener('pointerdown', renda, { capture: true, passive: true });   // 相手の番の間は、手牌を押しても click が来ない（五等と同じ）
   $('hintsw').addEventListener('change', (e) => { G.hint = e.target.checked; saveLocal(); if (S && S.status !== 0 && !playing) draw(); });
   $('tpsw').addEventListener('change', (e) => { G.tp = e.target.checked; saveLocal(); });

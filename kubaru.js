@@ -118,13 +118,13 @@ window.KUBARU = (() => {
   }
   // 押した指の扱い：配っている間に触ると、その場で終わる（その指は、下の牌や釦に渡さない）。続けて同じ所を押している間（0.55秒より近い、40px の中）は、配り終えた後も受け止める。
   // 別の所を触った時、間があいた時は、待たせずに、そのまま下の牌や釦へ通す
-  let mae = null, mihari = false, tomete = false;
+  let mae = null, mihari = false, tomete = false, haya = false;   // haya＝0.35秒より近い連打。入った所でなくても、そこへ守りを移す（ゆっくりなら、牌を選んで切る2回押しと見分けられないので移さない）
   const hoka = () => !!document.querySelector('.panel.on');
-  const tsuzuki = (e) => { const n = typeof itsu === 'function' ? itsu(e) : performance.now(), z = !!mae && n - mae.t < 550 && Math.hypot(e.clientX - mae.x, e.clientY - mae.y) < 40; mae = { x: e.clientX, y: e.clientY, t: n }; return z; };
+  const tsuzuki = (e) => { const n = typeof itsu === 'function' ? itsu(e) : performance.now(), z = !!mae && n - mae.t < 550 && Math.hypot(e.clientX - mae.x, e.clientY - mae.y) < 40; haya = z && n - mae.t < 350; mae = { x: e.clientX, y: e.clientY, t: n }; return z; };
   addEventListener('pointerdown', (e) => {
     const z = tsuzuki(e); tomete = false; if (hoka()) { mihari = false; if (ima) ima.owaru(); mihari = false; return; }   // 卓の上に、受付などの別の画面が出ている時は、押しを受け止めない
-    if (ima) { tomete = true; if (!z) { oto('tomeru'); ima.owaru(); } } else if (mihari) { if (z) tomete = true; else mihari = false; }
-    if (tomete) { if (typeof renda === 'function') renda(e, true); e.stopImmediatePropagation(); e.preventDefault(); }   // 受け止めた押しも、卓に入る釦の連打に数える
+    if (ima) { tomete = true; if (!z) { oto('tomeru'); ima.owaru(); } } else if (mihari) { mihari = false; if (z) { if (typeof renda === 'function') renda(e, haya ? 2 : true); else tomete = true; } }   // 配り終えた後は、卓の側の連打の守りへ引き継ぐ（選ぶのは通り、切るのは止まる）
+    if (tomete) { if (typeof renda === 'function') renda(e, haya ? 2 : true); e.stopImmediatePropagation(); e.preventDefault(); }   // 受け止めた押しも、卓に入る釦の連打に数える
   }, true);
   for (const k of ['pointerup', 'click', 'mousedown', 'mouseup', 'touchstart', 'touchend']) addEventListener(k, (e) => { if (tomete) { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); if (k === 'click') tomete = false; } }, { capture: true, passive: false });
   const K = { hajimeru, taku, get ima() { return ima; } }; return K;

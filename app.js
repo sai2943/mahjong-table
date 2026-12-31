@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.617';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.621';      // アプリの版。直して公開するたびに 0.01 上げる
 // 公開の直後、端末に前の版の入口（index.html）が残っていると、アガった後の帯と「習う」が開かず、設定の「決まり」に釦が出ない。1つの版につき1度だけ、入口を取り直して開き直す
 if (!window.OBI || !document.getElementById('miohon') || !document.getElementById('miofuda') || !document.getElementById('pol1sg')) {
   const IRINAOSHI = 'tsuki.irinaoshi';
@@ -2954,7 +2954,7 @@ function resMustSee() { const k = `${G.sid}:${G.handNo}`; return resHold === k &
 // 次の局へ。押したボタンの場所に手牌の右端が来るので、押した指の近く（半径 48px）だけは、始まって1秒の間、受けない。ほかの場所は初めから受ける。
 //   ボタンから 0.7 秒空けずに押し続けている連打の時だけ、止むまで延ばす（長くても始まって REN_MAX まで）。一度手を止めてから押した人は、連打と見ない＝1秒を過ぎれば、続けて押しても受ける。
 //   指がずれていく連打は、最後に押した所を中心に追う。キーボードで押した時（場所が 0,0）は守らない
-const REN_MAX = 10000, REN_MA = 900;   // REN_MA＝これより間があけば、連打は途切れた
+const REN_MAX = 60000, REN_MA = 900;   // REN_MA＝これより間があけば、連打は途切れた
 let tableAt = 0, tableX = 0, tableY = 0, renEnd = 0, renLast = 0;   // renEnd＝延ばせる終わり（0 は連打でない）、renLast＝最後に押した時刻
 // 押した時刻。画面が固まっている間の押しは後からまとめて届くので、届いた時でなく、触れた時で数える。
 //   click の時刻は、端末によっては届いた時になる。直前の押し始めが遅れて届いた分（okure）も引く。キーボード（e.detail が 0）や、時刻が読めない・10秒より離れている時は、いまの時刻
@@ -2975,10 +2975,10 @@ function renStart(e) {
 }
 let renBan = 0;
 function nextHand(e) { if (lastDone()) { showLast(); return; } skip = true; renStart(e); startHand(false); }
-// kubari＝配っている間の押し（kubaru.js が受け止めた物）。守りが切れた後でも、入った所と同じなら、そこからまた連打と数える
+// kubari＝配っている間の押し（kubaru.js が受け止めた物）。守りが切れた後でも、入った所と同じなら、そこからまた連打と数える。2＝速い連打なら、押した所へ守りを移す
 function renda(e, kubari) {
-  const now = itsu(e); if ((now >= tableAt && !tableMada && kubari !== true) || !(e.clientX || e.clientY) || Math.hypot(e.clientX - tableX, e.clientY - tableY) > 48) return false;
-  if (kubari === true) renEnd = Math.max(renEnd, now + REN_MAX); else if (now - renLast > REN_MA) renEnd = 0;
+  const now = itsu(e); if ((now >= tableAt && !tableMada && !kubari) || !(e.clientX || e.clientY) || (kubari !== 2 && Math.hypot(e.clientX - tableX, e.clientY - tableY) > 48)) return false;
+  if (kubari) renEnd = Math.max(renEnd, now + REN_MAX); else if (now - renLast > REN_MA) renEnd = 0;
   tableX = e.clientX; tableY = e.clientY; renLast = now; tableAt = Math.max(tableAt, Math.min(now + REN_MA, renEnd)); return true;
 }
 // ---- ラストゲーム：宣言した後、決めた人の親が落ちたら、次の局へ進まずに対局を終える ----
@@ -3050,6 +3050,8 @@ function lastOut() {
   startHand(false);
   drawLobby(); haiKimeru();
 }
+// 守りの間でも、まだ選んでいない牌を選ぶ押しは通す（切る・鳴く・釦は止める）。選ばれて持ち上がるので、押しが無視されたように見えない
+function erabuDake(e) { const b = e.target.closest ? e.target.closest('#hand .tilebtn') : null; return !!b && !tableMada && !!S && S.status === 1 && !playing && !rv && !b.classList.contains('sel'); }
 function resLast() { return !S.wins.length || resPage >= S.wins.length; }
 // 和了した人の収支の内訳：「あなたの内訳 和了28 ＋供託1 −リーチ棒1 −途中の春4」。足すと、上の札の枚数になる。和了の受け取りだけの時は、札と同じなので出さない
 function wakeLine(w) {
@@ -3475,7 +3477,7 @@ function setup() {
   $('info').addEventListener('scroll', () => { if (!document.querySelector('.ibox')) markInfoMore(); }, { passive: true });   // 縦の画面。横は箱を作る時に付けている
   window.addEventListener('pointerdown', tapMiru, { capture: true, passive: true });
   document.querySelector('.app').addEventListener('click', (e) => { if (tapTome(e)) { e.stopPropagation(); e.preventDefault(); } }, true);
-  document.querySelector('.app').addEventListener('click', (e) => { if (renda(e)) { e.stopPropagation(); e.preventDefault(); } }, true);
+  document.querySelector('.app').addEventListener('click', (e) => { if (renda(e) && !erabuDake(e)) { e.stopPropagation(); e.preventDefault(); } }, true);
   document.querySelector('.app').addEventListener('pointerdown', renda, { capture: true, passive: true });   // 自動で北を抜いている間は、押しても click が来ない。押し始めでも連打と数えて、守りを延ばす（ここでは止めない）
   $('hintsw').addEventListener('change', (e) => { G.hint = e.target.checked; saveLocal(); if (S && S.status !== 0 && !playing) draw(); });
   $('speed').addEventListener('change', (e) => { G.speed = Number(e.target.value); saveLocal(); });
