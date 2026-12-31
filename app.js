@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.639';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.649';      // アプリの版。直して公開するたびに 0.01 上げる
 // 公開の直後、端末に前の版の入口（index.html）が残っていると、アガった後の帯と「習う」が開かず、設定の「決まり」に釦が出ない。1つの版につき1度だけ、入口を取り直して開き直す
 if (!window.OBI || !document.getElementById('miohon') || !document.getElementById('miofuda') || !document.getElementById('pol1sg')) {
   const IRINAOSHI = 'tsuki.irinaoshi';
@@ -3353,6 +3353,8 @@ function drawMenuStats() {
     const t = el('span', 'cht', tan ? 'この端末の収支 ' : '収支 '); t.appendChild(sujiMai(sum)); kami.appendChild(t);
   }
   b.appendChild(kami);
+  // ゲーム代を引いた手取り。端末は、送った局を2000局、まだの局を4000局までしか残さない（saveArchive）ので、欠けていそうな時は「残っている局の分」と断る
+  if (n) b.appendChild(ZFU.go5(sum, n, tan || mikaku || ARCH.hands.length >= 4000 || (!db && ARCH.hands.length >= 2000 && ARCH.hands.some((h) => !ARCH.dirty[chunkKey(h.sid, h.c)])), drawMenuStats));
   if (!n) {
     const p = el('p', 'chz' + (zero ? '' : machi ? ' matsu' : ' mada'));
     if (zero) p.append(el('b', '', '0局'), el('span', '', 'まだありません。1局打つと、ここに出ます。'));
