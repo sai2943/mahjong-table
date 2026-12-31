@@ -34,7 +34,7 @@ function hajiBoot() {
   let n = 0; const go = () => { if (PAI.st !== 'ok' && n++ < 40) { setTimeout(go, 100); return; } GAME_READY = true; if (HAJI14 && ZH.load()) zanLoad(true); else hajiHajime(); }; go();   // 牌の絵がそろってから配る（最大4秒）
 }
 function hajiHajime() {
-  zanEnd = null; HAJI = {}; if (HAJI14) { SOTSU = soZero(); soKaku({ ima: SOTSU }); }
+  zanEnd = null; HAJI = {}; hajiYonda = new Set(); if (HAJI14) { SOTSU = soZero(); soKaku({ ima: SOTSU }); }
   if (ZH.live()) ZH.abandon();
   ZH.begin({ rule: 'zan', hs: 0, kiya: crypto.getRandomValues(new Uint32Array(1))[0] % 3, pol: [150, 150, 150], mn: 2 });
   zanLoad(false); if (HAJI14) return; G.sw.n = 0; G.sw.a = 0;   // ポンは聞かない。アガりは、自分で押す
@@ -68,6 +68,16 @@ function hajiKoto() {
   return ['suteru', '一枚捨てる番です。\n二度さわると捨てます。'];
 }
 let HAJI = {};
+// ミオの声：1局の間、同じ言葉は1回だけ。「ミオに聞く」を押した時（kiita）は、毎回読む。前の言葉を読み終わってから、まだその言葉が出ていれば読む
+let hajiYonda = new Set(), hajiKoeMiru = 0;
+function hajiKoe(p, k, kiita) {
+  clearInterval(hajiKoeMiru); if (!window.OTO_ON || !OTO.mioIma || (!kiita && hajiYonda.has(k[1]))) return;
+  const at = performance.now(), ima = () => p.isConnected && p.dataset.k === k[0] + k[1] && !document.querySelector('.kse'), nagai = /^(hajime|hoka|machi)$/.test(k[0]);   // nagai＝ほかの人の番の間に言う言葉。すぐに番が回って来ても、言い終える
+  hajiKoeMiru = setInterval(() => {
+    if (!ima()) { clearInterval(hajiKoeMiru); return; } if (performance.now() - at < (kiita ? 0 : 500) || (!kiita && OTO.mioIma())) return;
+    clearInterval(hajiKoeMiru); if (OTO.mio(k[1], p, () => (nagai ? !!document.getElementById('hajimio') : ima()))) hajiYonda.add(k[1]);
+  }, 60);
+}
 function hajiInfo() {
   // まだ習っていない釦は出さない（オープンとカンは後の段。見逃しも出さない）
   document.querySelectorAll('#actr .act').forEach((b) => { if (/^(オープン|カン |見逃す)/.test(b.textContent)) b.remove(); });
@@ -76,7 +86,7 @@ function hajiInfo() {
   if (S.status !== 3) $('info').replaceChildren();
   if (!p) { p = el('div'); p.id = 'hajimio'; p.setAttribute('aria-live', 'polite'); p.append(el('b', '', 'ミオ'), el('p')); }
   if (p.parentNode !== $('table')) $('table').append(p);
-  if (p.dataset.k !== k[0] + k[1]) { p.dataset.k = k[0] + k[1]; setText(p.querySelector('p'), k[1]); }
+  if (p.dataset.k !== k[0] + k[1]) { p.dataset.k = k[0] + k[1]; setText(p.querySelector('p'), k[1]); hajiKoe(p, k); }
 }
 // 打ち切った印
 function hajiShirushi(id = 'ikkyoku', v = 1) { try { const o = JSON.parse(localStorage.getItem(HAJI_KEY) || '{}'), s = o && o.s && typeof o.s === 'object' && !Array.isArray(o.s) ? o.s : {}; if (s[id] !== 1) s[id] = v; localStorage.setItem(HAJI_KEY, JSON.stringify({ s, k: Array.isArray(o.k) ? o.k : [] })); } catch (e) { /* 残せなくても戻れる */ } }
@@ -115,11 +125,11 @@ function soInfo() {
   let b = document.getElementById('hajikiku'), p = document.getElementById('hajimio'); const k = S && [G.handNo, S.status, S.ev, playing ? 1 : 0].join(), dasu = S && !rv && S.status > 0 && S.status !== 9 && !playing;
   if (dasu && S.status === 2 && soKiku !== k && !(soYomu().ren > 0)) { soKiku = k; if (p) p.remove(); p = el('div'); p.id = 'hajimio'; p.setAttribute('aria-live', 'polite'); p.append(el('b', '', 'ミオ'), el('p')); $('table').append(p); }
   if (p && soKiku !== k) { p.remove(); p = null; } if (!dasu || p) { if (b) b.remove(); if (p) soMio(p); if (dasu) soGen(); return; }
-  if (!b) { b = btn('ミオに聞く', '', () => { SOTSU.a++; soKaku({ ima: SOTSU }); soKiku = [G.handNo, S.status, S.ev, playing ? 1 : 0].join(); b.remove(); const q = el('div'); q.id = 'hajimio'; q.setAttribute('aria-live', 'polite'); q.append(el('b', '', 'ミオ'), el('p')); $('table').append(q); soMio(q); }); b.id = 'hajikiku'; }
+  if (!b) { b = btn('ミオに聞く', '', () => { SOTSU.a++; soKaku({ ima: SOTSU }); soKiku = [G.handNo, S.status, S.ev, playing ? 1 : 0].join(); b.remove(); const q = el('div'); q.id = 'hajimio'; q.setAttribute('aria-live', 'polite'); q.append(el('b', '', 'ミオ'), el('p')); $('table').append(q); soMio(q, true); }); b.id = 'hajikiku'; }
   if (b.parentNode !== $('table')) $('table').append(b);
   soGen();
 }
-function soMio(q) { const k = hajiKoto(); if (k) setText(q.querySelector('p'), k[1]); }
+function soMio(q, kiita) { const k = hajiKoto(); if (!k) return; setText(q.querySelector('p'), k[1]); if (q.dataset.k !== k[0] + k[1]) { q.dataset.k = k[0] + k[1]; hajiKoe(q, k, kiita); } }
 // 1半荘に1回だけ、一人だけがリーチしている自分の番に、「絶対に当たらない牌」を聞く。鳴きのある局では聞かない（河から牌が動くため）
 function soGen() {
   if (SOTSU.g || !S || S.status !== 1 || !window.HAJIMETE || S.players[G.human].riichi || S.players.some((p) => p.melds.length)) return;

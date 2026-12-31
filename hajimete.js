@@ -120,6 +120,10 @@
   // 行を分けて良い所（、。の後と、ひらがなの後に漢字・カタカナが来る所）に、見えない印を入れる
   const kugiri = (t) => t.replace(/([、。]|[ぁ-ん](?=[一-龠々ァ-ヶ「0-9])|[てで](?=くだ|みて|みま|いま|大))/g, '$1\u200b').replace(/\u200b(?=[」、。])/g, '').replace(/」(?=[ぁ-ん])/g, '」\u2060');
 
+  // ミオの声：同じ段の間、同じ文は1回だけ読む（毎巡の一言や「はい、その通り」が耳につかないように）。mo＝もう一度読んで良い一言（3秒は空ける）。文が替われば、前の声は oto.js が止める
+  let koeZumi = new Map();
+  const koe = (t, mo) => { const p = box && box.querySelector('.kse p'), k = kugiri(t), z = koeZumi.get(k); if (!p || !window.OTO_ON || !OTO.mio || (z && !(mo && Date.now() - z > 3000))) return; if (OTO.mio(t, p)) koeZumi.set(k, Date.now()); };
+
   // ---- 枠
   const jitsu = () => !!window.HAJI_JITSU && !T.fn;
   function waku(men, se, naka) {
@@ -127,9 +131,9 @@
     oshi = ima() + 350; tok++; box.dataset.men = men;
     const m = E('div', 'kmio'), i = E('img'); i.src = NE + 'mio.webp'; i.alt = 'ミオ'; i.draggable = false; m.append(i);
     const s = E('div', 'kse'); s.setAttribute('aria-live', 'polite'); s.append(E('b', '', 'ミオ'), E('p', '', kugiri(se)));
-    box.querySelector('.knaka').replaceChildren(m, s, ...naka);
+    box.querySelector('.knaka').replaceChildren(m, s, ...naka); koe(se);
   }
-  const iu = (t, good) => { box.querySelector('.kse p').textContent = kugiri(t); box.querySelector('.kmio img').src = NE + (good ? 'mio_good.webp' : 'mio.webp'); };
+  const iu = (t, good, mo) => { box.querySelector('.kse p').textContent = kugiri(t); koe(t, mo); box.querySelector('.kmio img').src = NE + (good ? 'mio_good.webp' : 'mio.webp'); };
 
   // ---- 目次
   const SAKI = ['はじめての一局', 'アガれる手、アガれない手', '点を言う', '受け渡し', '半荘の精算', '当たらない牌', '白ぽっちとオープン', '半荘を打つ'], dekita1 = (n) => { const i = SAKI.indexOf(n); if (i >= 0) SAKI.splice(i, 1); };
@@ -147,7 +151,7 @@
 
   // ---- 段を進める。場面の代わりに関数があれば「ひとりで」：毎回その場で作る、初めて見る問。続けて2問、迷わずに答えたら次へ。4問やっても続かなければ、目次に「もう一度」と残す
   const TSUZUKU = 2, KAGIRI = 4;
-  function hajime(i) { if (DAN[i].soto) { location.href = DAN[i].soto; return; } T = { i, b: 0, L: DAN[i].ba, miss: 0, ren: 0, kai: 0 }; bamen(); }
+  function hajime(i) { koeZumi = new Map(); if (DAN[i].soto) { location.href = DAN[i].soto; return; } T = { i, b: 0, L: DAN[i].ba, miss: 0, ren: 0, kai: 0 }; bamen(); }
   function tsugi() {
     if (!box || mada()) return; if (T.fn) { const f = T.fn, m = T.mayotta; shimeru(); f(m); return; } const h = typeof T.L[T.b] === 'function';
     if (h && T.ren < TSUZUKU && T.kai < KAGIRI) { bamen(); return; } if (h && T.ren < TSUZUKU) T.miss = 1;
@@ -159,7 +163,7 @@
     const d = DAN[T.i], ok = !T.miss; if (ok || yomu()[d.id] !== 1) kaku(T.i, ok ? 1 : 2);
     const ita = E('div', 'kita hend'); ita.append(P('kdai', `${kan(T.i)}　${d.na}`), ...d.mat.map((x) => P('hmat', x)));
     const w = E('div', 'kbtn'), nx = DAN[T.i + 1]; w.append(B('kshizu', '目次へ', () => { if (!mada()) top(); })); if (nx) w.append(B('kkin', `${kan(T.i + 1)}へ進む`, () => { if (!mada()) hajime(T.i + 1); }));
-    waku('toi', ok ? d.owa : 'ここまでです。迷った所は、目次に印を付けておきますね。', [obi(), ita, w]); iu(box.querySelector('.kse p').textContent, true);
+    waku('toi', ok ? d.owa : 'ここまでです。迷った所は、目次に印を付けておきますね。', [obi(), ita, w]); iu(box.querySelector('.kse p').textContent.replace(/[\u200b\u2060]/g, ''), true);
   }
   function obi() {
     if (T.fn) { const o = E('div', 'kobi'); o.append(E('b', '', T.na)); return o; }
@@ -172,7 +176,7 @@
     const i = E('div', 'kita'); if (b.dai) i.append(P('kdai', b.dai)); i.append(...ita); waku('toi', b.se, [obi(), i, ...(hand ? [hand] : []), w]);
   }
   const yoshi = (t) => { iu(t, true); const n = box.querySelector('.kbtn .kkin'); n.disabled = false; oshi = ima() + 350; dekita(); };
-  const chigau = (t) => { T.mayotta = T.mayotta || t; iu(t); };
+  const chigau = (t) => { T.mayotta = T.mayotta || t; iu(t, false, true); };
   const furu = (e) => { e.classList.remove('furu'); void e.offsetWidth; e.classList.add('furu'); };
 
   // 表示牌の次の牌（六で教える通り）

@@ -579,43 +579,56 @@ const OTO = ((GAME) => {
     '手の作り方や押し引きは、私のノートに書いています。まだ途中ですけど。': 'mio_j_7-5',
     '授業は、ここまでです。分からなくなったら、またここで一緒に見ましょう。': 'mio_j_7-6',
   };
-  const MIO_HIKU = .5;   // 読んでいる間の曲の大きさ（止めない）
-  let mio1 = null, mioMiru = 0;   // mio1＝読んでいる声 { s, g }、mioMiru＝画面を見張る予約
+  // 1文ごとの声（koe/mk_hyou.json：文 → ファイル）。画面の文を句点で分け、全部そろっている時だけ順に読む。文を直した所は、録り直すまで黙る
+  let hyou = null, hyouYobi = 0;
+  const hyouYomu = () => { if (hyou || hyouYobi > 2) return; hyouYobi++; hyou = {}; fetch(NE + 'koe/mk_hyou.json?v=' + (window.SITE_VER || '')).then((r) => { if (!r.ok) throw r.status; return r.json(); }).then((x) => { hyou = x; }).catch(() => { hyou = null; }); };
+  hyouYomu();
+  const moji = (t) => String(t || '').replace(/[\s\u200b\u2060]/g, '');   // 行を分ける印は、比べる時に抜く
+  // 「はい。」のような4字までの文は、後ろの文と1つにして読む（切れ切れに聞こえないように）。数の替わる2文（順位の…、受け取るのは…）は「、」でも分ける。録る側の分け方（tools/bunwake.py）と同じ
+  const bunwake = (t) => { const L = []; let m = ''; (moji(t).match(/(?:「[^」]*」|[^。？！])+[。？！]*[」』）]*/g) || []).flatMap((x) => (/^(順位の[^、]+、|受け取るのは、[^、]+、)(.+)$/.exec(x) || [0, x]).slice(1)).forEach((x) => { m += x; if (m.length > 4) { L.push(m); m = ''; } }); if (m) { if (L.length) L[L.length - 1] += m; else L.push(m); } return L; };
+  const mioRetsu = (t) => { if (!t) return null; if (MIO[t]) return [MIO[t]]; hyouYomu(); if (!hyou) return null; const L = bunwake(t).map((x) => hyou[x]); return L.length && L.every(Boolean) ? L : null; };
+  const MIO_HIKU = .5, MIO_AIDA = .3;   // 読んでいる間の曲の大きさ（止めない）、文と文の間（秒）
+  let mio1 = null, mioMiru = 0, mioYomu = false;   // mio1＝読んでいる声 { s, g }、mioMiru＝画面を見張る予約、mioYomu＝読み終わるまで true
   const mieru = (e) => e.isConnected && e.getClientRects().length > 0;
   function mioTome() {
-    clearInterval(mioMiru);
+    clearInterval(mioMiru); mioYomu = false;
     if (!mio1) return;
     const { s, g } = mio1, n = c.currentTime; mio1 = null;
     g.gain.setTargetAtTime(0, n, .012); try { s.stop(n + .08); } catch (e) { /* 終わっていた */ }
     hiite(n, n + .05, 1);
   }
-  // t＝画面の台詞、e＝その台詞の画面の部品。e が見えなくなったら、途中でも静かに止める。読む台詞なら true
-  function mio(t, e) {
-    const f = MIO[t];
-    if (!f || !v.koe) return false;
-    mioTome();
-    const kigen = Date.now() + 4000;
-    let yonda = false;
+  const mioToru = (f) => { if (f && !buf[f]) { buf[f] = 1; toru(f).catch(() => { delete buf[f]; }); } };
+  // 覚えておくと重いので、授業と1文ごとの声は、今と次のほかを手放す
+  const mioHanasu = (L) => Object.keys(buf).forEach((k) => { if (/^(mio_j|mk)_/.test(k) && !L.includes(k) && buf[k].duration) delete buf[k]; });
+  let mioTsugi = [];
+  // t＝画面の台詞、e＝その台詞の画面の部品。e が見えなくなるか、中の文が替わったら、途中でも静かに止める。mada＝止める時を呼ぶ側が決める時の関数。読む台詞なら true
+  function mio(t, e, mada) {
+    const L = mioRetsu(t);
+    if (!L || !v.koe) return false;
+    mioTome(); mioHanasu([...L, ...mioTsugi]); mioYomu = true;
+    const bun = mada ? '' : moji(e.textContent);
+    let kigen = Date.now() + 4000, i = 0, owari = 0, yonda = new Set();
     mioMiru = setInterval(() => {
-      if (!mieru(e) || !v.koe) { mioTome(); return; }
-      if (mio1) return;
-      if (Date.now() > kigen || (yonda && !buf[f])) { mioTome(); return; }   // 遅すぎる時・読めない時は、黙ってやめる
+      if (!v.koe || (mada ? !mada() : !mieru(e) || moji(e.textContent) !== bun)) { mioTome(); return; }
       if (!c) return;   // 開いて最初に押した時は、音の口が少し後に開く
-      if (!buf[f]) { yonda = true; buf[f] = 1; toru(f).catch(() => { delete buf[f]; }); }
-      const b = buf[f];
-      if (!b.duration || !dete()) return;
-      const s = c.createBufferSource(), g = c.createGain(), n = c.currentTime;
-      s.buffer = b; const t = n + .12;
-      s.connect(g).connect(koG); s.start(t); mio1 = { s, g }; hiite(t, t + b.duration, MIO_HIKU);
-      s.onended = () => { g.disconnect(); if (mio1 && mio1.s === s) { mio1 = null; clearInterval(mioMiru); } };
+      [L[i], L[i + 1]].forEach((f) => { if (f && !buf[f] && !yonda.has(f)) { yonda.add(f); mioToru(f); } });
+      if (i && c.currentTime < owari + MIO_AIDA - .1) { kigen = Date.now() + 4000; return; }
+      const f = L[i], b = buf[f];
+      if (!f) { mioTome(); return; }
+      if (Date.now() > kigen || (yonda.has(f) && !b)) { mioTome(); return; }   // 遅すぎる時・読めない時は、黙ってやめる
+      if (ima && ima.end > c.currentTime - .1) { kigen = Date.now() + 4000; return; }   // 相手の掛け声が終わるまで待つ
+      if (!b || !b.duration || !dete()) return;
+      const s = c.createBufferSource(), g = c.createGain(), n = c.currentTime, t = i ? Math.max(n + .02, owari + MIO_AIDA) : n + .12;
+      s.buffer = b; owari = t + b.duration; i++;
+      s.connect(g).connect(koG); s.start(t); mio1 = { s, g }; hiite(n, owari + (L[i] ? MIO_AIDA + .1 : 0), MIO_HIKU);
+      s.onended = () => { g.disconnect(); if (mio1 && mio1.s === s) { mio1 = null; if (!L[i]) { clearInterval(mioMiru); mioYomu = false; } } };
     }, 60);
     return true;
   }
-  // 授業：今の台詞（t）と、次の台詞（u）の音だけを読む。今と次のほかの授業の音は、覚えておくと重いので手放す
+  // 今の台詞（t）と、次の台詞（u）の音だけを先に読み、ほかは手放す
   function mioSaki(t, u) {
-    const f = MIO[t], g = MIO[u];
-    Object.keys(buf).forEach((k) => { if (/^mio_j_/.test(k) && k !== f && k !== g && buf[k].duration) delete buf[k]; });
-    if (c && v.koe) [f, g].forEach((k) => { if (k && !buf[k]) { buf[k] = 1; toru(k).catch(() => { delete buf[k]; }); } });
+    const T = mioRetsu(t) || [], U = mioRetsu(u) || []; mioTsugi = U; mioHanasu([...T, ...U]);
+    if (c && v.koe) [...T, ...U.slice(0, 2)].forEach(mioToru);
   }
   // 夜話の回想（kaisou.js）の声。f＝音の名前、owari＝終わった時は true、読めなかった・途中で声を切った時は false で、1度だけ呼ぶ。鳴らすなら true。声の設定が切なら false（字だけで進む）
   let yo1 = null;   // 今の行 { f, owari, s, g, miru }
@@ -663,7 +676,7 @@ const OTO = ((GAME) => {
     const box = document.getElementById('otoset');
     if (!box) return;
     if (kesuTojiru) kesuTojiru();   // 様子が変わったら、確かめの紙はしまう
-    box.replaceChildren(...[['se', '効果音', '打牌・鳴き・リーチ・和了'], ['koe', '声', NE ? '相手の掛け声と、南入・オーラスの案内' : '<span class="ore">相手の掛け声と、</span><span class="ore">ミオの決まった台詞</span>'], ['kyoku', '曲', '受付・対局中。声の間は小さく']].map(([k, n, m]) => {
+    box.replaceChildren(...[['se', '効果音', '打牌・鳴き・リーチ・和了'], ['koe', '声', NE ? '相手の掛け声、ミオの話、南入・オーラスの案内' : '<span class="ore">相手の掛け声と、</span><span class="ore">ミオの決まった台詞</span>'], ['kyoku', '曲', '受付・対局中。声の間は小さく']].map(([k, n, m]) => {
       const d = document.createElement('div'); d.className = NE ? 'field' : 'sxr';
       d.innerHTML = NE ? `<span>${n}（${m}）</span>` : `<span class="g"><b>${n}</b><small>${m}</small></span>`;
       const g = document.createElement('div'); g.className = NE ? 'segs' : 'sg'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', n);
@@ -710,7 +723,7 @@ const OTO = ((GAME) => {
   ['pointerup', 'click', 'keydown'].forEach((e) => document.addEventListener(e, hiraku, { capture: true, passive: true }));
   const kakure = () => { if (document.visibilityState === 'hidden') yasumu(); else if (!zenbuKiri()) okiru(); };   // 戻った時に起こせなければ、次に触った時に起こす
   document.addEventListener('visibilitychange', kakure); addEventListener('pageshow', kakure); addEventListener('pagehide', yasumu);
-  return { sa, yobi, annai, azukaru, ireru, oku: bouOku, haipai, agari: (r, tsumo) => yobi(r, tsumo ? 'ツモ' : 'ロン', 'win'), fuyu: (n) => se(n ? 'atari' : 'mekuru', 0), korogaru, korobiTome, tomaru, goukei, chip, chipTome, tenbou, mio, mioSaki, yowa, yowaTome, yowaSaki, settei, toru: kauToru };
+  return { sa, yobi, annai, azukaru, ireru, oku: bouOku, haipai, agari: (r, tsumo) => yobi(r, tsumo ? 'ツモ' : 'ロン', 'win'), fuyu: (n) => se(n ? 'atari' : 'mekuru', 0), korogaru, korobiTome, tomaru, goukei, chip, chipTome, tenbou, mio, mioSaki, mioTome, mioIma: () => mioYomu, yowa, yowaTome, yowaSaki, settei, toru: kauToru };
 })(() => { try { return S && S.players && S.players.length === 3 ? S : null; } catch (e) { return null; } });   // app.js の S（今の場面）は、呼ぶ時に読む
 OTO.settei();
 window.OTO_ON = true;   // oto.js を読めなかった時は、app.js の側が黙って飛ばす

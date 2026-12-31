@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.623';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.629';      // アプリの版。直して公開するたびに 0.01 上げる
 // 公開の直後、端末に前の版の入口（index.html）が残っていると、アガった後の帯と「習う」が開かず、設定の「決まり」に釦が出ない。1つの版につき1度だけ、入口を取り直して開き直す
 if (!window.OBI || !document.getElementById('miohon') || !document.getElementById('miofuda') || !document.getElementById('pol1sg')) {
   const IRINAOSHI = 'tsuki.irinaoshi';
@@ -2683,7 +2683,7 @@ function resWinW(w, hi, sec) {
     D.push({ id: 'sai', na: 'サイコロ', e: OBI.dan('サイコロ', [t, me, yo(y.sai.a)], mai('サイコロ', y.sai)), ms: 700, kei: ['サイコロ', y.sai.v] });
   }
   sec.yama = { w, y, me: w.who === G.human }; const ym = yamaHyou(sec); D.push({ id: 'gou', na: '合計', e: OBI.goukei(ym.gou, ym.dai), ms: [1400, 1300, 1800][ym.dai] });
-  if (S.wins[S.wins.length - 1] === w) { const e = el('div'), f = resFlow(); e.append(f); D.push({ id: 'uke', na: '受け渡し', e, ms: 0, ashi: [...f.querySelectorAll('.rfwake, .rfnote')] }); }   // ダブロンの受け渡しは、2人めの後に1回
+  if (S.wins[S.wins.length - 1] === w) { const e = el('div'), f = resFlow(); e.append(f); D.push({ id: 'uke', na: '受け渡し', e, ms: 0, ashi: [...f.querySelectorAll(f.chips ? '.rfashi' : '.rfwake, .rfnote')] }); }   // ダブロンの受け渡しは、2人めの後に1回
   OBI.kumu(sec, D);
 }
 // 大きさ合わせ：手牌は横いっぱい（鳴きが増えると、その分だけ小さい）。帯は、ドラの行の下から「次へ」の上まで
@@ -3058,11 +3058,20 @@ function wakeLine(w) {
   const c = winCalc(w), ex = [['和了', c.total], ['供託', c.kyo], ['リーチ棒', c.stick], ['途中の春', c.haru], ['相手への支払い', -c.out]].filter((x) => x[1]); if (ex.length < 2) return null;
   const p = el('div', 'rfwake'), nw = (t) => p.append(el('span', 'nw', t)); nw(`${seatName(w.who)}の内訳`); ex.forEach(([n, v], i) => nw((i ? (v < 0 ? '−' : '＋') : '') + n + Math.abs(v))); return p;
 }
+// 和了で渡す枚数を、払う人ごとの明細（w.det.paid）から出す：[[出す人, もらう人, 枚数]]。2人が互いに払う時（ダブロンの脇）は差し引く
+//   3人とも「受け取り − 支払い ＋ 途中の春 ＋ 供託とリーチ棒」が、この局の増減と合う時だけ返す。1つでも合わなければ null（前からの差し引きの矢印にする）
+function wataMeisai() {
+  const M = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], out = [];
+  for (const w of S.wins) { if (!w.det || w.det.ok !== true) return null; for (let o = 0; o < 3; o++) { const p = w.det.paid[o], v = p[0] + p[1] + p[2]; if (!Number.isInteger(v) || v < 0 || (o === w.who && v)) return null; M[o][w.who] += v; } }
+  for (let i = 0; i < 3; i++) { let v = S.cat[i][5] + S.cat[i][10]; for (let o = 0; o < 3; o++) v += M[o][i] - M[i][o]; if (v !== S.delta[i]) return null; }
+  for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) if (M[a][b] > M[b][a]) out.push([a, b, M[a][b] - M[b][a]]);
+  return out.length ? out : null;
+}
 function resFlow() {
   const box = el('div', 'rflow'), wake = el('div', 'rfwakes'), me = G.human, L = (me + 2) % 3, R = (me + 1) % 3;
   const pot = [0, 1, 2].map((i) => (S.cat[i] && S.cat[i][10]) || 0), d = [0, 1, 2].map((i) => S.delta[i] - pot[i]);
   const fuda = {}, pos = [0, 1, 2].filter((i) => d[i] > 0), neg = [0, 1, 2].filter((i) => d[i] < 0), flows = [];
-  if (pos.length === 1) neg.forEach((n) => flows.push([n, pos[0], -d[n]])); else if (neg.length === 1) pos.forEach((q) => flows.push([neg[0], q, d[q]]));
+  const mei = window.WATASHI ? wataMeisai() : null; if (mei) flows.push(...mei); else if (pos.length === 1) neg.forEach((n) => flows.push([n, pos[0], -d[n]])); else if (neg.length === 1) pos.forEach((q) => flows.push([neg[0], q, d[q]]));
   const card = (i, cls) => { const c = el('div', 'rfc ' + cls + (S.wins.some((w) => w.who === i) ? ' win' : '')), r = rel(i), nm = el('div', 'nm');
     if (r) { const f = el('span', 'fc mini'); f.style.setProperty('--c', CHARS[r].color); f.innerHTML = charaSvg(r, true, seatMood(i)); nm.appendChild(f); }
     nm.appendChild(document.createTextNode(seatName(i))); c.appendChild(nm);
@@ -3073,6 +3082,11 @@ function resFlow() {
   box.appendChild(arrow(L, me, 'al', '↘', '↖')); box.appendChild(card(me, 'me')); box.appendChild(arrow(R, me, 'ar', '↙', '↗'));
   box.yama = [flows.map(([a, b, n]) => [fuda[a], fuda[b], n]), [0, 1, 2].map((i) => [fuda[i].lastElementChild, S.delta[i], (n) => signed(n) + '枚'])];
   S.wins.forEach((w) => { const p = wakeLine(w); if (p) wake.append(p); }); if (wake.childElementCount) box.appendChild(wake);
+  if (mei) {   // 足元は1行：矢印の外で動いた分（途中の春・供託とリーチ棒）だけ。和了した人の内訳は、押すと入れ替わる
+    box.chips = mei.map(([, , n]) => ({ n })); WATASHI.miru(box);
+    const J = [me, R, L], gyo = (na, f) => { const a = J.filter((i) => f(i)); return a.length ? na + '：' + a.map((i) => `${seatName(i)}\u00a0${signed(f(i))}`).join('\u00a0\u00a0 ') : ''; };
+    box.appendChild(WATASHI.ashi([gyo('途中の春', (i) => S.cat[i][5]), gyo('供託', (i) => pot[i])].filter(Boolean), [...wake.children])); wake.remove(); return box;
+  }
   const kari = pot.some((x) => x), notes = [0, 1, 2].filter((i) => pot[i] && !S.wins.some((w) => w.who === i)).map((i) => `供託：${seatName(i)} ${signed(pot[i])}枚`);
   box.appendChild(el('div', 'rfnote', (notes.length ? notes.join('　') + '　' : '') + '矢印は差し引きの枚数' + (kari ? '（供託を除く）' : '')));
   return box;
@@ -4340,7 +4354,7 @@ function drillStart() {
 function drillTap(x) {
   if (!rv || !rv.quiz || rv.quiz.ans !== null) return;
   if (performance.now() - handChangedAt < 320) return;
-  if (!x.o.can) { flash('その牌は切れません'); return; }
+  if (!x.o.can) { flash(kirenai(x.t)); return; }
   if (sel === x.t) { drillAnswer(x.t); return; }
   sel = x.t;
   drawHand();
