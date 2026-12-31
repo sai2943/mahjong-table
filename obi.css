@@ -96,3 +96,7 @@ html.kon #sheet.res .od .rfc.me { grid-column: 1 / -1; align-self: end; } html.k
   .w3s.mijika > .wfy:not(.uchi) { grid-template-rows: 38px 50px minmax(0, 1fr) 36px; gap: 4px 14px; padding-top: 6px; padding-bottom: 6px; } .w3s.mijika .fym .t.fyb { --w: 48px; } .w3s.mijika .wfy .fyg b { font-size: 34px; line-height: 36px; }
   .w3s.mijika .saiba { padding: 10px 18px; } .w3s.mijika .saiba .ymm { --s: 60px; }
 }
+/* 低い横の画面の和了：見出し・手牌・ドラの行の余白を詰めて、言葉の帯へ回す（手牌の大きさは app.js の fitWin） */
+@media (orientation: landscape) and (min-aspect-ratio: 13/10) and (max-height: 322px) {
+  #sheet.res.one.w3 .inner { row-gap: 3px; } #sheet.w3 .w3s .rhand { padding-top: 4px; padding-bottom: 3px; } #sheet.w3 .w3s .rdora { padding-top: 3px; padding-bottom: 3px; } #sheet.res.w3 .rnext { bottom: calc(6px + var(--sab)); }
+}

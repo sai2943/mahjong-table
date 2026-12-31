@@ -85,7 +85,7 @@
 
   let ku = 0, MON = KUMI[0].m;   // 今の組
   const kumi = (j) => { ku = KUMI[j] ? j : 0; MON = KUMI[ku].m; };
-  let box = null, moto = null, kara = '', oshi = 0;
+  let ura = [], box = null, moto = null, kara = '', oshi = 0;
   let T = { o: 0 };   // 今の問。i 何問め／h 元の13枚／x 重なる牌／y 聴牌する牌／D 1つめで切る牌／g 広がった13枚／p 場面／z 今の手／cut 選んだ牌（9＝カン）／sel 押した牌／r 合っていたか
   const ima = () => performance.now(), matsu = () => { oshi = ima() + 350; };   // 画面が替わった直後の指は数えない
 
@@ -136,7 +136,10 @@
     const z = T.z = T.p === 0 ? kaeC(T.h, T.x, 1) : T.p === 1 ? T.g : kaeC(T.g, T.y, 1); Object.assign(T, { cut: -1, sel: new Set(), done: false });
     const obi = E('div', 'kobi'), d = E('span', 'kdan'); NARABI.slice(0, 3).forEach((j) => d.append(E('i', j < T.p ? 'mae' : j === T.p ? 'ima' : ''))); d.setAttribute('role', 'img'); d.setAttribute('aria-label', `3つの場面のうち${T.p + 1}つめ`);
     obi.append(B('kshizu', 'やめる', top), E('b', '', `${T.i + 1}問め`), d);
-    const ita = E('div', 'kita'), dai = E('p', 'kdai', ['どれを切る？', '聴牌になる牌を全部', '切る牌を手牌から、待ちをここから'][T.p]); ita.append(dai);
+    const ita = E('div', 'kita'), dai = E('p', 'kdai');
+    if (T.p === 2) dai.append(E('span', 'kkiru', '切る牌を手牌から'), '、', E('span', 'kmatsu', '待ちをここから'));
+    else dai.textContent = T.p === 0 ? 'どれを切る？' : '聴牌になる牌を全部';
+    ita.append(dai);
     if (T.p) { const p = E('div', 'kpal'); NARABI.forEach((k) => { const b = B('', undefined, () => mati(k, b)); b.dataset.k = k; b.setAttribute('aria-pressed', 'false'); b.append(hai(k)); p.append(b); }); ita.append(p); }
     else ita.append(P('kset', '聴牌になる牌の枚数が、一番多く残る切り方を選びます。手牌の右の端が、いま重なった牌です。'));
     const hand = E('div', 'khand'), tsumo = T.p === 0 ? T.x : T.p === 2 ? T.y : -1, L = kaiten(tsumo < 0 ? z : kaeC(z, tsumo, -1)); const su = { n: 0 }; hand.setAttribute('role', 'group'); hand.setAttribute('aria-label', '手牌');
@@ -205,7 +208,7 @@
   // ---- 開く・閉じる
   // 閉じた直後の 0.6 秒は、後ろの画面が押されないように、見えない覆いで受ける
   function tojiru() {
-    if (!box || ima() < oshi) return; box.remove(); box = null; removeEventListener('keydown', kagi, true);
+    if (!box || ima() < oshi) return; ura.forEach((e) => { e.inert = false; }); ura = []; box.remove(); box = null; removeEventListener('keydown', kagi, true);
     const o = E('div', 'kooi'); let t = 0; const m = () => { clearTimeout(t); t = setTimeout(() => o.remove(), 600); }; o.addEventListener('pointerdown', m); document.body.append(o); m();
     if (moto && moto.isConnected && moto !== document.body) moto.focus({ preventScroll: true });
   }
@@ -214,7 +217,7 @@
   function hiraku(k) {
     if (box) return; kara = k || '習う'; try { kumi(JSON.parse(localStorage.getItem(KEY) || '{}').k); } catch (e) { kumi(0); } moto = document.activeElement;
     box = E('div', 'keiko'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', '待ちの稽古');
-    const h = E('img', 'kheya'); h.src = NE + 'mado_ame.webp'; h.alt = ''; h.draggable = false; box.append(h, E('div', 'kkage'), E('div', 'knaka')); document.body.append(box); addEventListener('keydown', kagi, true); top();
+    const h = E('img', 'kheya'); h.src = NE + 'mado_ame.webp'; h.alt = ''; h.draggable = false; box.append(h, E('div', 'kkage'), E('div', 'knaka')); ura = [...document.body.children].filter((e) => !e.inert); ura.forEach((e) => { e.inert = true; }); document.body.append(box); addEventListener('keydown', kagi, true); top();
   }
   window.KEIKO = { hiraku, kazu: KUMI.reduce((a, x) => a + x.m.length, 0), kumi: KUMI.map((x) => x.m.length) };
 })();

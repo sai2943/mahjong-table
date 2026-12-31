@@ -86,3 +86,5 @@
 /* 今日の五問：縦の画面で河が19枚を超えた時は、4列（1列6枚）を3列ぶんの幅に収める */
 html.mondai:not(.land) .river.yon { --rw4: calc(var(--rw) * .74); --cw: var(--rw4); --ch: calc(var(--rw4) * 4 / 3); }
 html.mondai:not(.land) .river.yon .rcol { width: var(--ch); }
+#monp .monhj { display: flex; align-items: center; justify-content: space-between; gap: 10px; } #monp .monhj .monbtn { min-height: 44px; } #monp .monchi { font-size: 14.5px; line-height: 1.45; color: #c5ced0; }
+@media (max-height: 400px) { #monp.monc .monhj { margin: -2px -6px -2px 0; } #monp.monc .monchi { font-size: 13px; line-height: 1.35; margin: 0; } #monp.monc .monm { margin: 0; } }

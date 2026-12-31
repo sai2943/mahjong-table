@@ -177,12 +177,13 @@ window.JUGYOU = (() => {
   // 台詞は語のまとまりで折る。それで枠に入らない時だけ、字の切れ目で詰める
   function awase(se) { se.classList.remove('tsume'); const k = se.parentNode; if (k.scrollHeight > k.clientHeight + 1 || se.scrollWidth > se.clientWidth + 1) se.classList.add('tsume'); }
 
+  let ura = [];   // 開いている間、押せなくしておく後ろの画面
   function hiraku(id) {
     if (!aru(id)) return;
     ru = id; zen = []; DAIHON[ru].forEach((c) => c.ba.forEach((x, k) => zen.push({ ...x, koe: x.say.replace(/\|/g, ''), sho: c, no: k + 1 })));
-    pageMa(); mokuji(); $j('jugyou').classList.add('on');
+    pageMa(); mokuji(); $j('jugyou').classList.add('on'); if (!ura.length) { ura = [...$j('jugyou').parentNode.children].filter((e) => e !== $j('jugyou') && !e.inert); ura.forEach((e) => { e.inert = true; }); }
   }
-  function tojiru() { tomeru(); pageMa(); $j('jugyounaka').replaceChildren(); $j('jugyou').classList.remove('on'); ba = -1; }
+  function tojiru() { tomeru(); pageMa(); $j('jugyounaka').replaceChildren(); $j('jugyou').classList.remove('on'); ba = -1; ura.forEach((e) => { e.inert = false; }); ura = []; }
   // 背景は、「習う」を開いた時に先に読む
   let yonda = null;
   function yobu() { if (!yonda && aru('go5')) { yonda = new Image(); yonda.src = 'mado_ame.webp'; } }

@@ -131,3 +131,10 @@ html.kon .zg.kyo > .zbtns.zbtns { position: absolute; z-index: 2; right: calc(va
 /* 縦長のまま描く時の控え */
 .zg.tate.kyo { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto auto minmax(0, 1fr); grid-template-areas: "top" "hand" "dora" "yaku" "ten"; } .zg.tate.kyo .sin { font-size: min(calc(40px * var(--k)), calc(95cqw / var(--len, 10))); } .zg.tate.kyo .sgt { display: none; }
 .zg.tate.ugo { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr); grid-template-areas: "top" "seki" "uke" "btn"; } .zg.tate.ugo .zbtns { align-items: end; }
+/* 低い横の画面の流局：3人の行を「次へ」の左の下まで使い（幅600から。それより狭いと、手牌が右の点に掛かる）、行の余白を詰める。上の釦に字が重ならないように */
+@media (orientation: landscape) and (max-height: 345px) and (min-width: 600px) {
+  .zg.ryu:not(.ugo):not(.tate) { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "top top" "seki btn"; }
+  .zg.ryu:not(.ugo):not(.tate) .sk { gap: 5px; } .zg.ryu:not(.ugo):not(.tate) .sk .s { padding: calc(4px * var(--k)) 14px; } .zg.ryu:not(.ugo):not(.tate) .btn { align-self: end; }
+  /* 「終わる」「続ける」を選ぶ時は、縦に並べて、右下（「次へ」の場所）を空ける */
+  .zg.ryu:not(.ugo):not(.tate) .zbtns.erabu { flex-direction: column; align-items: stretch; gap: 14px; padding: 0 0 58px; }
+}

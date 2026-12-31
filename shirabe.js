@@ -330,7 +330,7 @@ function sbMiru(j) {
     if (j.st === 'go') { body.appendChild(el('p', 'sbo', sbKumi(j))); body.append(sbKeiki(j, el('p', 'sbp')), el('p', 'small', 'はっきりするまで、途中の数字は出しません。閉じても続きから進みます。')); return; }
     if (j.st === 'ng') { body.append(el('p', 'sbo', sbKumi(j)), el('p', '', j.say)); return; }
     const v = sbSum(j), sp = riSplit(j.d48, j.n0), o = el('p', `sbo${v.kind === 'say' ? '' : ' sbchi'}`, v.kind === 'say' ? `${p.h ? `${p.h}なら、` : ''}「${v.m > 0 ? p.a : p.b}」のほうが優位です` : v.kind === 'none' ? 'どちらを選んでも、ほとんど同じです' : `${sbKai(j.c * EV_CHUNK)}比べても、差は言い切れません`);
-    o.appendChild(el('b', '', v.kind === 'say' ? `1局あたり ${sbHaba(j)}` : `差は ${sbHaba(j)}（「${v.m < 0 ? p.b : p.a}」から見て）`)); body.appendChild(o);
+    o.appendChild(shuB(v.kind === 'say' ? `1局あたり ${sbHaba(j)}` : `差は ${sbHaba(j)}（「${v.m < 0 ? p.b : p.a}」から見て）`)); body.appendChild(o);
     const n = sbNara(j); if (n) { const e = el('p', 'sbn'); e.append(el('b', '', `選ぶなら「${n.te}」`), el('span', '', n.why)); body.appendChild(e); }
     if (j.say) body.appendChild(el('p', 'sbw', j.say));
     if (sbKiri(j)) body.appendChild(el('p', 'sbw', 'リーチした人が牌を切った順番は、計算に入れていません。7をツモ切りした人の8（3なら2）だけは、この答えより当たりにくいと見てください。'));

@@ -1,7 +1,7 @@
 // 月待の夜話：店の短い読み物。待ち席で、レイが話しかけるか、レイを押すと、読む頁を開く。koe＝話しかける時の一言
 //   端末には何も書かない。対局・記録・設定にも触れない。app.js からは YOBA.yomeru（今日読める話）と YOBA.hiraku（開く）だけを呼ぶ（このファイルが無くても、待ち席は出る）
 //   話を足す時は HANASHI の終わりへ。kara＝この日（端末の日付、年月日の8桁）から読める。文の中の空の行は、場面の変わり目
-//   ato＝話の続き（日の順にいくつでも）。kara の日から、話の終わりに「そのあと」として足す（ずっと残る）。mono＝受付の卓に置く物で、kara から made の日まで。物の無い続きもある
+//   ato＝話の続き（日の順にいくつでも）。kara の日から、話の終わりに「そのあと」として足す（ずっと残る）。mono＝受付の卓に置く物で、kara から made の日まで。物の無い続きもある。seki＝待ち席のテーブルに置く物（配膳の絵と同じ大きさの、透けた絵）
 //   短い話は mi: 1。行を [名前, 台詞] にすると、名前と台詞が横に並ぶ。名前の無い行は、その場の様子
 window.YOBA = (() => {
   const HANASHI = [{ dai: '七階ぶん', koe: '大晦日にね、\u200bツバメに妙な\u200b頼まれごとをしたの。', kara: 20261231, e: 'robi_oomisoka.webp', bun: [
@@ -114,17 +114,64 @@ window.YOBA = (() => {
       ['迅', 'この牌を引いた時です。受けも狭いし、進めるには危ないのを切るしかないので'],
       ['ミオ', 'こっちの現物なら、二向聴に戻るだけですよ'],
       ['迅', '……それなら僕も、もう一手、行きたいです']
-  ] }];
+  ] }, { dai: 'お届け先は二階', koe: '雪の降った晩、\u200bツバメに、\u200b動かせない荷物の\u200b配達が入ったの。', kara: 20270125, e: 'robi_taku_erabi.webp', bun: [
+      'あおいがノートに雪だるまを描いていた。',
+      '頭の丸と、おなかの丸。目がふたつ。腕は木の枝で、頭には小さなバケツ。',
+      'その横にもう一つ、同じのを描きかけたところで、仕事帰りの真柴ツバメが、暖簾をくぐってノートをのぞいた。',
+      '「そいつ、いま下にいるよ」',
+      '「えっ」',
+      '「ビルの横、バケツはかぶってないけどね」',
+      '「ほんとですか。もう、そんなに積もってるんですか」',
+      '月待の窓はすりガラスだ。あおいが来たとき、降りだしたばかりの雪は、肩に落ちるそばから消えていたという。',
+      '「このくらいの子」',
+      'ツバメは親指と人差し指のあいだを、五センチほど開けてみせた。',
+      '「ちっちゃい……！」',
+      '「植木鉢のへりに、ちょこんとね」',
+      'ツバメは自分の目尻を指先で片方だけ下げた。',
+      '「こーんな目、してた」',
+      '「見てきます」',
+      '立ち上がったあおいの背中へ、卓のほうから、席が空いたと声がかかった。',
+      'あおいの右足は暖簾へ、左足は卓へ向いた。',
+      '「ああ、どうしよう」',
+      'ツバメはこの両足が気に入った。',
+      '「はい、お届けにあがります」',
+      '「えっ、でも、中に入れたら溶けちゃいますよ」',
+      '「そっちは任しといて」',
+      '',
+      'バイク便の仕事を終えて、ようやく月待まで来たと思ったら、また一件。階段を下りながら、ツバメはひとりで笑った。',
+      'しかも今度の荷物ときたら、動かせない。',
+      'ツバメは雪だるまの前にしゃがんで、携帯を構えた。',
+      '一枚。うん、かわいい。',
+      'もう一枚。これもかわいい。',
+      'ただ、どっちも、ずいぶん立派な雪だるまに見える。',
+      '隣に、何か並べればいい。大きさのわかるもの。',
+      '手袋を片方脱いで並べてみたら、そっちが主役になった。',
+      'はめ直そうとして、指のところで、ふと思いついた。',
+      '撮り直した三枚を届けに行ったのは、ちょうど卓がひと休みに入ったときだった。',
+      'あおいは画面を見るなり、声を立てずに笑った。',
+      '「……これ、歩いてきたんですか」',
+      '「うん、ちょうど通りかかったとこ」',
+      '雪だるまの隣に、ツバメの人差し指と中指が、二本の足になって立っている。',
+      '次の一枚では、片足が上がっていた。',
+      '「この次は？」',
+      '「よくぞ聞いてくれました」',
+      '三枚目。',
+      '雪だるまの隣で、二本の指は、行儀よく正座をしていた。'
+  ], ato: [{ kara: 20270129, made: 20270202, seki: 'rei_haizen_shashin.webp', koe: '\u200bこの間の荷物、\u200b二階に\u200b置いてあるの。', bun: [
+      'レイは紙に焼いた三枚目を、待ち席のテーブルに立てた。',
+      '「これなら、溶けませんね」',
+      '「お届けずみだからね」'
+  ] }] }];
   const KIRANU = /久我さん|決めました|狭いし|進めるには|しかないので|だけですよ|行きたいです|ところかね|空いてます|落とした|座った|はさまっている/g;   // 短い話で、行の終わりで分けない言葉
   const kyou = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
   const yomeru = () => HANASHI.filter((h) => kyou() >= h.kara), ima = () => yomeru().pop();   // いちばん新しい、もう読める話
   const MONO = { mi: 'url(mono_mi.webp)' };   // 受付の絵（1380×920）と同じ枠に、同じ合わせ方で重ねる
   const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
-  let P = null, at = 0;
+  let ura = [], P = null, at = 0;
 
   function toji() {
     oboeru(); ima2 = null; P.classList.remove('on');
-    document.getElementById('lobby').inert = false;
+    document.getElementById('lobby').inert = false; ura.forEach((e) => { e.inert = false; }); ura = [];
     openLobby();
     const b = document.querySelector('#lobby .rbrei'); if (b) b.focus({ preventScroll: true });
   }
@@ -167,11 +214,16 @@ window.YOBA = (() => {
     P.replaceChildren(e, yomu, x);
     at = performance.now() + 350;
     P.classList.add('on');
-    document.getElementById('lobby').inert = true;
+    document.getElementById('lobby').inert = true; ura = [...P.parentNode.children].filter((e) => e !== P && !e.inert); ura.forEach((e) => { e.inert = true; });
     yomu.focus({ preventScroll: true });
     const dan = P.querySelectorAll(DAN), kono = ima2 = { h, kaku, owari: false };
     yomu.scrollTop = kara && dan[kara] ? dan[kara].offsetTop - 14 : 0;
     if (window.IntersectionObserver) { const o = new IntersectionObserver((x) => { if (x[x.length - 1].isIntersecting) { o.disconnect(); kono.owari = true; if (ima2 === kono) oboeru(); } }, { root: yomu, threshold: .9 }); o.observe(dan[dan.length - 1]); }
+  }
+  function okuSeki() {   // 話に出た小さな物を、待ち席のテーブルに置く。配膳の絵の上に、同じ大きさで重ねる
+    const k = kyou(), a = HANASHI.flatMap((h) => h.ato || []).find((a) => a.seki && k >= a.kara && k <= a.made), g = document.querySelector('#lobby .rbhai > img');
+    if (!a || !g || document.querySelector('#lobby .rbseki')) return;
+    const i = mk('img', 'rbseki'); i.alt = ''; i.src = a.seki; g.after(i);
   }
   function oku() {   // 話に出た小さな物を、受付の卓に置く。絵だけで、押す物ではない
     const k = kyou(), a = HANASHI.flatMap((h) => h.ato || []).find((a) => a.mono && k >= a.kara && k <= a.made), e = document.querySelector('#lobby .rbmono'), g = document.querySelector('#lobby .rbart > .rbbg');
@@ -202,5 +254,5 @@ window.YOBA = (() => {
 `;
   document.head.appendChild(css);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) oku(); });   // 開いたまま日をまたいだ時も、戻った時に置く・しまう
-  return { yomeru, hiraku, tsuzuki, oku, fuda: () => null };   // fuda＝前の版の app.js が残っていた時に、止まらないように
+  return { yomeru, hiraku, tsuzuki, oku, okuSeki, fuda: () => null };   // fuda＝前の版の app.js が残っていた時に、止まらないように
 })();

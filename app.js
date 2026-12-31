@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.607';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.617';      // アプリの版。直して公開するたびに 0.01 上げる
 // 公開の直後、端末に前の版の入口（index.html）が残っていると、アガった後の帯と「習う」が開かず、設定の「決まり」に釦が出ない。1つの版につき1度だけ、入口を取り直して開き直す
 if (!window.OBI || !document.getElementById('miohon') || !document.getElementById('miofuda') || !document.getElementById('pol1sg')) {
   const IRINAOSHI = 'tsuki.irinaoshi';
@@ -2693,6 +2693,8 @@ function fitWin() {
   const w0 = 20; h.style.setProperty('--rsw', w0 + 'px');
   const cs = getComputedStyle(h), wide = h.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), used = () => { const a = h.firstElementChild, b = h.lastElementChild; return b.offsetLeft + b.offsetWidth - a.offsetLeft; };
   const u0 = used(); h.style.setProperty('--rsw', w0 * 2 + 'px'); const per = (used() - u0) / w0; h.style.setProperty('--rsw', Math.min(64, Math.floor((w0 + (wide - u0) / per) * 4) / 4) + 'px');   // per＝牌の幅 1px あたりの、全体の幅
+  // 低い横の画面：言葉の帯が 84px より低くなる時は、その分だけ手牌を小さくする（牌の幅 26px まで）
+  if (isLand()) { const t = nx.getBoundingClientRect().top - 10 - s.querySelector('.rdora').getBoundingClientRect().bottom, r = parseFloat(h.style.getPropertyValue('--rsw')); if (t < 84 && r > 26) h.style.setProperty('--rsw', Math.max(26, r - (84 - t) * .75).toFixed(2) + 'px'); }
   fyOku(); s.querySelectorAll('.od').forEach(fyFit); OBI.awaseru(s);
   const m = !isLand() && s.querySelector('.rmid.art'); if (m) { const Q = (e) => e.getBoundingClientRect(); m.style.height = '0px'; const z = Q($('sheetfoot')).top - Q(s).bottom - 6; m.style.height = z > 150 ? Math.min(z, 330) + 'px' : ''; m.hidden = z <= 150; }
   s.dataset.fit = h.style.getPropertyValue('--rsw');
@@ -3174,7 +3176,7 @@ function resLand(sh, row, nd) {
 // 1画面に収める：収支が下のボタンに隠れるなら、立ち絵と ① 打点の欄を、はみ出す分だけ縮める（役の札も詰める）
 function fitRes() {
   const sh = $('sheet'), body = $('sheetbody'), foot = $('sheetfoot');
-  sh.dataset.yoko = String(isLand());   // 向きが変わったら描き直す（resTurn）
+  sh.dataset.oki = resOki(); sh.dataset.yoko = String(isLand());   // 向きか、横の時の大きさ・左右の余白が変わったら描き直す（resTurn）
   if (body.querySelector('.w3s')) { fitWin(); return; }   // 和了の画面は、大きさの決め方が別
   const sum = body.querySelector('.rsum'), mids = body.querySelectorAll('.rmid');
   if (!sum || mids.length !== 1) return;
@@ -3310,9 +3312,11 @@ function sxMore(n, u, go) { const m = el('button', 'plain', `もっと見る（�
 // 枚数や割合を、符号・数・単位に分けて出す（続けて読むと元の文と同じ）
 function suji(t, c) {
   const b = el('b', 'suji' + (c ? ' ' + c : ''));
-  t.split(/([+−±]|[枚%])/).forEach((x) => { if (x) b.appendChild(/^[+−±枚%]$/.test(x) ? el('i', /[枚%]/.test(x) ? 'tan' : 'fu', x) : document.createTextNode(x)); });
+  const maru = /〜/.test(t), o = (e, t) => t.split(/([+−±]|[枚%])/).forEach((x) => { if (x) e.appendChild(/^[+−±枚%]$/.test(x) ? el('i', /[枚%]/.test(x) ? 'tan' : 'fu', x) : document.createTextNode(x)); });
+  (maru ? t.split(SHU) : [t]).forEach((x) => { if (maru && SHU.test(x)) { const i = el('i', 'shu'); o(i, x); b.appendChild(i); } else o(b, x); });
   return b;
 }
+const SHU = /(−[\d.]*[1-9][\d.]*)/, shuB = (t) => { const b = el('b'); b.append(...t.split(SHU).map((x) => (SHU.test(x) ? el('i', 'shu', x) : x))); return b; };   // 幅の端がマイナスなら、そこだけ朱
 const sujiMai = (x) => suji(`${signed(x)}枚`, x < 0 ? 'neg' : x > 0 ? 'pos' : '');
 const sxHead = (t, s) => { const h = el('h3', '', t + ' '); if (s) h.appendChild(el('small', '', s)); return h; };
 function drawMenuStats() {
@@ -4060,12 +4064,12 @@ function reviewShow(pos) {
 }
 function reviewClose(toResult) {
   if (!rv) return;
-  const src = rv.src, menu = rv.menu, mita = gyoMita && gyoMita.id === gyoId(rv.rec) ? gyoMita : null;
+  const src = rv.src, moto = rv.moto || [], menu = rv.menu, mita = gyoMita && gyoMita.id === gyoId(rv.rec) ? gyoMita : null;
   rv.stop = true;
   kaiClose();
   rv = null;
   document.body.classList.remove('review', 'drill');
-  if (src === 'past') { restoreLive(); if (menu) { openMenu(); if (mita) gyoModoru(mita); } return; }
+  if (src === 'past') { restoreLive(); if (menu) { openMenu(); if (mita) gyoModoru(mita); } moto.forEach((id) => $(id).classList.add('on')); return; }
   putDecs(G.decs);
   ex.api_set_ndecs(G.decs.length);
   S = readState();
@@ -5200,9 +5204,10 @@ function openAskScene(rec, a) {
   if (!list.includes(K)) list.push(K);
   list.sort((x, y) => x - y);
   if (rv) { rv.stop = true; rv = null; }
+  const moto = ['menu', 'lobby', 'mio'].filter((id) => $(id).classList.contains('on'));   // 入った時の画面
   closeSheet();
   ['menu', 'lobby', 'mio'].forEach((id) => $(id).classList.remove('on'));
-  rv = { src: 'past', rec, decs: (rec.decs || []).slice(), sugs: (ima(rec).sugs || []).slice(), kinds: (rec.kd || []).slice(), hs: rec.hs | 0, label: pastLabel(rec, rec.t || a.t),
+  rv = { src: 'past', moto, rec, decs: (rec.decs || []).slice(), sugs: (ima(rec).sugs || []).slice(), kinds: (rec.kd || []).slice(), hs: rec.hs | 0, label: pastLabel(rec, rec.t || a.t),
     list, pos: 0, ev: {}, seed: (Date.now() & 0x3fffffff) >>> 0, back: a };
   document.body.classList.add('review');
   loadPast(rec);
@@ -5493,7 +5498,7 @@ const BA = { uke: '受付', machi: '待ち席', mio: 'ミオの席' };
 let ba = 'uke', owaTaku = '';   // 居る所。習う・振り返る・設定からは、居た所へ戻る。卓からは、いつも待ち席へ。owaTaku＝いま打ち終えた卓（待ち席を離れるまで）
 const modoJi = () => BA[ba] + 'へ';
 function robiBa(b) { ba = b; owaTaku = ''; try { if (b === 'uke') sessionStorage.removeItem(BA_KEY); else sessionStorage.setItem(BA_KEY, b); } catch (e) { /* 覚えられない時は、受付に戻る */ } }
-function robiHe(b) { yobuSumi = false; robiBa(b); openLobby(); }
+function robiHe(b) { yobuSumi = false; robiBa(b); openLobby(); if (b === 'mio' && window.SHIGUSA) SHIGUSA.mio(document.querySelector('#lobby .fumio')); }
 function robiTatsu(id) { takuPick(id); robiBa('machi'); robiOboe({ taku: id }); }   // 卓へ立つ時
 // 選んでいる卓と、その卓へ行く（受付の「打つ」と、設定の右上の釦で同じ）
 function takuIma() { if (!takuNow) takuBack(); return TAKU.find((x) => x.id === takuNow) || TAKU[0]; }
@@ -5529,7 +5534,7 @@ function toTable(e) {
   robiTatsu('go5');
   renStart(e);
   noren();
-  pageTo(() => { if (rv) reviewClose(false); else if (S) { draw(); if (!haipaiGo5() && window.EN) EN.hajime(900); } });
+  pageTo(() => { if (rv) { rv.moto = null; reviewClose(false); } else if (S) { draw(); if (!haipaiGo5() && window.EN) EN.hajime(900); } });
 }
 // 成績・解析・見直しと設定を、決めた項目から開く。kara＝どこから（furi＝「振り返る」。戻る先が暖簾になり、項目から設定を外す）
 function openMenuAt(t, kara) {
@@ -5538,7 +5543,7 @@ function openMenuAt(t, kara) {
     m.setAttribute('aria-label', kara ? '振り返る' : '設定'); $('tolobby').textContent = kara ? '‹ 戻る' : (m.classList.contains('stari') ? '' : '‹ ') + modoJi();
     $('menuclose').textContent = takuJi(kara);
     const a = $('start'); if (a && !kara && !a.childElementCount) a.append(robiImg('sthei', 'bg_hitoyasumi.webp'), robiImg('stkoko', 'koko_settei.webp'));
-    openMenu(); menuTab(t); if (t !== 'set' && t !== 'rec') mioKoe('迷った場面は、期待値で考えましょう。', $('menu'));
+    openMenu(); menuTab(t); if (!kara && window.SHIGUSA) SHIGUSA.koko(a && a.querySelector('.stkoko')); if (t !== 'set' && t !== 'rec') mioKoe('迷った場面は、期待値で考えましょう。', $('menu'));
   });
 }
 // 途中の局がある（自分で1回でも決めた、まだ記録に入っていない局）
@@ -5716,7 +5721,7 @@ function drawLobby() {
   if (window.KAZARI) KAZARI();   // 年末年始の飾り（index.html）
   const box = $('lobbybody'); box.replaceChildren(); $('lobby').setAttribute('aria-label', BA[ba]);
   box.classList.toggle('uke', !furiMen && ba === 'uke'); box.classList.toggle('machi', !furiMen && ba === 'machi');
-  if (furiMen) drawFuriMen(box); else { ({ uke: drawUke, machi: drawMachi, mio: drawMioSeki })[ba](box); drawRobiWarn(); if (window.BAMEN) BAMEN.noseru(); }
+  if (furiMen) drawFuriMen(box); else { ({ uke: drawUke, machi: drawMachi, mio: drawMioSeki })[ba](box); drawRobiWarn(); if (window.BAMEN) BAMEN.noseru(); if (ba === 'machi' && window.YOBA && YOBA.okuSeki) YOBA.okuSeki(); }
 }
 // 受付：卓ごとの暖簾。押すと、そのまま打つ（途中があれば、つづきから）
 function drawUke(box) {
@@ -6145,9 +6150,10 @@ window.addEventListener('focus', onResume);
 if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (isLand()) { window.scrollTo(0, 0); } });
 // 1.06.4：横長の卓は、画面の大きさが変わったら描き直す（相手の風と点数の段・鳴いた牌の列などは、描いた時の大きさで位置を決めているので、前の位置に残っていた）。動きの途中は次の描き直しに任せる
 // 1.06.41：和了の枚を見ている間に縦・横が替わったら、その向きの形で描き直す（申告の画面は横だけの形で、縦のままだと「次へ」が画面の下に隠れる）。順に出す動きはやり直さず、全部出す
+const resOki = () => { const c = getComputedStyle(document.documentElement); return isLand() ? [innerWidth, innerHeight, c.getPropertyValue('--sal'), c.getPropertyValue('--sar')].join() : ''; };   // 横の時の大きさと左右の余白
 function resTurn() {
   const sh = $('sheet'); if (!S || S.status !== 0 || !S.wins.length || !sh.classList.contains('on') || !sh.querySelector('.rnext') || resKey !== `${G.sid}:${G.handNo}`) return;
-  if (sh.querySelector('.w3s') ? sh.dataset.yoko !== String(isLand()) : resPage < S.wins.length) showResult();   // 帯は、見ていた段から続ける
+  if (sh.querySelector('.w3s') ? (sh.dataset.yoko !== String(isLand()) || sh.dataset.oki !== resOki()) : resPage < S.wins.length) showResult();   // 帯は、見ていた段から続ける
 }
 let resizeRaf = 0;
 window.addEventListener('resize', () => {

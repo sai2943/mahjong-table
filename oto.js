@@ -617,6 +617,27 @@ const OTO = ((GAME) => {
     Object.keys(buf).forEach((k) => { if (/^mio_j_/.test(k) && k !== f && k !== g && buf[k].duration) delete buf[k]; });
     if (c && v.koe) [f, g].forEach((k) => { if (k && !buf[k]) { buf[k] = 1; toru(k).catch(() => { delete buf[k]; }); } });
   }
+  // 夜話の回想（kaisou.js）の声。f＝音の名前、owari＝終わった時は true、読めなかった・途中で声を切った時は false で、1度だけ呼ぶ。鳴らすなら true。声の設定が切なら false（字だけで進む）
+  let yo1 = null;   // 今の行 { f, owari, s, g, miru }
+  function yowaTome() {
+    const y = yo1; if (!y) return; yo1 = null; clearInterval(y.miru);
+    if (y.s) { const n = c.currentTime; y.g.gain.setTargetAtTime(0, n, .012); try { y.s.stop(n + .08); } catch (e) { /* 終わっていた */ } hiite(n, n + .05, 1); }
+  }
+  function yowa(f, owari) {
+    yowaTome(); if (!v.koe) return false;
+    const y = yo1 = { f }, kigen = Date.now() + 2500, sumi = (natta) => { if (yo1 === y) { yo1 = null; clearInterval(y.miru); owari(natta); } }, miru = () => {
+      if (yo1 !== y) return; if (!v.koe) { yowaTome(); owari(false); return; } if (y.s) return;
+      if (c && !buf[f]) yowaSaki([f]);
+      const b = c && buf[f]; if (!b || !b.duration || !dete()) { if (Date.now() > kigen) sumi(false); return; }
+      const s = y.s = c.createBufferSource(), g = y.g = c.createGain(), t = c.currentTime + .06; s.buffer = b; s.connect(g).connect(koG); s.start(t); hiite(t, t + b.duration, MIO_HIKU); s.onended = () => { g.disconnect(); sumi(true); };
+    };
+    y.miru = setInterval(miru, 50); miru(); return true;
+  }
+  // 今と、次の2つだけを読んでおく。ほかの行の音は手放す
+  function yowaSaki(L) {
+    Object.keys(buf).forEach((k) => { if (/^yowa_/.test(k) && !L.includes(k) && buf[k].duration) delete buf[k]; });
+    if (c && v.koe) L.forEach((k) => { if (!buf[k]) { buf[k] = 1; toru(k).catch(() => { delete buf[k]; }); } });
+  }
   const na = (t) => GO[String(t).replace(/\n/g, '')];
   const SE = { pon: 'pon', kan: 'kan', kita: 'nuki', riichi: 'riichi', open: 'open' };
   // ロン・ツモは、声が終わった直後に1回だけ。声が続く時（ダブロン）は、最後の声の後。その間にロビーへ移ったら鳴らさない
@@ -647,7 +668,7 @@ const OTO = ((GAME) => {
       d.innerHTML = NE ? `<span>${n}（${m}）</span>` : `<span class="g"><b>${n}</b><small>${m}</small></span>`;
       const g = document.createElement('div'); g.className = NE ? 'segs' : 'sg'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', n);
       ['切', '小', '中', '大'].forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.className = (NE ? 'seg ' : '') + (v[k] === i ? 'on' : ''); b.setAttribute('aria-pressed', v[k] === i);
-        b.addEventListener('click', () => { v[k] = i; try { localStorage.setItem(KEY, JSON.stringify({ ...v, ba: 0, han: 121 })); } catch (e) { /* この画面の間だけ */ } hiraku(); yomu(); if (c) { vol(); baKae(); } settei(); if (i && (k === 'se' || k === 'koe')) setTimeout(() => (k === 'se' ? se('pon', 0) : koe(2, 'pon')), 60); });
+        b.addEventListener('click', () => { v[k] = i; try { localStorage.setItem(KEY, JSON.stringify({ ...v, ba: 0, han: 121 })); } catch (e) { /* この画面の間だけ */ } hiraku(); yomu(); if (c) { vol(); baKae(); } if (kesuTojiru) kesuTojiru(); [...g.children].forEach((x, j) => { x.classList.toggle('on', i === j); x.setAttribute('aria-pressed', i === j); }); if (i && (k === 'se' || k === 'koe')) setTimeout(() => (k === 'se' ? se('pon', 0) : koe(2, 'pon')), 60); });
         g.append(b); });
       d.append(g); return d;
     }), kauFuda(), Object.assign(document.createElement('small'), { className: 'small otokoto', textContent: 'アプリの音声を取り出す事、ほかで使う事、AI の学習に使う事はできません。' }));
@@ -689,7 +710,7 @@ const OTO = ((GAME) => {
   ['pointerup', 'click', 'keydown'].forEach((e) => document.addEventListener(e, hiraku, { capture: true, passive: true }));
   const kakure = () => { if (document.visibilityState === 'hidden') yasumu(); else if (!zenbuKiri()) okiru(); };   // 戻った時に起こせなければ、次に触った時に起こす
   document.addEventListener('visibilitychange', kakure); addEventListener('pageshow', kakure); addEventListener('pagehide', yasumu);
-  return { sa, yobi, annai, azukaru, ireru, oku: bouOku, haipai, agari: (r, tsumo) => yobi(r, tsumo ? 'ツモ' : 'ロン', 'win'), fuyu: (n) => se(n ? 'atari' : 'mekuru', 0), korogaru, korobiTome, tomaru, goukei, chip, chipTome, tenbou, mio, mioSaki, settei, toru: kauToru };
+  return { sa, yobi, annai, azukaru, ireru, oku: bouOku, haipai, agari: (r, tsumo) => yobi(r, tsumo ? 'ツモ' : 'ロン', 'win'), fuyu: (n) => se(n ? 'atari' : 'mekuru', 0), korogaru, korobiTome, tomaru, goukei, chip, chipTome, tenbou, mio, mioSaki, yowa, yowaTome, yowaSaki, settei, toru: kauToru };
 })(() => { try { return S && S.players && S.players.length === 3 ? S : null; } catch (e) { return null; } });   // app.js の S（今の場面）は、呼ぶ時に読む
 OTO.settei();
 window.OTO_ON = true;   // oto.js を読めなかった時は、app.js の側が黙って飛ばす

@@ -211,7 +211,7 @@
   }
 
   // ---- 開く・閉じる。閉じた直後の 0.6 秒は、後ろの画面が押されないように、見えない覆いで受ける
-  const kesu = () => { box.remove(); box = null; removeEventListener('keydown', kagi, true); };
+  let ura = []; const kesu = () => { ura.forEach((e) => { e.inert = false; }); ura = []; box.remove(); box = null; removeEventListener('keydown', kagi, true); };
   function tojiru() {
     if (!box || ima() < oshi) return; kesu();
     const o = E('div', 'kooi'); let t = 0; const m = () => { clearTimeout(t); t = setTimeout(() => o.remove(), 600); }; o.addEventListener('pointerdown', m); document.body.append(o); m();
@@ -220,7 +220,7 @@
   const kagi = (e) => { if (e.key !== 'Escape' || e.repeat) return; e.preventDefault(); e.stopPropagation(); if (box.dataset.era) tojiru(); else if (box.dataset.men === 'top') era(); else top(); };
   function hiraku() {
     if (box) return; moto = document.activeElement; box = E('div', 'keiko jouken'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', '稽古');
-    const h = E('img', 'kheya'); h.src = NE + 'mado_ame.webp'; h.alt = ''; h.draggable = false; box.append(h, E('div', 'kkage'), E('div', 'knaka')); document.body.append(box); addEventListener('keydown', kagi, true); era();
+    const h = E('img', 'kheya'); h.src = NE + 'mado_ame.webp'; h.alt = ''; h.draggable = false; box.append(h, E('div', 'kkage'), E('div', 'knaka')); ura = [...document.body.children].filter((e) => !e.inert); ura.forEach((e) => { e.inert = true; }); document.body.append(box); addEventListener('keydown', kagi, true); era();
   }
   window.JOUKEN = { hiraku, kazu: KAZU, toku, owari, D: { ICHI, NI, SAN, YON } };
 })();

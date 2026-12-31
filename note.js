@@ -57,7 +57,7 @@
     b.append(s); return b;
   }
   const hiduke = (h) => { const [, m, d] = h.split('-'); return `${+m}月${+d}日`; };
-  let ima = 0, box = null, ugoki = 0, kai = 0;   // ima＝0 は「もくじ」、1から先が各ページ。kai＝何度めに開いたか（閉じる前にめくり始めた紙が、開き直した後に効かないように）
+  let ura = [], ima = 0, box = null, ugoki = 0, kai = 0;   // ima＝0 は「もくじ」、1から先が各ページ。kai＝何度めに開いたか（閉じる前にめくり始めた紙が、開き直した後に効かないように）
   function hidari(p) {
     const f = document.createDocumentFragment(), h = E('div', 'nhi'); const n = E('span', 'nna2'); n.append(kaku('span', '', hiduke(p.hi), p.id), kaku('span', '', `${p.rule}・${p.bunya}`, p.id)); h.append(n); if (p.shirushi) h.append(kaku('span', 'nin', p.shirushi, p.id));
     f.append(h, kaku('h2', 'ntoi', p.toi, p.id), kaku('p', '', p.kininatta, p.id));
@@ -97,7 +97,7 @@
   }
   // 閉じた直後の 0.6 秒は、後ろの画面が押されないように、見えない覆いで受ける。押されている間は数え直す（続けて何回押しても、来た所で止まる）
   function tojiru() {
-    if (!box) return; box.remove(); box = null; ugoki = 0; kai++; removeEventListener('resize', sen); removeEventListener('keydown', kagi, true);
+    if (!box) return; ura.forEach((e) => { e.inert = false; }); ura = []; box.remove(); box = null; ugoki = 0; kai++; removeEventListener('resize', sen); removeEventListener('keydown', kagi, true);
     const o = E('div', 'nooi'); let t = 0; const machi = () => { clearTimeout(t); t = setTimeout(() => o.remove(), 600); }; o.addEventListener('pointerdown', machi); document.body.append(o); machi();
   }
   const kagi = (e) => { const f = { Escape: tojiru, ArrowRight: () => mekuru(ima + 1), ArrowLeft: () => mekuru(ima - 1) }[e.key]; if (f) { e.preventDefault(); e.stopPropagation(); f(); } };   // 後ろの画面には渡さない
@@ -114,7 +114,7 @@
     box.append(m, mi, bt('nmaeh', '前のページ', () => mekuru(ima - 1)), bt('ntsugi', '次のページ', () => mekuru(ima + 1)));
     let x0 = null, y0 = 0; mi.addEventListener('touchstart', (e) => { x0 = e.touches.length === 1 ? e.touches[0].clientX : null; y0 = e.touches[0].clientY; }, { passive: true });
     mi.addEventListener('touchend', (e) => { if (x0 === null) return; let d = e.changedTouches[0].clientX - x0, v = e.changedTouches[0].clientY - y0; x0 = null; const c = document.documentElement.classList; if (c.contains('rot')) [d, v] = c.contains('rotR') ? [v, -d] : [-v, d];  if (Math.abs(d) > 46 && Math.abs(d) > 1.8 * Math.abs(v)) mekuru(ima + (d < 0 ? 1 : -1)); }, { passive: true });
-    document.body.append(box); ima = 1 + B.map((p) => p.rule).lastIndexOf(rule) || B.length; addEventListener('resize', sen); addEventListener('keydown', kagi, true); box.classList.add('matsu');
+    ura = [...document.body.children].filter((e) => !e.inert); ura.forEach((e) => { e.inert = true; }); document.body.append(box); ima = 1 + B.map((p) => p.rule).lastIndexOf(rule) || B.length; addEventListener('resize', sen); addEventListener('keydown', kagi, true); box.classList.add('matsu');
     // 書体が届いてから見せる。届かない時も3秒で開く
     const ok = () => { if (box && box.classList.contains('matsu')) { box.classList.remove('matsu'); egaku(); } };
     Promise.race([document.fonts ? document.fonts.load('17px "Mio Klee"', 'ミオのノート') : 0, new Promise((r) => setTimeout(r, 3000))]).then(ok, ok);

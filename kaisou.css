@@ -18,12 +18,12 @@
 /* セリフは、話している人の側に置く（左＝レイ、右＝ツバメ、寄りの時は真ん中）。寸法は 912×420 で決めて、画面の高さの比で合わせる */
 .ksji p { text-wrap: balance; }
 @media (orientation: landscape) { .ksji { --u: calc(100vh / 420); left: 50%; width: 0; transform: none; } .ksji > div { left: calc(-300 * var(--u)); right: auto; width: calc(620 * var(--u)); } .ksji > .hidari { left: max(calc(-372 * var(--u)), calc(-50vw + max(20px, var(--sal)))); width: calc(380 * var(--u)); } .ksji > .migi { left: calc(52 * var(--u)); width: calc(336 * var(--u)); } .ksji > .migi p { letter-spacing: .02em; } @media (max-height: 380px) { .ksji > .migi { left: calc(30 * var(--u)); width: calc(358 * var(--u)); } .ksji > .migi p { font-size: 17px; line-height: 1.55; } } .ksji > .hitori { left: calc(-240 * var(--u)); width: calc(480 * var(--u)); } }
-.tomari .ksji > div:last-child p::after { content: "›"; margin-left: .5em; color: #ffd98e; }
+#kaisou:not(.jidou) .ksji > div:last-child p::after { content: "›"; margin-left: .5em; color: #ffd98e; }
 #kaisou header { z-index: 4; position: absolute; top: max(6px, var(--sat)); right: max(14px, var(--sar)); display: flex; align-items: center; gap: 2px; } #kaisou h2 { margin: 0; font: 600 clamp(16px, 2vw, 20px)/1.4 var(--kf); letter-spacing: .1em; color: #fff2dc; white-space: nowrap; text-shadow: 0 2px 6px #05080e; }
 /* 題は、暗いままの初めにだけ出す。進み具合は、下の端の細い線 */
 #kaisou > .kstitle { z-index: 3; left: 0; right: 0; top: 34%; text-align: center; font-size: clamp(23px, 3vw, 30px); letter-spacing: .3em; text-indent: .3em; opacity: 0; transition: opacity .8s; pointer-events: none; } #kaisou.hajime.kurai:not(.owaru):is(.sono, :not(.toki)) > .kstitle { opacity: 1; } #kaisou.sono.kurai > .kstitle { transition-delay: .35s; } #kaisou.sono > .kstitle { font-size: clamp(18px, 2.3vw, 22px); color: #e3cfae; }
 .kssen { z-index: 3; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, #e8c789a6 var(--w, 0%), #ffffff14 0); pointer-events: none; }
-#kaisou header button { min-width: 60px; min-height: 46px; padding: 0 8px; border: 0; background: none; font: 600 15px var(--kf); letter-spacing: .05em; color: #f0d3a4; white-space: nowrap; text-shadow: 0 1px 4px #05080e, 0 0 8px #05080e; } .kstome { width: 78px; }
+#kaisou header button { min-width: 60px; min-height: 46px; padding: 0 8px; border: 0; background: none; font: 600 15px var(--kf); letter-spacing: .05em; color: #f0d3a4; white-space: nowrap; text-shadow: 0 1px 4px #05080e, 0 0 8px #05080e; } .kstome { width: 78px; opacity: .72; } .kstome[aria-pressed="true"] { opacity: 1; color: #ffe2ae; text-decoration: underline 2px #e8c789; text-underline-offset: 7px; }
 .ksnaga { z-index: 5; inset: 0; cursor: default; background: #080b12f2; opacity: 0; animation: ksde .3s forwards; } #kaisou .ksnaga header { left: max(20px, var(--sal)); justify-content: space-between; }
 .ksnagare { position: absolute; top: calc(max(6px, var(--sat)) + 52px); bottom: 0; left: 50%; width: min(620px, calc(100% - 2 * max(20px, var(--sal)))); transform: translateX(-50%); box-sizing: border-box; padding: 6px 0 max(24px, var(--sab)); overflow: hidden auto; overscroll-behavior: contain; }
 .ksnagare button { display: grid; grid-template-columns: 4em 1fr; align-items: baseline; width: 100%; min-height: 44px; padding: 7px 6px; border: 0; background: none; text-align: left; font: 500 16.5px/1.7 var(--kf); color: #f6ecdc; } .ksnagare b { font-weight: 500; font-size: 13px; letter-spacing: .1em; color: #d9b893; } .ksnagare .ji { color: #c5bdb1; font-weight: 400; } .ksnagare [aria-current] { background: #ffd98e1c; }
@@ -34,3 +34,7 @@
 }
 @media (orientation: portrait) and (max-width: 340px) { .ksji p, .ksji .ji p { font-size: 16px; line-height: 1.55; } .ksji > .migi { left: 18%; } }
 @media (prefers-reduced-motion: reduce) { .ksba > img { animation: none !important; } .kshito, .kshito img, .uke > img, .kskane, .uke.yoru { transition: none; } .ksmaku, .ksba { transition-duration: .2s !important; } }
+/* 日が昇りきった所だけ、下の暗がりを薄くして、丸い灯りを沈ませない（「七つめの日の出」） */
+@media (orientation: landscape) { .kskage { transition: opacity 2.4s ease; } #kaisou:has(.nobotta) .kskage { opacity: .42; } #kaisou:has(.nobotta) .ksji > div::before { background: radial-gradient(closest-side, #2a0f04a6, #2a0f0459 62%, transparent); } }
+/* 右上の釦の後ろに、明るい絵（吊り灯・窓）が来ても読めるように */
+@media (orientation: landscape) { #kaisou > header { isolation: isolate; } #kaisou > header::before { content: ""; position: absolute; z-index: -1; inset: -16px -34px -12px -44px; background: radial-gradient(closest-side, #04070fc4, #04070f80 62%, transparent); pointer-events: none; } }

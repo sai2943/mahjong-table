@@ -42,9 +42,11 @@ const zanGamen = (() => {
   }
   function fit(z) {
     const T = z.clientHeight > z.clientWidth; z.classList.toggle('tate', T); if (T && z.querySelector('.sin')) z.querySelector('.sin').classList.remove('ori');
-    const over = () => z.scrollHeight > z.clientHeight || (T && z.lastElementChild.getBoundingClientRect().bottom > z.getBoundingClientRect().bottom - parseFloat(getComputedStyle(z).paddingBottom) + 1) || z.scrollWidth > z.clientWidth + 1 || [...z.querySelectorAll('.hako, .s, .jr, li, .sin, .ztop, .dor, .m, .su, .pt, .ut, .tp, .cp' + (T || z.classList.contains('ugo') ? ', .ashi, .n, .p, .na' : ''))].some((e) => e.scrollHeight > e.clientHeight || e.scrollWidth > e.clientWidth + 1);
+    const over = () => z.scrollHeight > z.clientHeight || (T && z.lastElementChild.getBoundingClientRect().bottom > z.getBoundingClientRect().bottom - parseFloat(getComputedStyle(z).paddingBottom) + 1) || z.scrollWidth > z.clientWidth + 1 || [...z.querySelectorAll('.hako, .s, .jr, li, .sin, .ztop, .dor, .m, .su, .pt, .ut, .tp, .cp' + (T || z.classList.contains('ugo') ? ', .ashi, .n, .p, .na' : ''))].some((e) => e.scrollHeight > e.clientHeight || e.scrollWidth > e.clientWidth + 1) || (!T && kasanaru());
     if (z.classList.contains('kyo') && !T) { fitKyo(z); return; }
     if (z.classList.contains('ugo') && !T) z.querySelector('.ztop').style.setProperty('--k', takasa(z).toFixed(2));   // 上の帯は、1枚目と同じ大きさ・同じ場所
+    // 流局の3人の行は、真ん中寄せで上下へあふれる。上の釦・「次へ」に重なるかを見る（縦に持つと画面ごと90度回るので、getBoundingClientRect は使わない）
+    const kasanaru = () => { if (!z.classList.contains('ryu') || z.classList.contains('ugo')) return false; const s = z.querySelector('.sk'), b = z.querySelector('.btn'), u = z.querySelector('.ztop'), sb = s.offsetTop + s.offsetHeight, p = z.clientHeight - parseFloat(getComputedStyle(z).paddingBottom); return s.offsetTop < u.offsetTop + u.offsetHeight - 3 || sb > p + 1 || (s.offsetLeft + s.offsetWidth > b.offsetLeft && sb > b.offsetTop + 1); };
     const h = z.querySelector('.hai');
     for (let k = z.classList.contains('ugo') ? 1.6 : T ? 1.32 : 1.12; k >= .72; k -= .04) {
       z.style.setProperty('--k', k.toFixed(2));

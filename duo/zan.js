@@ -157,20 +157,42 @@ function duoErabu() {
   const box = el('div', 'duohi'), row = el('div', 'dhr san'), at = performance.now(); let mae = at, ok = false; box.id = 'duohi';
   box.addEventListener('pointerdown', (e) => { ok = e.timeStamp - mae > 500 || e.timeStamp - at > 4000; mae = e.timeStamp; }, true);      // ロビーの「打つ」の連打で、日が決まらないように
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'DUO の日を選ぶ');
-  box.append(el('b', 'dht', 'どの DUO で打ちますか'), row);
+  const read = el('div', 'dhread'); read.append(row);
+  box.append(el('b', 'dht', 'どの DUO で打ちますか'), read);
   Object.keys(DUO_HI).forEach((r) => {
     const d = DUO_HI[r], b = el('button', 'dhb' + (r === duoHi ? ' mae' : '')), u = el('span', 'dhu'); b.type = 'button'; b.dataset.hi = r;
     const moto = duoHi; duoHi = r; [108, 109, 110, 111].concat(d.midori ? [98, 99] : [99]).forEach((t) => u.appendChild(tileEl(t, ''))); duoHi = moto;
-    const na = el('b'), mon = el('img', 'dhm'); mon.alt = ''; mon.draggable = false; mon.addEventListener('error', () => mon.remove()); mon.src = `hi_${{ 'duo-g': 'g', duo: 'n', 'duo-25': 's' }[r]}.webp`; na.append(mon, el('span', '', d.na));   // 日の紋。名前と並べ、これだけでは見分けさせない
-    b.append(na, u, el('span', 'dhx', d.bun));
+    const na = el('b'), mon = el('img', 'dhm'); mon.alt = ''; mon.draggable = false; mon.addEventListener('error', () => mon.remove()); mon.src = `hi_${{ 'duo-g': 'g', duo: 'n', 'duo-25': 's' }[r]}.webp`;
+    // 日紋・名前・牌・説明は既存の入力順のまま。名前は「の日」と「虹の日」を割らない。
+    const nm = el('span'), tail = d.na.match(/(.+?)(虹の日|の日)$/);
+    if (tail) nm.append(el('span', 'nw', tail[1]), el('span', 'nw', tail[2]));
+    else nm.textContent = d.na;
+    na.append(mon, nm);
+    const bun = el('span', 'dhx'), k = d.bun.indexOf('役満の祝儀');
+    if (k > 0) {
+      // 既存の一文をそのまま使う。「25枚ずつ。」も一まとまりにする。
+      const end = d.bun.indexOf('。', k) + 1 || d.bun.length;
+      const pay = el('span', 'dhpay'), text = d.bun.slice(k, end);
+      const m = text.match(/^(.+?)(ロン[0-9]+枚、|ロンも)(ツモも)?((?:ツモ)?[0-9]+枚ずつ。)$/);
+      if (m) {
+        const pair = el('span', 'dhpair');
+        if (m[3]) pair.append(el('span', 'nw', m[3]));
+        pair.append(el('span', 'nw', m[4]));
+        pay.append(el('span', '', m[1]), el('span', 'nw', m[2]), pair);
+      } else pay.textContent = text;
+      bun.append(el('span', 'dhdesc', d.bun.slice(0, k)), pay);
+      if (end < d.bun.length) bun.append(el('span', 'dhdate', d.bun.slice(end)));
+    } else bun.append(el('span', '', d.bun));
+    b.append(na, u, bun);
     b.addEventListener('click', (e) => { if ((e.detail && !ok) || box.dataset.osu) return; box.dataset.osu = '1'; duoSet(r); try { localStorage.setItem(DUO_HI_KEY, r); } catch (x) {   } renStart(e); zanBegin(); box.remove(); relayout(); draw(); });
     row.appendChild(b);
   });
   let duoMayoi = null; const duoSita = el('div', 'dhs');
   if (sbKazu()) { const q = el('button', 'dhl', `迷った場面 ${sbKazu()}`); q.type = 'button'; q.addEventListener('click', (e) => { if (e.detail && !ok) return; sbIchiran(); }); duoMayoi = q; }
   const l = el('button', 'dhl', '待ち席へ'); l.type = 'button'; l.addEventListener('click', () => zanGo(false));
-  box.append(el('p', '', '35,000点持ちの東南戦。1着から順に +20・0・−20 と、1着に +15。祝儀1枚は2,000点として足します。'),
-    ((p) => { p.appendChild(el('span', 'nw', '（1枚の差は、仮の決まり）。')); return p; })(el('p', 'dhk', '2つの虹の日の違いは、役満の祝儀だけ。お正月の責任払いは半分ずつで、25枚は放銃した人が13枚、責任者が12枚')), duoSita);
+  read.append(el('p', '', '35,000点持ちの東南戦。1着から順に +20・0・−20 と、1着に +15。祝儀1枚は2,000点として足します。'),
+    ((p) => { p.appendChild(el('span', 'nw', '（1枚の差は、仮の決まり）。')); return p; })(el('p', 'dhk', '2つの虹の日の違いは、役満の祝儀だけ。お正月の責任払いは半分ずつで、25枚は放銃した人が13枚、責任者が12枚')));
+  box.append(duoSita);
   if (duoMayoi) duoSita.append(duoMayoi); duoSita.append(l);
   document.body.appendChild(box);
 }
