@@ -19,12 +19,14 @@ const zanUteru = (pol) => pol.every((p, i) => ex.api_set_policy(i, p) === 1);
 const zanAite = () => (zanUteru(ZAN_AITE) ? ZAN_AITE.slice() : [150, 150, 150]);   // 表を読めない時は、前の相手で打つ
 let zanNdBytes = null, zanNdWait = null;
 function zanNedanPut(e) { if (!zanNdBytes || !e.api_nedan_open) return false; new Uint8Array(e.memory.buffer, e.api_nedan_buf(), zanNdBytes.length).set(zanNdBytes); return e.api_nedan_open(zanNdBytes.length) === 1; }
-function zanNedan() {
-  if (zanNdBytes) return Promise.resolve(zanNedanPut(ex));
+// 表を読むだけ（卓のエンジンには渡さない）。渡すのは zanNedan
+function zanNedanYomu() {
+  if (zanNdBytes) return Promise.resolve(true);
   return zanNdWait || (zanNdWait = new Promise((res) => { const s = document.createElement('script'); s.src = 'zan_nedan.js' + (ZAN_VER ? '?' + ZAN_VER : '');
-    s.onload = () => { try { zanNdBytes = Uint8Array.from(atob(window.ZAN_NEDAN), (c) => c.charCodeAt(0)); window.ZAN_NEDAN = ''; } catch (e) { zanNdBytes = null; } zanNdWait = null; s.remove(); res(!!zanNdBytes && zanNedanPut(ex)); };
+    s.onload = () => { try { zanNdBytes = Uint8Array.from(atob(window.ZAN_NEDAN), (c) => c.charCodeAt(0)); window.ZAN_NEDAN = ''; } catch (e) { zanNdBytes = null; } zanNdWait = null; s.remove(); res(!!zanNdBytes); };
     s.onerror = () => { zanNdWait = null; s.remove(); res(false); }; document.head.appendChild(s); }));
 }
+const zanNedan = async () => (await zanNedanYomu()) && zanNedanPut(ex);
 let ZH = null;
 let zanCond = null;
 let zanEnd = null;
@@ -148,7 +150,7 @@ const zanKumi = (pol, hs) => (pol || []).filter((x, i) => i !== (hs | 0)).sort()
 const zanSei = (ima) => { const k = zanKumi(zanPol || ZAN_AITE); return ZH.stats('zan', ZH.zenbu().filter((r) => (zanKumi(r.pol, r.hs) === k) === ima)); };
 const zanMiru = (pol) => zanKumi(pol) === '152,153';   // 点差と残りの局を見て打つ二人か
 function zanBegin() {
-  zanEnd = null;
+  zanEnd = null; if (window.HITO1) HITO1.suteru();
   const a = window.KAOB && KAOB.aite(), pol = a ? a.pol : zanAite();   // 選んだ二人（kaobure.js）
   const hatsu = zanMiru(pol) && ZH.zenbu().some((r) => zanKumi(r.pol, r.hs) === '150,150') && !ZH.zenbu().some((r) => zanMiru(r.pol));   // 点差を見る二人と打つ、初めの半荘
   ZH.begin({ rule: 'zan', hs: 0, kiya: crypto.getRandomValues(new Uint32Array(1))[0] % 3, pol, mn: 2, hito: a ? a.hito : undefined });
@@ -234,8 +236,9 @@ function zanNext(yame) {
   if (zanEnd) { zanShowEnd(); return; }
   if (!S || S.status !== 0) return;
   if (ZH.askYame() && yame === undefined) { showResult(); return; }
-  const maeKy = zanCond.ky, r = ZH.next(yame ? 1 : 0);
+  const maeKy = zanCond.ky, chigai = window.HITO1 ? zanDiff().slice() : [], r = ZH.next(yame ? 1 : 0);
   if (!r) return;
+  if (window.HITO1) HITO1.kyoku(r.half, chigai, G);
   if (!r.saved) flash('この端末に記録を書けませんでした', 5000);
   if (r.over) { zanEnd = r.half; zanShowEnd(); } else { if (zanLast && r.saved) $('flash').classList.remove('on'); zanLoad(false); if (zanLast) zanLastSet(true); if (window.ANNAI && !document.getElementById('zanfail')) ANNAI.susumu(maeKy, zanCond.ky); }
 }
@@ -330,9 +333,10 @@ function zanShowEnd() {
   if (window.KAOB && KAOB.ari()) act.splice(1, 0, { id: 'kao', text: '顔ぶれを選ぶ', go: () => { closeSheet(); KAOB.erabu(zanBegin); } });
   if (zanLast) act[act.length - 1] = { id: 'owaru', text: '待ち席へ', go: () => zanGo(false) };
   if (typeof SRT !== 'undefined' && SRT) act.push(SRT.act(zanEnd.id, -1, 'この半荘'));
+  if (window.HITO1) HITO1.hanareru(act);
   window.__zanHan = v;
   const box = zanSheet('zowari');
-  if (typeof window.zanOwari === 'function') { window.zanOwari(box, v, act); return; }
+  if (typeof window.zanOwari === 'function') { const z = window.zanOwari(box, v, act); if (window.HITO1) HITO1.dasu(z, zanEnd); return; }
   zanTable(box, `半荘の終わり（${v.riyu}）`, [], ['', '持ち点', '終わりの枚数', 'チップ', '合計'], v.juni.map((i) => [`${v.chakujun[i]}着 ${v.seki[i]}`, v.ten[i].toLocaleString('ja-JP'), zanTen(v.score[i]), zanTen(v.chip[i]), zanTen(v.shushi[i])]), act);
 }
 function zanTable(box, title, lines, head, rows, act) {

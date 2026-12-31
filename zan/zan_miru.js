@@ -7,7 +7,7 @@ const MIRU_KEY = 'tsuki.furi.modori';   // 受付へ戻った時に、見てい�
 const miruOnaji = (e) => e === ENGINE_VER || e === 'c14r';   // c14u は、打ち方も打ち比べの値も c14r と同じ（計算が途中で止まる所だけを直した）
 const MIRU_FURU = '月待が新しくなる前の局です。ごくまれに、途中の捨て牌が実際と違う事があります。';
 if (MIRU) { window.PSET_ONLY = true; document.documentElement.classList.add('miru'); zanBoot = miruBoot; zanMenu = miruModoru; }
-function miruModoru() { if (MIRU.mio && MIRU.kotae && document.body.classList.contains('review')) { naoKami(); return; } if (MIRU.kz && document.body.classList.contains('review')) { kzKami(); return; } miruKaeru(); }
+function miruModoru() { if (window.HITO1 && HITO1.modoru()) return; if (MIRU.mio && MIRU.kotae && document.body.classList.contains('review')) { naoKami(); return; } if (MIRU.kz && document.body.classList.contains('review')) { kzKami(); return; } miruKaeru(); }
 function miruKaeru() { naoTomeru(); try { sessionStorage.setItem(MIRU_KEY, MIRU.kuse ? 'kuse' : MIRU.id); } catch (e) { /* 覚えられない時は、受付に出る */ } miruGyo(); location.href = ZAN_HOME; }
 // 一覧へ戻った時に、最後に見ていた局の行を見せる（web/zanfuri.js の GYO）
 function miruGyo() { if (MIRU.mio || MIRU.kuse) return; try { const g = JSON.parse(sessionStorage.getItem('tsuki.furi.gyo') || 'null'); if (g && g.k) { g.k.i = MIRU.i; sessionStorage.setItem('tsuki.furi.gyo', JSON.stringify(g)); } } catch (e) { /* 覚えられない時は、開いた局の行へ戻る */ } }
@@ -35,7 +35,7 @@ function miruBoot() {
   setText($('menubtn'), '一覧へ');
   if (!MIRU.kuse && (!h || !h.hands[MIRU.i])) { miruDame('この端末に、その半荘の記録がありません。'); return; }
   zanEnd = h;
-  const t0 = performance.now(), go = () => { if (typeof evKeep === 'function') { if (MIRU.kuse) kzHajime(); else if (MIRU.mio) naoHajime(); else miruHiraku(MIRU.i, MIRU.te); } else if (performance.now() - t0 > 15000) miruDame('画面の部品を読めませんでした。通信を確かめて、もう一度開いてください。'); else setTimeout(go, 30); };
+  const t0 = performance.now(), go = () => { if (typeof evKeep === 'function' && (window.HITO1 || document.readyState !== 'loading')) { if (window.HITO1 && HITO1.shitaku()) setText($('menubtn'), '結果へ'); if (MIRU.kuse) kzHajime(); else if (MIRU.mio) naoHajime(); else miruHiraku(MIRU.i, MIRU.te); } else if (performance.now() - t0 > 15000) miruDame('画面の部品を読めませんでした。通信を確かめて、もう一度開いてください。'); else setTimeout(go, 30); };
   go();   // 見直しの部品（kaisetsu.js）は app.js の後に読まれる
 }
 // 持ち点と局を渡してから配る。渡さないと、相手が東1局のつもりで打って、記録と違う局になる
@@ -100,7 +100,8 @@ function miruSoeru() {
   const K = rv.list[rv.pos], a = rv.decs[K], b = rv.sugs[K], ev = $('info').querySelector('.rvev'), ask = $('info').querySelector('.ask'), chigau = rv.diff.has(K);
   if (ask) ask.prepend(jpSpan(`${miruNa()}・`));
   if (ev && b >= 0 && !tezCode(a) && !sameChoice(a, b, rv.kinds[K] || 1)) { ev.replaceChildren(rvWords(chigau ? 'ミオは、別の手を選びました' : 'ミオとは、切る順番だけの違いです')); ev.classList.toggle('chigau', chigau); }
-  const z = MIRU.kotae && MIRU.kotae.L.find((q) => q.i === MIRU.i && q.K === K); if (z && ev) ev.replaceChildren(rvWords(naoSon(z)));
+  const z = MIRU.kotae && MIRU.kotae.L.find((q) => q.i === MIRU.i && q.K === K); if (z && ev) { ev.replaceChildren(rvWords(naoSon(z))); ev.classList.add('maisu'); }
+  const hk = window.HITO1 && HITO1.kotoba(MIRU.i, K); if (hk && ev) { ev.replaceChildren(rvWords(hk)); ev.classList.add('maisu'); }
   if (ev && a === undefined) ev.replaceChildren(rvWords('ここで、半荘をやめました。まだ選んでいない場面です'));
   if (ev && !miruOnaji(rv.rec.e)) $('info').append(el('p', 'mirufuru', MIRU_FURU));
   if (chigau) miruKyoFuda(K, a, b);
@@ -112,12 +113,12 @@ function miruSoeru() {
 
 // ---- ミオの見直し ----
 // 1回目：違う手を全部、少ない回数で比べて候補を絞る。2回目：残った3つを新しい種で4,000回。言い切れた物だけを出す（同じ回数の値で選んで同じ値を出すと、たまたま大きく見えた物を拾う）
-const MNAO_KEY = 'tsuki.minaosi.zan.v1', MNAO = { N: [200, 600], NOKOSU: 10, HON: 4000, KUCHI: .3, KIRI: 50, ban: 0, W: [] };
+const MNAO_KEY = 'tsuki.minaosi.zan.v1', MNAO = { N: [200, 600], NOKOSU: 10, HON: 4000, KUCHI: .3, KIRI: 50, KEI: 1, SHIBORI: 23, JIBUN: 23, ban: 0, W: [] };   // KEI＝計算の印（枚数の出し方を替えたら1つ上げる）。SHIBORI・JIBUN＝後の番の自分を打たせる番号（絞る間・仕上げ）。見直しと「ミオからの一打」の両方がここを見る
 const MNAO_SRC = `let ex=null;const I=(p,n)=>Array.from(new Int32Array(ex.memory.buffer,p,n));onmessage=async(e)=>{const m=e.data;try{
 if(m.t==='boot'){ex=(await WebAssembly.instantiate(await WebAssembly.compile(m.bytes),{})).exports;ex.__wasm_call_ctors();ex.api_init();ex.api_set_rule(3);
 new Uint8Array(ex.memory.buffer,ex.api_gp_buf(),m.goal.length).set(m.goal);if(ex.api_gp_open(m.goal.length)!==1)throw new Error('goal');new Uint8Array(ex.memory.buffer,ex.api_nedan_buf(),m.nedan.length).set(m.nedan);if(ex.api_nedan_open(m.nedan.length)!==1)throw new Error('nedan');postMessage({ok:1});}
 else{const x=m.x;for(let i=0;i<3;i++)if(!ex.api_set_policy(i,x.pol[i]))throw new Error('pol');ex.api_set_open3_compat(0);ex.api_set_manual_north(x.mn);if(!ex.api_set_table(x.pts[0],x.pts[1],x.pts[2],x.ky))throw new Error('table');
-ex.api_hand_start(x.seed[0],x.seed[1],x.d,x.h,x.k,x.hs);new Int32Array(ex.memory.buffer,ex.api_decs(),x.decs.length).set(x.decs);if(ex.api_set_ndecs(x.decs.length)<0)throw new Error('decs');ex.api_set_evpol(26);ex.api_set_policy(x.hs,23);
+ex.api_hand_start(x.seed[0],x.seed[1],x.d,x.h,x.k,x.hs);new Int32Array(ex.memory.buffer,ex.api_decs(),x.decs.length).set(x.decs);if(ex.api_set_ndecs(x.decs.length)<0)throw new Error('decs');ex.api_set_evpol(26);if(!ex.api_set_policy(x.hs,m.p))throw new Error('pol');
 const o=I(ex.api_evcmp(m.K,x.decs[m.K],x.sugs[m.K],m.n,m.seed),6),d=I(ex.api_evdet(),52);postMessage({ok:1,n:o[0],sd:o[3]/50,sq:o[4]/2500,dr:d[26]-d[50],jun:I(ex.api_evjun(),12),sc:I(ex.api_evscene(),7)});}
 }catch(err){postMessage({ok:0,err:String(err&&err.message||err)});}};`;
 function naoTomeru() { MNAO.ban++; MNAO.W.forEach((w) => w.terminate()); MNAO.W = []; }
@@ -126,11 +127,13 @@ function naoNokosu(k) { try { localStorage.setItem(MNAO_KEY, JSON.stringify([k].
 const naoTasu = (a, o) => { a.n += o.n; a.sd += o.sd; a.sq += o.sq; a.dr += o.dr; a.c++; a.sc = o.sc; o.jun.forEach((v, i) => { a.jun[i] += v; }); return a; };
 const naoZero = () => ({ n: 0, sd: 0, sq: 0, dr: 0, c: 0, jun: new Array(12).fill(0), sc: null });
 // 言い切る線：運の揺れの3.5倍を引いても、0.05枚＋親が続く割合の差の分＋値打ちの表のずれの分（南3局 0.2、ほか 0.15）より大きい
-function naoLine(a) { if (a.n < 2) return null; const m = a.sd / a.n, se = Math.sqrt(Math.max(0, a.sq / a.n - m * m) / (a.n - 1)); return { m, se, say: Math.abs(m) - se * evT(EV_Z, a.c) >= .05 + .2 * Math.abs(a.dr / a.n) + (a.sc[1] === 5 ? .2 : .15) }; }
+function naoLine(a, bai = 1) { if (a.n < 2) return null; const m = a.sd / a.n, se = Math.sqrt(Math.max(0, a.sq / a.n - m * m) / (a.n - 1)); return { m, se, say: Math.abs(m) - se * bai * evT(EV_Z, a.c) >= .05 + .2 * Math.abs(a.dr / a.n) + (a.sc[1] === 5 ? .2 : .15) }; }
+// 裏の計算機へ渡す1回分。q＝{ x：その局の記録, K：何手目 }、no＝半荘の中で何番目の違う手か、c＝何回目の区切りか、ne＝段ごとの種のずれ（3e6＝仕上げ）
+const naoMon = (q, no, c, ne) => ({ t: 'ev', x: { pol: q.x.pol, mn: q.x.mn, pts: q.x.pts, ky: q.x.ky, seed: q.x.seed, d: q.x.d, h: q.x.h, k: q.x.k, hs: q.x.hs, decs: q.x.decs, sugs: q.x.sugs }, K: q.K, n: MNAO.KIRI, p: ne === 3e6 ? MNAO.JIBUN : MNAO.SHIBORI, seed: (evSeed(q.x.seed) + ne + no * 7919 + c * 104729) >>> 0 });
 const naoHaba = (z) => `${Math.max(.1, -z.m - 2 * z.se).toFixed(1)}〜${(-z.m + 2 * z.se).toFixed(1)}枚`;
 // 枚数は、どれも「およそ」。ポンの選択は、相手の打ち方で大きくぶれるので、幅でなく0.5枚きざみで書く
 const naoMai = (z) => (z.kd === 2 ? `およそ${Math.max(.5, Math.round(-2 * z.m) / 2)}枚` : `およそ${naoHaba(z)}`);
-const naoSon = (z) => `ミオの手より、${naoMai(z)}の損です`;
+const naoSon = (z) => `${naoMai(z)}の損です`;
 function naoWorker() {
   const url = URL.createObjectURL(new Blob([MNAO_SRC], { type: 'text/javascript' })), w = new Worker(url); URL.revokeObjectURL(url); MNAO.W.push(w);
   w.tanomu = (m) => new Promise((ok, ng) => { w.onmessage = (e) => (e.data.ok ? ok(e.data) : ng(new Error(e.data.err))); w.onerror = (e) => { e.preventDefault(); ng(new Error(e.message || 'worker')); }; w.postMessage(m); }); return w;
@@ -152,7 +155,7 @@ async function naoHajime() {
     if (awa === h.hands.length) { miruDame('月待が新しくなったので、この半荘は打ち直せなくなりました。成績は、そのまま残っています。'); return; }
     if (typeof Worker !== 'function') throw new Error('worker'); const n = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1)), W = await Promise.all(Array.from({ length: n }, async () => { const w = naoWorker(); await w.tanomu({ t: 'boot', bytes: engBytes, goal: zanGoalB, nedan: zanNdBytes }); return w; }));
     const kei = Q.length * MNAO.N[0] + Math.min(MNAO.NOKOSU, Q.length) * MNAO.N[1] + 3 * MNAO.HON; let zumi = 0; bun.textContent = `ミオと違った${Q.length}手を、打ち比べています`; jpMark(z);
-    const mawasu = async (L, kai, key, ne) => { const S0 = []; for (let c = 0; c < kai / MNAO.KIRI; c++) L.forEach((q) => S0.push([q, c])); let at = 0; await Promise.all(W.map(async (w) => { while (iki() && at < S0.length) { const [q, c] = S0[at++], no = Q.indexOf(q); naoTasu(q[key], await w.tanomu({ t: 'ev', x: { pol: q.x.pol, mn: q.x.mn, pts: q.x.pts, ky: q.x.ky, seed: q.x.seed, d: q.x.d, h: q.x.h, k: q.x.k, hs: q.x.hs, decs: q.x.decs, sugs: q.x.sugs }, K: q.K, n: MNAO.KIRI, seed: (evSeed(q.x.seed) + ne + no * 7919 + c * 104729) >>> 0 })); zumi += MNAO.KIRI; naka.style.width = `${Math.min(99, 100 * zumi / kei)}%`; } })); };
+    const mawasu = async (L, kai, key, ne) => { const S0 = []; for (let c = 0; c < kai / MNAO.KIRI; c++) L.forEach((q) => S0.push([q, c])); let at = 0; await Promise.all(W.map(async (w) => { while (iki() && at < S0.length) { const [q, c] = S0[at++], no = Q.indexOf(q); naoTasu(q[key], await w.tanomu(naoMon(q, no, c, ne))); zumi += MNAO.KIRI; naka.style.width = `${Math.min(99, 100 * zumi / kei)}%`; } })); };
     const mm = (q) => (q.a.n ? q.a.sd / q.a.n : 0), mukiari = (q) => q.a.n > 1 && q.a.sc && !q.a.sc[0];
     await mawasu(Q, MNAO.N[0], 'a', 1e6); if (!iki()) return; const N = Q.filter(mukiari).sort((p, q) => mm(p) - mm(q)).slice(0, MNAO.NOKOSU);
     await mawasu(N, MNAO.N[1], 'a', 2e6); if (!iki()) return; const C = N.filter((q) => mm(q) <= -MNAO.KUCHI).sort((p, q) => mm(p) - mm(q)).slice(0, 3);

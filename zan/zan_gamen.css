@@ -82,6 +82,7 @@ html.miru body.land.review #info { display: flex; flex-direction: column; gap: 2
 html.miru body.land.review #info > * { flex: none; margin: 0; }
 html.miru body.land.review #info > .rvline { order: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 3px; }
 html.miru body.land.review #info > :not(.ask):not(.rvline) { order: 2; }
+html.miru body.land.review #info > .rvev.maisu { order: 0; }   /* 損の枚数は、手の比べより先に。低い画面では、後ろの行が枠の下へ回る */
 html.miru body.land.review #info > .ask { order: 0; font-size: 11px; line-height: 1.15; white-space: nowrap; }
 html.miru body.land.review #info > .ask > .jt:first-child { display: none; }   /* 局の名は、上の帯にいつも出ている */
 html.miru body.land.review .rvline > :is(.me, .bot) { min-width: 0; padding: 2px 3px; border-radius: 3px; text-align: center; line-height: 1.2; box-shadow: inset 0 0 0 1px #e3907840; background: linear-gradient(130deg, #492e2ca8, #261f2399); color: #ffc3b8; }
@@ -152,3 +153,10 @@ html.kon .zg.kyo > .zbtns.zbtns { position: absolute; z-index: 2; right: calc(va
   /* 「終わる」「続ける」を選ぶ時は、縦に並べて、右下（「次へ」の場所）を空ける */
   .zg.ryu:not(.ugo):not(.tate) .zbtns.erabu { flex-direction: column; align-items: stretch; gap: 14px; padding: 0 0 58px; }
 }
+/* ==== 半荘の結果：ミオからの一打（zan_hitouchi.js）。釦の列の左の空きに置き、ほかの釦は動かさない ==== */
+.zg .hito1 { display: flex; align-items: center; gap: 10px; flex: 1 1 0; min-width: 0; max-width: 430px; min-height: 44px; margin: 0 auto 0 0; padding: 0 12px 0 0; border: 0; border-radius: 22px; background: none; color: #f6ecd2; font: inherit; font-size: calc(15px * var(--k)); font-weight: 600; line-height: 1.35; text-align: left; cursor: pointer; animation: hito1 .5s both; }
+.zg .hito1 .fc { flex: none; width: 40px; height: 40px; border-color: #2ba89a; }
+.zg .hito1 > span { min-width: 0; } .zg .hito1 > span > span { display: inline-block; } .zg .hito1 > span::after { content: '場面を見る ›'; display: inline-block; margin-left: 8px; color: #f4d08f; font-size: .87em; white-space: nowrap; }
+.zg .hito1:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+@keyframes hito1 { from { opacity: 0; } } @media (prefers-reduced-motion: reduce) { .zg .hito1 { animation: none; } }
+@media (orientation: landscape) and (max-width: 760px) { .zg .hito1 { gap: 6px; padding-right: 0; font-size: 12px; line-height: 1.3; } .zg .hito1 .fc { width: 34px; height: 34px; } .zg .hito1 > span::after { content: none; } }

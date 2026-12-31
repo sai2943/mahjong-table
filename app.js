@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.621';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.623';      // アプリの版。直して公開するたびに 0.01 上げる
 // 公開の直後、端末に前の版の入口（index.html）が残っていると、アガった後の帯と「習う」が開かず、設定の「決まり」に釦が出ない。1つの版につき1度だけ、入口を取り直して開き直す
 if (!window.OBI || !document.getElementById('miohon') || !document.getElementById('miofuda') || !document.getElementById('pol1sg')) {
   const IRINAOSHI = 'tsuki.irinaoshi';
@@ -3310,6 +3310,8 @@ function sxRow(t, s, go) {
   g.appendChild(el('b', '', t)); if (s) g.appendChild(el('small', '', s)); b.appendChild(g);
   return b;
 }
+// 「もっと見る」の後：足した行の最初を、紙の一番上へ送る。釦のあった所に行が来るので、続けて押しても開かない（pageMa）
+function tashitaHe(e, k) { if (!e || !k) return; k.scrollTop += e.getBoundingClientRect().top - k.getBoundingClientRect().top - k.clientTop - 8; e.focus({ preventScroll: true }); pageMa(); }
 function sxMore(n, u, go) { const m = el('button', 'plain', `もっと見る（あと ${n}${u}）`); m.type = 'button'; m.addEventListener('click', go); return m; }
 // 枚数や割合を、符号・数・単位に分けて出す（続けて読むと元の文と同じ）
 function suji(t, c) {
@@ -3392,7 +3394,7 @@ function drawAyaList() {
     box.appendChild(b);
   });
   if (L.slice(0, ayaShow).some(({ h, K }) => { const b = KK.b[`${kkId(h)}|${K}`]; return Array.isArray(b) && [b[2], b[3]].some((f) => f && !(f & 4)); })) box.appendChild(el('p', 'small', '相手がリーチしている場面は、その人の切り順を見ずに数えています。'));
-  if (L.length > ayaShow) box.appendChild(sxMore(L.length - ayaShow, '手', () => { ayaShow += 10; drawAyaList(); }));
+  if (L.length > ayaShow) box.appendChild(sxMore(L.length - ayaShow, '手', () => { const n = ayaShow; ayaShow += 10; drawAyaList(); tashitaHe(box.querySelectorAll('.sxr')[n], gyoKami()); }));
 }
 function openAya(h, K) {
   openReview('past', h, false, () => openAya(h, K));
@@ -4705,7 +4707,7 @@ function drawAskList() {
   if (list.length > askShow) {
     const m = el('button', 'plain', `もっと見る（あと ${list.length - askShow}件）`);
     m.type = 'button';
-    m.addEventListener('click', () => { askShow += 20; drawAskList(); });
+    m.addEventListener('click', () => { const n = askShow; askShow += 20; drawAskList(); tashitaHe(box.querySelectorAll('.pastitem')[n], gyoKami()); });
     box.appendChild(m);
   }
 }
@@ -5276,7 +5278,7 @@ function drawPastList() {
     b.appendChild(el('span', 'ar', '›'));
     box.appendChild(b);
   });
-  if (hands.length > pastShow) box.appendChild(sxMore(hands.length - pastShow, '局', () => { pastShow += 20; drawPastList(); }));
+  if (hands.length > pastShow) box.appendChild(sxMore(hands.length - pastShow, '局', () => { const n = pastShow; pastShow += 20; drawPastList(); tashitaHe([...box.children].filter((e) => e.gyo !== undefined)[n], gyoKami()); }));
   gyoAto(mae);
 }
 
