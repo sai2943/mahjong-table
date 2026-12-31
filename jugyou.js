@@ -4,7 +4,7 @@
 window.JUGYOU = (() => {
   const KEY = 'tsuki.jugyou.v1', $j = (id) => document.getElementById(id);
   let ru = 'go5', ba = -1, zen = [];   // ru＝卓、ba＝今の場面（-1＝目次）、zen＝全部の場面を1列に
-  // 端末の中だけに残す物：{ 卓: { ima: 最後に見ていた場面, mita: { 場面: 1 } } }
+  // 端末に残す物（ログインしていれば、控え hikae.js に入る）：{ 卓: { ima: 最後に見ていた場面, mita: { 場面: 1 } } }
   function yomu() { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}')[ru]; return { ima: o && typeof o.ima === 'string' ? o.ima : '', mita: o && o.mita && typeof o.mita === 'object' ? o.mita : {} }; } catch (e) { return { ima: '', mita: {} }; } }
   function kaku(o) { try { let a = {}; try { a = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { /* 壊れていたら作り直す */ } a[ru] = o; localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) { /* 保存できなくても読める */ } }
   const aru = (id) => !!(window.DAIHON && DAIHON[id] && $j('jugyou'));

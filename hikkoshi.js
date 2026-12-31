@@ -3,7 +3,7 @@
 //   ログインの印は渡さない（同じ印を2か所で使うと、両方のログインが切れる事がある）。切れた絵文字は直して渡す（1つでもあると、アプリが荷物を開けない）
 window.HIKKOSHI = (() => {
   'use strict';
-  const nozoku = (k) => k.startsWith('mj_auth') || k === 'tsuki.app.v1';
+  const nozoku = (k) => k.startsWith('mj_auth') || k === 'tsuki.app.v1' || k === 'tsuki.hikae.v1';
   function nimotsu() {
     if (typeof saveLocal === 'function') saveLocal();   // 打ちかけの局も、今の所まで
     const ls = {}; let nagasa = 0;

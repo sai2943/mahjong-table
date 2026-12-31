@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.649';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.651';      // アプリの版。直して公開するたびに 0.01 上げる
 // 公開の直後、端末に前の版の入口（index.html）が残っていると、アガった後の帯と「習う」が開かず、設定の「決まり」に釦が出ない。1つの版につき1度だけ、入口を取り直して開き直す
 if (!window.OBI || !document.getElementById('miohon') || !document.getElementById('miofuda') || !document.getElementById('pol1sg')) {
   const IRINAOSHI = 'tsuki.irinaoshi';
@@ -681,6 +681,7 @@ async function connectDb() {
     drawSync();
     if ($('menu').classList.contains('on')) drawMenuStats();
     resendDirty();
+    if (window.HIKAE && BACKEND === 'sb') HIKAE.aou();   // 端末の中にしか無い記録（ザンと DUO の半荘など）の控え
     const timer = setTimeout(() => { if (!G.lifetime) drawMenuStats(); }, 10000);
     const snap = await db.collection('logs').get();
     clearTimeout(timer);
@@ -1163,7 +1164,7 @@ async function drawAcct() {
     out.type = 'button';
     out.addEventListener('click', async () => {
       try { await window.mjBackend.signOut(); } catch (e) { /* 消せなくても画面は戻す */ }
-      db = null; dbState = 'none'; ASK = []; drawSync(); drawAcct(); drawAskDot();
+      db = null; dbState = 'none'; ASK = []; drawSync(); drawAcct(); drawAskDot(); if (window.HIKAE) HIKAE.gyo();
     });
     box.appendChild(out);
     drawImport(box);
@@ -5309,7 +5310,7 @@ const MIO_IMA_KEY = 'rocket5_mio_ima';
 function mioIma(n, rd) { try { const s = localStorage.getItem(MIO_IMA_KEY), i = s === null || s === '' ? -1 : +s; return Number.isInteger(i) && i >= 0 && i < n && !rd[i] ? i : -1; } catch (e) { return -1; } }
 function mioHiraku(i) { try { localStorage.setItem(MIO_IMA_KEY, String(i)); } catch (e) { /* 保存できなくても読める */ } }
 function mioMark(i) { try { const r = mioRead(); r[i] = 1; localStorage.setItem(MIO_KEY, JSON.stringify(r)); const m = shioriRead(); if (m[i]) { delete m[i]; localStorage.setItem(SHIORI_KEY, JSON.stringify(m)); } } catch (e) { /* 保存できなくても読める */ } }
-// しおり：読み終えていない章の、読んでいた所。{ 章: { s 節（0＝冒頭）, d その節の中の割合, t 時刻 } }。端末の中だけに置く。割合で持つので、画面の向きや大きさが変わっても同じ所へ戻る
+// しおり：読み終えていない章の、読んでいた所。{ 章: { s 節（0＝冒頭）, d その節の中の割合, t 時刻 } }。端末に置く（ログインしていれば、控え hikae.js に入る）。割合で持つので、画面の向きや大きさが変わっても同じ所へ戻る
 const SHIORI_KEY = 'tsuki.shiori.v1';
 function shioriRead() {
   const o = {};
