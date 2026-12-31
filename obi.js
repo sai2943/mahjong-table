@@ -12,7 +12,7 @@ window.OBI = (() => {
   // 左に言葉、右に枚数
   function dan(na, hidari, q) {
     const e = el('div'), l = el('div', 'odl'), r = el('div', 'odr'); l.append(el('div', 'odn', na), ...hidari.filter(Boolean)); r.append(el('div', 'odt', q.na));
-    const v = el('div', 'odv'); if (q.v) v.append(el('b', '', String(q.v)), el('span', '', q.oru ? '枚ずつ' : '枚')); else v.append(el('span', 'nashi', 'なし')); r.append(v); if (q.v && q.kara) r.append(el('div', 'odw', q.kara)); if (q.v && q.waki) r.append(el('div', 'odw', q.waki));
+    const v = el('div', 'odv'); if (q.v) v.append(el('b', '', String(q.v)), el('span', '', q.oru ? '枚オール' : '枚')); else v.append(el('span', 'nashi', 'なし')); r.append(v); if (q.v && q.kara) r.append(el('div', 'odw', q.kara)); if (q.v && q.waki) r.append(el('div', 'odw', q.waki));
     e.append(l, r); return e;
   }
   // 合計：月（満貫から）と名、枚数。q は yamaHyou の gou と dai

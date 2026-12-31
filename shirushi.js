@@ -2,6 +2,7 @@
 // 印とメモ：打っている時に付けた印と、短いメモ。受付の「見直し」（zanfuri.js）と、ザンの卓（zan/zan_shirushi.js）の両方が読む。形は shirushi.css
 // この端末の中だけに残す（KEY）。半荘の記録（tsuki.halves.v1）には足さず、どこにも送らない
 //   m の1行＝{ h: 半荘の印, i: 何局目（0から。半荘全体は -1）, k: [印を付けた手の番号], t: 付けた時, u: 最後に直した時, s: メモ, x: 外したら1 }。h と i の組で1つ
+//   y＝途中でやめた局の印だけに付く：{ t, hs, kiya, pol, hito, x: { ky, d, h, k, pts, seed, pol, mn, decs, sugs, e, bm } }。やめた局は半荘の記録に残らないので、場面を開くのに要る物をここに持つ
 //   外しても行は消さない（ほかの端末の控えと合わせた時に、外した印が戻らないように）。iPhone アプリの引っ越しも、この形をそのまま読む
 const SRS = (() => {
   const KEY = 'tsuki.shirushi.v1', NAGASA = 100;
@@ -25,6 +26,9 @@ const SRS = (() => {
   }
   const oku = (h, i, K) => naosu(h, i, (r) => { r.k = r.k.includes(K) ? r.k.filter((q) => q !== K) : r.k.concat(K); });
   const hazusu = (h, i) => !toru(h, i) || naosu(h, i, (r) => { r.x = 1; });
+  const yoiY = (y) => { const I = (a, n) => Array.isArray(a) && (n === undefined || a.length === n) && a.every(Number.isInteger), x = y && y.x; return !!x && typeof y.t === 'string' && [0, 1, 2].includes(y.hs) && [0, 1, 2].includes(y.kiya) && I(y.pol, 3) && I(x.pts, 3) && I(x.seed, 2) && I(x.pol, 3) && I(x.decs) && I(x.sugs, x.decs.length) && I([x.ky, x.d, x.h, x.k, x.mn]) && x.ky >= 0 && x.ky <= 5; };
+  // 途中でやめた局の場面を、印に添える（印の無い局には付けない）
+  const yameta = (h, i, y) => !!toru(h, i) && yoiY(y) && naosu(h, i, (r) => { r.y = y; });
   // メモを残す。印が無ければ、局の頭に印を付けた事にする
   const kaku = (h, i, s) => naosu(h, i, (r) => { r.s = s; if (!s && i !== -1 && !r.k.length) r.k = [0]; });
   // 打ちかけの局だけ：もう無い手の印を外す（1手戻した時）。n＝今の手の数、-1 なら局を配り直したので手の印は全部
@@ -47,6 +51,6 @@ const SRS = (() => {
     ['keydown', 'keyup', 'pointerdown', 'click', 'touchstart'].forEach((n) => m.addEventListener(n, (e) => e.stopPropagation()));
     p.append(E('h2', '', na), t, er, b); m.append(p); hi.forEach((e) => { e.inert = true; }); document.documentElement.append(m); t.focus({ preventScroll: true });
   }
-  return { KEY, NAGASA, DAME, zenbu, hon, toru, oku, kaku, hazusu, soroeru, kami };
+  return { KEY, NAGASA, DAME, zenbu, hon, toru, oku, kaku, hazusu, soroeru, yoiY, yameta, kami };
 })();
 window.SRS = SRS;

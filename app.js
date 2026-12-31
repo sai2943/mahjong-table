@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.525';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.533';      // アプリの版。直して公開するたびに 0.01 上げる
 // 公開の直後、端末に前の版の入口（index.html）が残っていると、アガった後の帯と「習う」が開かず、設定の「決まり」に釦が出ない。1つの版につき1度だけ、入口を取り直して開き直す
 if (!window.OBI || !document.getElementById('miohon') || !document.getElementById('miofuda') || !document.getElementById('pol1sg')) {
   const IRINAOSHI = 'tsuki.irinaoshi';
@@ -27,6 +27,7 @@ const D = { NATSU: 0, AKI: 1, FUYU: 2, RANK0: 3, HAN0: 4, MULT: 5, G5P: 6, G5S: 
 
 const KIND_JA = ['1筒', '2筒', '3筒', '4筒', '5筒', '6筒', '7筒', '8筒', '9筒', '1索', '2索', '3索', '4索', '5索', '6索', '7索', '8索', '9索', '一萬', '九萬',
   '東', '南', '西', '北', '白', '發', '中', '春', '夏', '秋', '冬'];
+const kasaneYm = (n) => ({ 2: 'ダブル役満', 3: 'トリプル役満' }[n] || `${n}倍役満`);   // 役満が重なった時の名前
 const YAKU_JA = ['リーチ', 'ダブルリーチ', 'オープンリーチ', '一発', 'ツモ', '平和', '一盃口', 'タンヤオ', '役牌', '海底・河底', '嶺上開花', '槍槓', '七対子', '4枚使いの七対子',
   '対々和', '三暗刻', '三色同刻', '三槓子', '小三元', '混老頭', '一気通貫', '三連刻', '三風', '二盃口', '混一色', 'チャンタ', '清一色', '純チャン', '小車輪', '国士無双',
   '四暗刻', '九蓮宝燈', '大三元', '字一色', '緑一色', '清老頭', '小四喜', '大四喜', '四槓子', '天和', '地和', '人和', '大車輪', '萬子の混一色', '四連刻'];
@@ -2317,7 +2318,7 @@ function declSteps(w) {
     add(1, 1, '手牌の打点', [B(S.nagashi ? '流し役満' : '手詰まり放銃'), '（役満として払う）'], true);
     add(1, 2, '裏ドラ', [DIM('なし')], false);
   } else if (yakuman) {
-    add(1, 1, '手牌の打点', BLIST(yk).concat([' ＝ ', B(d.mult > 1 ? `${d.mult}倍役満` : '役満')]), true);
+    add(1, 1, '手牌の打点', BLIST(yk).concat([' ＝ ', B(d.mult > 1 ? kasaneYm(d.mult) : '役満')]), true);
     if (w.riichi) add(1, 2, '裏ドラ', post.length ? [post.join('、'), DIM('（祝儀に数える）')] : [DIM('裏なし')], post.length > 0, { ura: true });
     else add(1, 2, '裏ドラ', [DIM('なし（リーチしていない）')], false);
   } else {
@@ -2340,7 +2341,7 @@ function declSteps(w) {
   const natsuWord = d.natsu >= 2 ? `夏×${d.natsu}` : '夏';
   let p3;
   if (special || yakuman || w.riinomi || d.rank0 >= 1) {
-    const base = special || w.riinomi ? '役満' : yakuman && d.mult > 1 ? `${d.mult}倍役満` : RANK_JA[d.rank0];
+    const base = special || w.riinomi ? '役満' : yakuman && d.mult > 1 ? kasaneYm(d.mult) : RANK_JA[d.rank0];
     if (d.natsu > 0 && w.rank > d.rank0) p3 = [`${oya}${base}は、${natsuWord}で `, B(RANK_JA[w.rank]), ' なので、', NB(B(pts), ' です')];
     else p3 = [DIM(d.natsu > 0 ? `（${natsuWord}の効果なし）` : '（夏なし）'), `${oya}${base}、`, NB(B(pts), ' です')];
   } else {
@@ -2463,7 +2464,7 @@ function hanInfo(w) {
   }
   let rank, han = '';
   if (special || yakuman || w.riinomi || d.rank0 >= 1) {
-    const base = special || w.riinomi ? '役満払い' : yakuman && d.mult > 1 ? `${d.mult}倍役満` : RANK_JA[d.rank0];
+    const base = special || w.riinomi ? '役満払い' : yakuman && d.mult > 1 ? kasaneYm(d.mult) : RANK_JA[d.rank0];
     if (d.natsu > 0 && w.rank > d.rank0) { natsu = { name: natsuWord, val: `→ ${RANK_JA[w.rank]}`, hot: true, pai: ['hana', 28] }; rank = RANK_JA[w.rank]; }
     else rank = base;
     if (!special && !yakuman && !w.riinomi) han = `${w.han}翻`;
@@ -2618,7 +2619,7 @@ function yomiage(w, hi) {
     if (s || s2) o.shugi = { v: s, side: s2, items: [['祝儀', s]], a: `祝儀は${s}枚` + (s2 ? `、脇は${s2}枚` : '') };
   } else {
     const yk = d.yakuHan.map((x) => (x.y === 8 ? yakuhaiNames(w, x.han) : x.y === 9 ? (w.tsumo ? '海底' : '河底') : YAKU_JA[x.y]));
-    const base = yakuman && d.mult > 1 ? `${d.mult}倍役満` : w.riinomi ? '役満' : RANK_JA[d.rank0], pts = `${w.chips}枚から`, up = d.natsu > 0 && w.rank > d.rank0 && (yakuman || d.rank0 >= 1);
+    const base = yakuman && d.mult > 1 ? kasaneYm(d.mult) : w.riinomi ? '役満' : RANK_JA[d.rank0], pts = `${w.chips}枚から`, up = d.natsu > 0 && w.rank > d.rank0 && (yakuman || d.rank0 >= 1);
     const natsu = d.natsu >= 2 ? `夏×${d.natsu}` : '夏', fin = d.rank0 >= 1 || yakuman || w.riinomi ? base + (up ? `。${natsu}で${RANK_JA[w.rank]}` : '') + 'なので、' + pts
       : (d.natsu ? `${natsu}で${w.han}ハン。` : '') + (w.rank < 1 || w.han < 5 ? `${w.fu}符${w.han}ハンは` : '') + (w.rank ? RANK_JA[w.rank] + 'なので、' : '') + pts;
     const aki = (hi.post.find((r) => r.name === '秋（裏）') || { han: 0 }).han, ura = yakuman ? [] : [].concat(...d.ura.map((x) => many(nm(x.k), x.n)), Array(aki).fill('秋'));
@@ -2806,14 +2807,22 @@ function fyAkeru(y, retsu, dan, t, n) {
 function fyKumi(W) {
   const o = []; W.forEach((x, i) => { const y = { ...x, retsu: x.retsu ?? i, dan: x.dan || 'ue' }, a = o[o.length - 1]; if (a && a[0].retsu === y.retsu) a.push(y); else o.push([y]); }); return o;
 }
+// 縦の画面の帯の高さ：ふつうは300。見出しや抜き牌の行が増えて、下の釦までの空きが足りない時だけ低くする（帯の下に、操作の列の8＋48と、釦との間4を残す）
+function obTate(s) {
+  const r = s.querySelector('.rdora'), nx = $('sheet').querySelector('.rnext'); if (!r || !nx || !r.offsetWidth) return 300;
+  const t = Math.max(200, Math.min(300, Math.floor(nx.getBoundingClientRect().top - 65 - r.getBoundingClientRect().bottom - $('sheet').scrollTop)));
+  s.classList.toggle('mijika', t < 300); s.style.setProperty('--obh', t + 'px'); return t;
+}
 function fyOku() {
+  if (!isLand()) document.querySelectorAll('#sheet .w3s').forEach(obTate);
   document.querySelectorAll('#sheet .wfy, #sheet .yma' + (isLand() ? ', #sheet .obi' : '')).forEach((z) => {
     const s = z.closest('.w3s'), Q = (e) => e.getBoundingClientRect(), o = z.offsetParent; if (!o) return;
     const u = Q(s.querySelector('.rdora')), h = Q(s.querySelector('.rhand')), nx = Q($('sheet').querySelector('.rnext')), b = Q(o);
-    for (const c of s.querySelectorAll(isLand() ? '.fyc, .obf' : '.fyc')) { const yo = isLand(); c.style.left = h.left - b.left - o.clientLeft + 'px'; c.style.width = (yo ? nx.left - 10 - h.left : h.width) + 'px'; c.style.top = (yo ? nx.top : u.bottom + 5 + 300 + 8) - b.top - o.clientTop + o.scrollTop + 'px'; c.style.height = (yo ? nx.height : 48) + 'px'; }
+    for (const c of s.querySelectorAll(isLand() ? '.fyc, .obf' : '.fyc')) { const yo = isLand(); c.style.left = h.left - b.left - o.clientLeft + 'px'; c.style.width = (yo ? nx.left - 10 - h.left : h.width) + 'px'; c.style.top = (yo ? nx.top : u.bottom + 5 + obTate(s) + 8) - b.top - o.clientTop + o.scrollTop + 'px'; c.style.height = (yo ? nx.height : 48) + 'px'; }
     z.style.left = h.left - b.left - o.clientLeft + 'px'; z.style.width = h.width + 'px'; z.style.top = u.bottom + 5 - b.top - o.clientTop + o.scrollTop + 'px'; if (isLand()) { const t = nx.top - 5 - u.bottom - 5; z.style.height = t + 'px'; z.classList.toggle('hikui', t < 158); z.classList.toggle('semai', t < 134); z.classList.toggle('hosoi', t >= 66 && t < 118); z.classList.toggle('yamanashi', t < 66); z.style.setProperty('--fyh', Math.floor((t - (t < 66 ? 14 : t < 134 ? 63 : 79)) * .75) + 'px'); }   // --fyh＝高さに入る牌の幅
   });
 }
+addEventListener('resize', () => { if (!isLand() && $('sheet').classList.contains('on')) fyOku(); });   // 縦のまま画面の高さが替わった時
 // 1枚ずつめくる。手動（初めの形）は、押すたびに1枚。オートは、当たりの所で少し長く止まる。相手の和了は、いつもオート。「全部めくる」で、いつでも終わりまで開く
 //   めくる間に数えるのは HIT（当たりの数）だけ。枚数は、めくり終わってから、式で1回だけ見せる（鳴いているかどうかで、1 HIT の枚数が違う）
 //   順番：打点 → 春までの祝儀 → ここ → 祝儀の合計・本場・懸賞・サイコロ・合計。自分の和了は、めくる前に「冬をめくる」を押すまで待つ（先の段を声に出す間、枚数を見せない）
@@ -2868,7 +2877,7 @@ const fyHai = (t, n) => tileEl(t, 'fyb' + (t < 0 ? '' : n ? ' fyin' : ' miss fyi
 function fyShiki(w) {
   const d = w.det, o = el('div', 'fys'), q = el('div', 'fyq'), n = (v, c) => el('b', c || '', String(v)); if (!d.fuyuHits) { q.append(n(0), ' HIT'); o.append(q, el('div', 'fyw', '冬の祝儀はありません')); return o; }
   q.append(n(d.fuyuHits), ' HIT × ', w.menzen ? '門前' : '鳴き', n(d.fuyuChips / d.fuyuHits), '枚 ＝ ', n(d.fuyuChips, 'mai'), '枚');
-  o.append(q, el('div', 'fyw', d.from < 0 ? `ツモなので、2人から${d.fuyuChips}枚ずつ` : `ロンなので、放銃した${seatName(d.from)}から${d.fuyuChips}枚`)); return o;
+  o.append(q, el('div', 'fyw', d.from < 0 ? `ツモなので、${d.fuyuChips}枚オール` : `ロンなので、放銃した${seatName(d.from)}から${d.fuyuChips}枚`)); return o;
 }
 // 終わりまで見せたら真、途中で閉じた・描き直した時は偽（その時は fyTochu から続ける）
 async function fyMekuru(z, seq) {
@@ -3370,7 +3379,7 @@ function menuTab(t, oku) {
   m.dataset.tab = t; m.dataset.oku = t === 'set' && oku ? oku : '';
   document.querySelectorAll('#menu .mtabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
   document.querySelectorAll('#menu .stnav button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.oku === m.dataset.oku)));
-  resetOff();
+  resetOff(); gyoKesu();
   document.querySelector('#menu > .inner').scrollTop = 0; m.scrollTop = 0; if ($('sthon')) $('sthon').scrollTop = 0;
   if ((t === 'st' || t === 'ask') && m.classList.contains('on')) kkCount();
 }
@@ -3998,7 +4007,7 @@ function openReview(src, rec, all, again) {   // again：待った後にやり�
   r.seed = kept.seed;
   closeSheet();
   $('menu').classList.remove('on');
-  rv = r; rvAt = performance.now();
+  rv = r; rvAt = performance.now(); gyoMita = null;
   document.body.classList.add('review');
   if (src === 'past') { loadPast(rec); if (loosePast(rec)) flash(LOOSE, 5000); }
   reviewShow(r.pos);
@@ -4030,12 +4039,12 @@ function reviewShow(pos) {
 }
 function reviewClose(toResult) {
   if (!rv) return;
-  const src = rv.src, menu = rv.menu;
+  const src = rv.src, menu = rv.menu, mita = gyoMita && gyoMita.id === gyoId(rv.rec) ? gyoMita : null;
   rv.stop = true;
   kaiClose();
   rv = null;
   document.body.classList.remove('review', 'drill');
-  if (src === 'past') { restoreLive(); if (menu) openMenu(); return; }
+  if (src === 'past') { restoreLive(); if (menu) { openMenu(); if (mita) gyoModoru(mita); } return; }
   putDecs(G.decs);
   ex.api_set_ndecs(G.decs.length);
   S = readState();
@@ -5186,9 +5195,42 @@ function openReviewAt(rec, K) {
 let pastShow = 20;
 // 帳面の中の、ミオの小さい絵（飾り。状態は字で伝え、絵が届かなくても読める）
 function koE(n) { const i = el('img', 'mioko'); i.src = artSrc({ src: n + '.webp' }); i.alt = ''; i.draggable = false; i.addEventListener('error', () => i.remove()); return i; }
+// 見直した局を閉じた時に、見ていた行へ戻す（端末には残さない）。同じ局か＝保存先の名前と中身。一覧の中で1つに決まる時だけ戻す
+let gyoMita = null;   // { id, y } y＝紙の上の端から行までの高さ
+const gyoId = (h) => (h && h.sid ? `${h.sid}|${recKey(h)}` : ''), gyoKami = () => document.querySelector('#menu > .inner');
+const gyoY = (e) => e.getBoundingClientRect().top - gyoKami().getBoundingClientRect().top - gyoKami().clientTop;
+const gyoMie = (e) => gyoY(e) > -1 && gyoY(e) + e.offsetHeight < gyoKami().clientHeight + 1;
+function gyoNo(id) { if (!id) return -1; let at = -1, n = 0; ruleHands(ARCH.hands).slice().reverse().forEach((h, i) => { if (gyoId(h) === id) { at = i; n++; } }); return n === 1 ? at : -1; }
+const gyoE = (id) => [...$('pastlist').children].find((e) => e.gyo === id);
+function gyoKesu() { gyoMita = null; document.querySelectorAll('#pastlist .imamita').forEach((e) => { e.classList.remove('imamita'); e.querySelector('.imaji').remove(); }); }
+function gyoShirushi(e) { e.classList.add('imamita'); e.querySelector('.g b').appendChild(el('i', 'imaji', 'いま見た局')); }
+function gyoHirogeru(i) { if (i < pastShow) return false; pastShow = Math.ceil((i + 1) / 20) * 20; return true; }
+function gyoAkeru(h, b) {
+  const id = gyoId(h), y = gyoY(b), go = () => { openReview('past', h, true, go); if (rv && rv.rec === h && gyoNo(id) >= 0) gyoMita = { id, y }; };
+  go();
+}
+function gyoModoru(m) {
+  const i = gyoNo(m.id), k = gyoKami(); if (i < 0 || $('menu').dataset.tab !== 'past') return;
+  if (gyoHirogeru(i)) drawPastList();
+  const e = gyoE(m.id); if (!e) return;
+  gyoMita = m; gyoShirushi(e); k.scrollTop += gyoY(e) - Math.max(0, Math.min(m.y, k.clientHeight - e.offsetHeight)); e.focus({ preventScroll: true });   // 見ている間に画面の向きが替わっても、行は全部見える高さに
+}
+// 開いている間に一覧を書き直す時（新しい局・答えの替わり）は、見ていた行の高さと、選んでいた行をそのまま引き継ぐ
+function gyoMae() {
+  if (!$('menu').classList.contains('on') || $('menu').dataset.tab !== 'past') return null;
+  const R = [...$('pastlist').children].filter((e) => e.gyo), f = R.find((e) => e === document.activeElement), mie = f && gyoMie(f), t = gyoKami().scrollTop, a = mie ? f : t > 0 ? R.find(gyoMie) : null;
+  if (mie) gyoHirogeru(gyoNo(f.gyo));   // 選んでいた行が、新しい局に押されて「もっと見る」の先へ出る時
+  return { t, id: a ? a.gyo : '', y: a ? gyoY(a) : 0, f: f ? f.gyo : '' };
+}
+function gyoAto(m) {
+  if (gyoMita) { const e = gyoNo(gyoMita.id) < 0 ? null : gyoE(gyoMita.id); if (e) gyoShirushi(e); else gyoMita = null; }
+  if (!m) return; const k = gyoKami(), a = gyoNo(m.id) < 0 ? null : gyoE(m.id), f = gyoNo(m.f) < 0 ? null : gyoE(m.f);
+  k.scrollTop = m.t; if (a) k.scrollTop += gyoY(a) - m.y; if (f) f.focus({ preventScroll: true });
+}
 function drawPastList() {
   const box = $('pastlist');
   if (!box) return;
+  const mae = gyoMae();
   box.replaceChildren();
   const hands = ruleHands(ARCH.hands).slice().reverse();
   if (!hands.length) {   // この端末に無いだけなのか、まだ1局も無いのかを分ける
@@ -5200,13 +5242,14 @@ function drawPastList() {
   if (typeof naIma === 'function') naPastHead(box);
   hands.slice(0, pastShow).forEach((h) => {
     const nd = realDiffRec(h).length, na = ayaOf(h).length, d = h.delta ? h.delta[h.hs | 0] : 0;
-    const b = sxRow(`${whenOf(h.t)}　${h.n}局目`, `ミオと違う選択 ${nd}${typeof naIma === 'function' && naDame(h) ? '（前の答え）' : ''}`, () => openReview('past', h, true));
+    const b = sxRow(`${whenOf(h.t)}　${h.n}局目`, `ミオと違う選択 ${nd}${typeof naIma === 'function' && naDame(h) ? '（前の答え）' : ''}`, () => gyoAkeru(h, b)); b.gyo = gyoId(h);
     if (na) b.appendChild(el('span', 'fuda', `怪しい手 ${na}`));
     b.appendChild(sujiMai(d));
     b.appendChild(el('span', 'ar', '›'));
     box.appendChild(b);
   });
   if (hands.length > pastShow) box.appendChild(sxMore(hands.length - pastShow, '局', () => { pastShow += 20; drawPastList(); }));
+  gyoAto(mae);
 }
 
 // ---- ロビーと「教えて！ミオ先生」（12/12） ----

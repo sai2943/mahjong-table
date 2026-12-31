@@ -13,6 +13,7 @@ const D = { NATSU: 0, AKI: 1, FUYU: 2, RANK0: 3, HAN0: 4, MULT: 5, G5P: 6, G5S: 
   NFLIP: 69, FLIP: 70, ALMKIND: 90, FROM: 91, HONBA: 92, KYOTAKU: 93, PAID: 94, NYAKU: 103, YAKU: 104, FUYUHITS: 128, NFL: 129, OK: 130 };
 const KIND_JA = ['1筒', '2筒', '3筒', '4筒', '5筒', '6筒', '7筒', '8筒', '9筒', '1索', '2索', '3索', '4索', '5索', '6索', '7索', '8索', '9索', '一萬', '九萬',
   '東', '南', '西', '北', '白', '發', '中', '春', '夏', '秋', '冬'];
+const kasaneYm = (n) => ({ 2: 'ダブル役満', 3: 'トリプル役満' }[n] || `${n}倍役満`);   // 役満が重なった時の名前
 const YAKU_JA = ['リーチ', 'ダブルリーチ', 'オープンリーチ', '一発', 'ツモ', '平和', '一盃口', 'タンヤオ', '役牌', '海底・河底', '嶺上開花', '槍槓', '七対子', '4枚使いの七対子',
   '対々和', '三暗刻', '三色同刻', '三槓子', '小三元', '混老頭', '一気通貫', '三連刻', '三風', '二盃口', '混一色', 'チャンタ', '清一色', '純チャン', '小車輪', '国士無双',
   '四暗刻', '九蓮宝燈', '大三元', '字一色', '緑一色', '清老頭', '小四喜', '大四喜', '四槓子', '天和', '地和', '人和', '大車輪', '萬子の混一色', '四連刻'];
@@ -2968,7 +2969,7 @@ function declSteps(w) {
     add(1, 1, '手牌の打点', [B(S.nagashi ? '流し役満' : '手詰まり放銃'), '（役満として払う）'], true);
     add(1, 2, '裏ドラ', [DIM('なし')], false);
   } else if (yakuman) {
-    add(1, 1, '手牌の打点', BLIST(yk).concat([' ＝ ', B(d.mult > 1 ? `${d.mult}倍役満` : '役満')]), true);
+    add(1, 1, '手牌の打点', BLIST(yk).concat([' ＝ ', B(d.mult > 1 ? kasaneYm(d.mult) : '役満')]), true);
     if (w.riichi) add(1, 2, '裏ドラ', post.length ? [post.join('、'), DIM('（祝儀に数える）')] : [DIM('裏なし')], post.length > 0, { ura: true });
     else add(1, 2, '裏ドラ', [DIM('なし（リーチしていない）')], false);
   } else {
@@ -2991,7 +2992,7 @@ function declSteps(w) {
   const natsuWord = d.natsu >= 2 ? '夏夏' : '夏';
   let p3;
   if (special || yakuman || w.riinomi || d.rank0 >= 1) {
-    const base = special || w.riinomi ? '役満' : yakuman && d.mult > 1 ? `${d.mult}倍役満` : RANK_JA[d.rank0];
+    const base = special || w.riinomi ? '役満' : yakuman && d.mult > 1 ? kasaneYm(d.mult) : RANK_JA[d.rank0];
     if (d.natsu > 0 && w.rank > d.rank0) p3 = [`${oya}${base}は、${natsuWord}で `, B(RANK_JA[w.rank]), ' なので、', NB(B(pts), ' です')];
     else p3 = [DIM(d.natsu > 0 ? `（${natsuWord}の効果なし）` : '（夏なし）'), `${oya}${base}、`, NB(B(pts), ' です')];
   } else {
@@ -3107,7 +3108,7 @@ function hanInfo(w) {
   }
   let rank, han = '';
   if (special || yakuman || w.riinomi || d.rank0 >= 1) {
-    const base = special || w.riinomi ? '役満払い' : yakuman && d.mult > 1 ? `${d.mult}倍役満` : RANK_JA[d.rank0];
+    const base = special || w.riinomi ? '役満払い' : yakuman && d.mult > 1 ? kasaneYm(d.mult) : RANK_JA[d.rank0];
     if (d.natsu > 0 && w.rank > d.rank0) { natsu = { name: natsuWord, val: `→ ${RANK_JA[w.rank]}`, hot: true, pai: ['hana', 28] }; rank = RANK_JA[w.rank]; }
     else rank = base;
     if (!special && !yakuman && !w.riinomi) han = `${w.han}翻`;
@@ -3245,7 +3246,7 @@ function yomiage(w, hi) {
     if (s || s2) o.shugi = { v: s, side: s2, items: [['祝儀', s]], a: `祝儀は${s}枚` + (s2 ? `、脇は${s2}枚` : '') };
   } else {
     const yk = d.yakuHan.map((x) => (x.y === 8 ? yakuhaiNames(w, x.han) : x.y === 9 ? (w.tsumo ? '海底' : '河底') : YAKU_JA[x.y]));
-    const base = yakuman && d.mult > 1 ? `${d.mult}倍役満` : w.riinomi ? '役満' : RANK_JA[d.rank0], pts = `${w.chips}枚から`, up = d.natsu > 0 && w.rank > d.rank0 && (yakuman || d.rank0 >= 1);
+    const base = yakuman && d.mult > 1 ? kasaneYm(d.mult) : w.riinomi ? '役満' : RANK_JA[d.rank0], pts = `${w.chips}枚から`, up = d.natsu > 0 && w.rank > d.rank0 && (yakuman || d.rank0 >= 1);
     const fin = d.rank0 >= 1 || yakuman || w.riinomi ? base + (up ? `。夏で${RANK_JA[w.rank]}` : '') + 'なので、' + pts
       : (d.natsu ? `夏で${w.han}ハン。` : '') + (w.rank < 1 || w.han < 5 ? `${w.fu}符${w.han}ハンは` : '') + (w.rank ? RANK_JA[w.rank] + 'なので、' : '') + pts;
     const aki = (hi.post.find((r) => r.name === '秋（裏）') || { han: 0 }).han, ura = yakuman ? [] : [].concat(...d.ura.map((x) => many(nm(x.k), x.n)), Array(aki).fill('秋'));

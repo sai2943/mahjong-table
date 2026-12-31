@@ -11,20 +11,17 @@ window.ZYAMA = (() => {
   const rank = (w) => (w.yakuman || w.han >= 13 ? 5 : RANK[w.rank] || 0);
   const tsuki = (k) => (window.YAMA && YAMA.tsuki ? YAMA.tsuki(YAMA.MICHI[k]) : null);
 
-  // 月を足す。大きさを決める（fit）より前に呼ぶ
+  // 自分のアガリか、相手のアガリか
   function tsukuru(z, v, w) {
     if (!w) return;
     z.classList.add(w.seki === v.jibun ? 'jibun' : 'hoka');
-    const k = rank(w), m = k && tsuki(k), big = z.querySelector('.tn .big'); if (!m || !big) return;
-    const na = w.yakuman > 1 ? `役満×${w.yakuman}` : w.yakuman ? '役満' : w.han >= 13 ? '数え役満' : w.rank, t = E('zt' + (na.length > 3 ? ' naga' : ''));
-    t.append(m, E('', na, 'b')); big.querySelector('.cap').replaceWith(t);
-    if (!w.yakuman) z.querySelector('.yk .hr').textContent = `${w.han}翻`;   // 名は、月の横に1回だけ
   }
   function tsukuruHan(z, v) { const m = tsuki([5, 2, 1][v.juni.indexOf(v.jibun)]); if (m) z.querySelector('.ztop').prepend(m); }   // 自分の着順の月
 
+  const kaku = (e, x) => { e.firstChild.data = x; if (e.kaku) e.kaku(); };   // 字を絵に差し替えている時は、絵も書き直す
   function kazoe(e, a, b, ms) {   // a から b へ数え上げる。最後は元の字
     const moto = e.dataset.moto, plus = /^\+/.test(moto), t0 = performance.now(), me = ima;
-    const f = () => { if (ima !== me || !ima) return; const p = Math.min(1, (performance.now() - t0) / ms), n = p < 1 ? Math.round((a + (b - a) * (1 - (1 - p) ** 3)) / 100) * 100 : b; if (p >= 1) { e.firstChild.data = moto; return; } e.firstChild.data = (n < 0 ? '−' : plus ? '+' : '') + Math.abs(n).toLocaleString('en-US'); requestAnimationFrame(f); }; f();
+    const f = () => { if (ima !== me || !ima) return; const p = Math.min(1, (performance.now() - t0) / ms), n = p < 1 ? Math.round((a + (b - a) * (1 - (1 - p) ** 3)) / 100) * 100 : b; if (p >= 1) { kaku(e, moto); return; } kaku(e, (n < 0 ? '−' : plus ? '+' : '') + Math.abs(n).toLocaleString('en-US')); requestAnimationFrame(f); }; f();
   }
   // 払う人からもらう人へ、点棒が動く。通り道は席の札の外（横は札の上の隙間、縦は左の余白）なので、字には重ならない
   function tenbou(z, S, d) {
@@ -43,21 +40,21 @@ window.ZYAMA = (() => {
   }
 
   // 見せ場を始める。L＝[[時刻, すること, 隠しておく部品]]
-  function hajime(z, key, L) {
+  function hajime(z, key, L, yoin = 720) {
     tomeru(); if (mita.has(key) || shizuka()) return; if (mita.size > 60) mita.clear(); mita.add(key);
     ima = { z, T: [] }; const me = ima; let owari = 0;
     L.forEach(([t, fn, K]) => { (K || []).forEach((e) => e && e.classList.add('zmada')); owari = Math.max(owari, t); });
     me.L = L; L.forEach(([t, fn, K]) => me.T.push(setTimeout(() => { if (ima !== me) return; (K || []).forEach((e) => e && e.classList.remove('zmada')); if (fn) fn(); }, t)));
-    me.T.push(setTimeout(() => { if (ima === me) tomeru(); }, owari + 720));
+    me.T.push(setTimeout(() => { if (ima === me) tomeru(); }, owari + yoin));
     z.addEventListener('click', (e) => { if (ima === me && !e.target.closest('button')) tomeru(true); });   // 地を押すと、残りを全部出す
   }
   function tomeru(oshita) {   // 残りを全部出して終わる。oshita＝押されて終わる時（点棒の音の残りも止める）
     if (!ima) return; if (oshita) oto('chipTome'); const { z, T } = ima; ima = null; T.forEach(clearTimeout);
     z.querySelectorAll('.zmada').forEach((e) => e.classList.remove('zmada')); z.querySelectorAll('.ztb').forEach((e) => e.remove());
-    z.querySelectorAll('[data-moto]').forEach((e) => { e.firstChild.data = e.dataset.moto; });
+    z.querySelectorAll('[data-moto]').forEach((e) => kaku(e, e.dataset.moto));
   }
   // 「次へ」を押した時。見せ場の途中なら、全部出すだけで進まない（真を返す）
-  function osu(z) { if (!ima || ima.z !== z || !z.isConnected) return false; tomeru(true); return true; }
+  function osu(z) { if (!ima || ima.z !== z || !z.isConnected) return false; const sunda = ima.suji && performance.now() > ima.suji; tomeru(true); return !sunda; }   // suji＝点を数え終わる時刻。過ぎていれば、点棒が残っていても進む
 
   const oboe = (e) => { e.dataset.moto = e.firstChild.data; return e; };
   const ji = (e, n) => { e.firstChild.data = (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('en-US'); };
@@ -68,20 +65,20 @@ window.ZYAMA = (() => {
     const key = ['k', v.name, v.honba, page, v.ato.join(), v.kiya].join('/'), Q = (s) => [...z.querySelectorAll(s)], L = [], S = Q('.sk .s'), seki = [0, 1, 2].map((d) => (v.jibun + d) % 3), P = Q('.sk .s .p'), M = Q('.sk .s .m');
     const mae = seki.map((i) => v.ato[i] - v.ugoki[i]), J = Q('.sk .s .j'), cm = chaku(v, [0, 1, 2].map((i) => v.ato[i] - v.ugoki[i])), maeni = () => { P.forEach((e, i) => ji(e, mae[i])); J.forEach((e, i) => { e.firstChild.data = cm(seki[i]); }); };
     if (!saigo) { maeni(); S.forEach((e, i) => e.classList.toggle('up', seki[i] === w.seki)); M.forEach((e) => { e.style.visibility = 'hidden'; }); }   // ダブロンの1人め：持ち点は、2人めの後にまとめて動く
-    let t = 120;
+    let t = w || Q('.sk .tp').length ? 120 : 0;   // 点とチップの動きだけの画面は、待たせずに動かす
     if (w) {
-      const k = rank(w), li = Q('.yk li'), d = Math.min(k ? 110 : 70, 900 / Math.max(1, li.length)), num = oboe(z.querySelector('.tn .num')), naga = k >= 4 ? 900 : k ? 520 : 260, kei = Number(num.dataset.moto.replace(/[^0-9]/g, ''));
+      const k = rank(w), li = Q('.yk li'), d = Math.min(k ? 110 : 70, 900 / Math.max(1, li.length)), num = Q('.tn .sn').map(oboe), naga = k >= 4 ? 900 : k ? 520 : 260;   // 申告の1行の点（子のツモは2つ）
       li.forEach((e, i) => L.push([t + i * d, null, [e]])); t += li.length * d + 120;
-      L.push([t, null, Q('.yk .hr')]); t += k ? 160 : 80;
-      L.push([t, () => kazoe(num, 0, kei, naga), Q('.tn .zt, .tn .num, .tn .u')]); t += naga + 60;
+      L.push([t, () => { if (mieru(z) && window.AKOE) AKOE.na({ me: w.seki === v.jibun, seki: w.seki, na: v.seki[w.seki], dan: k, tsumo: !!w.tsumo, oya: v.oya === w.seki }); }, Q('.ztop .hr, .tn .mei')]); t += k ? 160 : 80;   // 声の口：名前（跳満など）が出た瞬間。dan＝0 満貫未満、1 満貫、2 跳満、3 倍満、4 三倍満、5 役満から。止めるのは zan_gamen.js（AKOE.tome）
+      L.push([t, () => num.forEach((e) => { e.style.minWidth = `${(e.offsetWidth / parseFloat(getComputedStyle(e).fontSize)).toFixed(3)}em`; kazoe(e, 0, Number(e.dataset.moto.replace(/[^0-9]/g, '')), naga); }), Q('.tn .sin')]); t += naga + 60;
       const me = w.seki === v.jibun; if (me ? k : k >= 3) L.push([t - 50, () => { if (mieru(z)) oto('goukei', me); }]);   // 点が出そろった時の音。鳴らすアガリは五等と同じ：自分は満貫から、相手は倍満から
-      L.push([t, null, Q('.tn .uc, .tn .cp')]); t += k ? 260 : 120;
-    } else { L.push([t, null, Q('.sk .tp')]); t += 420; }
+      L.push([t, () => Q('.tn .sin').forEach((e) => e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.045)', filter: 'brightness(1.25)', offset: .35 }, { transform: 'scale(1)' }], { duration: 340, easing: 'ease-out' })), Q('.tn .sg')]);   // 言い切った所で、申告の1行が1度だけ光る
+    } else if (Q('.sk .tp').length) { L.push([t, null, Q('.sk .tp')]); t += 420; }
     if (saigo) {
       P.forEach(oboe); J.forEach(oboe); const c = seki.map((i) => v.ugoki[i]);
-      L.push([t, () => { P.forEach((e, i) => { if (c[i]) kazoe(e, mae[i], v.ato[seki[i]], 560); }); const me = ima; setTimeout(() => { if (ima === me) J.forEach((e) => { e.firstChild.data = e.dataset.moto; }); }, 580); tenbou(z, S, c); }, M]);   // 着順は、点を数え終わってから
+      L.push([t, () => { P.forEach((e, i) => { if (c[i]) kazoe(e, mae[i], v.ato[seki[i]], 560); }); const me = ima, narabu = () => { if (ima !== me || !ima) return; const T = [], n = (e) => Number(e.firstChild.data.replace('−', '-').replace(/,/g, '')); P.forEach((e, i) => { T[seki[i]] = n(e); }); const c1 = chaku(v, T); J.forEach((e, i) => { e.firstChild.data = c1(seki[i]); }); requestAnimationFrame(narabu); }; requestAnimationFrame(narabu); tenbou(z, S, c); }, M]);   // 着順は、いま出ている点に合わせて、数えながら入れ替わる
     }
-    hajime(z, key, L); if (ima && saigo) maeni();
+    hajime(z, key, L, w ? 0 : 720); if (ima && saigo) maeni(); if (ima && !w) ima.suji = performance.now() + t + 580;
   }
   // 半荘の終わり。3着から順に、最後に1着
   function han(z, v) {

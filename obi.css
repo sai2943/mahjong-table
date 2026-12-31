@@ -89,3 +89,10 @@ html.kon #sheet.res .od .rfc.me { grid-column: 1 / -1; align-self: end; } html.k
 }
 @media (orientation: landscape) and (max-width: 600px) { .obk .rfnote { display: none; } .obk .rfwake { font-size: 11px; line-height: 14px; } }
 @media not all and (orientation: landscape) and (min-aspect-ratio: 13/10) { .obk .rfwake, .obk .rfnote { line-height: 14px; font-size: 11px; } }
+/* 縦の画面で、下の釦までの空きが足りない時：帯の高さを空きに合わせる（--obh は app.js の fyOku が決める。足りる時は 300px のまま）。足元の字は、もし重なっても下の釦が押せるように、押しを素通しにする */
+.obk { pointer-events: none; }
+@media not all and (orientation: landscape) and (min-aspect-ratio: 13/10) {
+  .w3s.mijika > :is(.obi, .yma, .wfy:not(.uchi)) { height: var(--obh); }
+  .w3s.mijika > .wfy:not(.uchi) { grid-template-rows: 38px 50px minmax(0, 1fr) 36px; gap: 4px 14px; padding-top: 6px; padding-bottom: 6px; } .w3s.mijika .fym .t.fyb { --w: 48px; } .w3s.mijika .wfy .fyg b { font-size: 34px; line-height: 36px; }
+  .w3s.mijika .saiba { padding: 10px 18px; } .w3s.mijika .saiba .ymm { --s: 60px; }
+}
