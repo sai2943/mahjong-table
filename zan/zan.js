@@ -345,12 +345,14 @@ function zanTable(box, title, lines, head, rows, act) {
   tb.className = 'zantb'; tr(head, 'th'); rows.forEach((r) => tr(r, 'td')); box.appendChild(tb);
   const row = el('div', 'rbtns'); act.forEach((a) => row.appendChild(btn(a.text, (zanLast && a.id === 'tsugi' ? false : ['tsugi', 'tsuzuku', 'owaru'].includes(a.id)) ? 'primary big' : 'pass big', () => { if (Date.now() >= sheetAt) a.go(); }))); $('sheetfoot').replaceChildren(row);
 }
+const zanSu = (v) => (v.score + v.chip ? zanTen(v.score + v.chip) : '±0');
+const zanHei = (v) => { const x = (v.score + v.chip) / v.n, t = Math.abs(x).toFixed(1); return (+t === 0 ? '±' : x > 0 ? '+' : '−') + t; };
 function zanMenu() {
   const box = zanSheet('zmenu'), v = ZH.stats('zan');
   const act = [{ id: 'tsugi', text: '卓に戻る', go: () => { closeSheet(); draw(); if (zanEnd) zanShowEnd(); } }, { id: 'lobby', text: '待ち席へ（続きは残る）', go: () => zanGo(false) }];
-  const a = zanSei(true), b = zanSei(false), wake = b.n > 0, gyo = (t, x) => [t, `${x.n}`, x.n ? x.rank.toFixed(2) : '－', ...x.ranks.map(String)];
-  zanTable(box, 'ザン', [wake ? `途中でやめた半荘 ${v.quit}。成績は、ミオの席の「振り返る」で。` : v.n ? `終わった半荘 ${v.n}、平均着順 ${v.rank.toFixed(2)}、途中でやめた半荘 ${v.quit}` : 'まだ終わった半荘はありません', (zanMiru(zanPol || ZAN_AITE) ? `${seatName(1)}と${seatName(2)}は、点差と残りの局を見て打ちます。` : zanKumi(zanPol) === '150,150' ? '相手は、点差と着順を見ずに打ちます。' : '') + (wake ? '' : '成績は、ミオの席の「振り返る」で。')].filter(Boolean),
-    wake ? ['', '半荘', '平均着順', '1着', '2着', '3着'] : [], wake ? [gyo('いまの二人', a), gyo('ほかの半荘', b)] : [], act);
+  const a = zanSei(true), b = zanSei(false), wake = b.n > 0, gyo = (t, x) => [t, `${x.n}`, x.n ? zanSu(x) + '枚' : '－', x.n ? zanHei(x) + '枚' : '－', ...x.ranks.map(String)];
+  zanTable(box, 'ザン', [wake ? `途中でやめた半荘 ${v.quit}。成績は、ミオの席の「振り返る」で。` : v.n ? `終わった半荘 ${v.n}、収支 ${zanSu(v)}枚（1半荘あたり ${zanHei(v)}枚）、途中でやめた半荘 ${v.quit}` : 'まだ終わった半荘はありません', (zanMiru(zanPol || ZAN_AITE) ? `${seatName(1)}と${seatName(2)}は、点差と残りの局を見て打ちます。` : zanKumi(zanPol) === '150,150' ? '相手は、点差と着順を見ずに打ちます。' : '') + (wake ? '' : '成績は、ミオの席の「振り返る」で。')].filter(Boolean),
+    wake ? ['', '半荘', '収支', '1半荘あたり', '1着', '2着', '3着'] : [], wake ? [gyo('いまの二人', a), gyo('ほかの半荘', b)] : [], act);
   if (wake) { const t = box.querySelector('.zantb'); t.style.display = 'table'; box.insertBefore(t, box.querySelector('p')); }   // komado.css は空の表を隠している。小さい画面でも見えるように、文より先に置く
   const q = btn('この半荘をやめる', 'pass big', () => { if (q.dataset.armed !== '1') { q.dataset.armed = '1'; q.osita = performance.now(); setText(q, 'もう一度押すと、やめます'); return; } const n = performance.now(), m = q.osita; q.osita = n; if (n - m < 700) return; if (!zanYame()) { q.dataset.armed = ''; setText(q, 'この半荘をやめる'); flash(ZAN_YAMENAI, 8000); return; } zanGo(false); });
   if (!zanEnd) $('sheetfoot').firstChild.appendChild(q);

@@ -6,7 +6,7 @@ const KZ_KEY = 'tsuki.kuse.zan.v1', KZ_VER = 1;   // KZ_VER：見分け方か、
 const KZ = [
   { id: 'dama', na: '役がある聴牌を、曲げずに待つ', ban: '見ているのは、先に張って、曲げなくても役があり、待ちが良いか5枚以上残っている聴牌です。', kochi: '曲げずに待った', achi: '曲げた', kou: '曲げる', tsugi: '役があっても、曲げる。裏ドラと一発の祝儀は、曲げた時だけの物です。' },
   { id: 'gukei', na: '4枚残りの愚形で、曲げない', ban: '見ているのは、先に張って、曲げないと役が無く、待ちが両面でなく、ちょうど4枚残っている聴牌です。', kochi: '曲げずに待った', achi: '曲げた', kou: '曲げる', tsugi: '待ちが悪くても、4枚残っていたら曲げる。曲げないと、裏ドラと打点を捨ててしまいます。' },
-  { id: 'ori', na: '進める一向聴でも降りる', ban: '見ているのは、1人のリーチを受けた、受けの広い一向聴です。二向聴と、2人のリーチと、オーラスと、残り20枚を切った後は見ていません。', kochi: '降りた', achi: '進めた', kou: '進める', tsugi: '受けの広い一向聴は、リーチが来ても、まだ進めます。' },
+  { id: 'ori', na: '進める一向聴でも降りる', ban: '見ているのは、1人のリーチを受けた、受けの広い一向聴です。二向聴と、2人のリーチと、オーラスと、残り20枚を切った後と、持ち点が9万点以上の局は見ていません。', kochi: '降りた', achi: '進めた', kou: '進める', tsugi: '受けの広い一向聴は、リーチが来ても、まだ進めます。' },
   { id: 'chitoi', na: '対子4組の時、七対子に決める', ban: '見ているのは、対子がちょうど4組で、面子の手も遠くない局です。同じ局で2回以上寄せた時だけ数えます。1打だけ対子を残した局は、入れていません。', kochi: '七対子に寄せ続けた', achi: '面子の手を進めた', kou: '面子の手を進める', tsugi: '対子が4組でも、面子の手と、役牌の鳴きは残しておく。' },
 ];
 const KZ_SHU = { A: 'dama', B: 'gukei', F: 'ori', T: 'chitoi' };   // C（役があって4枚残りの愚形）は、どちらの癖か分からないので数えない
@@ -45,10 +45,10 @@ function kzHalf(h) {   // 1半荘を頭から1回だけ打ち直して数える�
   });
   return { s: kzShirushi(h), L, dame, kake };
 }
-// 癖ごとのまとめ。L＝新しい順の局。半荘ごとに古い方から線に当て、前に「ある」が出たかを覚えて進む（「直ってきた」は、その後だけ）
+// 癖ごとのまとめ。L＝新しい順の局。降りだけは、持ち点9万点以上で始まった局を入れない（大きく勝っている時の降りは、正しい事が多い）。半荘ごとに古い方から線に当て、前に「ある」が出たかを覚えて進む（「直ってきた」は、その後だけ）
 function kzMatome(H, kioku) {
   return KZ.map((k) => { const L = []; let mae = false, z = KUSE_MIWAKE.sen([], false);
-    H.slice().reverse().forEach((h) => { const A = (kioku[h.id] ? kioku[h.id].L : []).filter((x) => x.id === k.id).sort((p, q) => p.i - q.i); if (!A.length) return; A.forEach((x) => L.push({ ...x, h })); z = KUSE_MIWAKE.sen(L.map((x) => x.hit), mae); if (z.to === 'ある') mae = true; });
+    H.slice().reverse().forEach((h) => { const A = (kioku[h.id] ? kioku[h.id].L : []).filter((x) => x.id === k.id && !(k.id === 'ori' && (h.hands[x.i].pts || [])[h.hs] >= 90000)).sort((p, q) => p.i - q.i); if (!A.length) return; A.forEach((x) => L.push({ ...x, h })); z = KUSE_MIWAKE.sen(L.map((x) => x.hit), mae); if (z.to === 'ある') mae = true; });
     L.reverse(); return { ...k, L, n: z.n, m: z.k, to: z.to }; });
 }
 async function kzHajime() {

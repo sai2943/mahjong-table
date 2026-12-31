@@ -1385,8 +1385,8 @@ html.land.pai body.pset .tilebtn.pok { transform: none; }
 /* 選んだ牌：輪で囲まず、高く持ち上げて、下と両隣に影を落とす */
 html.land.pai #hand > .tilebtn.sel { bottom: 9px; } html.land.pai .tilebtn.sel .t { --ring: 0 7px 6px -1px rgba(0, 0, 0, .6), 0 1px 5px 1px rgba(0, 0, 0, .5); }
 html.land.pai .tilebtn.sel::before { content: ''; position: absolute; z-index: -1; left: 5%; right: 5%; top: calc(100% + 1px); height: 8px; border-radius: 0 0 5px 5px; background: linear-gradient(rgba(0, 0, 0, .62), rgba(0, 0, 0, .12)); pointer-events: none; }
-/* 最後の捨て牌：枠でなく、月明かりの当たった面（淡い水色）と、下の濃い影 */
-html.land.pai .t.rv.last { --ring: 0 2px 5px 1px rgba(0, 0, 0, .6); z-index: 1; } html.land.pai .t.rv.last::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(circle at 50% 45%, rgba(120, 200, 255, .30), rgba(84, 176, 248, .52)); mix-blend-mode: multiply; pointer-events: none; }
+/* 最後の捨て牌：牌の外の青い光。面は染めない（手出しは明るく、ツモ切りは暗いまま。宣言牌でも見分けられるように）。光は、暗くする印の外（.cell::after、牌と同じ大きさ）に付けて、どちらでも同じ色にする */
+html.land.pai .t.rv.last { --ring: 0 0 0 0 transparent; z-index: 1; } html.land.pai .river .cell:not(.hk-tobu, .agr):has(> .t.rv.last) { z-index: 1; } html.land.pai .river .cell:has(> .t.rv.last)::after { content: ''; position: absolute; z-index: -2; left: 50%; top: calc(50% + 1px); width: calc(var(--ch) - 2px); height: calc(var(--cw) - 2px); transform: translate(-50%, -50%); border-radius: 4px; box-shadow: 0 0 4px 2px #5dbcff, 0 0 10px 4px rgba(80, 180, 255, .7); pointer-events: none; } html.land.pai .river .cell.up:has(> .t.rv.last)::after { width: calc(var(--cw) - 2px); height: calc(var(--ch) - 2px); }
 /* 振り返り・何切る・問題集の「あなた／bot／今回／正解」の字は、自分の抜き牌（z-index 3）より手前。抜き牌に掛かっても読めるように、短い字は濃い地に載せる */
 html.land.pai #handrow:has(.tilebtn:is(.mine, .botring, .pick, .pok)) { z-index: 4; } html.land.pai .tilebtn:is(.mine, .botring):not(.pick, .pok)::after { left: 1px; right: 1px; padding: 1px 0; margin-top: -1px; border-radius: 3px; background: rgba(12, 26, 38, .9); white-space: nowrap; }
 /* 選んだ牌の下の影も牌の一部として押せる（持ち上げた9px分。前は、下の端を2度押しても切れなかった） */
@@ -1492,9 +1492,9 @@ html.land:not(.pai) .land:not(.review) .ibox > #info { height: calc(100% - min(2
 html.land.pai #tsw { --hh: 44px; top: -1px; bottom: auto; } html.land.pai #tsw.open { top: 4px; }   /* 新しい並びは左上、上の帯のすぐ下 */
 html.land.pai #tsw.rest { left: calc(var(--EC, 36px) + 12px); }   /* 局の終わりは、開いた左の席の手牌（伏せた牌より太い）を避ける */
 </style>
-<link rel="stylesheet" href="bamen.css?v=1.06.633-202701010351">
-<link rel="stylesheet" href="kaisou.css?v=1.06.633-202701010351">
-<link rel="stylesheet" href="kaisetsu.css?v=1.06.633-202701010351">
+<link rel="stylesheet" href="bamen.css?v=1.06.639-202701010431">
+<link rel="stylesheet" href="kaisou.css?v=1.06.639-202701010431">
+<link rel="stylesheet" href="kaisetsu.css?v=1.06.639-202701010431">
 <style>#kai { --vw: 100vw; --vh: 100dvh; } #info .rvw { display: inline-block; } #info .rvw, #info .rvev { text-indent: 0; }</style>
 <style>
 /* 詳しく調べる：対局中の印は、切り替えの札の隣。打牌・リーチのボタンからは離す */
@@ -1538,20 +1538,20 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
 .rmid.art > .ensay { grid-area: art; align-self: start; justify-self: center; justify-content: center; margin-top: 126px; height: min(200px, calc(100% - 130px)); max-width: 86px; padding: 8px 5px; writing-mode: vertical-rl; } .rmid.art > .ensay .tx { max-height: 100%; word-break: keep-all; line-break: strict; text-wrap: balance; }
 @media (prefers-reduced-motion: reduce) { .ensay { animation: none; } }
 </style>
-<link rel="stylesheet" href="koe.css?v=1.06.633-202701010351">
-<link rel="stylesheet" href="uketsuke.css?v=1.06.633-202701010351">
-<link rel="stylesheet" href="kekka.css?v=1.06.633-202701010351">
-<link rel="stylesheet" href="yamaba.css?v=1.06.633-202701010351">
-<link rel="stylesheet" href="watashi.css?v=1.06.633-202701010351">
-<link rel="stylesheet" href="obi.css?v=1.06.633-202701010351">
-<link rel="stylesheet" href="taikyoku.css?v=1.06.633-202701010351">
-<link rel="stylesheet" href="choumen.css?v=1.06.633-202701010351">
-<link rel="stylesheet" href="jugyou.css?v=1.06.633-202701010351">
-<link rel="stylesheet" href="narau.css?v=1.06.633-202701010351">
-<link rel="stylesheet" href="note.css?v=1.06.633-202701010351">
-<link rel="stylesheet" href="keiko.css?v=1.06.633-202701010351">
-<link rel="stylesheet" href="zanfuri.css?v=1.06.633-202701010351">
-<link rel="stylesheet" href="shirushi.css?v=1.06.633-202701010351">
+<link rel="stylesheet" href="koe.css?v=1.06.639-202701010431">
+<link rel="stylesheet" href="uketsuke.css?v=1.06.639-202701010431">
+<link rel="stylesheet" href="kekka.css?v=1.06.639-202701010431">
+<link rel="stylesheet" href="yamaba.css?v=1.06.639-202701010431">
+<link rel="stylesheet" href="watashi.css?v=1.06.639-202701010431">
+<link rel="stylesheet" href="obi.css?v=1.06.639-202701010431">
+<link rel="stylesheet" href="taikyoku.css?v=1.06.639-202701010431">
+<link rel="stylesheet" href="choumen.css?v=1.06.639-202701010431">
+<link rel="stylesheet" href="jugyou.css?v=1.06.639-202701010431">
+<link rel="stylesheet" href="narau.css?v=1.06.639-202701010431">
+<link rel="stylesheet" href="note.css?v=1.06.639-202701010431">
+<link rel="stylesheet" href="keiko.css?v=1.06.639-202701010431">
+<link rel="stylesheet" href="zanfuri.css?v=1.06.639-202701010431">
+<link rel="stylesheet" href="shirushi.css?v=1.06.639-202701010431">
 </head>
 <body>
 <div class="app">
@@ -1748,42 +1748,42 @@ window.IRI = (() => {
   <div class="inner" id="profbody"></div>
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
-<script src="bamen.js?v=1.06.633-202701010351"></script>
-<script src="chara.js?v=1.06.633-202701010351"></script>
-<script src="mio.js?v=1.06.633-202701010351"></script>
-<script src="engine.js?v=1.06.633-202701010351"></script>
-<script src="backend.js?v=1.06.633-202701010351"></script>
-<script src="zanrobi.js?v=1.06.633-202701010351"></script>
-<script src="oto.js?v=1.06.633-202701010351"></script>
-<script src="saikoro.js?v=1.06.633-202701010351"></script>
-<script src="yamaba.js?v=1.06.633-202701010351"></script>
-<script src="watashi.js?v=1.06.633-202701010351"></script>
-<script src="obi.js?v=1.06.633-202701010351"></script>
-<script src="enshutsu.js?v=1.06.633-202701010351"></script>
-<script src="hiraku.js?v=1.06.633-202701010351"></script>
-<script src="agari.js?v=1.06.633-202701010351"></script>
-<script src="hakobu.js?v=1.06.633-202701010351"></script>
-<script src="kubaru.js?v=1.06.633-202701010351"></script>
-<script src="shirabe.js?v=1.06.633-202701010351"></script>
-<script src="naoshi.js?v=1.06.633-202701010351"></script>
-<script src="ugoku.js?v=1.06.633-202701010351"></script>
-<script src="shigusa.js?v=1.06.633-202701010351"></script>
-<script src="yobanashi.js?v=1.06.633-202701010351"></script>
-<script src="yowakoe.js?v=1.06.633-202701010351"></script>
-<script src="kaisou.js?v=1.06.633-202701010351"></script>
-<script src="kaisoumijikai.js?v=1.06.633-202701010351"></script>
-<script src="kaisouhinode.js?v=1.06.633-202701010351"></script>
-<script src="kaisouyuki.js?v=1.06.633-202701010351"></script>
-<script src="daihon.js?v=1.06.633-202701010351"></script>
-<script src="jugyou.js?v=1.06.633-202701010351"></script>
-<script src="notebun.js?v=1.06.633-202701010351"></script>
-<script src="note.js?v=1.06.633-202701010351"></script>
-<script src="keiko.js?v=1.06.633-202701010351"></script>
-<script src="shirushi.js?v=1.06.633-202701010351"></script>
-<script src="zanfuri.js?v=1.06.633-202701010351"></script>
-<script src="app.js?v=1.06.633-202701010351"></script>
-<script src="hikkoshi.js?v=1.06.633-202701010351"></script>
-<script src="kawa.js?v=1.06.633-202701010351"></script>
-<script src="kaisetsu.js?v=1.06.633-202701010351"></script>
+<script src="bamen.js?v=1.06.639-202701010431"></script>
+<script src="chara.js?v=1.06.639-202701010431"></script>
+<script src="mio.js?v=1.06.639-202701010431"></script>
+<script src="engine.js?v=1.06.639-202701010431"></script>
+<script src="backend.js?v=1.06.639-202701010431"></script>
+<script src="zanrobi.js?v=1.06.639-202701010431"></script>
+<script src="oto.js?v=1.06.639-202701010431"></script>
+<script src="saikoro.js?v=1.06.639-202701010431"></script>
+<script src="yamaba.js?v=1.06.639-202701010431"></script>
+<script src="watashi.js?v=1.06.639-202701010431"></script>
+<script src="obi.js?v=1.06.639-202701010431"></script>
+<script src="enshutsu.js?v=1.06.639-202701010431"></script>
+<script src="hiraku.js?v=1.06.639-202701010431"></script>
+<script src="agari.js?v=1.06.639-202701010431"></script>
+<script src="hakobu.js?v=1.06.639-202701010431"></script>
+<script src="kubaru.js?v=1.06.639-202701010431"></script>
+<script src="shirabe.js?v=1.06.639-202701010431"></script>
+<script src="naoshi.js?v=1.06.639-202701010431"></script>
+<script src="ugoku.js?v=1.06.639-202701010431"></script>
+<script src="shigusa.js?v=1.06.639-202701010431"></script>
+<script src="yobanashi.js?v=1.06.639-202701010431"></script>
+<script src="yowakoe.js?v=1.06.639-202701010431"></script>
+<script src="kaisou.js?v=1.06.639-202701010431"></script>
+<script src="kaisoumijikai.js?v=1.06.639-202701010431"></script>
+<script src="kaisouhinode.js?v=1.06.639-202701010431"></script>
+<script src="kaisouyuki.js?v=1.06.639-202701010431"></script>
+<script src="daihon.js?v=1.06.639-202701010431"></script>
+<script src="jugyou.js?v=1.06.639-202701010431"></script>
+<script src="notebun.js?v=1.06.639-202701010431"></script>
+<script src="note.js?v=1.06.639-202701010431"></script>
+<script src="keiko.js?v=1.06.639-202701010431"></script>
+<script src="shirushi.js?v=1.06.639-202701010431"></script>
+<script src="zanfuri.js?v=1.06.639-202701010431"></script>
+<script src="app.js?v=1.06.639-202701010431"></script>
+<script src="hikkoshi.js?v=1.06.639-202701010431"></script>
+<script src="kawa.js?v=1.06.639-202701010431"></script>
+<script src="kaisetsu.js?v=1.06.639-202701010431"></script>
 </body>
 </html>

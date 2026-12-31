@@ -1,21 +1,38 @@
 'use strict';
-// 「振り返る」のザンの帳面：成績と、見直す局選び（1手ずつ見る画面は zan/zan_miru.js）。端末に残した半荘の記録（tsuki.halves.v1）と、それより前の半荘のまとめ（tsuki.halves.mae.v1、手順なし）を読むだけで、書き込みも計算もしない（印とメモだけは、shirushi.js を通して書く）。
+// 「振り返る」のザンの帳面：成績と、見直す局選び（1手ずつ見る画面は zan/zan_miru.js）。DUO は成績だけ（TA）。端末に残した半荘の記録（tsuki.halves.v1）と、それより前の半荘のまとめ（tsuki.halves.mae.v1、手順なし）を読むだけで、書き込みも計算もしない（印とメモは shirushi.js を通して書く。レートとゲーム代の設定は RATE に書く）。
 // 形は zanfuri.css、入口は app.js の TAKU（ザンの miru）
 const ZFU = (() => {
-  const KEY = 'tsuki.halves.v1', KEY_MAE = 'tsuki.halves.mae.v1', HITO = 12, MODORI = 'tsuki.furi.modori', DAKE = 'tsuki.furi.shirushi', GYO = 'tsuki.furi.gyo', NOKORU = 300, KYOKU = ['東1局', '東2局', '東3局', '南1局', '南2局', '南3局'];   // NOKORU＝half.js の CAP_ALL（これより古い半荘は、着順と枚数のまとめだけが残る）
+  const HITO = 12, MODORI = 'tsuki.furi.modori', DAKE = 'tsuki.furi.shirushi', GYO = 'tsuki.furi.gyo', NOKORU = 300, KYOKU = ['東1局', '東2局', '東3局', '南1局', '南2局', '南3局'];   // NOKORU＝half.js の CAP_ALL（これより古い半荘は、着順と枚数のまとめだけが残る）
   const E = (tag, cls, t) => { const e = document.createElement(tag); if (cls) e.className = cls; if (t !== undefined) e.textContent = t; return e; };
   const ints = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isInteger);
-  const ok = (r) => !!r && r.rule === 'zan' && r.st === 'done' && [0, 1, 2].includes(r.hs) && !!r.end && ['pts', 'rank', 'score', 'chip'].every((k) => ints(r.end[k], 3)) && (r.hands === undefined ? ints(r.k, 3) : Array.isArray(r.hands) && r.hands.length > 0 && r.hands.every((h) => h && ints(h.delta, 3) && ints(h.chip, 3)));   // k＝まとめの [局数, 和了, 放銃]
+  const okR = (r, t) => !!r && t.rule.includes(r.rule) && r.st === 'done' && [0, 1, 2].includes(r.hs) && !!r.end && ['pts', 'rank', 'score', 'chip'].every((k) => ints(r.end[k], 3)) && (r.hands === undefined ? ints(r.k, 3) : Array.isArray(r.hands) && r.hands.length > 0 && r.hands.every((h) => h && ints(h.delta, 3) && ints(h.chip, 3)));   // k＝まとめの [局数, 和了, 放銃]
+  // 卓ごとの違い。mai＝1半荘の収支（ザンは枚。DUO は1,000点を1と数え、祝儀1枚は2）、tan＝その単位、rate＝レートの初めの値 { mai＝1枚の円, ba＝1半荘のゲーム代の円 }（null の卓は、枚数だけ）
+  const DUO_HI = [['duo-g', '緑ぽっち'], ['duo', '虹'], ['duo-25', 'お正月'], ['duo-bbbg', '前の決まり']];
+  const TA = {
+    zan: { na: 'ザン', key: 'tsuki.halves.v1', mae: 'tsuki.halves.mae.v1', rule: ['zan'], mai: (r) => r.end.score[r.hs] + r.end.chip[r.hs], tan: '枚', chip: 1, miru: true, rate: { mai: 500, ba: 500 } },
+    duo: { na: 'DUO', key: 'tsuki.duo.halves.v1', mae: '', rule: DUO_HI.map((x) => x[0]), mai: (r) => r.end.score[r.hs] + 2 * r.end.chip[r.hs], tan: '', chip: 2, miru: false, rate: null } };
+  let CHO = TA.zan;   // いま開いている帳面
   // 終わった半荘だけ、新しい順。mada＝記録はあるのに読めない。kake＝前の半荘のまとめが読めない（合計が残っている半荘だけになる）
-  function yomuMae() { try { const m = JSON.parse(localStorage.getItem(KEY_MAE) || '{"halves":[]}'); return Array.isArray(m.halves) ? m.halves : null; } catch (e) { return null; } }
-  function yomu() {
-    let a = null; try { a = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return { L: [], yame: 0, kei: 0, mada: true }; }
+  function yomuMae(t) { if (!t.mae) return []; try { const m = JSON.parse(localStorage.getItem(t.mae) || '{"halves":[]}'); return Array.isArray(m.halves) ? m.halves : null; } catch (e) { return null; } }
+  function yomu(id) {
+    const t = TA[id || 'zan'], ok = (r) => okR(r, t); let a = null; try { a = JSON.parse(localStorage.getItem(t.key) || 'null'); } catch (e) { return { L: [], yame: 0, kei: 0, mada: true }; }
     if (!a) return { L: [], yame: 0, kei: 0, mada: false };
     if (!Array.isArray(a.halves)) return { L: [], yame: 0, kei: 0, mada: true };
-    const m = yomuMae(), aru = new Set(a.halves.map((r) => r && r.id)), Z = (m || []).filter((r) => r && typeof r.id === 'string' && r.id && !aru.has(r.id)).concat(a.halves);
-    return { L: Z.filter(ok).sort((x, y) => (Date.parse(y.t) || 0) - (Date.parse(x.t) || 0)), yame: Z.filter((r) => r && r.rule === 'zan' && r.st === 'void').length, Z, kei: a.halves.length, kake: !m, mada: false };
+    const m = yomuMae(t), aru = new Set(a.halves.map((r) => r && r.id)), Z = (m || []).filter((r) => r && typeof r.id === 'string' && r.id && !aru.has(r.id)).concat(a.halves);
+    return { L: Z.filter(ok).sort((x, y) => (Date.parse(y.t) || 0) - (Date.parse(x.t) || 0)), yame: Z.filter((r) => r && t.rule.includes(r.rule) && r.st === 'void').length, Z, kei: a.halves.length, kake: !m, mada: false };
   }
-  const mai = (r) => r.end.score[r.hs] + r.end.chip[r.hs];
+  const mai = (r) => CHO.mai(r);
+  // ---- レートとゲーム代 ---- この端末の中だけの計算。記録には書かず、いまの値で全部の半荘を計算し直す。mai が 0 なら枚数だけ
+  const RATE = 'tsuki.rate.v1', RMAX = { mai: 5000, ba: 5000 }, rOk = (x, k) => Number.isInteger(x) && x >= 0 && x <= RMAX[k];
+  const rId = () => Object.keys(TA).find((k) => TA[k] === CHO);
+  function rAll() { try { const o = JSON.parse(localStorage.getItem(RATE) || 'null'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+  let rIma = null;   // 書けない端末でも、開いている間は替えた値を使う
+  function rate() { if (!CHO.rate) return null; const o = (rIma && rIma[rId()]) || rAll()[rId()] || {}; return { mai: rOk(o.mai, 'mai') ? o.mai : CHO.rate.mai, ba: rOk(o.ba, 'ba') ? o.ba : CHO.rate.ba }; }
+  function rPut(v) { const o = rAll(); o[rId()] = v; rIma = o; try { localStorage.setItem(RATE, JSON.stringify(o)); } catch (e) { flash('この端末に残せませんでした。閉じると、前の値に戻ります'); } }
+  // 刻み：100円までは10円、その上は50円。ゲーム代は100円
+  const rUgoku = (k, v, d) => { const s = k === 'ba' ? 100 : d > 0 ? (v < 100 ? 10 : 50) : v <= 100 ? 10 : 50; return Math.max(0, Math.min(RMAX[k], v + d * s)); };
+  const yen = (n) => n.toLocaleString('ja-JP') + '円', yenB = (n, cls) => { const b = E('b', 'zfs' + (n > 0 ? ' pos' : n < 0 ? ' neg' : '') + (cls ? ' ' + cls : '')); b.append((n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n).toLocaleString('ja-JP'), E('i', '', '円')); return b; };
+  const tedori = (sum, n, r) => sum * r.mai - n * r.ba;
   // 和了は点が増えた局、放銃は、記録に残した放銃の席（lo）の局。
   //  lo の無い前の記録は、ロンの局でいちばん減らした席。1,000点の放銃と、もう1人のリーチ棒が同じ額の時は、自分が曲げていなければ自分の放銃（流局と、ツモられた局は入れない。half.js の matome と同じ）
   const hoju = (h, s) => { const d = h.delta[s]; if (h.type < 2 || d >= 0) return false; if (Number.isInteger(h.lo)) return h.lo === s; const o = h.delta.filter((x, i) => i !== s); return o.every((x) => x >= d) && (o.every((x) => x > d) || !(h.decs || []).some((c) => c >= 1000 && c < 3000)); };
@@ -31,8 +48,8 @@ const ZFU = (() => {
       ten: L.reduce((a, r) => a + r.end.score[r.hs], 0), chip: L.reduce((a, r) => a + r.end.chip[r.hs], 0), k };
   }
   const fu = (x, d) => { const t = Math.abs(x).toFixed(d || 0); return (+t === 0 ? '±' : x > 0 ? '+' : '−') + t; };
-  const kazu = (x, tan, d, iro) => { const b = E('b', 'zfs' + (iro ? (x > 0 ? ' pos' : x < 0 ? ' neg' : '') : '')); b.append(iro ? fu(x, d) : x.toFixed(d || 0), E('i', '', tan)); return b; };
-  // 合計の一言。何度も見て、たまたま超えた時に喜ばないように、古い方から100半荘ごとの区切りの平均だけで決める（卓の成績の画面と同じ線。1半荘の散らばりは約15枚で、30÷√半荘数がその2倍の誤差）
+  const kugiri = (t) => t.replace(/\d+/, (z) => (+z).toLocaleString('ja-JP')), kazu = (x, tan, d, iro) => { const b = E('b', 'zfs' + (iro ? (x > 0 ? ' pos' : x < 0 ? ' neg' : '') : '')); b.append(kugiri(iro ? fu(x, d) : x.toFixed(d || 0)), E('i', '', tan)); return b; };
+  // 合計の一言。何度も見て、たまたま超えた時に喜ばないように、古い方から100半荘ごとの区切りの平均だけで決める（ザンだけ。卓の成績の画面と同じ線。1半荘の散らばりは約15枚で、30÷√半荘数がその2倍の誤差）
   function hitokoto(L) {
     const n = Math.floor(L.length / 100) * 100, m = n ? L.slice(L.length - n).reduce((a, r) => a + mai(r), 0) / n : 0;
     const kei = L.reduce((a, r) => a + mai(r), 0);   // 区切りの後に大きく動いて、今の合計と向きが違う時は言わない
@@ -75,8 +92,8 @@ const ZFU = (() => {
   function deru(url, k) { try { sessionStorage.setItem(GYO, JSON.stringify({ k, han, n: kazuMiru })); } catch (er) { /* 覚えられない時は、一覧の先頭へ戻る */ } location.href = url; }
   // 半荘の1行。押すと、その半荘の局の一覧へ（まとめだけの半荘は、押せない行）
   function hanRow(r, M) {
-    const T = tochu(r), S = M ? shirushi(r, M) : [], z = T && r.hands[r.hands.length - 1], e = r.hands ? botan('zfr', undefined, () => { han = { h: r.id, i: -1, y: takasa(e), n: kazuMiru }; mita2 = null; mita = r.id; ima = 'past'; pageMa(); kaku(); }) : E('div', 'zfr'), c = T ? 0 : r.end.rank[r.hs], p = E('span', 'zfp'); p.append(E('b', '', T && !z ? `${r.doko || '1局目'}の途中` : `${(T ? z.pts[r.hs] + z.delta[r.hs] : r.end.pts[r.hs]).toLocaleString('ja-JP')}点`), T ? E('small', '', r.st === 'open' ? '打ちかけ' : '途中でやめた半荘') : utiwake(r));
-    const d = E('span', 'zfd', hizuke(r.t)); d.append(E('small', '', T ? (z ? `${r.hands.length}局まで` : '') : `全${kyoku(r).n}局${r.end.why === '飛び' ? '・飛び' : ''}`)); e.append(T ? E('span', 'zfc to', '途中') : E('span', `zfc j${c + 1}`, `${c + 1}着`), d, p, T ? E('span') : kazu(mai(r), '枚', 0, true)); if (S.length) e.append(shiori(shirushiBun(r, S))); return na2(e, r.id, -1);
+    const T = tochu(r), S = M ? shirushi(r, M) : [], z = T && r.hands[r.hands.length - 1], e = r.hands && CHO.miru ? botan('zfr', undefined, () => { han = { h: r.id, i: -1, y: takasa(e), n: kazuMiru }; mita2 = null; mita = r.id; ima = 'past'; pageMa(); kaku(); }) : E('div', 'zfr'), c = T ? 0 : r.end.rank[r.hs], p = E('span', 'zfp'); p.append(E('b', '', T && !z ? `${r.doko || '1局目'}の途中` : `${(T ? z.pts[r.hs] + z.delta[r.hs] : r.end.pts[r.hs]).toLocaleString('ja-JP')}点`), T ? E('small', '', r.st === 'open' ? '打ちかけ' : '途中でやめた半荘') : utiwake(r));
+    const d = E('span', 'zfd', hizuke(r.t)); d.append(E('small', '', T ? (z ? `${r.hands.length}局まで` : '') : `全${kyoku(r).n}局${r.end.why === '飛び' ? '・飛び' : ''}`)); e.append(T ? E('span', 'zfc to', '途中') : E('span', `zfc j${c + 1}`, `${c + 1}着`), d, p, T ? E('span') : kazu(mai(r), CHO.tan, 0, true)); if (S.length) e.append(shiori(shirushiBun(r, S))); return na2(e, r.id, -1);
   }
   function hanList(l, L, M) { L.slice(0, kazuMiru).forEach((r) => { l.append(hanRow(r, dake ? undefined : M)); if (M && dake) shirushi(r, M).forEach((q) => { if (q.i < 0) { l.append(memoGyo(r, -1, q)); return; } const e = kyRow(r, q.i, q); e.classList.add('srky'); e.append(shiori(q.s || '印')); l.append(e); }); }); if (L.length > kazuMiru) l.append(botan('zfm', `もっと見る（あと${L.length - kazuMiru}半荘）`, () => { const n = kazuMiru; kazuMiru += 30; kaku(true); tashitaHe([...kami().querySelectorAll('.zfr')].filter((e) => +e.dataset.i === -1)[n], kami()); tsuzuki(); })); }
   // 局の結果を、自分から見た言葉で
@@ -97,6 +114,19 @@ const ZFU = (() => {
     n.append(E('small', '', [x.h ? `${x.h}本場` : '', x.d === r.hs ? '親' : ''].filter(Boolean).join('・'))); p.append(E('b', '', `${fu(x.delta[r.hs]).replace(/\d+/, (z) => (+z).toLocaleString('ja-JP'))}点`), E('small', '', `終わって${(x.pts[r.hs] + x.delta[r.hs]).toLocaleString('ja-JP')}点`));
     e.append(n, k, p, shugi(x.chip[r.hs])); return na2(e, r.id, i);
   }
+  // 期間ごとの収支。日の替わり目は朝5時（夜に打って日付をまたいでも、同じ日に入れる）。半荘の日付は、打ち始めた時
+  const asa = (t) => { const d = new Date(t); d.setHours(d.getHours() - 5); return d; };
+  function kikan(L, ima) { const n = asa(ima), hi = (r) => { const d = asa(r.t); return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() ? (d.getDate() === n.getDate() ? 2 : 1) : 0; }; return [['今日', L.filter((r) => hi(r) === 2)], ['今月', L.filter((r) => hi(r) > 0)]]; }
+  // レートとゲーム代を替える所
+  let rHiraku = false;
+  function rateHen(r) {
+    const e = E('div', 'zfrt'); e.setAttribute('role', 'group'); e.setAttribute('aria-label', 'レートとゲーム代');
+    [['mai', '1枚', r.mai], ['ba', 'ゲーム代', r.ba]].forEach(([k, t, v]) => {
+      const g = E('div', 'zfrg'), oku = (d) => { const b = botan('', d > 0 ? '＋' : '−', () => { rPut({ ...rate(), [k]: rUgoku(k, rate()[k], d) }); kaku(true); const n = document.querySelector(`#zf [data-r="${k}${d}"]`); if (n) n.focus({ preventScroll: true }); }); b.dataset.r = k + d; b.setAttribute('aria-label', `${t}を${d > 0 ? '上げる' : '下げる'}`); b.disabled = rUgoku(k, v, d) === v; return b; };
+      g.append(E('span', '', t), oku(-1), E('b', '', yen(v)), oku(1)); e.append(g);
+    });
+    e.append(E('p', '', 'ゲーム代は1半荘ごと。替えると、これまでの分も計算し直します。1枚を0円にすると、枚数だけになります。')); return e;
+  }
   function minaoshi(box) {
     const M = srs(), D = yomu(), N = D.L.filter((x) => x.hands), Z = D.Z || [], T = Z.concat(hoka(Z, M)).filter((x) => okT(x) && shirushi(x, M).length), A = T.concat(N).filter((x) => shirushi(x, M).length).sort((x, y) => (Date.parse(y.t) || 0) - (Date.parse(x.t) || 0)), r = N.concat(T).find((x) => x.id === mita), hd = E('div', 'zfh'), h = E('h2', '', r ? '見直す局' : '見直す半荘'); hd.append(h); box.append(hd);
     if (!r) { mita = ''; h.append(E('small', '', 'ザン')); if (!A.length) dake = false; if (!N.length && !A.length) { box.append(kara(D)); return; }
@@ -111,27 +141,40 @@ const ZFU = (() => {
     S.filter((q) => q.i >= r.hands.length || (q.i >= 0 && kyY(q))).forEach((q) => l.append(kyRow(r, q.i, q), memoGyo(r, q.i, q)));
     box.append(l);
   }
+  let hi = '';   // DUO：どの日の決まりか（空＝全部）
+  // 上に並べる切り替え
+  function erabi(na, L, ima, go) { const g = E('div', 'zfw'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', na); L.forEach(([v, t]) => { const b = botan('', t, () => { go(v); kazuMiru = HITO; kaku(); }); b.setAttribute('aria-pressed', String(ima === v)); g.append(b); }); return g; }
   function seiseki(box) {
-    const D = yomu(), ima = imaKumi(D.L), wake = !!ima && D.L.some((r) => kumi(r) !== ima), L = wake && pol ? D.L.filter((r) => kumi(r) === ima) : D.L, s = matome(L);
-    const hd = E('div', 'zfh'), h = E('h2', '', 'これまで'); h.append(E('small', '', 'ザン')); hd.append(h);
+    const D = yomu(rId()), zan = CHO.miru, ima = zan ? imaKumi(D.L) : '', wake = !!ima && D.L.some((r) => kumi(r) !== ima), A = zan ? [] : DUO_HI.filter(([k]) => D.L.some((r) => r.rule === k)); if (!A.some((x) => x[0] === hi)) hi = '';
+    const L = zan ? (wake && pol ? D.L.filter((r) => kumi(r) === ima) : D.L) : hi ? D.L.filter((r) => r.rule === hi) : D.L, s = matome(L), R = rate(), en = R && R.mai > 0;
+    const hd = E('div', 'zfh'), h = E('h2', '', 'これまで'); h.append(E('small', '', `${CHO.na}${s.n ? `・${s.n}半荘` : ''}`)); hd.append(h);
     if (!s.n) { box.append(hd, kara(D)); return; }
-    if (wake) { const g = E('div', 'zfw'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'どの相手との成績か'); [[false, '全部'], [true, 'いまの二人']].forEach(([v, t]) => { const b = botan('', t, () => { pol = v; kazuMiru = HITO; kaku(); }); b.setAttribute('aria-pressed', String(pol === v)); g.append(b); }); hd.append(g); }
-    const go = E('p', 'zfgo', '合計'); go.append(kazu(s.sum, '枚', 0, true)); hd.append(go);
-    const g = E('div', 'zfn'), kou = (t, b, sub) => { const d = E('div'); d.append(E('span', '', t), b, E('small', '', sub)); g.append(d); };
-    const pc = (x) => (s.k.n ? 100 * x / s.k.n : 0);
-    kou('半荘', kazu(s.n, '回'), `全${s.k.n}局`); kou('平均着順', kazu(s.hei, '着', 2), ''); kou('1半荘あたり', kazu(s.m, '枚', 1, true), '');
-    kou('和了', kazu(pc(s.k.wa), '%'), `${s.k.wa}局`); kou('放銃', kazu(pc(s.k.ho), '%'), `${s.k.ho}局`);
+    if (wake) hd.append(erabi('どの相手との成績か', [[false, '全部'], [true, 'いまの二人']], pol, (v) => { pol = v; }));
+    if (A.length > 1) hd.append(erabi('どの日の成績か', [['', '全部'], ...A], hi, (v) => { hi = v; }));
+    if (R) { const b = botan('zfmo zfrb', 'レートとゲーム代', () => { rHiraku = !rHiraku; kaku(true); }); b.setAttribute('aria-expanded', String(rHiraku)); hd.append(b); }
+    // 収支が主役。レートがあれば、右にゲーム代を引いた手取り
+    const o = E('div', 'zfsy' + (en ? ' en' : '')), l1 = E('div', 'zfsm'), kb = (x, d) => kazu(x, CHO.tan, d, true), a = E('small', '', '1半荘あたり '); a.append(kb(s.m, 1)); l1.append(E('span', '', '収支'), kb(s.sum), a); o.append(l1);
+    if (en) {
+      const l2 = E('div', 'zfsm te'), k = R.ba / R.mai; l2.append(E('span', '', '手取り'), yenB(tedori(s.sum, s.n, R)), E('small', '', `${fu(s.sum * R.mai).replace(/\d+/, (z) => (+z).toLocaleString('ja-JP'))}円 − ゲーム代${yen(s.n * R.ba)}`));
+      if (R.ba) l2.append(E('small', 'sen', `勝ち越しの線は、1半荘あたり+${+k.toFixed(k < .1 ? 2 : 1)}枚`)); o.append(l2);
+    }
+    const kk = E('div', 'zfkk'); kikan(L, Date.now()).forEach(([t, K]) => { const x = K.reduce((q, r) => q + mai(r), 0), d = E('div'); d.append(E('span', '', t)); if (K.length) { d.append(kb(x)); if (en) d.append(yenB(tedori(x, K.length, R), 'ko')); d.append(E('small', '', `${K.length}半荘`)); } else d.append(E('small', '', 'まだ打っていません')); kk.append(d); });
+    box.append(hd); if (R && rHiraku) box.append(rateHen(R)); box.append(o, kk);
+    // 中身と、指標
     const j = E('div', 'zfj'); s.jun.forEach((n, i) => { const e = E('div', `j${i + 1}`); e.style.flexGrow = n; e.append(E('b', '', `${i + 1}着`), E('span', '', `${n}回・${Math.round(100 * n / s.n)}%`)); if (n) j.append(e); });
-    const u = E('p', 'zfu'); [['着順の点', s.ten], ['祝儀', s.chip]].forEach(([t, v]) => { const x = E('span', '', t); x.append(kazu(v, '枚', 0, true)); u.append(x); });
-    box.append(hd, g, j, u, E('p', 'zfi', hitokoto(L)));
+    const u = E('div', 'zfu'), kou = (t, b, sub) => { const x = E('span', '', t); x.append(b); if (sub) x.append(E('small', '', sub)); u.append(x); }, pc = (x) => (s.k.n ? 100 * x / s.k.n : 0);
+    kou(zan ? '着順の点' : '点と着順', kb(s.ten)); kou('祝儀', kb(s.chip * CHO.chip), CHO.chip > 1 ? `${fu(s.chip)}枚` : '');
+    if (zan) { kou('和了', kazu(pc(s.k.wa), '%'), `${s.k.wa}局`); kou('放銃', kazu(pc(s.k.ho), '%'), `${s.k.ho}局`); }   // DUO は責任払いがあり、点の動きだけでは放銃を決められない
+    kou('平均着順', kazu(s.hei, '着', 2));
+    box.append(u, j); if (zan) box.append(E('p', 'zfi', hitokoto(L))); else box.append(E('p', 'zfi', '1,000点を1、祝儀1枚を2と数えています。'));
     const l = E('div', 'zfl'); l.append(E('h3', '', '打ち終えた半荘'));
     hanList(l, L);
     if (D.yame) l.append(E('p', 'zfy', `途中でやめた${D.yame}半荘は、入れていません。`));
     if (D.kake) l.append(E('p', 'zfy', 'この端末に残っている半荘だけの成績です。'));
-    kagiri(l, D);
+    if (zan) kagiri(l, D); else if (D.kei >= NOKORU) l.append(E('p', 'zfy', `新しい${NOKORU}半荘だけの成績です。それより前の記録は残っていません。`));
     box.append(l);
   }
-  function kara(D) { const p = E('div', 'zf0'); p.append(E('b', '', D.mada ? '記録を読めませんでした' : 'まだありません'), E('span', '', D.mada ? 'この端末のザンの記録が、開けない形になっています。消してはいません。' : 'ザンを1半荘打ち終えると、ここに残ります。')); return p; }
+  function kara(D) { const p = E('div', 'zf0'); p.append(E('b', '', D.mada ? '記録を読めませんでした' : 'まだありません'), E('span', '', D.mada ? `この端末の${CHO.na}の記録が、開けない形になっています。消してはいません。` : `${CHO.na}を1半荘打ち終えると、ここに残ります。`)); return p; }
   const GAMEN = { st: ['成績', seiseki], past: ['見直し', minaoshi] };
   let ima = '';
   function botan(cls, t, go) { const b = E('button', cls, t); b.type = 'button'; b.addEventListener('click', go); return b; }
@@ -150,9 +193,9 @@ const ZFU = (() => {
     m.append(o, kami, shita); m.addEventListener('click', pageGuard, true); document.body.append(m); return m;
   }
   // k＝st・ask・past。まだ無い画面なら false を返し、受付の側が「支度中」を出す
-  function hiraku(k, id) {
-    if (!GAMEN[k]) return false;
-    const m = $('zf') || tsukuru(); ima = k; mita = id || ''; kazuMiru = HITO; dake = false; han = mita2 = null; m.setAttribute('aria-label', `ザンの${GAMEN[k][0]}`); pageMa(); kaku(); m.classList.add('on'); m.querySelector('.zfk').scrollTop = 0; tsuzuki(); $('lobby').inert = true; return true;
+  function hiraku(k, id, ta) {
+    const t = TA[ta || 'zan']; if (!GAMEN[k] || (k !== 'st' && !t.miru)) return false; CHO = t; rHiraku = false; hi = '';
+    const m = $('zf') || tsukuru(); ima = k; mita = id || ''; kazuMiru = HITO; dake = false; han = mita2 = null; m.setAttribute('aria-label', `${CHO.na}の${GAMEN[k][0]}`); pageMa(); kaku(); m.classList.add('on'); m.querySelector('.zfk').scrollTop = 0; tsuzuki(); $('lobby').inert = true; return true;
   }
   // 1手ずつの画面から受付へ戻った時：見ていた半荘の帳面を、もう1度開く
   function modori() {
@@ -163,5 +206,5 @@ const ZFU = (() => {
     const o = hiraku('past', d ? '' : id); if (o && g) { if (d && g.n > HITO) kazuMiru = g.n; if (!d && g.han && g.han.h === id) han = g.han; }
     if (o && d) { dake = true; kaku(); } if (o && g && g.k && g.k.h === id) modoru(g.k); return o;   // 「印だけ」の一覧から来た時は、その一覧へ戻る
   }
-  return { modori, hiraku, tojiru, yomu, matome, kyoku };
+  return { modori, hiraku, tojiru, yomu, matome, kyoku, kikan, TA };
 })();

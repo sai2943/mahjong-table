@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.633';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.639';      // アプリの版。直して公開するたびに 0.01 上げる
 // 公開の直後、端末に前の版の入口（index.html）が残っていると、アガった後の帯と「習う」が開かず、設定の「決まり」に釦が出ない。1つの版につき1度だけ、入口を取り直して開き直す
 if (!window.OBI || !document.getElementById('miohon') || !document.getElementById('miofuda') || !document.getElementById('pol1sg')) {
   const IRINAOSHI = 'tsuki.irinaoshi';
@@ -3350,7 +3350,7 @@ function drawMenuStats() {
   if (n) {
     if (db && mikaku) hd.appendChild(el('small', 'chm', machi ? '（保存先を読み込み中）' : '（保存先は未確認）'));
     else if (tan) hd.appendChild(el('small', 'chm', machi ? '（接続中）' : '（保存先は未確認）'));
-    const t = el('span', 'cht', tan ? 'この端末の集計 ' : '通算 '); t.appendChild(sujiMai(sum)); kami.appendChild(t);
+    const t = el('span', 'cht', tan ? 'この端末の収支 ' : '収支 '); t.appendChild(sujiMai(sum)); kami.appendChild(t);
   }
   b.appendChild(kami);
   if (!n) {
@@ -5470,6 +5470,7 @@ function phr(text) {
 //   narau＝習うを押した時の動き（mio＝そこにミオがいる。入口の名前が「ミオに習う」になる）、furi＝振り返るがある（どちらも無ければ「準備中」）、play＝打つを押した時の動き（無ければ今の卓へ）、
 //   jo＝卓の今の様子（無ければ五等の goJo）。夜話は、待ち席で休んでいる時にレイが話しかける（yasumu）。レイを押しても開ける
 //   sosa＝選べる操作、ana＝落とし穴、q＝思い出す5問（ルールの違い3問、打ち方2問）、p＝打ち方の要点（h 見出し・w わけ・c 変わる条件）。答えと結論は研究ノートに合わせる
+const kakuSu = (n) => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n).toLocaleString('ja-JP');
 let takuNow = '';   // 選んでいる卓（空＝まだ決めていない。初めて描く時に決める）
 const TAKU = [{ id: 'go5', name: 'ロケット五等', col: '#e2b46a', mio: true, narau: () => pageTo(() => { openMio(-1); mioKoe('この卓のルールを、打つ前におさらいできるよ。', $('mio')); }), furi: true,
   q: [
@@ -5488,17 +5489,17 @@ const TAKU = [{ id: 'go5', name: 'ロケット五等', col: '#e2b46a', mio: true
   ] },
 // DUO も別のページ（duo/）。作りはザンと同じで、日（緑ぽっちの日・虹の日）は中で選ぶ
 { id: 'duo', name: 'DUO', naka: { ask: ['DUO の卓の中で見られます', '対局中に「迷った」を押すと、|局の後に2つの手を打ち比べます'] }, col: '#83bdb5', get soon() { return typeof duoRobi !== 'function'; }, get tag() { return this.soon ? '支度中' : ''; },
-  play: (e) => duoIku(e),
+  miru: (k) => typeof ZFU !== 'undefined' && ZFU.hiraku(k, '', 'duo'), play: (e) => duoIku(e),
   jo() {
     const z = duoRobi();
-    return { mid: !!z.live, half: false, sub: z.live ? `${z.live}の途中` : z.n ? `東南戦　平均${z.rank.toFixed(1)}着（${z.n}半荘）` : '東南戦の半荘' };
+    return { mid: !!z.live, half: false, sub: z.live ? `${z.live}の途中` : z.n ? `東南戦　収支${kakuSu(z.kei)}` : '東南戦の半荘' };
   } },
 // ザンは別のページ（zanrobi.js の口で開く）。口が無い版では「準備中」のまま押せない。五等の記録・通算は出さない
 { id: 'zan', name: 'ザン', col: '#d18580', get soon() { return typeof zanRobi !== 'function'; }, get tag() { return this.soon ? '支度中' : ''; },
   narau: () => zanIku(null, 'zan/?mondai=1'), miru: (k) => typeof ZFU !== 'undefined' && ZFU.hiraku(k), play: (e) => zanIku(e),
   jo() {
     const z = zanRobi();
-    return { mid: !!z.live, half: false, sub: z.live ? `${z.live}の途中` : z.n ? `東南戦　平均${z.rank.toFixed(1)}着（${z.n}半荘）` : '東南戦の半荘' };
+    return { mid: !!z.live, half: false, sub: z.live ? `${z.live}の途中` : z.n ? `東南戦　収支${kakuSu(z.kei)}枚` : '東南戦の半荘' };
   } }];
 // 選んだ卓は、ほかのページから戻っても、開き直しても同じにする（開き直した後は、最後に打った卓）
 const TAKU_KEY = 'tsuki.robi.taku', BA_KEY = 'tsuki.robi.ba', ROBI_KEY = 'tsuki.robi.oboe';   // この窓の間の、選んでいる卓と居る所。端末に残すのは ROBI_KEY だけ（taku＝最後に打った卓、yo＝レイが最後に話しかけた日、yonda＝終わりまで読んだ夜話の題、yomi＝読みかけの夜話と段）
@@ -5748,7 +5749,7 @@ function drawUke(box) {
   const rei = mk('button', 'rbrei', reiHanasu, 'レイのプロフィール');   // 絵が読めない時は、絵なしで出す
   rei.appendChild(robiE.rei()); kami.append(el('h1', '', '今夜の卓'), el('i'));
   TAKU_JUN.forEach((x) => {
-    const b = mk('button', 'tkno ' + x.id, (e) => takuHe(x, e)), nu = el('span', 'tknu'), jo = x.soon ? null : (x.jo ? x.jo() : goJo()), sub = !jo ? '東南戦の半荘' : jo.mid || !x.jo ? jo.sub : '東南戦の半荘';   // 平均着は待ち席に出す
+    const b = mk('button', 'tkno ' + x.id, (e) => takuHe(x, e)), nu = el('span', 'tknu'), jo = x.soon ? null : (x.jo ? x.jo() : goJo()), sub = !jo ? '東南戦の半荘' : jo.mid || !x.jo ? jo.sub : '東南戦の半荘';   // 収支は待ち席に出す
     b.disabled = !!x.soon; b.classList.toggle('mae', x.id === mae); if (jo && jo.mid) tochu = true;
     nu.append(el('b', '', x.name), el('span', sub.length > 7 ? 'naga' : '', sub), el('small', '', x.tag || (jo.mid ? 'つづきから' : x.id === mae ? '前に打った卓' : '')));
     b.append(robiImg('', `noren_${x.id}.svg`), nu); row.appendChild(b);
@@ -5769,7 +5770,7 @@ function takuGuchi(r, jo) {
   const g = el('div', 'tkguchi'); g.append(el('i', 'tkkabe'), el('i', 'tkoku'), el('i', 'tkwaku'));
   if (!r) { g.append(futae('tkhajime', '卓を選ぶ', '受付で', () => robiHe('uke'))); return g; }
   const b = robiMk('button', 'tkno ' + r.id, (e) => takuHe(r, e)), nu = el('span', 'tknu'), utu = jo.mid ? 'つづきから' : 'もう一度打つ';
-  const sub = jo.sub.replace(/^東南戦　/, '').replace(/（(.+)）/, '・$1');   // 平均着と半荘の数は、2つに分けずに1行で
+  const sub = jo.sub.replace(/^東南戦　/, '');   // 半荘の数まで入れると、小さい画面で暖簾からはみ出す
   nu.append(el('b', '', r.name), el('span', sub.length > 7 ? 'naga' : '', sub), el('small', '', utu)); b.setAttribute('aria-label', `${r.name}。${jo.sub}。${utu}`);
   b.append(robiImg('', `noren_${r.id}.svg`), nu); g.append(b); return g;
 }

@@ -1538,7 +1538,7 @@ html.land.pai body.review #table > #bandR { flex-direction: column; justify-cont
 html.land.pai body.pset .tilebtn.pok { transform: none; }
 html.land.pai .tilebtn.sel { transform: translateY(-9px); } html.land.pai .tilebtn.sel .t { --ring: 0 7px 6px -1px rgba(0, 0, 0, .6), 0 1px 5px 1px rgba(0, 0, 0, .5); }
 html.land.pai .tilebtn.sel::before { content: ''; position: absolute; z-index: -1; left: 5%; right: 5%; top: calc(100% + 1px); height: 8px; border-radius: 0 0 5px 5px; background: linear-gradient(rgba(0, 0, 0, .62), rgba(0, 0, 0, .12)); pointer-events: none; }
-html.land.pai .t.rv.last { --ring: 0 2px 5px 1px rgba(0, 0, 0, .6); z-index: 1; } html.land.pai .t.rv.last::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(circle at 50% 45%, rgba(120, 200, 255, .30), rgba(84, 176, 248, .52)); mix-blend-mode: multiply; pointer-events: none; }
+html.land.pai .t.rv.last { --ring: 0 0 0 0 transparent; z-index: 1; } html.land.pai .river .cell:not(.hk-tobu, .agr):has(> .t.rv.last) { z-index: 1; } html.land.pai .river .cell:has(> .t.rv.last)::after { content: ''; position: absolute; z-index: -2; left: 50%; top: calc(50% + 1px); width: calc(var(--ch) - 2px); height: calc(var(--cw) - 2px); transform: translate(-50%, -50%); border-radius: 4px; box-shadow: 0 0 4px 2px #5dbcff, 0 0 10px 4px rgba(80, 180, 255, .7); pointer-events: none; } html.land.pai .river .cell.up:has(> .t.rv.last)::after { width: calc(var(--cw) - 2px); height: calc(var(--ch) - 2px); }
 html.land.pai #handrow:has(.tilebtn:is(.mine, .botring, .pick, .pok)) { z-index: 4; } html.land.pai .tilebtn:is(.mine, .botring):not(.pick, .pok)::after { left: 1px; right: 1px; padding: 1px 0; margin-top: -1px; border-radius: 3px; background: rgba(12, 26, 38, .9); white-space: nowrap; }
 html.land.pai .tilebtn.sel::before { pointer-events: auto; left: 0; right: 0; top: 100%; height: 9px; background-size: 90% 100%; background-position: 50% 0; background-repeat: no-repeat; }
 html.land.pai .center { border-color: transparent; background: none; box-shadow: none; }
@@ -1744,7 +1744,7 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
       <div class="segs" id="ukeset" role="group" aria-labelledby="ukelbl"><button type="button" class="seg" data-uke="auto">ときどき</button><button type="button" class="seg" data-uke="always">毎回</button><button type="button" class="seg" data-uke="off">出さない</button></div>
       <p class="small">開いた時に、レイが受付で迎えます。「ときどき」は、初めての時と、その後は3回に1回です。打ちかけの局から開いた時は出ません。</p></div>
     <div hidden><input type="checkbox" id="konsw"><input type="checkbox" id="paisw"></div>   <!-- 前の版の app.js が端末に残っている間、読み込みで止まらないための受け口。画面には出ない。次に設定を触る版で外す -->
-    <p class="small">晒した牌（副露・抜き牌）は、それぞれの席の右手に出ます（自分は右下、下家は右上、上家は左下）。副露は、鳴いた牌の向きを変えて、出した席の側（上家からなら左端、下家からなら右端）に置きます。河の暗い牌はツモ切り、横向きの牌はリーチ宣言牌、黄色い枠はいちばん新しい打牌です。進んでいる途中に卓をタップすると早送りします。</p>
+    <p class="small">晒した牌（副露・抜き牌）は、それぞれの席の右手に出ます（自分は右下、下家は右上、上家は左下）。副露は、鳴いた牌の向きを変えて、出した席の側（上家からなら左端、下家からなら右端）に置きます。河の暗い牌はツモ切り、横向きの牌はリーチ宣言牌、青く光る牌はいちばん新しい打牌です。進んでいる途中に卓をタップすると早送りします。</p>
     <label class="field row" for="declsw"><input type="checkbox" id="declsw"><span>和了の申告を、順番に1段ずつ見せる（打点 → 祝儀 → サイコロ。途中で画面をタップすると、残りをまとめて出します）</span></label>
     <label class="field row" for="mnsw"><input type="checkbox" id="mnsw"><span>北は、はじめは自分で抜く（卓の左の「北」が、局の始まりで切になります。入の時も、么九牌が10種以上なら北を1枚残します。華牌は、いつも自動で抜きます）</span></label>
     <label class="field row" for="swksw"><input type="checkbox" id="swksw"><span>卓の左の「和・鳴・北」の切り替えを、次の局へ持ち越す（切の時は、局ごとに元へ戻ります）</span></label>
@@ -1804,7 +1804,7 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
 <script src="../yamaba_zan.js?v=0a42015b84"></script>
 <script src="zan_gamen.js?v=c14r-4e495616d8"></script>
 <script src="kaobure.js?v=a3b280d3dc"></script>
-<script src="zan.js?v=c14r-fa2bf97341"></script>
+<script src="zan.js?v=c14r-3fc04d4f73"></script>
 <script src="../notebun.js?v=c799e980ec"></script>
 <script src="../note.js?v=6662116e93"></script>
 <script src="../keiko.js?v=fb81355a58"></script>
@@ -1817,7 +1817,7 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
 <script src="zan_miru.js?v=2edc66dd36"></script>
 <script src="kuse_miwake.js?v=552714135a"></script>
 <script src="zan_hitouchi.js?v=4b8ea9df61"></script>
-<script src="zan_kuse.js?v=ade11f4bc8"></script>
+<script src="zan_kuse.js?v=fcedba3a93"></script>
 <script src="zan_shirushi.js?v=8cdf95b678"></script>
 <script src="zan_kyohon.js?v=74022c72a7"></script>
 <script src="zan_gomon_data.js?v=74ae85cbf8"></script>
