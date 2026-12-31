@@ -120,17 +120,17 @@ function zanMamori() {
   try { o = JSON.parse(sessionStorage.getItem(ZAN_OSU_KEY) || 'null'); sessionStorage.removeItem(ZAN_OSU_KEY); } catch (e) {   }
   if (!Array.isArray(o) || !(Date.now() - o[2] < 30000)) return;
   const start = () => { renStart({ clientX: o[0], clientY: o[1] }); tableAt += 500; renLast = tableAt; };
-  let last = performance.now(), oshi = -1e9, end = false, saigo = last + 8000;
+  let last = performance.now(), oshi = -1e9, end = false, saigo = last + REN_MAX;
   const kagiru = () => { tableAt = Math.min(tableAt, saigo); renEnd = Math.min(renEnd, saigo); };
   const susumu = () => { const now = performance.now(), g = now - last; if (g > 300 && last < tableAt) { tableAt += g; renEnd += renEnd ? g : 0; renLast += g; } last = now; kagiru(); };
   const osu = (e) => {
-    susumu(); if (e.timeStamp - oshi <= 700) renLast = Math.max(renLast, last - 600); oshi = e.timeStamp;
+    susumu(); if (e.timeStamp - oshi <= REN_MA) renLast = Math.max(renLast, last - 600); oshi = e.timeStamp;
     if (e.timeStamp < tableAt && last >= tableAt && last < renEnd) tableAt = last + 50;
     renda(e); kagiru();
   };
   const koma = () => { susumu(); if (last < tableAt + 600) requestAnimationFrame(koma); else if (!end) { end = true; window.removeEventListener('pointerdown', osu, true); } };
   start(); window.addEventListener('pointerdown', osu, true);
-  requestAnimationFrame(() => requestAnimationFrame(() => { last = performance.now(); saigo = last + 8000; start(); koma(); }));
+  requestAnimationFrame(() => requestAnimationFrame(() => { last = performance.now(); saigo = last + REN_MAX; start(); koma(); }));
 }
 // ラストゲーム：この半荘が終わったら、次の半荘へ進まずに終える。印は打ちかけの控えにだけ持つ（終わった半荘の記録には入れない）
 function zanLastSet(on) { const l = ZH && ZH.live(); if (!l) return; zanLast = !!on; if (on) l.last = 1; else delete l.last; zanSave(); }

@@ -3582,7 +3582,7 @@ async function revealRes() {
 let resPage = 0, resKey = '';
 let resHold = '', resSeen = '';
 function resMustSee() { const k = `${G.sid}:${G.handNo}`; return resHold === k && resSeen !== k; }
-const REN_MAX = 4000;
+const REN_MAX = 10000, REN_MA = 900;   // REN_MA＝これより間があけば、連打は途切れた
 let tableAt = 0, tableX = 0, tableY = 0, renEnd = 0, renLast = 0;
 // 押した時刻。画面が固まっている間の押しは後からまとめて届くので、届いた時でなく、触れた時で数える。
 //   click の時刻は、端末によっては届いた時になる。直前の押し始めが遅れて届いた分（okure）も引く。キーボード（e.detail が 0）や、時刻が読めない・10秒より離れている時は、いまの時刻
@@ -3599,14 +3599,15 @@ function renStart(e) {
   if (!e || !(e.clientX || e.clientY)) return;
   tableX = e.clientX; tableY = e.clientY; renLast = itsu(e); tableAt = renLast + 1000; renEnd = renLast + REN_MAX;
   const k = tableMada = renBan += 1;
-  requestAnimationFrame(() => requestAnimationFrame(() => { if (tableMada === k) { tableMada = 0; tableAt = Math.max(tableAt, performance.now() + 350); } }));
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (tableMada === k) { const n = performance.now(); tableMada = 0; tableAt = Math.max(tableAt, n + 300, Math.min(renLast + REN_MA, n + REN_MA)); renEnd = n + REN_MAX; } }));
 }
 let renBan = 0;
 function nextHand(e) { skip = true; renStart(e); startHand(false); }
-function renda(e) {
-  const now = itsu(e); if ((now >= tableAt && !tableMada) || !(e.clientX || e.clientY) || Math.hypot(e.clientX - tableX, e.clientY - tableY) > 48) return false;
-  if (now - renLast > 700) renEnd = 0;
-  tableX = e.clientX; tableY = e.clientY; renLast = now; tableAt = Math.max(tableAt, Math.min(now + 700, renEnd)); return true;
+// kubari＝配っている間の押し（kubaru.js が受け止めた物）。守りが切れた後でも、入った所と同じなら、そこからまた連打と数える
+function renda(e, kubari) {
+  const now = itsu(e); if ((now >= tableAt && !tableMada && kubari !== true) || !(e.clientX || e.clientY) || Math.hypot(e.clientX - tableX, e.clientY - tableY) > 48) return false;
+  if (kubari === true) renEnd = Math.max(renEnd, now + REN_MAX); else if (now - renLast > REN_MA) renEnd = 0;
+  tableX = e.clientX; tableY = e.clientY; renLast = now; tableAt = Math.max(tableAt, Math.min(now + REN_MA, renEnd)); return true;
 }
 function resLast() { return !S.wins.length || resPage >= S.wins.length; }
 function resFlow() {

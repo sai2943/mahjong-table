@@ -124,7 +124,7 @@ window.KUBARU = (() => {
   addEventListener('pointerdown', (e) => {
     const z = tsuzuki(e); tomete = false; if (hoka()) { mihari = false; if (ima) ima.owaru(); mihari = false; return; }   // 卓の上に、受付などの別の画面が出ている時は、押しを受け止めない
     if (ima) { tomete = true; if (!z) { oto('tomeru'); ima.owaru(); } } else if (mihari) { if (z) tomete = true; else mihari = false; }
-    if (tomete) { e.stopImmediatePropagation(); e.preventDefault(); }
+    if (tomete) { if (typeof renda === 'function') renda(e, true); e.stopImmediatePropagation(); e.preventDefault(); }   // 受け止めた押しも、卓に入る釦の連打に数える
   }, true);
   for (const k of ['pointerup', 'click', 'mousedown', 'mouseup', 'touchstart', 'touchend']) addEventListener(k, (e) => { if (tomete) { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); if (k === 'click') tomete = false; } }, { capture: true, passive: false });
   const K = { hajimeru, taku, get ima() { return ima; } }; return K;

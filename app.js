@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.597';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.607';      // アプリの版。直して公開するたびに 0.01 上げる
 // 公開の直後、端末に前の版の入口（index.html）が残っていると、アガった後の帯と「習う」が開かず、設定の「決まり」に釦が出ない。1つの版につき1度だけ、入口を取り直して開き直す
 if (!window.OBI || !document.getElementById('miohon') || !document.getElementById('miofuda') || !document.getElementById('pol1sg')) {
   const IRINAOSHI = 'tsuki.irinaoshi';
@@ -2952,7 +2952,7 @@ function resMustSee() { const k = `${G.sid}:${G.handNo}`; return resHold === k &
 // 次の局へ。押したボタンの場所に手牌の右端が来るので、押した指の近く（半径 48px）だけは、始まって1秒の間、受けない。ほかの場所は初めから受ける。
 //   ボタンから 0.7 秒空けずに押し続けている連打の時だけ、止むまで延ばす（長くても始まって REN_MAX まで）。一度手を止めてから押した人は、連打と見ない＝1秒を過ぎれば、続けて押しても受ける。
 //   指がずれていく連打は、最後に押した所を中心に追う。キーボードで押した時（場所が 0,0）は守らない
-const REN_MAX = 4000;
+const REN_MAX = 10000, REN_MA = 900;   // REN_MA＝これより間があけば、連打は途切れた
 let tableAt = 0, tableX = 0, tableY = 0, renEnd = 0, renLast = 0;   // renEnd＝延ばせる終わり（0 は連打でない）、renLast＝最後に押した時刻
 // 押した時刻。画面が固まっている間の押しは後からまとめて届くので、届いた時でなく、触れた時で数える。
 //   click の時刻は、端末によっては届いた時になる。直前の押し始めが遅れて届いた分（okure）も引く。キーボード（e.detail が 0）や、時刻が読めない・10秒より離れている時は、いまの時刻
@@ -2969,14 +2969,15 @@ function renStart(e) {
   if (!e || !(e.clientX || e.clientY)) return;
   tableX = e.clientX; tableY = e.clientY; renLast = itsu(e); tableAt = renLast + 1000; renEnd = renLast + REN_MAX;
   const k = tableMada = renBan += 1;
-  requestAnimationFrame(() => requestAnimationFrame(() => { if (tableMada === k) { tableMada = 0; tableAt = Math.max(tableAt, performance.now() + 350); } }));
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (tableMada === k) { const n = performance.now(); tableMada = 0; tableAt = Math.max(tableAt, n + 300, Math.min(renLast + REN_MA, n + REN_MA)); renEnd = n + REN_MAX; } }));
 }
 let renBan = 0;
 function nextHand(e) { if (lastDone()) { showLast(); return; } skip = true; renStart(e); startHand(false); }
-function renda(e) {
-  const now = itsu(e); if ((now >= tableAt && !tableMada) || !(e.clientX || e.clientY) || Math.hypot(e.clientX - tableX, e.clientY - tableY) > 48) return false;
-  if (now - renLast > 700) renEnd = 0;
-  tableX = e.clientX; tableY = e.clientY; renLast = now; tableAt = Math.max(tableAt, Math.min(now + 700, renEnd)); return true;
+// kubari＝配っている間の押し（kubaru.js が受け止めた物）。守りが切れた後でも、入った所と同じなら、そこからまた連打と数える
+function renda(e, kubari) {
+  const now = itsu(e); if ((now >= tableAt && !tableMada && kubari !== true) || !(e.clientX || e.clientY) || Math.hypot(e.clientX - tableX, e.clientY - tableY) > 48) return false;
+  if (kubari === true) renEnd = Math.max(renEnd, now + REN_MAX); else if (now - renLast > REN_MA) renEnd = 0;
+  tableX = e.clientX; tableY = e.clientY; renLast = now; tableAt = Math.max(tableAt, Math.min(now + REN_MA, renEnd)); return true;
 }
 // ---- ラストゲーム：宣言した後、決めた人の親が落ちたら、次の局へ進まずに対局を終える ----
 // 局が終わった所（受け渡しの枚・流局の枚）でだけ宣言する。親は、次の局の親（連荘ならいまの親）。連荘の間は続く
