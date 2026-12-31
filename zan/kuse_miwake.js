@@ -65,7 +65,7 @@
     if (n === 0 || n === 8) return suji ? (v >= 2 ? 1 : 2) : 3; if (n === 2 || n === 6) return 3; return suji ? 2 : 3;
   }
   // 1つの番。st：te 切る前の手（27）、mie 自分の手のほかに見えている枚数（27。河・鳴き・表示牌・抜いた牌、自分の河も）、sute 自分が切った種類、furi 同巡フリテン、nokori 残り山、kyoku 0〜5（東1〜南3）、
-  //   oya、jikaze・bakaze、riichi 相手ごとに {open, anzen 通る種類（現物とリーチ後に通った牌）}、naki 自分が鳴いたか暗槓したか。hai 切った牌（pon の時は鳴ける牌）、yes 曲げた（鳴いた）、pon 鳴ける番か
+  //   oya、itchaku 局の始めに1着か（oyaOshi だけが使う）、jikaze・bakaze、riichi 相手ごとに {open, anzen 通る種類（現物とリーチ後に通った牌）}、naki 自分が鳴いたか暗槓したか。hai 切った牌（pon の時は鳴ける牌）、yes 曲げた（鳴いた）、pon 鳴ける番か
   // 答え：null か [種類 'A''B''C''F''T', 1 教本の側｜2 癖の側]
   function ban(st) {
     if (st.naki) return null; const c = st.te.slice(), k = st.hai, nr = st.riichi.length, aru = []; for (let j = 0; j < NK; j++) if (c[j]) aru.push(j); const kiru = (j, f) => { c[j]--; const r = f(); c[j]++; return r; };
@@ -93,6 +93,20 @@
     for (const st of sts) { const b = ban(st); if (!b) continue; if (b[0] === 'F') { f = f || b[1]; continue; } if (b[0] === 'T') { t1 = t1 || b[1]; tC += b[1] === 2; continue; } if (!c1) { c1 = b[0]; ch = b[1]; } if (b[1] === 2) d++; }
     return { mage: c1 ? [c1, ch, d] : null, ori: f, chii: tC >= 2 ? 2 : t1 === 1 ? 1 : 0 };
   }
+  // 親で降り始めた後、一向聴に戻っても押し返さないか。1局に1番だけ：リーチ1人（オープンでない）を受けた親が、二向聴で安全な牌を切り、その後で初めて一向聴に取れる番。
+  // 残り山35枚以上で、教本が進む牌を切る側（止まる牌なら受け13枚から）の時だけ数える。南3の1着（st.itchaku）は数えない。答え：null か [番の位置, 1 押し返した・安全なまま一向聴を保った など｜2 安全な牌で二向聴以下へ戻した]
+  function oyaOshi(sts) {
+    let ori = false;
+    for (let i = 0; i < sts.length; i++) {
+      const st = sts[i]; if (!st.oya || st.naki || st.pon || st.riichi.length !== 1 || st.riichi[0].open) continue; const r = st.riichi[0], c = st.te.slice(); let bs = 99, xu = -1, xd = 0;
+      for (let j = 0; j < NK; j++) { if (!c[j]) continue; c[j]--; const q = mukou(c); if (q <= bs) { const u = q === 1 ? susumu(c, q).reduce((a, k) => a + Math.max(0, 4 - st.mie[k] - st.te[k]), 0) : 0, d = dan(st, r, j); if (q < bs || u > xu || (u === xu && d < xd)) { bs = q; xu = u; xd = d; } } c[j]++; }
+      if (bs === 2) { ori = ori || dan(st, r, st.hai) === 0; continue; }
+      if (!ori || bs > 2) continue;
+      if (bs !== 1 || st.nokori < 35 || (st.kyoku === 5 && st.itchaku) || (xd === 3 && xu <= 12)) return null;
+      c[st.hai]--; return [i, mukou(c) >= 2 && dan(st, r, st.hai) === 0 ? 2 : 1];
+    }
+    return null;
+  }
   // 線：その癖の番があった局を古い順に並べた列（1 癖の側、0 教本の側）。見るのは新しい30局ぶん。mae＝前に「ある」が出た事があるか
   const ARU = [5, 5, 6, 6, 7, 7, 7, 8, 8, 8, 9, 9, 9, 10, 10, 10, 11, 11, 11, 12, 12, 12, 12, 13, 13], NASHI = [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6, 7];      // 6局〜30局
   function sen(retsu, mae) {
@@ -100,5 +114,5 @@
     const na = mae && s.length === 12 && s.reduce((a, b) => a + b, 0) <= 1;
     return { n, k, to: n < 6 ? 'まだ少ない' : na ? '直ってきた' : k >= ARU[n - 6] ? 'ある' : k <= NASHI[n - 6] ? '出ていない' : 'まだ決まらない' };
   }
-  root.KUSE_MIWAKE = { sen, ban, kyoku, mentsu, chiitoi, yakuari };
+  root.KUSE_MIWAKE = { sen, ban, kyoku, oyaOshi, mentsu, chiitoi, yakuari };
 })(typeof window !== 'undefined' ? window : globalThis);

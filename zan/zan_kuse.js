@@ -15,16 +15,18 @@ function kzBa(r, kd, a) {
   const me = S.players[S.human], pon = kd === 2; if (me.riichi || (pon ? a !== 0 && a !== 1 : kd !== 1 || !(a >= 0 && a < 3000))) return null;
   const te = riCnt(me.hand), mie = new Array(27).fill(0), ids = new Set(S.dora), nr = S.players.map((p, i) => [p, i]).filter(([p, i]) => i !== S.human && p.riichi), pass = nr.length ? riPass(S) : null; if (nr.length && !pass) return null;
   S.players.forEach((p) => { p.river.forEach((t) => ids.add(t)); p.melds.forEach((m) => m.tiles.forEach((t) => ids.add(t))); }); ids.forEach((t) => { const k = tileKind(t); if (k < 27) mie[k]++; });
-  return { te, mie, sute: [...new Set(me.river.map(tileKind))], furi: 0, nokori: S.left, kyoku: r.ky, oya: S.dealer === S.human ? 1 : 0, jikaze: 20 + (S.human - S.dealer + 3) % 3, bakaze: r.ky < 3 ? 20 : 21, naki: me.melds.length > 0,   // furi：自分の打牌の番では、同巡のフリテンは解けている
+  return { te, mie, sute: [...new Set(me.river.map(tileKind))], furi: 0, nokori: S.left, kyoku: r.ky, oya: S.dealer === S.human ? 1 : 0, jikaze: 20 + (S.human - S.dealer + 3) % 3, itchaku: r.pts && [0, 1, 2].every((i) => i === S.human || r.pts[i] < r.pts[S.human] || (r.pts[i] === r.pts[S.human] && (i - r.kiya + 3) % 3 > (S.human - r.kiya + 3) % 3)) ? 1 : 0, bakaze: r.ky < 3 ? 20 : 21, naki: me.melds.length > 0,   // furi：自分の打牌の番では、同巡のフリテンは解けている
     riichi: nr.map(([p, i]) => ({ open: p.open ? 1 : 0, anzen: [...Array(27).keys()].filter((k) => (pass[i] >>> k) & 1 || p.river.some((t) => tileKind(t) === k)) })), hai: tileKind(pon ? S.ptile : a % 1000), yes: pon ? a : a >= 1000 ? 1 : 0, pon: pon ? 1 : 0 };
 }
 // 1局の番の列 [{K, st, …}] → 癖ごとの答え。どの番の場面を開くかも決める（曲げない・降りるは最初の番、七対子は寄せた最初の番）
 function kzKyoku(B, i) {
   const o = [], y = KUSE_MIWAKE.kyoku(B.map((x) => x.st)), T = B.map((x) => [x, KUSE_MIWAKE.ban(x.st)]).filter(([, b]) => b), tasu = (id, v, z) => { if (z) o.push({ id, i, K: z.K, hit: v === 2 ? 1 : 0, jun: z.jun, kd: z.kd, a: z.a, b: z.b }); }, saisho = (f) => (T.find(([, b]) => f(b)) || [])[0];
   if (y.mage && KZ_SHU[y.mage[0]]) tasu(KZ_SHU[y.mage[0]], y.mage[1], saisho((b) => 'ABC'.includes(b[0])));
-  if (y.ori) tasu('ori', y.ori, saisho((b) => b[0] === 'F')); if (y.chii) tasu('chitoi', y.chii, saisho((b) => b[0] === 'T' && b[1] === y.chii));
+  if (y.ori) { tasu('ori', y.ori, saisho((b) => b[0] === 'F')); const w = KUSE_MIWAKE.oyaOshi(B.map((x) => x.st)), z = o[o.length - 1]; if (z && z.id === 'ori') z.oya = w && w[1] === 2 && B[w[0]].K === z.K ? 1 : 0; } if (y.chii) tasu('chitoi', y.chii, saisho((b) => b[0] === 'T' && b[1] === y.chii));
   return o;
 }
+// 「進める一向聴でも降りる」の場面のうち、親で降り始めた後、まだ押し返せた番か。印の無い前の答えの局だけ、その局を打ち直して見る（全部を数え直さないため）
+const kzOya = (v) => (v.oya === undefined ? (v.oya = ((kzHalf({ ...v.h, hands: [v.h.hands[v.i]] }).L.find((x) => x.id === 'ori' && x.K === v.K) || {}).oya || 0)) : v.oya);
 const kzYomu = () => { try { const a = JSON.parse(localStorage.getItem(KZ_KEY) || 'null'); return a && a.v === KZ_VER && a.h && typeof a.h === 'object' ? a.h : {}; } catch (e) { return {}; } };
 // 半荘の中身の印（局ごとの山と手から作る）。端末を移した後に、同じ名前で中身の違う半荘へ、前の答えを当てないため
 const kzShirushi = (h) => { let v = 2166136261; h.hands.forEach((x) => (kzYoi(x) ? [-1, ...x.seed, ...x.decs] : [-2]).forEach((n) => { for (let i = 0; i < 32; i += 8) v = Math.imul(v ^ ((n >>> i) & 255), 16777619); })); return (v >>> 0).toString(36); };
@@ -34,7 +36,7 @@ function kzHalf(h) {   // 1半荘を頭から1回だけ打ち直して数える�
   const L = []; let dame = 0, kake = 0;
   h.hands.forEach((x, i) => {
     if (!kzYoi(x) || ![0, 1, 2].includes(h.hs)) { kake++; return; }
-    const r = Object.assign({}, x, { hs: h.hs }), C = []; let ok = false, yomeru = true;
+    const r = Object.assign({}, x, { hs: h.hs, kiya: h.kiya }), C = []; let ok = false, yomeru = true;
     try {
       miruLoad(r); r.decs.forEach((a, K) => { S = readState(); const kd = S.status, st = kzBa(r, kd, a); if (st) C.push({ st, K, kd, a, b: r.sugs[K], jun: S.players[h.hs].river.length + 1 }); ex.api_decide(a); });
       const s = readState(), c = zanX(); ok = s.status === 0 && s.decpos === r.decs.length && [0, 1, 2].every((q) => s.delta[q] === r.delta[q] && c[12 + q] === r.chip[q]);
@@ -92,8 +94,8 @@ function kzBamen(k, x) {
   if (((window.ZAN_KOUGI || {}).kumi || []).some((v) => v.kz === x.id)) {   // 「今日の一題」に、この癖の組がある時だけ
     const mo1 = nel('button', 'zfmio kzmo', 'この癖の一題を解く'); mo1.type = 'button'; mo1.addEventListener('click', () => { if (performance.now() < MIRU.ma) return; try { sessionStorage.setItem(MIRU_KEY, 'kuse'); } catch (e) { /* 覚えられない時は、受付に出る */ } location.href = `./?mondai=1&kuse=${x.id}`; }); l.append(mo1); }   // 「今日の一題」が、その癖の組から始まる。店へ戻ると、見直しの一覧
   [[1, x.kochi], [0, x.achi]].forEach(([hit, na]) => { const L = x.L.filter((v) => v.hit === hit); if (!L.length) return; l.append(nel('h3', '', `これまでに${na}局　${L.length}`)); let n = 0; const tasu = () => { L.slice(n, n + 8).forEach((v) => {
-    const r = v.h.hands[v.i], b = nel('button', 'zfr zfmr kzb'), d = new Date(v.h.t), e = nel('span', 'zfd', ZAN_KYOKU[r.ky]), te = nel('span', 'zfte'); b.type = 'button'; b.dataset.k = `${v.h.id}.${v.i}`; e.append(nel('small', '', `${r.h ? `${r.h}本場・` : ''}${v.jun}巡目`));
+    const r = v.h.hands[v.i], b = nel('button', 'zfr zfmr kzb'), d = new Date(v.h.t), e = nel('span', 'zfd', ZAN_KYOKU[r.ky]), te = nel('span', 'zfte'), hi = nel('span', 'zfp kzhi', `${d.getMonth() + 1}/${d.getDate()}の半荘`); b.type = 'button'; b.dataset.k = `${v.h.id}.${v.i}`; e.append(nel('small', '', `${r.h ? `${r.h}本場・` : ''}${v.jun}巡目`));
     [['あなた', v.a], ['ミオ', v.b]].forEach(([who, m]) => { if (!(m >= 0)) return; const g = nel('span', 'zfhito'); g.append(nel('small', '', who)); if (v.kd === 1 && m < 3000) g.append(tileEl(m % 1000)); g.append(nel('b', '', describe(m, v.kd).replace('を切ってオープンリーチ', '切りオープン').replace('を切ってリーチ', '切りリーチ'))); te.append(g); });
-    b.append(e, te, nel('span', 'zfp kzhi', `${d.getMonth() + 1}/${d.getDate()}の半荘`)); b.addEventListener('click', () => { if (performance.now() < MIRU.ma) return; MIRU.kz.kon = { k: b.dataset.k, y: kzTakasa(k, b) }; $('zf').classList.remove('on'); MIRU.half = v.h; MIRU.id = v.h.id; zanEnd = v.h; if (window.KAOB) KAOB.suwaru(v.h); miruHiraku(v.i, v.K); }); if (mo.parentNode) l.insertBefore(b, mo); else l.append(b); }); n += 8; if (n >= L.length) mo.remove(); else { mo.textContent = `もっと見る（あと${L.length - n}局）`; if (!mo.parentNode) l.append(mo); } };
+    b.append(e, te, hi); if (v.id === 'ori' && v.hit && r.d === v.h.hs) setTimeout(() => { if (b.isConnected && $('zf').classList.contains('on') && kzOya(v)) { hi.append(nel('small', 'kzoya', '親で、降りた後に押し返せた番')); jpMark(b); } }, 0); b.addEventListener('click', () => { if (performance.now() < MIRU.ma) return; MIRU.kz.kon = { k: b.dataset.k, y: kzTakasa(k, b) }; $('zf').classList.remove('on'); MIRU.half = v.h; MIRU.id = v.h.id; zanEnd = v.h; if (window.KAOB) KAOB.suwaru(v.h); miruHiraku(v.i, v.K); }); if (mo.parentNode) l.insertBefore(b, mo); else l.append(b); }); n += 8; if (n >= L.length) mo.remove(); else { mo.textContent = `もっと見る（あと${L.length - n}局）`; if (!mo.parentNode) l.append(mo); } };
     const mo = nel('button', 'zfm'); mo.type = 'button'; mo.addEventListener('click', tasu); tasu(); const g = MIRU.kz.kon, at = g ? L.findIndex((v) => `${v.h.id}.${v.i}` === g.k) : -1; while (n <= at) tasu(); });
 }

@@ -160,3 +160,6 @@ html.kon .zg.kyo > .zbtns.zbtns { position: absolute; z-index: 2; right: calc(va
 .zg .hito1:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 @keyframes hito1 { from { opacity: 0; } } @media (prefers-reduced-motion: reduce) { .zg .hito1 { animation: none; } }
 @media (orientation: landscape) and (max-width: 760px) { .zg .hito1 { gap: 6px; padding-right: 0; font-size: 12px; line-height: 1.3; } .zg .hito1 .fc { width: 34px; height: 34px; } .zg .hito1 > span::after { content: none; } }
+/* 自分の癖：親で、降りた後に押し返せた番の印（zan_kuse.js） */
+#zf .kzhi .kzoya { display: block; margin-top: 3px; font-size: 12px; font-weight: 600; line-height: 1.3; color: var(--aka); }
+@media (max-width: 640px) { #zf .kzhi .kzoya { width: 8.6em; margin-left: auto; white-space: normal; } }
