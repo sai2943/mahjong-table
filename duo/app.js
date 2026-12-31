@@ -1486,7 +1486,7 @@ function kikuHai(info, c) { const t = tileEl(S.ptile, 'sm kikuhai' + (c ? ' ' + 
 function drawAsk(info, right) {
   const me = S.players[G.human], key = `${G.sid}:${G.handNo}:${G.decs.length}`;
   if (key !== askKey) { askKey = key; askAt = performance.now(); }
-  const go = (code) => () => { if (performance.now() - askAt >= 350) decide(code); };
+  const go = (code) => (e) => { if (itsu(e) - askAt >= 350) decide(code); };
   if (!G.hint) kikuHai(info, 'hoso');
   if (S.status === 3) {
     const tsumo = S.pfrom < 0;
@@ -1570,9 +1570,10 @@ async function settle(prevE, from, keepSkip) {
         if (ex.api_view(e) !== 9) break;
         S = readState();
         trackDrawn(was, S);
-        const big = announce(was, S), fast = was.players[G.human].riichi;
+        const hk = window.HAKOBU ? HAKOBU.mae(was, S) : null, big = announce(was, S), fast = was.players[G.human].riichi;
         was = S;
         draw();
+        if (hk) HAKOBU.ugoku(hk, fast ? Math.min(G.speed, 130) : G.speed);
         await sleep(fast ? Math.min(G.speed, 130) + (big ? 350 : 0) : G.speed + (big ? 700 : 0));
         if (seq !== mise) return;
       }
@@ -2454,6 +2455,7 @@ function draw() {
   requestAnimationFrame(markInfoMore);
   outSoon();
   if (window.AGARI) AGARI.nao();
+  if (window.HAKOBU) HAKOBU.hajimari();
 }
 function drawnNow() {
   const h = S.players[G.human].hand;
@@ -2520,7 +2522,7 @@ function drawHand() {
       if (mode && G.oadv && S.opts.openOk && x.o.can && x.o.riichi) { const ok = openAdvice(x.o).kind; if (ok !== 'out') { const k = ok === 'open' ? 'oyes' : ok === 'hold' ? 'ohold' : 'ono', lab = el('span', 'olab'); lab.dataset.t = { oyes: 'オープン', ohold: 'どちら\u200bでも', ono: 'リーチ' }[k]; b.classList.add(k); b.appendChild(lab); } }
       if (x.t === sel) b.classList.add('sel');
       if (G.hint && x.t === S.sugTile && S.sugKan < 0) b.classList.add('botpick');
-      b.addEventListener('click', () => tapTile(x));
+      b.addEventListener('click', (e) => tapTile(x, e));
     } else b.disabled = true;
     b.setAttribute('aria-label', tileLabel(x.t));
     box.appendChild(b);
@@ -2571,9 +2573,9 @@ function fitWide(root) {
     for (let k = 0; k < 8 && fs > 12 && wide() > w + .5; k++) { fs -= .5; v.style.fontSize = fs + 'px'; }
   });
 }
-function tapTile(x) {
+function tapTile(x, e) {
   if (playing || rv) return;
-  if (performance.now() - handChangedAt < 320) return;
+  if (itsu(e) - handChangedAt < 320) return;
   if (tileKind(x.t) === 23 && !northPlain()) {
     if (!S.manual || S.pafter || mode) { const m = S.pafter && S.players[G.human].melds.slice(-1)[0]; flash(m && m.type === 1 ? 'カンの直後は、北を抜けません。次の番に抜けます' : '北は切れません'); return; }
     if (sel === x.t) { decide(7000 + x.t); return; }
@@ -2636,7 +2638,7 @@ function btn(label, cls, fn, disabled) {
 //   押し続ける限り延びる（上限は無い。進まないだけで、間違って決まる事は無い）。同じ問いの中の2度押し（牌を選んで、もう一度）は、そのまま効く。待ち時間は足さない
 //   ボタンは、問いが出て TOI_MA の間も受けない（見てから押したのではない指）。キーボードは守らない
 const TAP_MA = 300, TOI_MA = 250;
-let toiK = '', toiAt = 0, tapD = false, tapNg = false, tapT = -1e9, tapT0 = 0, tapX = 0, tapY = 0, tapK = '', tapIma = '';
+let toiK = '', toiAt = 0, tapD = false, tapNg = false, tapT = -1e9, tapO = 0, tapT0 = 0, tapX = 0, tapY = 0, tapK = '', tapIma = '';
 const toiKey = () => (!S || playing || ending ? '-' : [G.sid, G.handNo, G.decs.length, S.status].join(':'));
 const tapKey = () => toiKey() + '|' + (mode || '');
 function toiMita() { const k = toiKey(); if (k !== toiK) { toiK = k; toiAt = performance.now(); } }
@@ -2644,14 +2646,14 @@ function tapMiru(e) {   // 押し始め（押せないボタンの上でも数�
   const now = performance.now(), ren = now - tapT < TAP_MA && Math.hypot(e.clientX - tapX, e.clientY - tapY) <= 48;
   tapIma = tapKey();
   if (!ren) { tapK = tapIma; tapT0 = now; }
-  tapD = true; tapNg = tapIma !== tapK; tapT = now; tapX = e.clientX; tapY = e.clientY;
+  tapD = true; tapO = itsu(e); tapNg = tapIma !== tapK || tapO < toiAt; tapT = now; tapX = e.clientX; tapY = e.clientY;
 }
 function tapTome(e) {   // 止めるなら true
   if (!tapD || !e.detail) return false;
   tapD = false;
   const b = e.target.closest ? e.target.closest('#hand button, #actr button') : null;
   if (!b || !S || rv || window.PSET_ONLY) return false;
-  const hayai = S.status > 0 && !!b.closest('#actr') && tapT - toiAt < TOI_MA;
+  const hayai = S.status > 0 && !!b.closest('#actr') && tapO - toiAt < TOI_MA;
   tapT = performance.now();
   if (!tapNg && !hayai && tapKey() === tapIma) return false;
   if (tapT - tapT0 > 2500) { tapT0 = tapT; flash('連打の間は決まりません。ひと息おいて押してください', 2500); }
@@ -3563,10 +3565,27 @@ let resHold = '', resSeen = '';
 function resMustSee() { const k = `${G.sid}:${G.handNo}`; return resHold === k && resSeen !== k; }
 const REN_MAX = 4000;
 let tableAt = 0, tableX = 0, tableY = 0, renEnd = 0, renLast = 0;
-function renStart(e) { if (e && (e.clientX || e.clientY)) { tableX = e.clientX; tableY = e.clientY; renLast = performance.now(); tableAt = renLast + 1000; renEnd = renLast + REN_MAX; } }
+// 押した時刻。画面が固まっている間の押しは後からまとめて届くので、届いた時でなく、触れた時で数える。
+//   click の時刻は、端末によっては届いた時になる。直前の押し始めが遅れて届いた分（okure）も引く。キーボード（e.detail が 0）や、時刻が読めない・10秒より離れている時は、いまの時刻
+let okure = 0;
+function itsu(e) {
+  const n = performance.now(), d = e && e.timeStamp ? n - e.timeStamp : 0, o = d > 0 && d < 10000 ? d : 0;
+  if (!e || (e.type === 'click' && !e.detail)) return n;
+  if (e.type === 'pointerdown') { okure = o; return n - o; }
+  return n - Math.max(o, okure);
+}
+// 卓に入る・次の局へ：押した所の守りを始める。卓が画面に出る前の押しは、いつの押しでも受けない（tableMada）。出てから 0.35 秒までは必ず守る
+let tableMada = 0;
+function renStart(e) {
+  if (!e || !(e.clientX || e.clientY)) return;
+  tableX = e.clientX; tableY = e.clientY; renLast = itsu(e); tableAt = renLast + 1000; renEnd = renLast + REN_MAX;
+  const k = tableMada = renBan += 1;
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (tableMada === k) { tableMada = 0; tableAt = Math.max(tableAt, performance.now() + 350); } }));
+}
+let renBan = 0;
 function nextHand(e) { skip = true; renStart(e); startHand(false); }
 function renda(e) {
-  const now = performance.now(); if (now >= tableAt || !(e.clientX || e.clientY) || Math.hypot(e.clientX - tableX, e.clientY - tableY) > 48) return false;
+  const now = itsu(e); if ((now >= tableAt && !tableMada) || !(e.clientX || e.clientY) || Math.hypot(e.clientX - tableX, e.clientY - tableY) > 48) return false;
   if (now - renLast > 700) renEnd = 0;
   tableX = e.clientX; tableY = e.clientY; renLast = now; tableAt = Math.max(tableAt, Math.min(now + 700, renEnd)); return true;
 }

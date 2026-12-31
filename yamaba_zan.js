@@ -69,7 +69,7 @@ window.ZYAMA = (() => {
     if (w) {
       const k = rank(w), li = Q('.yk li'), d = Math.min(k ? 110 : 70, 900 / Math.max(1, li.length)), num = Q('.tn .sn').map(oboe), naga = k >= 4 ? 900 : k ? 520 : 260;   // 申告の1行の点（子のツモは2つ）
       li.forEach((e, i) => L.push([t + i * d, null, [e]])); t += li.length * d + 120;
-      L.push([t, () => { if (mieru(z) && window.AKOE) AKOE.na({ me: w.seki === v.jibun, seki: w.seki, na: v.seki[w.seki], dan: k, tsumo: !!w.tsumo, oya: v.oya === w.seki }); }, Q('.ztop .hr, .tn .mei')]); t += k ? 160 : 80;   // 声の口：名前（跳満など）が出た瞬間。dan＝0 満貫未満、1 満貫、2 跳満、3 倍満、4 三倍満、5 役満から。止めるのは zan_gamen.js（AKOE.tome）
+      L.push([t, () => { if (mieru(z) && window.AKOE) AKOE.na({ me: w.seki === v.jibun, seki: w.seki, na: v.seki[w.seki], dan: k, kazoe: !w.yakuman && w.han >= 13, bai: w.yakuman | 0, tsumo: !!w.tsumo, oya: v.oya === w.seki }); }, Q('.ztop .hr, .tn .mei')]); t += k ? 160 : 80;   // 声の口：名前（跳満など）が出た瞬間。dan＝0 満貫未満、1 満貫、2 跳満、3 倍満、4 三倍満、5 役満から。止めるのは zan_gamen.js（AKOE.tome）
       L.push([t, () => num.forEach((e) => { e.style.minWidth = `${(e.offsetWidth / parseFloat(getComputedStyle(e).fontSize)).toFixed(3)}em`; kazoe(e, 0, Number(e.dataset.moto.replace(/[^0-9]/g, '')), naga); }), Q('.tn .sin')]); t += naga + 60;
       const me = w.seki === v.jibun; if (me ? k : k >= 3) L.push([t - 50, () => { if (mieru(z)) oto('goukei', me); }]);   // 点が出そろった時の音。鳴らすアガリは五等と同じ：自分は満貫から、相手は倍満から
       L.push([t, () => Q('.tn .sin').forEach((e) => e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.045)', filter: 'brightness(1.25)', offset: .35 }, { transform: 'scale(1)' }], { duration: 340, easing: 'ease-out' })), Q('.tn .sg')]);   // 言い切った所で、申告の1行が1度だけ光る

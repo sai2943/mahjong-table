@@ -208,7 +208,7 @@ function zanLoad(resume) {
   sel = -1; mode = null; myDrawn = -1;
   document.querySelectorAll('.callout, .bubble').forEach((e) => e.remove());
   S = readState();
-  if (!resume && !half.hands.length && window.HAIPAI) { const k = half.id; draw(); HAIPAI.dasu(haipaiO('DUO', 'duo')).then(() => { if (S && G.sid === k && G.handNo === 1 && !G.decs.length) settle(0, null); }); return; }   // 半荘の1局目だけ、配牌の場面を出してから
+  if (!resume && !half.hands.length && window.KUBARU && G.speed > 0) { KUBARU.taku(zanCond.pts, () => settle(0, null)); return; }   // 半荘の1局目だけ、打つ画面のまま配ってから、最初の打牌へ
   settle(resume ? S.ev : 0, resume ? S : null);
 }
 // 盤面の印（五等の bamen と同じ）：エンジンの版が替わった時に、打ち直した先が同じ盤面かを確かめる

@@ -102,7 +102,9 @@ const OTO = ((GAME) => {
   const MAE_NA = ['se_pon', 'se_kan', 'se_kita', 'se_open'];   // 1.06.189 までの名前。買った音のファイルに入っていても受け取る（使うのは se_pon だけ）
   const GO = { 'ポン': 'pon', 'カン': 'kan', '北': 'kita', 'リーチ': 'riichi', 'オープンリーチ': 'open', 'ロン': 'ron', 'ツモ': 'tsumo' };
   const NE = window.ZAN_SITE || '';   // ザンのページは、1つ上の oto.js と koe/ を一緒に使う
-  if (NE) { KOE.rei.push('hana'); KOE.koko.push('hana'); for (const h of ['tsubame', 'toru']) KOE[h] = KOE.koko.slice(); }   // ツバメ・透と、華牌を抜いた時の「ハナ」は、ザンと DUO のページだけが読む（1.06.479）
+  if (NE) { KOE.rei.push('hana'); KOE.koko.push('hana'); for (const h of ['tsubame', 'toru', 'aoi', 'go']) KOE[h] = KOE.koko.slice(); }   // ツバメ・透・あおい・剛と、華牌を抜いた時の「ハナ」は、ザンと DUO のページだけが読む（1.06.479、あおい・剛は 1.06.519）
+  const AGA = { rei: ['haneman', 'baiman', 'sanbaiman', 'yakuman', 'kazoe', 'double', 'triple'], koko: ['haneman', 'baiman', 'sanbaiman', 'yakuman', 'kazoe', 'double', 'triple'], tsubame: ['haneman', 'baiman', 'sanbaiman', 'yakuman', 'kazoe', 'double', 'triple'], toru: ['haneman', 'baiman', 'sanbaiman', 'yakuman', 'kazoe', 'double', 'triple'], aoi: ['haneman', 'baiman', 'sanbaiman', 'yakuman', 'kazoe', 'double', 'triple'], go: ['haneman', 'baiman', 'sanbaiman', 'yakuman', 'kazoe', 'double', 'triple'] };   // 和了の画面で、相手の手の名前が出た時の一言（1.06.535）。人ごとに、ある語だけ書く。ザンと DUO だけが読む
+  if (NE) for (const h in AGA) if (KOE[h]) KOE[h].push(...AGA[h]);   // 「ロン」などの声がまだ無い人（1.06.519 の前のあおいと剛）は、ここでも言わない
   const KEY = 'tsuki.oto.v1', MAE = 'rocket5_oto';   // MAE は 1.06.113 の名前（読むだけ）。ザンのページは tsuki. の名前だけ書ける。中身は {se, koe, kyoku}：0〜3（0＝切）で、別々に選べる
   const KO = ['se', 'koe', 'kyoku'], v = { se: 2, koe: 2, kyoku: 2 };
   try {
@@ -418,6 +420,43 @@ const OTO = ((GAME) => {
       if (b && b.duration) { const s = c.createBufferSource(); s.buffer = b; if (k === 'dahai') { s.playbackRate.value = 2 ** (yure(25) / 1200); g.gain.value = 10 ** (yure(1.5) / 20); } s.connect(g); s.start(n + .01); } else { S[k](c, g, n + .01); if (L) yomu(); }   // まだ読めていない時は、その場で合成し、取り直す
     } catch (e) { /* 鳴らせなくても続ける */ }
   }
+  // 牌や棒が動いて届く時（hakobu.js）は、着いた合図で鳴らす：打牌とリーチ棒の音を1度預け、同じ流れの中で預かり手（azukaru）が出なければ、すぐ鳴らす（早送り・動きを減らす設定）。
+  // 合図は何度来ても1回だけ。来ない時は1.2秒で鳴らす
+  let azu = [];
+  function azukeru(k, f) {
+    if (!window.HAKOBU || matchMedia('(prefers-reduced-motion: reduce)').matches) { f(); return; }
+    const x = { k }; x.naru = () => { if (!x.f) return; x.f = null; clearTimeout(x.t); azu = azu.filter((y) => y !== x); f(); }; x.f = f; azu.push(x);
+    Promise.resolve().then(() => { if (!x.toru) x.naru(); else if (x.f) x.t = setTimeout(x.naru, 1200); });
+  }
+  function azukaru(k) { const x = azu.find((y) => y.k === k && !y.toru); if (!x) return null; x.toru = true; return x.naru; }
+  // 着いた音が前の牌の音とくっつく時（自分のリーチの後の早送り）は、消さずに少しずらして鳴らす
+  const utsu = (r) => { const m = (saigo.dahai || -9) + .065 - (c ? c.currentTime : 0); if (c && m > 0) setTimeout(() => utsu(r), Math.max(8, m * 1000)); else se('dahai', r); };
+  // 相手の手出し：引いた牌が手の空いた所へ入る、小さい「カチ」。打牌の音の高い所だけを、うんと小さく。ツモ切りには無いので、耳でも分かる
+  function ireru(r) {
+    if (!dete() || !v.se || !r) return; const L = NAMA.dahai, f = L[Math.floor(Math.random() * L.length)], b = kb[f] || buf[f]; if (!b || !b.duration) return;
+    try { const n = c.currentTime, s = c.createBufferSource(), q = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; s.playbackRate.value = IRERU.p * 2 ** (yure(25) / 1200); q.type = 'highpass'; q.frequency.value = IRERU.hz; g.gain.value = IRERU.k; s.connect(q); q.connect(g); g.connect(pan(r)); s.start(n); setTimeout(() => g.disconnect(), 1500); } catch (e) { /* 鳴らせなくても続ける */ }
+  }
+  // 局の始めに、本場や供託の棒を1本ずつ卓へ置く、とても小さい音（i＝何本目か、0から）。後の物ほど軽く
+  const bouOku = (i = 0) => { if (naru()) agaru('se_ten' + (1 + i % 2), c.currentTime, Math.max(.15, .3 - .05 * i)); };
+  // 配牌（打つ画面のまま配る）：どれも打牌の録音を軽く並べた物。12枚がまとまって止まる低い「コトッ」、起こす時は「カララ」、理牌とドラは小さく。相手の分は左右から、とても小さく
+  // k＝大きさ、p＝高さ、maru＝1.8kHz から上を下げる量（dB）、aite＝相手の時に掛ける
+  const HAI = { oku: { k: 1.05, p: .64, maru: -8 }, toru: { k: .6, p: .92, maru: -4 }, okosu: { k: .34, p: 1.22, maru: -3 }, riipai: { k: .22, p: 1.06, maru: -6 }, dora: { k: .55, p: 1.05, maru: -3 }, aite: .22 };
+  let haiG = [], haiN = 0;   // これから鳴る・鳴っている配牌の音、同じ録音を続けないための数
+  const haiTome = () => { haiG.forEach((g) => g.gain.setTargetAtTime(0, c.currentTime, .008)); haiG = []; };
+  // k＝合図の名前、r＝席、i＝起こす・理牌はかかるミリ秒
+  function haipai(k, r = 0, i = 0) {
+    if (k === 'tomeru') { if (c) haiTome(); return; }
+    const h = HAI[k]; if (!h || k === 'aite' || !naru()) return;
+    const g = c.createGain(), q = marume(g, h.maru), L = NAMA.dahai, t = c.currentTime + .012, a = r ? HAI.aite : 1; g.connect(pan(r));
+    const oto = (d, x, p) => tsubu(q, t + d, L[haiN++ % L.length], h.k * x * a, h.p * p);
+    haiG.push(g); setTimeout(() => { g.disconnect(); haiG = haiG.filter((x) => x !== g); }, 3000);
+    if (k === 'oku') { haiN = r * 2; oto(0, .35, 1.2); oto(.013, .6, 1.08); oto(.03, 1, 1); }   // 12枚がまとめて上がる：列の端から触れて、重みで1度に低く止まる。録音ごとに強さが違うので、毎局同じ物を使う
+    else if (k === 'toru') oto(0, 1, i ? 1.05 : 1);
+    else if (k === 'dora') { oto(0, .4, 1.1); oto(.05, 1, 1); }
+    else if (k === 'okosu') { const s = Math.max(80, i) / 1000, n = Math.min(13, Math.floor(s / .027) + 1); for (let j = 0; j < n; j++) oto(s * j / (n - 1), j === n - 1 ? 1.15 : .75 + .25 * (j % 2), 1 - .1 * j / n); }   // 左から流れて、終わりが少し低く、はっきり止まる
+    else { const s = Math.max(80, i) / 1000; [.04, .3, .46, .78].forEach((d, j) => oto(s * d, [1, .7, .9, .8][j], [1, 1.06, .97, 1.02][j])); }   // 理牌：間をそろえず、手で直している感じに
+  }
+  const IRERU = { p: 1.35, hz: 900, k: .35 };
   // アガった後の画面の音。f を、t 秒の時に、k 倍の大きさ・p の高さで鳴らす。まだ読めていない時は取り直して、偽を返す
   let koro = null, chipG = [];   // 転がっている途中の音、これから鳴るチップの音
   function agaru(f, t, k = 1, p = 1) {
@@ -448,6 +487,19 @@ const OTO = ((GAME) => {
     if (ima && ima.end > n) { if (n - ima.at < .15 && !ima.hana) t = ima.end + .04; else [ima.s, ima.mae].forEach((x) => { try { if (x) x.stop(n + .03); } catch (e) { /* 終わっていた */ } }); }   // 同時なら順に、後から来た声は前の声を止めて出す（「ハナ」の後ろには並ばない）
     s.buffer = b; s.connect(koG); s.start(t); ima = { s, at: n, end: t + b.duration }; hiite(n, ima.end + .1, w === 'riichi' || w === 'open' ? .12 : .4);
   }
+  // 和了の画面の一言：yamaba_zan.js が、名前（跳満など）の出た時に呼ぶ。相手の跳満からだけで、自分は言わない。「ロン」などの声がまだ続いていれば、終わるのを0.35秒まで待ち、それより長ければ言わない
+  // 人は席の番号でなく名前で探す（顔ぶれが替わった後に見直しても、別の人の声にならない）
+  let aga = null;
+  function agaTome() { if (!aga) return; const { s, g } = aga, n = c.currentTime; aga = null; g.gain.setTargetAtTime(0, n, .012); try { s.stop(n + .08); } catch (e) { /* 終わっていた */ } if (ima && ima.s === s) ima = null; }
+  function agaNa(o) {
+    agaTome(); if (!dete() || !v.koe || !o || o.me) return;
+    const w = o.dan >= 5 ? (o.kazoe ? 'kazoe' : { 2: 'double', 3: 'triple' }[o.bai] || 'yakuman') : { 2: 'haneman', 3: 'baiman', 4: 'sanbaiman' }[o.dan], h = w && typeof CHARS !== 'undefined' && [1, 2].map((r) => CHARS[r]).find((x) => x && x.id && x.short === o.na);
+    if (!h || !(KOE[h.id] && AGA[h.id] || []).includes(w)) return;
+    const n = c.currentTime, b = buf[h.id + '_' + w], t = Math.max(n + .02, ima && ima.end > n ? ima.end + .04 : 0); if (!b || !b.duration) { yomu(); return; } if (t - n > .35) return;
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.connect(g).connect(koG); s.start(t); aga = { s, g }; ima = { s, at: n, end: t + b.duration }; hiite(n, ima.end + .1, .4);
+    s.onended = () => { g.disconnect(); if (aga && aga.s === s) aga = null; };
+  }
+  if (NE) window.AKOE = { na: agaNa, tome: agaTome };
   // 華牌を抜いた「ハナ」：ほかの声を止めない。声の途中なら、その後に続ける（1秒より待つ時と、案内の途中は、抜いた音だけ）
   function hana(r) {
     if (!dete() || !v.koe || !r || an) return;
@@ -571,7 +623,7 @@ const OTO = ((GAME) => {
   function yobi(r, text, cls) {
     const w = na(text); if (w && c) { yobiAt = c.currentTime; annaiTome(); }
     if (w === 'ron' || w === 'tsumo') { koe(r, w); clearTimeout(owari); owari = setTimeout(() => { if (taku()) se(r ? 'agarare' : w, r); }, c && ima ? Math.max(0, (ima.end - c.currentTime) * 1000) : 0); return; }
-    if (w) { se(SE[w], r, kazu[r]); koe(r, w); } else if (/pull/.test(cls || '')) { se('nuki', r, kazu[r]); if (NE && /^[春夏秋冬華花]$/.test(text)) hana(r); }   // ザンの華牌だけ「ハナ」と言う。五等の春夏秋冬と DUO のウサギは、抜いた音だけ
+    if (w) { if (w === 'riichi') azukeru('riichi', () => se('riichi', r)); else se(SE[w], r, kazu[r]); koe(r, w); } else if (/pull/.test(cls || '')) { se('nuki', r, kazu[r]); if (NE && /^[春夏秋冬華花]$/.test(text)) hana(r); }   // ザンの華牌だけ「ハナ」と言う。五等の春夏秋冬と DUO のウサギは、抜いた音だけ
   }
   // その席が今さらした牌の数。オープンは、卓に表で並ぶ牌（app.js の openShowSeat）の数で、伏せている牌の事は音にしない
   let kazu = {};
@@ -584,7 +636,7 @@ const OTO = ((GAME) => {
   // 前の場面と比べて、河が増えていれば打牌の音（1回の差で1つだけ）
   function sa(a, b) {
     kazu = {}; try { b.players.forEach((q, i) => { kazu[rel(i)] = kazoe(a.players[i], q); }); } catch (e) { /* 決まりの枚数で鳴らす */ }
-    try { for (let i = 0; i < 3; i++) if (a.players[i].river && b.players[i].river.length > a.players[i].river.length) { se('dahai', rel(i)); return; } } catch (e) { /* 局の初め */ }
+    try { for (let i = 0; i < 3; i++) if (a.players[i].river && b.players[i].river.length > a.players[i].river.length) { const r = rel(i); azukeru('dahai', () => utsu(r)); return; } } catch (e) { /* 局の初め */ }
   }
   function settei() {
     const box = document.getElementById('otoset');
@@ -637,7 +689,7 @@ const OTO = ((GAME) => {
   ['pointerup', 'click', 'keydown'].forEach((e) => document.addEventListener(e, hiraku, { capture: true, passive: true }));
   const kakure = () => { if (document.visibilityState === 'hidden') yasumu(); else if (!zenbuKiri()) okiru(); };   // 戻った時に起こせなければ、次に触った時に起こす
   document.addEventListener('visibilitychange', kakure); addEventListener('pageshow', kakure); addEventListener('pagehide', yasumu);
-  return { sa, yobi, annai, agari: (r, tsumo) => yobi(r, tsumo ? 'ツモ' : 'ロン', 'win'), fuyu: (n) => se(n ? 'atari' : 'mekuru', 0), korogaru, korobiTome, tomaru, goukei, chip, chipTome, tenbou, mio, mioSaki, settei, toru: kauToru };
+  return { sa, yobi, annai, azukaru, ireru, oku: bouOku, haipai, agari: (r, tsumo) => yobi(r, tsumo ? 'ツモ' : 'ロン', 'win'), fuyu: (n) => se(n ? 'atari' : 'mekuru', 0), korogaru, korobiTome, tomaru, goukei, chip, chipTome, tenbou, mio, mioSaki, settei, toru: kauToru };
 })(() => { try { return S && S.players && S.players.length === 3 ? S : null; } catch (e) { return null; } });   // app.js の S（今の場面）は、呼ぶ時に読む
 OTO.settei();
 window.OTO_ON = true;   // oto.js を読めなかった時は、app.js の側が黙って飛ばす

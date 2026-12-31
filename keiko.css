@@ -94,3 +94,28 @@
 #mio .kiriguchi b { font: 700 18px/1.35 var(--jmin); letter-spacing: .03em; white-space: nowrap; color: #ffe1a4; } #mio .kiriguchi b span { font: inherit; color: inherit; } #mio .kiriguchi > span { font-size: 13px; font-weight: 700; white-space: nowrap; }
 @media (max-width: 620px), (max-height: 340px) { #jugyou:has(#jkeiko) :is(#jhajime, #jkeiko) { font-size: 15px; letter-spacing: 0; } #mio .nfutaz:has(.kiriguchi) .nchou { padding: 4px 4px 4px 15px; font-size: 11.5px; } #mio .kiriguchi { padding: 4px 11px; } #mio .kiriguchi > span { font-size: 12px; } }
 @media (orientation: portrait) and (max-width: 420px) { html:not(.rot) #mio .nfutaz:has(.kiriguchi) { grid-auto-flow: row; gap: 8px; } }
+
+/* 末尾まで札だけを送る。6列の下限は44px×6＋5px×5。 */
+.keiko .kami:has(> .kban) { container: keiko-book / inline-size; }
+@container keiko-book (width < 289px) {
+  .keiko .kami:has(.kban.ooi) header { min-height: 32px; margin-bottom: 0; }
+  .keiko .ktab { display: flex; gap: 3px; }
+  .keiko .ktab button { flex: 1 0 auto; font-size: 12px; letter-spacing: -.03em; padding: 0; }
+  .keiko .kban.ooi { grid-template-columns: repeat(4, minmax(44px, 1fr));
+    row-gap: 3px; margin-top: 5px;
+    align-content: start; padding-bottom: 1px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+}
+@container (height < 369px) and (orientation: landscape) {
+  .keiko .kban.ooi {
+    align-content: safe center; padding-bottom: 1px;
+    overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y;
+  }
+}
+/* さらに狭い時は、分類の名を、意味の切れ目で2行にする（切れ目は keiko.js の span） */
+@container keiko-book (width < 250px) { .keiko .ktab button { flex: 1 1 0; line-height: 1.25; } .keiko .ktab button > span { display: block; } }
+/* 画面ごと横に回している時は、札を送る指が、端末から見ると横に動く */
+html.rot .keiko .kban.ooi { touch-action: pan-x pan-y; }

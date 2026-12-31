@@ -108,7 +108,7 @@
   function top() {
     const s = yomu(), f = MON.findIndex((_, i) => !kiroku(i, s)), n = f < 0 ? MON.findIndex((_, i) => !sumi(kiroku(i, s))) : f;
     const k = E('div', 'kami'), h = E('header'), g = E('div', 'kban'); T = { o: 0 };
-    const ta = E('div', 'ktab'); KUMI.forEach((x, j) => { const b = B('', x.na, () => { if (ima() < oshi) return; kumi(j); top(); box.querySelectorAll('.ktab button')[j].focus({ preventScroll: true }); }); b.setAttribute('aria-pressed', j === ku); ta.append(b); });
+    const ta = E('div', 'ktab'); KUMI.forEach((x, j) => { const b = B('', x.na, () => { if (ima() < oshi) return; kumi(j); top(); box.querySelectorAll('.ktab button')[j].focus({ preventScroll: true }); }); const w = x.na.search(/[がの]/) + 1; b.replaceChildren(E('span', '', x.na.slice(0, w)), E('span', '', x.na.slice(w))); b.setAttribute('aria-pressed', j === ku); ta.append(b); });
     h.append(E('h1', '', '待ちの稽古'), E('small', '', `${MON.length}問`)); if (MON.length > 8) g.classList.add('ooi'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', '問を選ぶ');
     MON.forEach((_, i) => { const r = kiroku(i, s), j = r ? (sumi(r) ? '済' : '見直す') : 'まだ', b = B(r ? (sumi(r) ? 'sumi' : 'mina') : '', undefined, () => hajime(i)); b.append(E('b', '', `${i + 1}`), E('small', '', j)); b.setAttribute('aria-label', `${i + 1}問め、${j}`); g.append(b); });
     k.append(h, ta, ...(MON.length > 8 ? [] : [P('kset', '清一色の一向聴に、考えていない牌が重なる。1問は3つの場面です。')]), g);

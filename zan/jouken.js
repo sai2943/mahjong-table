@@ -114,7 +114,8 @@
     if (ima() < oshi) return; const k = E('div', 'kami'), h = E('header'), g = E('div', 'jdan'), f = (na, t, fn) => { const b = B('', undefined, () => { if (ima() >= oshi) fn(); }); b.append(E('i'), E('b', '', na), E('small', '', t)); g.append(b); };
     h.append(E('h1', '', '稽古')); f('条件戦の稽古', `目指す形を知る　${KAZU}問`, top);
     if (window.KEIKO) f('待ちの稽古', `聴牌の前の支度　${KEIKO.kazu}問`, () => { kesu(); KEIKO.hiraku('ザンの一覧'); });
-    k.append(h, g); waku('top', '今日は、どちらの稽古にしますか。', [B('kshizu kmodoru', 'ザンの一覧へ戻る', tojiru), k]); box.dataset.era = 1;
+    if (window.HAJIMETE) f('はじめての卓', '麻雀が初めての人へ', () => { kesu(); HAJIMETE.hiraku('ザンの一覧'); });
+    k.append(h, g); waku('top', window.HAJIMETE ? '今日は、どの稽古にしますか。' : '今日は、どちらの稽古にしますか。', [B('kshizu kmodoru', 'ザンの一覧へ戻る', tojiru), k]); box.dataset.era = 1;
   }
   function kazoe() {
     const k = E('div', 'kami'), h = E('header'), n = E('div', 'kyomi'), o = E('ol');

@@ -1,9 +1,10 @@
 // 月待の夜話：店の短い読み物。待ち席で、レイが話しかけるか、レイを押すと、読む頁を開く。koe＝話しかける時の一言
 //   端末には何も書かない。対局・記録・設定にも触れない。app.js からは YOBA.yomeru（今日読める話）と YOBA.hiraku（開く）だけを呼ぶ（このファイルが無くても、待ち席は出る）
 //   話を足す時は HANASHI の終わりへ。kara＝この日（端末の日付、年月日の8桁）から読める。文の中の空の行は、場面の変わり目
+//   ato＝話の続き（日の順にいくつでも）。kara の日から、話の終わりに「そのあと」として足す（ずっと残る）。mono＝受付の卓に置く物で、kara から made の日まで。物の無い続きもある
 //   短い話は mi: 1。行を [名前, 台詞] にすると、名前と台詞が横に並ぶ。名前の無い行は、その場の様子
 window.YOBA = (() => {
-  const HANASHI = [{ dai: '七階ぶん', koe: '大晦日にね、\u200bツバメに妙な頼まれごとを\u200bしたの。', kara: 20261231, e: 'robi_oomisoka.webp', bun: [
+  const HANASHI = [{ dai: '七階ぶん', koe: '大晦日にね、\u200bツバメに妙な\u200b頼まれごとをしたの。', kara: 20261231, e: 'robi_oomisoka.webp', bun: [
       '「ねえ、あたしが帰るとき、ちょっと黙っててくれる？」',
       '「……もう帰るの？」',
       '「今、来たとこ！」',
@@ -85,13 +86,28 @@ window.YOBA = (() => {
       'ココも、こちらを向いていた。',
       '「……もう一度ね」',
       '今度はレイの手が、静かに日を沈めた。'
-  ] }, { dai: 'ひとりずつ', koe: 'そこのソファ、\u200bこの間は「ひとり」が\u200bふたりいたの。', kara: 20270111, mi: 1, e: 'bg_hitoyasumi.webp', bun: [
+  ], ato: [{ kara: 20270104, made: 20270110, mono: 'mi', koe: 'しめ飾りを外したらね、\u200b忘れ物がひとつ\u200bあったの。', bun: [
+      '三が日が明けて、しめ飾りは外した。',
+      '赤い実がひとつ、受付の卓に残っていた。',
+      '「あら。落ちてたのね」',
+      '「ううん。昇ったとこ」',
+      'ココはそれを、丸い灯りの足もとへ置いた。'
+  ] }] }, { dai: 'ひとりずつ', koe: 'そこのソファ、\u200bこの間は「ひとり」が\u200bふたりいたの。', kara: 20270111, mi: 1, e: 'bg_hitoyasumi.webp', bun: [
       '負けて、まだちょっと帰りたくないあおい。ソファの端でノートを開いている。卓待ちの宗一郎が、本を片手にやって来た。',
       ['宗一郎', 'ひとりでゆっくりしてるところかね'],
       ['あおい', 'はい。……でも、ここ、空いてます'],
       ['宗一郎', 'それじゃ、私もひとりで'],
       'あおいはノートに、隣の宗一郎は読みかけの頁に、目を落とした。'
-  ] }, { dai: 'それなら、もう一手', koe: 'この間、牌譜ひとつで、\u200b話が分かれた\u200bふたりがいたわ。', kara: 20270118, mi: 1, e: 'bg_hitoyasumi.webp', bun: [
+  ], ato: [{ kara: 20270115, koe: 'あのふたり、\u200bあれからも\u200b「ひとり」なの。', bun: [
+      'また、ふたりともソファにいる。',
+      'あおいのノートは、新しい頁。',
+      '宗一郎の本のしおりは、まだ初めのほうにはさまっている。'
+  ] }, { kara: 20270226, koe: 'あの本、\u200bまだ続いているみたい。', bun: [
+      'しおりは、まんなかを越えた。',
+      'ノートのあおいは、今夜は卓にいる。空いた隣に、透が座った。',
+      ['透', '……どこまで'],
+      ['宗一郎', 'ちょうど、面白いところだよ']
+  ] }] }, { dai: 'それなら、もう一手', koe: 'この間、牌譜ひとつで、\u200b話が分かれた\u200bふたりがいたわ。', kara: 20270118, mi: 1, e: 'bg_hitoyasumi.webp', bun: [
       '迅が、さっきの局の牌譜をミオに見せている。',
       ['迅', '僕なら、ここで降ります'],
       ['ミオ', '私は、まだ降りません。……久我さん、どこで決めました？'],
@@ -99,9 +115,10 @@ window.YOBA = (() => {
       ['ミオ', 'こっちの現物なら、二向聴に戻るだけですよ'],
       ['迅', '……それなら僕も、もう一手、行きたいです']
   ] }];
-  const KIRANU = /久我さん|決めました|狭いし|進めるには|しかないので|だけですよ|行きたいです|ところかね|空いてます/g;   // 短い話で、行の終わりで分けない言葉
+  const KIRANU = /久我さん|決めました|狭いし|進めるには|しかないので|だけですよ|行きたいです|ところかね|空いてます|落とした|座った|はさまっている/g;   // 短い話で、行の終わりで分けない言葉
   const kyou = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
   const yomeru = () => HANASHI.filter((h) => kyou() >= h.kara), ima = () => yomeru().pop();   // いちばん新しい、もう読める話
+  const MONO = { mi: 'url(mono_mi.webp)' };   // 受付の絵（1380×920）と同じ枠に、同じ合わせ方で重ねる
   const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
   let P = null, at = 0;
 
@@ -113,7 +130,11 @@ window.YOBA = (() => {
   }
   // kara＝読み始める段、kaku(話, 今の段, 終わりまで見えたか)＝読んだ所を覚える、doko(話)＝ほかの話の読みかけの段。どれも無くても開く
   let ima2 = null;
-  const danImoto = () => { const y = P.querySelector('.yb'), t = y.getBoundingClientRect().top + 8; return Math.max(0, [...P.querySelectorAll('.ybbun > :is(p, hr)')].findIndex((p) => p.getBoundingClientRect().bottom > t)); };
+  const DAN = '#yoba .ybbun > :is(p, hr), #yoba .ybato > :is(p, hr)';   // 段＝本文の行と、続きの行。上から通しで数える
+  const deta = (h) => (h.ato || []).filter((a) => kyou() >= a.kara);   // 今日までに出ている続き
+  // 出ている続きを、古い順に。dan＝その続きの最初の段（hiraku の kara に渡すと、そこから読める）
+  const tsuzuki = (h) => { let dan = h.bun.length; return deta(h).map((a) => { const r = { kara: a.kara, koe: a.koe, dan }; dan += a.bun.length; return r; }); };
+  const danImoto = () => { const y = P.querySelector('.yb'), t = y.getBoundingClientRect().top + 8; return Math.max(0, [...P.querySelectorAll(DAN)].findIndex((p) => p.getBoundingClientRect().bottom > t)); };
   const oboeru = () => { if (ima2 && ima2.kaku) ima2.kaku(ima2.h, danImoto(), ima2.owari); };
   function hiraku(h, kara, kaku, doko) {
     if (ima2) oboeru();
@@ -127,10 +148,17 @@ window.YOBA = (() => {
     const yomu = mk('div', 'yb'), bun = mk('div', 'ybbun'), e = mk('div', 'ybe'), x = mk('button', 'ybx', '席に戻る');
     P.setAttribute('aria-label', `夜話「${h.dai}」`); P.classList.toggle('mi', !!h.mi);
     e.style.backgroundImage = `url(${h.e})`; e.setAttribute('aria-hidden', 'true');
-    bun.append(mk('small', '', 'レイの夜話'), mk('h2', '', h.dai), ...h.bun.map((t) => {
-      if (!Array.isArray(t)) return t ? mk('p', /^「.*」$/.test(t) ? 'hana' : '', t) : mk('hr');
+    const gyou = (t) => {
+      if (!Array.isArray(t)) return t ? mk('p', /^「.*」$/.test(t) ? 'hana' : '', t.replace(KIRANU, (m) => [...m].join('\u2060'))) : mk('hr');
       const p = mk('p', 'kake'); p.append(mk('b', '', t[0]), mk('span', '', `「${t[1].replace(KIRANU, (m) => [...m].join('\u2060'))}」`)); return p;
-    }));
+    };
+    bun.append(mk('small', '', 'レイの夜話'), mk('h2', '', h.dai), ...h.bun.map(gyou));
+    deta(h).forEach((a) => {
+      const n = mk('section', 'ybato'); n.append(mk('small', '', 'そのあと'), ...a.bun.map(gyou)); bun.append(n);
+      if (!a.mono) return;
+      const z = mk('div', 'ybmono'), sono = z.style.backgroundImage = `${MONO[a.mono]}, url(robi_uketsuke.webp)`; z.setAttribute('aria-hidden', 'true'); n.append(z);
+      if (window.IntersectionObserver) new IntersectionObserver((v) => { e.style.backgroundImage = v[v.length - 1].isIntersecting ? sono : `url(${h.e})`; }, { root: yomu, rootMargin: '0px 0px -45% 0px' }).observe(n);   // 続きまで来たら、横の絵も、その日の受付へ替わる
+    });
     // 前に出た話も、終わりから読める
     const hoka = yomeru().filter((x) => x !== h).reverse();
     if (hoka.length) { const n = mk('nav', 'ybhoka'); n.append(mk('small', '', 'ほかの夜話'), ...hoka.map((o) => { const b = mk('button', '', o.dai); b.type = 'button'; b.addEventListener('click', () => hiraku(o, doko ? doko(o) : 0, kaku, doko)); return b; })); bun.append(n); }
@@ -141,12 +169,21 @@ window.YOBA = (() => {
     P.classList.add('on');
     document.getElementById('lobby').inert = true;
     yomu.focus({ preventScroll: true });
-    const dan = bun.querySelectorAll(':scope > :is(p, hr)'), kono = ima2 = { h, kaku, owari: false };
+    const dan = P.querySelectorAll(DAN), kono = ima2 = { h, kaku, owari: false };
     yomu.scrollTop = kara && dan[kara] ? dan[kara].offsetTop - 14 : 0;
     if (window.IntersectionObserver) { const o = new IntersectionObserver((x) => { if (x[x.length - 1].isIntersecting) { o.disconnect(); kono.owari = true; if (ima2 === kono) oboeru(); } }, { root: yomu, threshold: .9 }); o.observe(dan[dan.length - 1]); }
   }
+  function oku() {   // 話に出た小さな物を、受付の卓に置く。絵だけで、押す物ではない
+    const k = kyou(), a = HANASHI.flatMap((h) => h.ato || []).find((a) => a.mono && k >= a.kara && k <= a.made), e = document.querySelector('#lobby .rbmono'), g = document.querySelector('#lobby .rbart > .rbbg');
+    if (!a || !g) { if (e) e.remove(); return; }
+    if (e) return;
+    const m = mk('span', 'rbmono'); m.style.backgroundImage = MONO[a.mono]; g.after(m);
+  }
   const css = mk('style');
   css.textContent = `
+.rbmono { position: absolute; left: 0; top: 62%; width: 100%; aspect-ratio: 3 / 2; min-height: 103%; transform: translateY(-63%); background: 50% 50% / cover no-repeat; }
+@media (orientation: portrait) { .rbmono { width: 164%; left: -20%; top: 49%; min-height: 0; } }
+#yoba .ybato { margin-top: 34px; } #yoba.mi .ybato { margin-top: 20px; } #yoba .ybato small { display: block; margin-bottom: 8px; color: #e3bd84; } #yoba .ybmono { display: none; height: 150px; margin-top: 18px; border-radius: 6px; background: no-repeat 50% 69% / 1150px auto; } @media (max-width: 559px) { #yoba .ybmono { display: block; } }   /* 横は右の絵が替わる。縦は上の絵に卓が入らないので、ここに置く */
 #yoba { z-index: 32; background: #0f1b26; color: #f3ead8; overflow: hidden; }
 #yoba .ybe { position: absolute; top: 0; right: 0; bottom: 0; width: 34%; background: no-repeat 57% 0 / auto 128%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%); mask-image: linear-gradient(90deg, transparent, #000 45%); }
 #yoba .yb { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; outline: none; }
@@ -164,5 +201,6 @@ window.YOBA = (() => {
 @media (max-width: 559px) { #yoba .ybe { width: 100%; bottom: auto; height: calc(160px + var(--sat)); background-position: 45% 6%; background-size: auto 420px; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); } #yoba .yb { top: calc(160px + var(--sat)); } #yoba.mi .ybe { width: 100%; background-position: 30% 66%; background-size: auto 330px; } #yoba .ybbun, #yoba.mi .ybbun { width: auto; padding-top: 6px; padding-left: calc(20px + var(--sal)); } }
 `;
   document.head.appendChild(css);
-  return { yomeru, hiraku, fuda: () => null };   // fuda＝前の版の app.js が残っていた時に、止まらないように
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) oku(); });   // 開いたまま日をまたいだ時も、戻った時に置く・しまう
+  return { yomeru, hiraku, tsuzuki, oku, fuda: () => null };   // fuda＝前の版の app.js が残っていた時に、止まらないように
 })();

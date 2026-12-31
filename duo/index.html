@@ -34,8 +34,8 @@
 })();
 </script>
 <title>DUO｜月待</title>
-<link rel="icon" href="../icons/favicon-32.png?v=3" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png?v=3">
+<link rel="icon" href="../icons/favicon-32.png?v=4" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png?v=4">
 <meta name="theme-color" content="#0c1a26">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1523,6 +1523,13 @@ html.land.pai body:not(.review) #table.r3ex #bandR #actr:not(:has(> :not(.kan)))
 html.land.pai body:not(.review) #table.r3ex #bandR #actr:has(> .act:not(.kan):nth-child(2) + .kan:last-child) { flex-wrap: nowrap; gap: 5px; --p: calc((100% - var(--rw) * 2.1 - 5px) / 2); } html.land.pai body:not(.review) #table.r3ex #bandR #actr:has(> .act:not(.kan):nth-child(2) + .kan:last-child) > .act { flex: none; width: var(--p); min-width: 0; min-height: 43px; letter-spacing: -.04em; } html.land.pai body:not(.review) #table.r3ex #bandR #actr:has(> .act:not(.kan):nth-child(2) + .kan:last-child) > .kan { flex: 1 1 0; width: auto; padding: 0; white-space: normal; line-height: 1.15; font-size: min(12px, calc(var(--rw) * .42)); letter-spacing: -.03em; }
 html:not(.land) body:not(.review) #actr:not(:has(> .suru)) > .kan { order: -1; } html:not(.land) body:not(.review) #actr:not(:has(> :not(.kan))) { margin-right: 99px; }
 html.land.pai body:not(.review) #table.r3ex #actr:has(> .nagai) > .act { font-size: min(13px, calc(var(--rw) * .43)); }
+/* 低い横の画面（iPhone の Safari で帯とタブの列が出ている時など。高さ 360 まで）：
+   鳴き・リーチの釦が2段になる時、上の段が下家の河に掛からないよう、河の下の空き（牌の幅×4）に収める。手牌は、上の余白を詰めて、下の端が画面から出ないように */
+@media (orientation: landscape) and (max-height: 360px) {
+  html.land.pai body:not(.review) #table:not(.r3ex) > #bandR #actr:is(:has(> :nth-child(3)), :has(> .kan)) > .act { min-height: clamp(29px, calc(var(--rw) * 2 - 5px), 43px); }
+  html.land.pai body:not(.review) #table:not(.r3ex) > #bandR #actr:not(:has(> .suru)):not(:has(> :not(.kan))) > .kan { margin-bottom: min(48px, var(--rw) * 2); }
+  html.land.pai body:not(.review) #hand { padding-top: 4px; }
+}
 body:not(.land):not(.review) #actions { min-height: 54px; }
 html:not(.land) body:not(.review) #actr { gap: 7px; margin-bottom: 1px; } html:not(.land) body:not(.review) #actr > .act { min-height: 49px; min-width: 88px; padding: 0 10px; border-radius: 25px; font-size: 17px; white-space: nowrap; }
 html:not(.land) body.land:not(.review) .aband #actr > .act { min-height: 42px; min-width: calc(var(--rw) * 2.2); padding: 0 12px; font-size: 16px; } html:not(.land) body.land:not(.review) .aband #actr { margin-bottom: 0; }
@@ -1846,18 +1853,20 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
 <script src="duo_model.js?v=duo-5c64b8b69c"></script>
 <script src="half.js?v=duo-5c64b8b69c"></script>
 <script src="../yamaba.js?v=c6ab40315d"></script>
-<script src="../yamaba_zan.js?v=4e3252c9cd"></script>
+<script src="../yamaba_zan.js?v=0a42015b84"></script>
 <script src="zan_gamen.js?v=duo-ed1d35c047"></script>
-<script src="zan.js?v=duo-cbb84ea997"></script>
-<script src="../oto.js?v=0a724b915c"></script>
+<script src="zan.js?v=duo-c17e4656ff"></script>
+<script src="../oto.js?v=5a686e3a86"></script>
 <script src="../annai.js?v=e2fe3b97ba"></script>
 <script src="../enshutsu.js?v=8e58652a72"></script>
 <script src="../hiraku.js?v=852f672056"></script>
 <script src="../agari.js?v=c0cca947a0"></script>
+<script src="../hakobu.js?v=e7d4d627d0"></script>
+<script src="../kubaru.js?v=5db5ed22ca"></script>
 <script src="shirabe.js?v=duo-3940eea6f7"></script>
 <script src="naoshi.js?v=duo-e8c1d1bab7"></script>
 <script src="../tensu.js?v=4be4e18aa4"></script>
-<script src="app.js?v=duo-23cfad2ca3"></script>
+<script src="app.js?v=duo-3506dcca0c"></script>
 <script src="../kawa.js?v=045cc7a434"></script>
 <script src="kaisetsu.js?v=duo-454d8b8a4d"></script>
 </body>

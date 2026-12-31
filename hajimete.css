@@ -1,0 +1,119 @@
+/* 「はじめての卓」（hajimete.js）。枠・紙・釦・板は keiko.css。ここは、目次の段、牌の下に添える字、選ぶ牌、小さな卓だけ */
+.hajimete .hk { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1; }
+.hajimete .hk i { font: 700 13px/1.1 var(--font); font-style: normal; white-space: nowrap; color: #ffe1a4; }
+.hajimete .hk:has(.yo) { width: var(--kw); } .hajimete .hk i.yo { font-size: 11px; line-height: 14px; }
+.hajimete .hte { display: inline-flex; gap: 1px; }
+.hajimete .hte.atama { padding: 0 0 0 10px; border-left: 1px solid #dab57688; }
+
+/* 目次 */
+.hajimete .hdan { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(36px, 54px); align-content: center; gap: 0; margin-top: 2px; }
+.hajimete .hdan button { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; padding: 0 8px; min-height: 36px; text-align: left; border-bottom: 1px solid #b48a5c88; }
+.hajimete .hdan b { font: 700 18px var(--jmin); color: #97391d; } .hajimete .hdan span { font: 700 17px var(--jmin); color: #4e2c1c; } .hajimete .hdan small { font: 700 14px var(--jmin); color: #7a5a42; } .hajimete .hdan .sumi small { color: #1f6055; } .hajimete .hdan .mina small { color: #97391d; }
+.hajimete .hsaki { flex: none; padding-top: 6px; font-size: 13px; line-height: 1.5; color: #5c4332; } .hajimete .hsaki b { margin-right: .8em; color: #713e22; }
+
+/* 見る */
+.hajimete .hmiru { display: grid; gap: 14px; --kw: min(38px, 5cqw, 9.6cqh); } .hajimete .hmiru > div { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 16px; } .hajimete .hmiru b { width: 100%; font: 700 16px/1.3 var(--jmin); color: #ffe1a4; } .hajimete .hmiru small { align-self: center; font-size: 14px; color: #eadcbd; }
+/* 表示牌からドラへの矢印と、表示牌 */
+.hajimete .hte .hya { align-self: center; margin: 0 3px 16px; font: 700 17px/1 var(--font); font-style: normal; color: #ffdb92; }
+.hajimete .hhyou { --kw: min(40px, 5.6cqw, 10.5cqh); display: flex; justify-content: center; align-items: center; gap: 12px; } .hajimete .hhyou b { font: 700 16px var(--jmin); color: #ffe1a4; }
+/* 選ぶ */
+.hajimete .hnarabe { --kw: min(46px, 6.4cqw, 12.5cqh); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } .hajimete .hnarabe button { padding: 6px 5px 4px; border-radius: 4px; }
+.hajimete .hhako { --kw: min(36px, 5.2cqw, 9.6cqh); display: grid; grid-template-columns: repeat(3, auto); justify-content: center; gap: 8px 14px; } .hajimete .hhako button { padding: 7px 10px 5px; border-radius: 4px; box-shadow: 0 0 0 1px #dab57655; }
+.hajimete :is(.hnarabe, .hhako) .on { background: #efbb77; box-shadow: 0 0 0 2px #ffe2aa; } .hajimete .on .hk i { color: #392212; }
+.hajimete .hgumi { --kw: min(33px, 4.1cqw, 9.4cqh); display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 6px 12px; } .hajimete .hkake { width: var(--kw); height: calc(var(--kw) * 4 / 3); display: grid; place-items: center; border: 1px dashed #ffdb92; border-radius: 3px; font: 700 16px var(--jmin); color: #ffdb92; }
+.hajimete .ktoi { text-align: center; font: 700 15px var(--jmin); color: #f6ead0; }
+.hajimete .hmat { font-size: 16px; line-height: 1.55; text-wrap: pretty; } .hajimete .hmat::before { content: "・"; color: #edc48b; } .hajimete .hend { padding: 14px 22px; } .hajimete .hend .kdai { margin-bottom: 4px; }
+.hajimete .furu { animation: furu .32s; } @keyframes furu { 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+
+/* 小さな卓 */
+.hajimete .hkawa { position: relative; } .hajimete .hnuki { position: absolute; right: 6px; bottom: 4px; display: flex; align-items: center; gap: 8px; } .hajimete .hnuki small { color: #ffe1a4; }
+.hajimete .htaku { position: relative; flex: 1; min-height: 0; --kw: min(27px, 3.4cqw, 7.4cqh); display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.hajimete .hkawa { min-width: 0; padding: 4px 6px; border: 1px solid #dab57633; border-radius: 3px; } .hajimete .hkawa small { display: flex; align-items: center; gap: 8px; white-space: nowrap; font: 700 13px/1.6 var(--jmin); color: #d8c8a8; } .hajimete .hkawa.ban { border-color: #ffdb92; background: #ffdb9214; } .hajimete .hkawa.ban small { color: #ffe1a4; }
+.hajimete .hkawa > div { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 2px; } .hajimete .hkawa span { line-height: 0; } .hajimete .hkawa .mae .t { --ring: 0 0 0 2px #ffdb92; }
+.hajimete .hkawa .yoko { width: calc(var(--kw) * 4 / 3); height: var(--kw); display: grid; place-items: center; } .hajimete .hkawa .yoko .t { transform: rotate(90deg); }
+.hajimete .hkawa.bou small::after { content: ""; flex: 0 1 54px; height: 7px; border-radius: 4px; background: radial-gradient(circle at 50% 50%, #c33a28 0 2.4px, transparent 3px), #f6efe0; }
+.hajimete .hkoe { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; opacity: 0; font: 700 min(58px, 15cqh) var(--jmin); letter-spacing: .12em; color: #ffe9bd; text-shadow: 0 0 14px #04101a, 0 0 5px #04101a, 0 3px 3px #04101a; } .hajimete .hkoe.deru { animation: koe 1.5s; } @keyframes koe { 0% { opacity: 0; transform: scale(1.25); } 14%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.hajimete .khand { min-height: calc(var(--kw) * 4 / 3 + 24px); } .hajimete .khand > button { padding-bottom: 2px; } .hajimete .khand > :disabled { opacity: 1; cursor: default; } .hajimete .khand .on .hk i { color: #ffe1a4; } .hajimete .khand .hgumi { --kw: min(46px, 5.1cqw); flex-wrap: nowrap; gap: 14px; }
+.hajimete .khand.wake { --kw: min(46px, 5.1cqw); } .hajimete .khand .kugi { margin-left: 8px; }
+.hajimete .hkotae { animation: matsu 1.3s infinite alternate; } @keyframes matsu { to { filter: brightness(1.2); } }
+
+@container (max-height: 340px) { .hajimete .kami header small { font-size: 12px; } .hajimete .hdan { grid-auto-rows: 36px; gap: 0; align-content: start; margin: 0; } .hajimete .hdan button { min-height: 36px; } .hajimete .kami header { min-height: 30px; } .hajimete .hdan :is(b, span) { font-size: 15px; } .hajimete .hk i { font-size: 12px; } .hajimete .hmat { font-size: 14px; } .hajimete .hmiru { gap: 6px; } .hajimete .kita { gap: 5px; padding: 6px 10px; } .hajimete .hnarabe { gap: 4px; } }
+@container (max-height: 380px) { .hajimete .hsaki { display: none; } }
+/* 横の画面の目次は2列（左が一〜三、右が四〜六）。段が増えたら、行の数だけ替える */
+@container (orientation: landscape) { .hajimete .hdan { grid-template-rows: repeat(3, minmax(44px, 60px)); grid-auto-flow: column; grid-auto-columns: 1fr; column-gap: 18px; } .hajimete .hdan button { grid-template-columns: 26px 1fr auto; min-height: 44px; padding: 0 4px; } }
+@container (max-height: 340px) { .hajimete .hmiru { --kw: min(30px, 5cqw, 9cqh); gap: 4px; } .hajimete .hmiru > div { gap: 2px 12px; } .hajimete .hmiru b { width: auto; font-size: 14px; } .hajimete .hmiru small { order: 1; flex: 1 1 60%; font-size: 13px; } .hajimete .hmiru .hte { order: 2; } .hajimete .hte .hya { margin-bottom: 14px; } }
+@container (max-width: 700px) { .hajimete .kami header small, .hajimete .hdan .mada small { display: none; } .hajimete .kobi b { white-space: nowrap; } }
+@container (orientation: portrait) {
+  .hajimete .hgumi .hte { flex-wrap: wrap; justify-content: center; row-gap: 6px; }
+  .hajimete .hmiru { --kw: min(38px, 8.2cqw); } .hajimete .hnarabe { --kw: min(50px, 11cqw); } .hajimete .hhako { --kw: min(36px, 9.5cqw); grid-template-columns: repeat(2, auto); gap: 12px; } .hajimete .hgumi { --kw: min(36px, 8cqw); }
+  .hajimete .htaku { --kw: min(27px, 6.4cqw); } .hajimete .khand .hgumi { grid-column: 1 / -1; flex-wrap: wrap; --kw: min(40px, 9cqw); } .hajimete .kbtn .kshizu { flex: none; }
+}
+@media (prefers-reduced-motion: reduce) { .hajimete :is(.furu, .hkotae) { animation: none; } .hajimete .hkoe.deru { animation: koe0 1.5s; } } @keyframes koe0 { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@container (orientation: portrait) { .hajimete .kobi { gap: 8px; } .hajimete .kobi .kdan { flex: 0 1 auto; min-width: 0; } .hajimete .kobi .kdan i { width: 14px; } .hajimete .khand.wake { --kw: min(44px, 10cqw); } }
+/* 8枚が1列に入らない幅では、4枚ずつ2列 */
+@container (max-width: 600px) { .hajimete .hnarabe:has(> :nth-child(8):last-child) { display: grid; grid-template-columns: repeat(4, auto); } }
+
+/* ザンの一覧の一番上の入口（初めての人と、途中の人にだけ） */
+#mio .hiriguchi { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; width: 100%; min-height: 48px; margin: 0 0 10px; padding: 4px 14px; border: 1px solid #dab576; border-radius: 2px; text-align: left; color: #eadcbd; background: linear-gradient(100deg, #24505b, #173c48); }
+#mio .hiriguchi b { font: 700 18px/1.35 var(--jmin); color: #ffe1a4; white-space: nowrap; } #mio .hiriguchi > span { font-size: 14px; font-weight: 700; }
+@container (orientation: landscape) { .hajimete .hdan.yon { grid-template-rows: repeat(4, minmax(42px, 54px)); } .hajimete .hdan.yon button { min-height: 42px; } }
+@container (orientation: landscape) and (max-width: 600px) { .hajimete .hdan.yon { column-gap: 10px; } .hajimete .hdan.yon button { grid-template-columns: 20px 1fr auto; padding: 0; } .hajimete .hdan.yon span { font-size: 13px; line-height: 1.3; word-break: keep-all; } }
+/* アガれるか、訳まで選ぶ */
+.hajimete .hnk { display: inline-flex; align-items: flex-start; gap: 6px; } .hajimete .hnk small, .hajimete .hsute small { align-self: center; font: 700 13px/1.3 var(--jmin); color: #ffe1a4; white-space: nowrap; } .hajimete .hat .t { --ring: 0 0 0 2px #ffdb92; }
+.hajimete .hsute { --kw: min(30px, 3.8cqw, 8cqh); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 14px; }
+.hajimete .herabu { grid-area: hand; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .hajimete .herabu button { min-height: 46px; padding: 4px; border-radius: 4px; font: 700 15px/1.25 var(--jmin); color: #ffe9bd; background: #173c48; box-shadow: 0 0 0 1px #dab57699; } .hajimete .herabu .on { color: #392212; background: #efbb77; box-shadow: 0 0 0 2px #ffe2aa; }
+@container (max-width: 700px) { .hajimete .herabu button { font-size: 14px; } } @container (orientation: portrait) { .hajimete .herabu { grid-template-columns: repeat(2, 1fr); } .hajimete .hsute { --kw: min(32px, 7cqw); } }
+/* 台詞は、印の所でだけ行を分ける。さわる所の手牌を1度だけ光らせる。アガった牌の枠 */
+.hajimete .kse p { word-break: keep-all; text-wrap: wrap; overflow-wrap: anywhere; }
+.hajimete .khand.sasu { animation: sasu 1.6s; } @keyframes sasu { 0%, 100% { filter: none; } 30%, 60% { filter: drop-shadow(0 0 9px #ffdb92); } }
+.hajimete .hk.atari .t { --ring: 0 0 0 2px #ffdb92; } .hajimete .hhyou { padding-bottom: 8px; border-bottom: 1px solid #dab57655; }
+@media (prefers-reduced-motion: reduce) { .hajimete .khand.sasu { animation: none; } }
+@container (max-height: 340px) { .hajimete .hsute .hk i { display: none; } .hajimete .hgumi { row-gap: 2px; } .hajimete .herabu button { min-height: 44px; } }
+@container (orientation: landscape) and (max-height: 390px) { .hajimete .hmiru:has(> :nth-child(3)) { --kw: min(30px, 5cqw, 9cqh); gap: 5px; } .hajimete .hmiru:has(> :nth-child(3)) b { width: 5em; } }
+@container (max-width: 600px) { .hajimete .kdai { font-size: 15px; } .hajimete .hhyou { padding-bottom: 2px; } }
+/* 目次の2分け（一から六・七から） */
+.hajimete .kami header:has(.hwake) { min-height: 44px; } .hajimete .hwake { display: flex; align-self: stretch; gap: 4px; } .hajimete .hwake button { min-width: 70px; white-space: nowrap; min-height: 44px; padding: 0 10px; font: 700 15px var(--jmin); color: #7a5a42; } .hajimete .hwake [aria-pressed=true] { color: #97391d; box-shadow: inset 0 -3px #97391d; }
+/* 点を言う：役とおまけの札、点の表 */
+.hajimete .hyaku { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 8px; } .hajimete .hyaku span { display: inline-flex; align-items: baseline; gap: 8px; padding: 3px 10px; border: 1px solid #dab57688; border-radius: 3px; font: 700 16px/1.4 var(--jmin); color: #f6ead0; white-space: nowrap; } .hajimete .hyaku .d { background: #dab5761f; } .hajimete .hyaku b { font: 700 19px/1.2 var(--font); color: #ffe1a4; }
+.hajimete .hten { display: grid; grid-template-columns: auto repeat(6, minmax(0, 1fr)); width: 100%; text-align: center; border: 1px solid #dab57655; } .hajimete .hten > * { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; align-items: baseline; padding: 4px 2px; border-left: 1px solid #dab57633; border-top: 1px solid #dab57633; line-height: 1.25; } .hajimete .hten > b { gap: 0 5px; font: 700 15px/1.25 var(--jmin); color: #ffe1a4; } .hajimete .hten small { font: inherit; font-size: 13px; color: #eadcbd; } .hajimete .hten span { font: 700 15px/1.25 var(--font); color: #fff4dc; } .hajimete .hten i { font-style: normal; white-space: nowrap; } .hajimete .hten .hi { background: #efbb77; color: #392212; } .hajimete .hten .hi small { color: #392212; }
+.hajimete .hdasu { display: flex; justify-content: center; } .hajimete .hdasu .kshizu { min-height: 44px; padding: 0 16px; } .hajimete .hkei { display: flex; justify-content: center; gap: 18px; min-height: 26px; font: 700 18px/1.4 var(--jmin); color: #ffe1a4; white-space: nowrap; }
+@container (max-width: 700px) { .hajimete .hten > b, .hajimete .hten span { font-size: 13px; } .hajimete .hten small { font-size: 12px; } .hajimete .hyaku span { padding: 1px 7px; gap: 5px; font-size: 14px; } .hajimete .hyaku b { font-size: 17px; } .hajimete .hten > * { padding: 3px 0; } .hajimete .hten span { font-size: 12px; letter-spacing: -.02em; } .hajimete .hwake button { min-width: 56px; padding: 0 4px; font-size: 14px; } .hajimete .kami header:has(.hwake) { gap: 4px; } .hajimete .kobi .kdan:has(> :nth-child(9)) { gap: 4px; } .hajimete .kobi .kdan:has(> :nth-child(9)) i { width: 15px; } }
+/* 低い画面で表が2行の時、足し終えたハンの札は畳む */
+@container (max-height: 400px) { .hajimete .hyaku.tatamu { display: none; } }
+@container (max-height: 340px) { .hajimete .kita:has(.hten) { gap: 4px; padding-block: 4px; } .hajimete .kita:has(.hten) .kdai { line-height: 1.25; } .hajimete .kita .hten > * { padding-block: 1px; line-height: 1.2; } .hajimete .hyaku { gap: 4px 6px; } .hajimete .hkei { min-height: 22px; font-size: 16px; gap: 14px; } }
+@container (orientation: portrait) { .hajimete .hten { grid-template: repeat(7, auto) / auto; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } }
+/* 受け渡しと精算：三人の席、リーチの棒、枚数の表 */
+.hajimete .hseki { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; } .hajimete .hseki > div { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 8px; padding: 5px 10px 4px; border: 1px solid #dab57655; border-radius: 3px; } .hajimete .hseki span { font: 700 15px/1.4 var(--jmin); color: #eadcbd; white-space: nowrap; } .hajimete .hseki i { font: 700 15px/1.4 var(--jmin); font-style: normal; color: #eadcbd; white-space: nowrap; } .hajimete .hseki .aga { color: #ffdb92; } .hajimete .hseki .hten0 { font: 700 17px/1.3 var(--font); color: #fff4dc; } .hajimete .hseki small { font: 700 13px/1.4 var(--jmin); color: #d8c8a8; white-space: nowrap; }
+.hajimete .hseki .hv { flex: 1 0 auto; min-width: 50%; text-align: right; font: 700 19px/1.3 var(--font); color: #ffe1a4; white-space: nowrap; } .hajimete .hseki small + .hv { flex: 1 0 auto; } .hajimete .hseki .heri { color: #f0a48a; } .hajimete .hseki .hbo { flex: 0 0 auto; align-self: center; width: 40px; height: 7px; border-radius: 4px; background: radial-gradient(circle at 50% 50%, #c33a28 0 2.4px, transparent 3px), #f6efe0; }
+.hajimete .hmiru b { white-space: nowrap; min-width: 5.3em; } .hajimete .hten.mai { grid-template-columns: auto repeat(7, minmax(0, 1fr)); } .hajimete .hten.mai span { font-size: 16px; }
+@container (max-width: 700px) { .hajimete .hseki { gap: 5px; } .hajimete .hseki > div { padding: 3px 6px; } .hajimete .hseki :is(span, i) { font-size: 13px; } .hajimete .hseki .hten0 { font-size: 15px; } .hajimete .hseki small { font-size: 12px; } .hajimete .hseki .hv { font-size: 16px; } .hajimete .hseki .hbo { width: 30px; } .hajimete .hdan.yon b { font-size: 14px; letter-spacing: -.08em; white-space: nowrap; } .hajimete .hten.mai > b { font-size: 12px; letter-spacing: -.03em; } .hajimete .hten.mai span { font-size: 14px; } }
+@container (orientation: landscape) and (max-width: 600px) { .hajimete .hdan.yon { column-gap: 6px; } .hajimete .hdan.yon button { grid-template-columns: 27px 1fr auto; } .hajimete .hdan.yon button b { font-size: 13px; letter-spacing: -.06em; } .hajimete .hdan.yon small { font-size: 13px; } .hajimete .hdan.yon span { letter-spacing: -.03em; } }
+@container (max-height: 400px) { .hajimete .hseki.mada .hv { display: none; } }
+@container (orientation: portrait) { .hajimete .hten.mai { grid-template: repeat(8, auto) / auto; } }
+/* リーチの後に通った牌の印、オープンした人の手 */
+.hajimete .hkawa .toota { padding-bottom: 2px; box-shadow: inset 0 -2px #ffdb92; } .hajimete .hkawa.bou { border-color: #ffdb92; }
+@container (orientation: landscape) and (min-width: 600.1px) { .hajimete .hdan.yon button { grid-template-columns: 34px 1fr auto; } } .hajimete .hdan.yon span { word-break: keep-all; }
+.hajimete .hten.mai6 { grid-template-columns: auto repeat(8, minmax(0, 1fr)); } @container (orientation: portrait) { .hajimete .hten.mai6 { grid-template: repeat(9, auto) / auto; } }
+.hajimete .hmiru .hte { margin-right: 4px; } @container (max-width: 600px) { .hajimete .kobi .kdan { gap: 3px; } .hajimete .kobi .kdan i { width: 11px; } }
+.hajimete .hhyou.mise { --kw: min(31px, 4cqw, 8.6cqh); flex-wrap: wrap; justify-content: center; }
+.hajimete .hnose { display: inline-block; } .hajimete [hidden] { display: none !important; }
+.hajimete .kobi, .hajimete .kobi .kdan { min-width: 0; } .hajimete .kobi .kdan { flex: 0 1 auto; } .hajimete .kobi .kdan i { flex: 0 1 auto; min-width: 3px; }
+.hajimete .hten.mai6 { grid-template-columns: auto repeat(var(--ue, 8), minmax(0, 1fr)); } @container (orientation: portrait) { .hajimete .hten.mai6 { grid-template: repeat(calc(var(--ue, 8) + 1), auto) / auto; } }
+.hajimete .khand.naga { --kw: min(46px, 5.9cqw); }
+/* 九：アガった手。十：さわれる席と、動く点 */
+.hajimete .htemi { --kw: min(32px, 3.9cqw, 8.6cqh); display: grid; justify-items: center; gap: 6px; } .hajimete .htemi > div { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 4px 12px; } .hajimete .htemi > div + div { --kw: min(25px, 3.1cqw, 6.8cqh); } .hajimete .htemi small { font: 700 13px/1.3 var(--jmin); color: #ffe1a4; } .hajimete .htemi .hnk { display: inline-flex; align-items: center; gap: 5px; }
+@container (max-width: 700px) { .hajimete .htemi { --kw: min(22px, 3.45cqw); } .hajimete .htemi > div { gap: 4px 8px; } } @container (orientation: portrait) { .hajimete .htemi { --kw: min(26px, 4.9cqw); } }
+.hajimete .hseki { position: relative; } .hajimete .hseki.sawaru > div[role] { min-height: 52px; cursor: pointer; border-color: #ffdb92; background: #173c48; box-shadow: 0 0 0 1px #dab57699; } .hajimete .hseki > div.on, .hajimete .hseki.sawaru > div[role].on { background: #6b4d2c; border-color: #ffe2aa; box-shadow: 0 0 0 2px #ffe2aa; }
+.hajimete .hseki > .hugoku { position: absolute; inset: 0; padding: 0; border: 0; display: block; pointer-events: none; z-index: 3; } .hajimete .hugoku .hu1 { position: absolute; transform: translate(-50%, -50%); min-width: 0; padding: 0 8px; border-radius: 3px; text-align: center; } .hajimete .hugoku b.hu1 { color: #392212; background: #efbb77; white-space: nowrap; } .hajimete .hseki .hugoku b.hu1 small { color: #392212; margin-left: 6px; font: 700 13px/1 var(--jmin); } .hajimete .hugoku .hbo.hu1 { padding: 0; margin-top: 20px; }
+/* 図の決まり：手牌は必ず1行、河は6枚で折る。牌の幅は、板の幅（左右の余白を引いた後）から決める */
+.hajimete .kita > .hgumi, .hajimete .htaku { container-type: inline-size; } .hajimete .hgumi { flex-wrap: nowrap; gap: 6px min(12px, 1.1cqw); } .hajimete .hgumi .hte { flex: none; flex-wrap: nowrap; }
+.hajimete .kita > .hgumi { --kw: min(33px, calc((92cqw - 20px) / 14), 9.4cqh); min-height: 54px; } .hajimete .kita > .hgumi:has(.hnk) { --kw: min(33px, calc((90cqw - 84px) / 14), 9.4cqh); } .hajimete .kita > .hgata { --kw: min(33px, calc((92cqw - 32px) / 14), 9.4cqh); min-height: 82px; }
+.hajimete .hgumi .hnk { flex: none; gap: 6px; } .hajimete .hgumi .hnk small { align-self: flex-start; margin-top: 4px; } .hajimete .hsute .hk i { font-size: 11px; letter-spacing: -.07em; }
+@container (max-width: 700px) { .hajimete .kita > .hgumi:has(.hnk) { --kw: min(33px, calc((92cqw - 78px) / 14), 9.4cqh); } .hajimete .hgumi .hnk small { width: 3.1em; white-space: normal; text-wrap: wrap; word-break: break-all; text-align: right; } .hajimete .hgumi .hk .yo { transform: scaleX(.7); margin-inline: -8px; } }
+.hajimete .hmiru:has(.hya) { --kw: min(34px, 4.2cqw, 9cqh); } .hajimete .hmiru:has(.hya) > div { gap: 2px 8px; }
+.hajimete .hgata > span { flex: none; display: grid; gap: 5px; } .hajimete .hgata > span > span { display: flex; gap: min(12px, 1.8cqw); } .hajimete .hgata b { padding-bottom: 2px; border-bottom: 1px solid #dab57688; font: 700 min(16px, 4.1cqw)/1.4 var(--jmin); color: #ffe1a4; text-align: center; white-space: nowrap; }
+.hajimete .kita:has(.htaku) { padding-inline: 6px; } .hajimete .htaku { gap: 3px; } .hajimete .hkawa { --kw: min(27px, calc((33.3cqw - 15px) / 6.34), 7.4cqh); padding: 4px 2px 4px 3px; } .hajimete .hkawa > div { gap: 2px 1px; max-width: calc(var(--kw) * 6.34 + 6px); } .hajimete .hkawa .yoko { grid-template-rows: 100%; }
+@container (min-width: 700.1px) and (max-height: 345px) { .hajimete .hmiru { --kw: 26px; gap: 2px; } .hajimete .hmiru:has(.hya) { --kw: 25px; } }
+@container (orientation: portrait) { .hajimete .khand, .hajimete .khand.wake, .hajimete .khand.naga { display: flex; gap: 1px; --kw: min(56px, calc((100cqw - 32px) / 14)); margin: 0 -10px; padding: 14px 0 12px; } .hajimete .khand .tsumo { margin-left: 5px; } .hajimete .khand.wake { --kw: min(56px, calc((100cqw - 48px) / 14)); } .hajimete .khand.naga { --kw: min(56px, calc((100cqw - 54px) / 16)); } .hajimete .khand.naga:has(> :nth-child(17)) { --kw: min(56px, calc((100cqw - 54px) / 18)); } .hajimete .khand .kugi { margin-left: 4px; } .hajimete .khand .hk .yo { transform: scaleX(.75); margin-inline: -8px; } .hajimete .khand button::before { inset: -18px 0 -16px; } .hajimete .khand .hgumi { flex-wrap: nowrap; gap: 4px; --kw: min(40px, calc((100cqw - 60px) / 14)); } }
+@container (orientation: portrait) and (max-height: 700px) { .hajimete .kita:has(.hten) { gap: 5px; padding-block: 5px; } .hajimete .kita .hten > * { padding-block: 1px; line-height: 1.2; } }
+@container (orientation: portrait) { .hajimete .kita > .hgumi:has(.hnk) { --kw: min(33px, calc((92cqw - 34px) / 11)); flex-wrap: wrap; row-gap: 12px; } .hajimete .hgumi .hnk { flex: 0 0 100%; justify-content: center; } .hajimete .hgumi .hnk small { width: auto; } }

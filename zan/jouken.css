@@ -31,3 +31,27 @@
 .jouken .jsa button { min-height: 44px; font: 700 17px var(--jmin); border-radius: 3px; color: #fbe7c8; background: #06182199; box-shadow: inset 0 0 0 1px #dab57688; } .jouken .jsa .on { color: #392212; background: #efbb77; box-shadow: inset 0 0 0 2px #ffe2aa; }
 .jouken .jhi { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 3px; --kw: 20px; } .jouken .jhi > span { display: inline-flex; align-items: center; gap: 5px; } .jouken .jhi small { font-size: 12px; color: #d8c8a8; } .jouken .jhi b { font-size: 15px; color: #fff3dc; } .jouken .jhi .ne b { color: #ffd970; }
 @container (max-height: 340px) { .jouken .jdan { grid-auto-rows: minmax(44px, 76px); gap: 5px; margin-top: 4px; } .jouken .jmati { gap: 6px; --kw: 19px; } .jouken .jmati > div { gap: 3px; padding: 3px 2px; } .jouken .jmati small { font-size: 11px; } .jouken .jsa { gap: 8px; } .jouken .jsa span { font-size: 13px; } .jouken .jhi { gap: 2px 12px; } }
+
+/* 紙面が狭い時は同じ札の中で題と補足を上下に分ける。 */
+.jouken .kami:has(> .jdan) { container: zan-menu / inline-size; }
+@container zan-menu (width < 273px) {
+  .jouken .jdan button, .jouken[data-era] .jdan button {
+    grid-template-rows: auto auto; min-height: 45px;
+    align-content: center; row-gap: 1px;
+  }
+  .jouken .jdan i { grid-row: 1 / 3; }
+  .jouken .jdan b { grid-area: 1 / 2 / 2 / -1; line-height: 23px; }
+  .jouken .jdan small { grid-area: 2 / 2 / 3 / -1; line-height: 19px; }
+}
+@container (height < 340px) and (width < 565px) and (orientation: landscape) {
+  .jouken:not([data-era]) .kami:has(.jdan) { margin-bottom: -8px; }
+  .jouken:not([data-era]) .kami:has(.jdan) header { min-height: 28px; margin-bottom: 0; }
+  .jouken:not([data-era]) .jdan { gap: 2px; margin-top: 2px; grid-auto-rows: minmax(45px, 76px);
+    align-content: start; overflow: hidden auto; overscroll-behavior: contain; }
+}
+/* 右の決定釦128pxと間隔8pxを確保。5本の線だけを均等に縮める。 */
+@container (orientation: landscape) {
+  .jouken .kobi:not(:has(~ .kbtn .kshizu)) { padding-right: 136px; }
+  .jouken .kobi:not(:has(~ .kbtn .kshizu)) > :is(button, b) { flex: none; }
+  .jouken .kdan { min-width: 0; }
+}
