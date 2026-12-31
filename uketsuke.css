@@ -1,5 +1,5 @@
-/* 受付（ロビー）と「卓を替える」「振り返る」「設定」。寸法は美術見本（912×420・667×375・420×912）に合わせる。
-   受付：部屋の絵の上に、レイ・選んだ卓（.rbza）・夜話（.rbsay）・入口（.rbiri）を、台と壁の空いた所へ字で置く。卓：手を向けるレイと、卓ごとの暖簾 */
+/* 受付・待ち席・「振り返る」・「設定」。寸法は美術見本（912×420・667×375・420×912）に合わせる。
+   受付（.uke）：部屋の絵の上に、レイと、卓ごとの暖簾。待ち席（.machi）：席の絵の上に、選んだ卓（.rbza）と入口（.rbiri） */
 #lobby {
   --uiv: #fff6e8; --serif: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", "Noto Serif JP", serif; --sans: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans CJK JP", sans-serif;
   --weft: repeating-linear-gradient(0deg, #ffe9be05 0 .9px, transparent .94px 2px), repeating-linear-gradient(90deg, #10081206 0 .7px, #fff1d706 .7px 1.25px, transparent 1.35px 2.9px);
@@ -25,8 +25,8 @@
 #lobby .rbrei:active { filter: drop-shadow(6px 5px 9px #09060b4d); }
 .rbrei img { width: 100%; height: 100%; display: block; pointer-events: none; }
 .rbrei canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .rbrei:not(.ugoku) canvas { visibility: hidden; } .rbrei.ugoku img { opacity: 0; }
-.rbza button, .rbiri button, .rbyoba { text-shadow: 0 2px 4px #100804, 0 0 12px #0d0704; }
-/* 選んだ卓：名前と様子の下に「打つ」、隣に「卓を替える」。途中の局がある時は、その上に「新しく打つ」 */
+.rbza button, .rbiri button { text-shadow: 0 2px 4px #100804, 0 0 12px #0d0704; }
+/* 選んだ卓：名前と様子の下に「打つ」、途中の局がある時は、その上に「新しく打つ」 */
 .rbza { position: absolute; z-index: 2; right: 1%; top: 1%; width: 48%; display: grid; grid-template-columns: minmax(0, 58fr) minmax(0, 42fr); align-items: end; }
 #lobby .rbgo { width: calc(100% - 8px); padding: 2px 0 0; display: flex; flex-direction: column; align-items: center; gap: 1.7vh; color: #fff2dc; text-align: center; }
 .rbna { max-width: 100%; margin-right: calc(5% - 7.6px); display: flex; flex-direction: column; align-items: center; gap: 1px; white-space: nowrap; }
@@ -38,29 +38,22 @@
 #lobby .rbkae button { width: 100%; min-width: 44px; height: var(--uchih); min-height: 44px; padding: 0; border-radius: 0; border-block: 1px solid #eec68769; display: flex; align-items: center; justify-content: center; text-align: center; color: #ffe9c9; font: 600 clamp(16px, 1.98vw, 21px)/1.35 var(--serif); letter-spacing: .1em; white-space: nowrap; }
 #lobby .rbkae .rbnew { flex: 1 1 44px; height: auto; border: 0; color: #f3debd; background: linear-gradient(90deg, #0b141c00, #0b141c63, #0b141c00); font-size: clamp(15px, 1.85vw, 19px); letter-spacing: .072em; }
 .rbnew span { width: 96%; display: flex; align-items: center; justify-content: center; gap: 8px; } .rbnew span::before, .rbnew span::after { content: ""; width: 11%; height: 1px; background: linear-gradient(90deg, transparent, #d4b17c9e); } .rbnew span::after { transform: scaleX(-1); }
-/* 入口：習う・振り返る・設定。夜話は、読める話がある時だけ左に並ぶ（yobanashi.js が入れる） */
+/* 入口：習う・振り返る・設定。 */
 .rbiri { position: absolute; z-index: 3; right: 0; bottom: 0; width: 46%; height: var(--navh); display: grid; grid-template-columns: 29% 42% 29%; }
 #lobby .rbiri button { position: relative; min-width: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #fff2dc; white-space: nowrap; }
-.rbiri button + button::before, .rbsay:not(:empty)::after { content: ""; position: absolute; left: 0; top: 26.5%; width: 1px; height: 47%; background: linear-gradient(transparent, #e3ba80aa 33% 67%, transparent); }
+.rbiri button + button::before { content: ""; position: absolute; left: 0; top: 26.5%; width: 1px; height: 47%; background: linear-gradient(transparent, #e3ba80aa 33% 67%, transparent); }
 .rbiri b { font: 600 var(--navf)/1.35 var(--serif); letter-spacing: .1em; } .rbiri:has(> .mio) { grid-template-columns: 37% 40% 23%; } .rbiri .mio b { letter-spacing: .03em; }
 .rbiri small { font: 12px/1.3 var(--sans); letter-spacing: 0; color: #ffda95; }
 .rbiri button:disabled b { color: #d7c6b6; } .rbiri button:disabled small { letter-spacing: .08em; color: #d0bda6; } #lobby .rbiri button:disabled { opacity: 1; }
-.rbsay { position: absolute; z-index: 3; right: 46%; bottom: 0; width: 20%; height: var(--navh); } .rbsay:empty { display: none; } .rbsay:not(:empty)::after { left: auto; right: 0; }
-#lobby .rbyoba { width: 100%; height: 100%; min-height: 44px; padding: 0; text-align: center; color: #f6e4d0; font: 600 var(--navf)/1.35 var(--serif); letter-spacing: .085em; white-space: nowrap; } .rbyoba i { font-style: normal; }
 /* 知らせ（記録・ログイン）の木札。用がある時だけ、1枚。横は選んだ卓の下の右端、縦は手元と卓名の間 */
 .rbshi { position: absolute; z-index: 2; right: 0; top: calc(100% + clamp(12px, 3.8vh, 19px)); width: clamp(204px, 24vw, 232px); }
 #lobby .rbwarn { position: relative; width: 100%; height: clamp(54px, 13.3vh, 60px); padding: 0 8px 0 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 3px; text-align: center; white-space: nowrap; color: #fff0d5; font: 500 clamp(14px, 1.59vw, 16px)/1.46 var(--sans); letter-spacing: .035em; text-shadow: 0 1px 2px #000a; background: linear-gradient(174deg, #432a23, #302024 55%, #20171a); box-shadow: 0 2px 4px #07050444, inset 0 0 0 1px #cda66eb3; }
 #lobby .rbwarn::before { content: ""; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 1.6px; background: var(--fuchi); } #lobby .rbwarn[hidden] { display: none; } .rbwarn .yuku { color: #ffda92; font-weight: 700; letter-spacing: .1em; }
-/* お茶とおしぼり：受付の絵の上に重ねる一枚（app.js の HAIZEN）。横は左から、縦は上の6割。釦は動かさない */
+/* 席の絵：お茶とおしぼり（app.js の HAIZEN）。横は左から、縦は上の6割。釦は動かさない */
 .rbhai { position: absolute; inset: 0; opacity: 0; transition: opacity .7s; background: linear-gradient(100deg, #1b100c, #0b121c 62%); } .hai .rbhai { opacity: 1; }
-.rbhai img { display: block; position: absolute; left: 0; top: 0; width: auto; height: min(100%, 62vw); transform: translateX(-8%); -webkit-mask-image: linear-gradient(90deg, #000 66%, transparent 98%); mask-image: linear-gradient(90deg, #000 66%, transparent 98%); }
+.rbhai img { display: block; position: absolute; left: 0; top: 0; width: auto; height: min(100%, 62vw); -webkit-mask-image: linear-gradient(90deg, #000 66%, transparent 98%); mask-image: linear-gradient(90deg, #000 66%, transparent 98%); }
 .rbhai::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 40%, #070d18b8 60%, #060c18d9), linear-gradient(transparent 68%, #080a10a6); }
 .rbrei > * { transition: opacity .7s; } .hai .rbrei > * { opacity: 0 !important; } #lobby .hai .rbrei { filter: none; }
-/* 話す言葉：絵の下側、手の右の卓の上（下の釦の並びのすぐ上）に、名前と2行で置く。形は、対局中の一言（tensu.css の .bubble.kao）にそろえる。--ex＝絵の高さに対する、手の右の端。--zy＝.rbza の上の空き */
-.rbkoto { --ex: .655; --zx: 51cqw; --zy: 1cqh; --kh: 52px; --fuchi: #beb9ef; position: absolute; z-index: 1; left: calc(var(--ex) * min(100vh, 62vw) + 16px - max(var(--sal), var(--pad)) - var(--zx)); top: calc(100cqh - var(--zy) - var(--navh) - var(--kh) + 9px); height: var(--kh); margin: 0; box-sizing: border-box; padding: 4px 14px 0 13px; border-radius: 4px 12px 12px 4px; background: linear-gradient(115deg, #21394a, #1b3041); box-shadow: inset 2px 0 var(--fuchi), inset 0 0 0 1px #a0bec331, 0 2px 8px #0006; opacity: 0; transition: opacity .7s; text-align: left; white-space: nowrap; color: #f5f2e4; pointer-events: none; } .hai .rbkoto { opacity: 1; }
-.rbkoto.koko { --fuchi: #f1a694; } .rbkoto.mio { --fuchi: #e2c283; }
-.rbkoto b { display: block; font: 600 12px/1.5 var(--serif); letter-spacing: .1em; color: var(--fuchi); } .rbkoto span { font: 600 16px/1.55 var(--serif); letter-spacing: .02em; }
-#lobby .hai .rbyoba { margin-left: 12px; width: calc(100% - 12px); padding-right: 12px; }   /* 絵のおしぼりのそばを触っても開かないように、左だけ狭める（字の場所は同じ） */
 /* 確かめの小窓。選んだ卓と知らせをしまって、同じ所に出す。答えの釦は下の端に決め、「新しく打つ」の場所に来ない。長い文は本文の欄で送る */
 .rbkiku { position: absolute; inset: 0; z-index: 5; } .robi:has(> .rbkiku) .rbza { visibility: hidden; }
 .rbkiku > div { box-sizing: border-box; position: absolute; top: max(5%, var(--sat)); right: max(8.5%, var(--sar)); width: 34.2%; height: max(46%, 188px); padding: 16px 18px 15px; display: grid; grid-template-rows: auto minmax(0, 1fr) 48px; gap: 10px; text-align: left; color: #fff0d7; border-radius: 5px; background: repeating-linear-gradient(0deg, transparent 0 1px, #ffe7b106 1px 1.6px, transparent 1.6px 3px), linear-gradient(173deg, #1a2735, #101a26 55%, #0c1520); box-shadow: 0 2px 4px #0003, inset 0 0 0 1.2px #cda66ec7, inset 0 0 0 3.5px #131e2b, inset 0 0 0 4.5px #b0865273, inset 0 0 0 7.5px #131e2b, inset 0 0 0 8.5px #dbb77b33; }
@@ -69,16 +62,11 @@
 .rbkiku .row { display: grid; grid-template-columns: .82fr 1.18fr; gap: 10px; }
 #lobby .rbkiku button { min-width: 44px; min-height: 44px; padding: 0; border-radius: 3px; text-align: center; white-space: nowrap; color: #fff1db; font: 600 16px/1.35 var(--serif); letter-spacing: .025em; background: linear-gradient(172deg, #553627, #37221c 55%, #261613); box-shadow: inset 0 0 0 1.2px #cda66ec7, inset 0 0 0 3.5px #37221c, inset 0 0 0 4.5px #b0865273; }
 #lobby .rbkiku .yaru { background: linear-gradient(172deg, #693836, #512927 55%, #3b1c1b); box-shadow: inset 0 0 0 1.2px #d9a77cc7, inset 0 0 0 3.5px #512927, inset 0 0 0 4.5px #c78e6a73; }
-/* 卓を替える */
-.tkbg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 46% 53%; }
-.taku .rbart::after { background: linear-gradient(0deg, #050d19e6, transparent 50%), linear-gradient(90deg, #05091118 24%, #08142169 40%, #071522d6 90%); }
-.tkrei { position: absolute; left: 15.1%; top: 8%; height: 99%; transform: translateX(-50%); pointer-events: none; -webkit-mask-image: linear-gradient(#000 0 71%, transparent 98%); mask-image: linear-gradient(#000 0 71%, transparent 98%); }
+/* 卓ごとの暖簾 */
 .tkmen { position: absolute; left: 33.9%; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; }
 .tkkami { flex: none; display: flex; align-items: center; gap: 18px; height: 52px; }
 .tkkami h1 { margin: 0; color: #fff1d7; font: 700 clamp(22px, 2.95vw, 30px)/1.2 var(--serif); letter-spacing: .13em; text-shadow: 0 2px 4px #0008; white-space: nowrap; }
 .tkkami i { flex: 1; height: 1px; background: linear-gradient(90deg, #e2b6808f, #d4ac751c); }
-#lobby .tkmodo { position: relative; flex: none; min-width: 112px; height: 46px; padding: 0; text-align: center; color: #f7e3bc; font: 600 15px var(--serif); letter-spacing: .08em; text-shadow: 0 2px 3px #030712; background: linear-gradient(90deg, transparent, #9c6d3d1a 30% 70%, transparent); }
-.tkmodo::before, .tkmodo::after { content: ""; position: absolute; top: 3px; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, #daba827d 27% 73%, transparent); } .tkmodo::after { top: auto; bottom: 3px; }
 .tkrow { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(6px, .86vw, 11px); align-items: center; padding-bottom: 1%; }
 #lobby .tkno { --tint: #ead4ff; --dye: #513c61; --base: #281e35; --cloth: #302238; position: relative; width: 100%; padding: 0; display: flex; flex-direction: column; align-items: center; isolation: isolate; color: #fff8ec; text-align: center; filter: drop-shadow(0 8px 9px #02010777); }
 #lobby .tkno.duo { --tint: #b2e2cf; --dye: #294a49; --base: #14282d; --cloth: #1c3738; } #lobby .tkno.zan { --tint: #f1c39e; --dye: #60382f; --base: #321e21; --cloth: #47292b; }
@@ -100,14 +88,14 @@
 @media (min-width: 912px) and (max-height: 450px) { .rboki { --pad: 69px; } }
 @media (min-width: 980px) and (max-height: 450px) and (orientation: landscape) { .tkrow { width: min(100%, 151vh); align-self: center; } .tknu { padding: 30% 0 9%; } .tknu small { margin-top: 8px; padding-top: 7px; } }
 @media (orientation: landscape) and (max-width: 825px) {
-  .rboki { --top: max(9px, var(--sat)); } .rbhai img { transform: translateX(-16.5%); } .rbiri:has(> .mio) { grid-template-columns: 36% 41% 23%; }
-  .rbza { width: 52%; top: 4%; } .rbkoto { --ex: .4725; --zx: 47cqw; --zy: 4cqh; --kh: 47px; left: calc(var(--ex) * min(100vh, 62vw) + 24px - max(var(--sal), var(--pad)) - var(--zx)); top: calc(100cqh - var(--zy) - var(--navh) - var(--kh) - 2px); } .rbkoto { padding-top: 3px; } .rbkoto span { font-size: 15px; } .rbkae { padding-top: 0; gap: 10px; }
+  .rboki { --top: max(9px, var(--sat)); } .rbhai img { transform: translateX(-8.2%); } .rbiri:has(> .mio) { grid-template-columns: 36% 41% 23%; }
+  .rbza { width: 52%; top: 4%; } .rbkae { padding-top: 0; gap: 10px; }
   .rbna b { letter-spacing: .05em; } .rbna span { letter-spacing: .02em; } .rbbar { font-size: 17px; letter-spacing: .025em; } #lobby .rbkae button { font-size: 16px; letter-spacing: .04em; } .rbiri b { letter-spacing: .04em; } .rbiri small { font-size: 11px; }
   .rbkiku > div { top: max(4%, var(--sat)); right: max(3.45%, var(--sar)); width: 39.5%; min-width: 254px; height: max(49.5%, 174px); padding: 14px; grid-template-rows: auto minmax(0, 1fr) 46px; gap: 8px; } .rbkiku b { font-size: 17px; } .rbkiku p { font-size: 13px; } #lobby .rbkiku button { font-size: 14px; }
-  .tkrei { height: 93%; top: 10%; left: 15.5%; } .tkmen { left: 34.8%; } .tkkami { height: 48px; gap: 13px; } #lobby .tkmodo { min-width: 105px; }
+  .tkmen { left: 34.8%; } .tkkami { height: 48px; gap: 13px; } 
   .tknu { padding: 34% 0 14%; } .tknu b { font-size: clamp(15px, 2.42vw, 19px); } .tknu small { font-size: 13px; letter-spacing: .02em; } .tknu span.naga { font-size: 11px; }
 }
-@media (orientation: landscape) and (max-width: 610px) { .rbna b { font-size: 18px; letter-spacing: .02em; } .rbna.naga span { font-size: 11px; letter-spacing: -.02em; } .rbbar { font-size: 16px; letter-spacing: 0; } #lobby .rbkae button { font-size: 15px; letter-spacing: 0; } #lobby .rbyoba { font-size: 15px; letter-spacing: 0; } .rbiri .mio b { font-size: 15px; letter-spacing: 0; } .rbiri:has(> .mio) { grid-template-columns: 35% 43% 22%; } .rbiri small { font-size: 10px; letter-spacing: -.02em; } }
+@media (orientation: landscape) and (max-width: 610px) { .rbna b { font-size: 18px; letter-spacing: .02em; } .rbna.naga span { font-size: 11px; letter-spacing: -.02em; } .rbbar { font-size: 16px; letter-spacing: 0; } #lobby .rbkae button { font-size: 15px; letter-spacing: 0; } .rbiri .mio b { font-size: 15px; letter-spacing: 0; } .rbiri:has(> .mio) { grid-template-columns: 35% 43% 22%; } .rbiri small { font-size: 10px; letter-spacing: -.02em; } }
 @media (orientation: landscape) and (min-aspect-ratio: 16/10) { #lobby[data-kazari="shogatsu"] .rbkaz { margin: 8.6vw 0 0 -1.6vw; } }
 @media (orientation: landscape) and (max-width: 825px) { #lobby[data-kazari="shogatsu"] .rbkaz { margin: 3.4vw 0 0 -3.2vw; } }
 @media (orientation: landscape) and (max-height: 360px) { .tknu { padding: 28% 0 10%; } .tknu small { margin-top: 5px; padding-top: 5px; } }
@@ -123,13 +111,10 @@
   #lobby .rbrei { left: 27%; top: 1%; bottom: auto; height: min(61cqh, 131vw); -webkit-mask-image: linear-gradient(#000 0 90%, transparent); mask-image: linear-gradient(#000 0 90%, transparent); }
   .rbza { left: 0; right: 0; width: 100%; top: auto; bottom: 17%; } #lobby .rbgo { padding-top: 3px; gap: 12px; } .rbna { gap: 4px; } .rbna b { font-size: clamp(20px, 5.8vw, 26px); } .rbna span { font-size: 15px; letter-spacing: .04em; } .rbna.naga span { font-size: 13px; } .rbbar { width: 91.5%; font-size: clamp(16px, 5vw, 23px); } .rbkae { gap: 10px; } #lobby .rbkae button { font-size: 18px; } #lobby .rbkae .rbnew { flex: none; height: clamp(46px, 6.1vh, 56px); font-size: clamp(15px, 4.15vw, 19px); }
   .rbiri { width: 100%; height: 9%; min-height: 56px; bottom: 1%; border-top: 1px solid #dfb88159; }
-  .rbsay { right: 1%; top: 8%; bottom: auto; width: 52px; height: 166px; } .rbsay:not(:empty)::after { left: 1px; right: auto; top: 0; height: 100%; background: linear-gradient(transparent, #dfb884cc 25% 75%, transparent); } #lobby .rbyoba { display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 19px; letter-spacing: 0; }
-  .rbhai { background: #0b111a; } .rbhai img { width: 100%; height: 59%; object-fit: cover; object-position: 25% 50%; transform: none; -webkit-mask-image: linear-gradient(#000 84%, transparent); mask-image: linear-gradient(#000 84%, transparent); } .rbhai::after { background: linear-gradient(transparent 48%, #0b111a 60%); }
-  .rbkoto { top: auto; left: 4px; bottom: calc(100% + 12px); height: auto; padding: 4px 14px 5px 13px; display: flex; align-items: baseline; gap: 12px; } .rbshi:has(> button:not([hidden])) ~ .rbkoto { display: none; } #lobby .hai .rbyoba { margin: 0; width: 100%; padding: 0; background: linear-gradient(90deg, transparent, #0a101aa8 25% 75%, transparent); }
+  .rbhai { background: #0b111a; } .rbhai img { width: 100%; height: 59%; object-fit: cover; object-position: 17% 50%; transform: none; -webkit-mask-image: linear-gradient(#000 84%, transparent); mask-image: linear-gradient(#000 84%, transparent); } .rbhai::after { background: linear-gradient(transparent 48%, #0b111a 60%); }
   .rbshi { top: auto; right: 50%; transform: translateX(50%); bottom: calc(100% + 5px); width: clamp(228px, 62vw, 255px); } #lobby .rbwarn { height: 52px; font-size: 15px; }
   .rbkiku > div { inset: auto 5.5% 13% auto; width: 89%; height: clamp(190px, 24.7vh, 234px); padding: 20px; grid-template-rows: auto minmax(0, 1fr) 50px; } .rbkiku p { font-size: 15px; }
-  .tkbg { height: 63%; object-position: 38% 60%; } .taku .rbart { background: #091522; } .taku .rbart::after { background: linear-gradient(0deg, #091522 0%, #091522 44%, #091522bc 49%, transparent 65%); }
-  .tkrei { left: 45%; top: 0; height: calc((47% - 11px) * 1.1); } .tkmen { left: 0; top: auto; height: clamp(376px, 53cqh, 510px); justify-content: center; gap: clamp(15px, 3vh, 33px); padding-bottom: 2vh; box-sizing: border-box; } .tkkami { gap: 12px; } .tkkami h1 { font-size: 24px; } #lobby .tkmodo { min-width: 108px; }
+  .tkmen { left: 0; top: auto; height: clamp(376px, 53cqh, 510px); justify-content: center; gap: clamp(15px, 3vh, 33px); padding-bottom: 2vh; box-sizing: border-box; } .tkkami { gap: 12px; } .tkkami h1 { font-size: 24px; } 
   .tkrow { flex: 0 0 auto; gap: 5px; } .tknu { padding: 37% 0 20%; } .tknu b { font-size: clamp(14px, 3.9vw, 20px); letter-spacing: .025em; } .tknu span { margin-top: 9px; font-size: clamp(13px, 3.5vw, 16px); } .tknu span.naga { font-size: 11px; line-height: calc(1.5 * clamp(13px, 3.5vw, 16px)); letter-spacing: -.02em; } .tknu small { width: 86%; margin-top: 19px; padding-top: 12px; font-size: clamp(12px, 3.2vw, 16px); letter-spacing: .015em; }
 }
 @media (orientation: portrait) and (max-height: 790px) {
@@ -139,6 +124,71 @@
 }
 @media (orientation: portrait) and (min-height: 781px) { .tkmen { justify-content: flex-start; padding-top: clamp(20px, 4.25vh, 45px); gap: clamp(20px, 4vh, 40px); } .tknu { padding: 39% 0 25%; } .tknu small { margin-top: clamp(19px, 3.8vh, 35px); padding-top: 15px; } }
 @media (orientation: portrait) and (min-width: 530px) { .tkmen { justify-content: center; padding-top: 0; gap: min(2vh, 18px); } .tkrow { width: min(100%, 64vh, 620px); align-self: center; } .tknu { padding: 32% 0 16%; } .tknu small { margin-top: 13px; padding-top: 10px; } }
+/* ---- 受付：選ぶのは卓だけ。暖簾を押すと、そのまま打つ ---- */
+.uke .rbart::after { background: linear-gradient(90deg, #0c101733, transparent 26% 36%, #060a13a6 52%, #060c18d9), linear-gradient(transparent 70%, #10080657); }
+#lobby .uke .rbrei { left: 14.5%; }
+.uke .tkmen { left: 33.5%; } .uke .tkrow { padding-bottom: 0; } .uke .tkkami { height: 40px; } .uke .tkkami h1 { font-size: clamp(20px, 2.5vw, 26px); }
+.uke .tknu { padding: 28% 0 6%; } .uke .tknu small { margin-top: 5px; padding: 6px 0 2px; min-height: 26px; font-size: clamp(12px, 1.4vw, 15px); }
+.uke .tkno:active { transform: translateY(2px); }
+.ukashi { flex: none; height: 56px; display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; border-top: 1px solid #e2b68055; }
+#lobby .ukashi button { align-self: stretch; min-height: 48px; padding: 0 14px; font: 600 clamp(17px, 2vw, 21px)/1.3 var(--serif); letter-spacing: .1em; color: #fff2dc; text-align: left; white-space: nowrap; text-shadow: 0 2px 4px #100804; }
+.ukashi b { font-weight: inherit; } .ukashi b, .ukashi small { display: block; } .ukashi small { font: 500 13px/1.3 var(--sans); letter-spacing: .02em; color: #ffda95; } #lobby .ukashi .miohe { border-left: 1px solid #e3ba8066; } #lobby .ukashi .set { border-left: 1px solid #e3ba8066; text-align: center; }
+/* ---- 待ち席：レイがお茶を運んだ席の絵のまま。上の札で卓を替える ---- */
+.machi .rbart { background: linear-gradient(100deg, #1b100c, #0b121c 62%); } .machi .rbbg { visibility: hidden; }
+#lobby .machi .rbrei { left: 7%; top: 56px; bottom: 22%; width: 34%; height: auto; aspect-ratio: auto; transform: none; filter: none; }
+.machi .rbza { top: 0; } .rbtaku { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: clamp(6px, 2.4vh, 12px); }
+#lobby .rbtaku button { min-height: 44px; padding: 0 4px; display: flex; align-items: center; justify-content: center; gap: 6px; font: 600 clamp(13px, 1.6vw, 16px)/1.2 var(--serif); white-space: nowrap; color: #d9c8ae; border-bottom: 1px solid #e2b68044; } #lobby .rbtaku button:disabled { opacity: .45; }
+.rbtaku img { width: 24px; height: 24px; opacity: .7; } #lobby .rbtaku [aria-pressed="true"] { color: #ffe9b8; border-bottom: 2px solid #e8c789; } .rbtaku [aria-pressed="true"] img { opacity: 1; }
+.machi .rbiri, .machi .rbiri:has(> .mio) { grid-template-columns: 72% 28%; } .machi .rbiri .mio b { letter-spacing: .03em; }
+/* ---- レイの一言：枠を付けず、絵の暗い所に字を直に置く。名前は小さく上、言葉は明朝で下。字のまわりだけを暗くする ---- */
+#lobby .rbkoto { position: absolute; z-index: 3; margin: 0; padding: 4px 6px 6px 0; isolation: isolate; text-align: left; white-space: nowrap; pointer-events: none; transition: opacity .45s; } #lobby .rbkoto.kie { opacity: 0; }
+.rbkoto::before, .rbhanashi::before { content: ""; position: absolute; z-index: -1; inset: -22px -46px -20px -40px; background: radial-gradient(closest-side, #070a10b8, #070a108f 55%, transparent); pointer-events: none; }
+.rbkoto b { display: block; font: 500 13px/1.6 var(--serif); letter-spacing: .16em; color: #d9b893; text-shadow: 0 1px 3px #05070c, 0 0 8px #05070c; }
+.rbkoto span { display: block; font: 600 clamp(18px, 2.1vw, 20px)/1.55 var(--serif); letter-spacing: .04em; color: #fff4e2; word-break: keep-all; text-shadow: 0 1px 2px #05070c, 0 2px 8px #05070c, 0 0 14px #05070c; }
+#lobby button.rbkoto { pointer-events: auto; } .rbkoto em { display: inline-block; margin-top: 3px; padding: 5px 2px 4px 0; font: 600 16px/1.5 var(--serif); letter-spacing: .04em; color: #ffd98e; border-bottom: 1px solid #ffd98e8c; text-shadow: 0 1px 3px #05070c, 0 0 10px #05070c; } .rbkoto em::after { content: " ›"; }
+.uke .rbkoto { left: 2.5%; bottom: 3%; } .uke .rbkoto::before { inset: -26px -40px -30px -50px; background: radial-gradient(closest-side, #070a10e6, #070a10c7 60%, transparent); }
+.machi .rbkoto { left: calc(.797 * min(100vh, 62vw) + 16px - max(var(--sal), var(--pad))); bottom: calc(var(--navh) + 4px); }
+/* レイを押した時：読める話と、紹介 */
+.rbhanashi { position: absolute; z-index: 5; isolation: isolate; left: calc(.797 * min(100vh, 62vw) + 16px); bottom: calc(max(var(--sab), 12px) + 74px); min-width: 230px; --ue: calc(100vh - max(var(--sab), 12px) - 74px); }
+.rbnaga { max-height: min(154px, calc(var(--ue) - 82px)); overflow: hidden auto; overscroll-behavior: contain; } .rbnaga.okuru { -webkit-mask: linear-gradient(#000 calc(100% - 22px), #0003); mask: linear-gradient(#000 calc(100% - 22px), #0003); padding-bottom: 14px; }
+.rbhanashi small { display: block; font: 600 13px/1.5 var(--serif); letter-spacing: .08em; color: #d9b893; } #lobby .rbhanashi button { display: block; width: 100%; min-height: 44px; padding: 0; text-align: left; font: 600 16px var(--serif); letter-spacing: .03em; color: #fff2dc; border-top: 1px solid #ffd98e3d; text-shadow: 0 1px 3px #05070c, 0 0 10px #05070c; } #lobby .rbhanashi .shin { color: #ffdc9a; } #lobby .rbhanashi .hito { color: #d5cbb8; font-weight: 500; } .robi:has(> .rbhanashi) .rbkoto { opacity: 0; pointer-events: none; }
+@media (orientation: landscape) { .uke .rbhi { display: none; } }
+@media (orientation: landscape) and (max-width: 825px) {
+  .machi .rbza { width: 54%; } .uke .tkmen { left: 34%; } .uke .tkkami { height: 34px; } .uke .tknu { padding: 27% 0 5%; } .uke .tknu small { margin-top: 2px; } .ukashi { height: 48px; } .ukashi small { font-size: 12px; } #lobby .ukashi button { padding: 0 10px; letter-spacing: .06em; }
+  .rbkoto span { font-size: 17px; } .machi .rbkoto { left: calc(.61 * min(100vh, 62vw) + 18px - max(var(--sal), var(--pad))); } .machi button.rbkoto { max-width: calc(100% - .61 * min(100vh, 62vw)); } .machi button.rbkoto span { white-space: normal; } .rbhanashi { left: calc(.61 * min(100vh, 62vw) + 18px); }
+}
+@media (orientation: portrait) {
+  .uke .rbart::after { background: linear-gradient(transparent 38%, #0b0b12b0 52%, #0b111af0 66%); }
+  #lobby .uke .rbrei { left: 27%; height: min(50cqh, 112vw); -webkit-mask-image: linear-gradient(#000 74%, transparent 97%); mask-image: linear-gradient(#000 74%, transparent 97%); }
+  .uke .tkmen { left: 0; height: auto; top: 49%; bottom: 0; padding: 0; justify-content: space-between; gap: 8px; } .uke .tkkami { height: 40px; } .uke .tkkami h1 { font-size: 23px; } .uke .tkrow { flex: 1; } .uke .tknu { padding: 37% 0 14%; } .uke .tknu small { margin-top: 12px; width: 92%; font-size: clamp(12px, 3.2vw, 14px); letter-spacing: 0; } .ukashi { height: 64px; }
+  #lobby .uke .rbkoto { left: auto; right: 5%; bottom: auto; top: 26%; width: min-content; white-space: normal; } .uke .rbkoto span { min-width: 5.2em; }
+  .machi .rbart { background: #0b111a; } #lobby .machi .rbrei { width: 82%; bottom: 52%; -webkit-mask-image: none; mask-image: none; } .machi .rbza { top: auto; bottom: 13%; } .rbtaku { margin-bottom: 8px; } #lobby .rbtaku button { font-size: 15px; } .machi .rbiri { height: 9%; }
+  .machi .rbkoto { left: 6px; bottom: calc(13% + 150px); } .machi .rbkoto span { white-space: normal; } .rbhanashi { left: 22px; bottom: 40%; --ue: calc(60vh - 56px); }
+}
+@media (orientation: portrait) and (max-height: 720px) { .uke .tkmen { top: 45%; gap: 2px; } .uke .tknu { padding: 34% 0 8%; } .uke .tknu small { margin-top: 5px; } .ukashi { height: 54px; } .machi .rbza { bottom: 11.5%; } .machi .rbkoto { bottom: calc(11.5% + 138px); } }
+@media (prefers-reduced-motion: reduce) { #lobby .rbkoto { transition: none; } }
+/* 年末年始の飾り：横の画面では、レイと暖簾の間の壁に掛ける */
+@media (orientation: landscape) { #lobby[data-kazari] .uke .rbkaz { margin: 0; left: -13.6%; } #lobby[data-kazari="shogatsu"] .uke .rbkaz { left: -13%; transform-origin: 46.5% 17.7%; transform: translateY(-57%) scale(.6); } }
+@media (orientation: landscape) and (max-width: 825px) { #lobby[data-kazari] .uke .rbkaz { left: -15.6%; } #lobby[data-kazari="shogatsu"] .uke .rbkaz { left: -15.4%; transform: translateY(-62%) scale(.55); } }
+/* 知らせの木札が出ている間は、レイの一言をその上へ */
+@media (orientation: portrait) { #lobby .machi:has(.rbwarn:not([hidden])) .rbkoto, #lobby .robi.machi:has(.rbwarn:not([hidden])) > .rbkoto { margin-bottom: 58px; } .robi.machi:has(.rbwarn:not([hidden])) .rbhanashi { bottom: 44%; --ue: calc(56vh - 56px); } }
+/* 横の狭い画面：木札を上へ詰め、一言は2行に折って離す。受付の長い一言も折る */
+@media (orientation: landscape) { #lobby .uke .rbkoto { white-space: normal; max-width: 226px; } }
+@media (orientation: landscape) and (max-width: 825px) { .machi .rbshi { top: calc(100% + 4px); } #lobby .machi .rbkoto { padding: 0 6px 1px 0; } .machi .rbkoto b { line-height: 1.35; } .machi .rbkoto em { margin-top: 0; } #lobby .machi button.rbkoto { max-width: 300px; } #lobby .uke .rbkoto { max-width: 190px; } }
+/* ---- ミオの席：窓の部屋（振り返ると同じ絵）。上に卓の札、まん中に「習う」「振り返る」 ---- */
+.mioseki .funav { grid-template-rows: auto 1fr 1fr auto; gap: clamp(6px, 2vh, 12px); } .mioseki .rbtaku { margin: 0; }
+#lobby :is(.msnarau, .msfuri) { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; padding: 0 18px; text-align: left; color: #fff2dc; background: linear-gradient(90deg, #2c3f5c8c, #1a28407a 70%, transparent); border-left: 2px solid #d6a360; }
+.mioseki .funav > button b { font: 700 clamp(23px, 3vw, 32px)/1.25 var(--serif); letter-spacing: .16em; text-shadow: 0 1px 3px #03121c; } .mioseki .funav > button small { font: 500 14px/1.4 var(--sans); color: #d9cdb8; } .mioseki .funav > .aru small { color: #ffda95; }
+#lobby .mioseki .funav > button:active { background-color: #ffdeaa26; } #lobby .mioseki .funav > button:disabled { opacity: .55; }
+.mioseki .ukashi { grid-template-columns: 1fr auto; }
+.miko { left: max(68px, var(--sal)); bottom: 5%; }
+@media (orientation: landscape) and (max-width: 825px) { .miko { left: 26px; } .mioseki .funav > button b { font-size: 21px; } .mioseki .funav > button small { font-size: 13px; } }
+@media (orientation: portrait) { .miko { left: 7%; bottom: auto; top: calc(var(--cut) - 74px); } .mioseki .funav { top: calc(var(--cut) + 1%) !important; bottom: max(1%, var(--sab)) !important; } }
+@media (orientation: portrait) { #lobby[data-kazari] .uke .rbkaz { translate: 0 -11vh; } }
+/* ほかの席の絵が出ている時は、お茶の一言を出さない（話しかけるのは出す） */
+#lobby .machi.bm p.rbkoto, #lobby .robi.machi.bm > p.rbkoto { opacity: 0; }
+/* 一番小さい横画面では、記録の札とレイの話しかけが両方は入らない。話しかけている間だけ、札を引く（話が終わるか、席を替えると戻る） */
+@media (orientation: landscape) and (max-height: 340px) { #lobby .machi:has(.yobu) .rbwarn, #lobby .robi.machi:has(.yobu) .rbwarn { visibility: hidden; } }
 /* 振り返る：ミオの部屋と、3つの入口の暖簾（右から、成績・一打の解析・局を見直す）。記録の無い卓は、卓の札から記録のある卓へ替える */
 .fuheya { --cut: 56%; position: absolute; inset: 0; overflow: hidden; background: #09151f; color: #fff3dc; }
 .fuheya > .fumado { position: absolute; left: 0; top: 0; width: 91%; height: 100%; object-fit: cover; object-position: 50% 0; }

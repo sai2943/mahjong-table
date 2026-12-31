@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.489';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.499';      // アプリの版。直して公開するたびに 0.01 上げる
 // 公開の直後、端末に前の版の入口（index.html）が残っていると、アガった後の帯と「習う」が開かず、設定の「決まり」に釦が出ない。1つの版につき1度だけ、入口を取り直して開き直す
 if (!window.OBI || !document.getElementById('miohon') || !document.getElementById('miofuda') || !document.getElementById('pol1sg')) {
   const IRINAOSHI = 'tsuki.irinaoshi';
@@ -1049,7 +1049,7 @@ function recordHand() {
   for (let i = 0; i < 3; i++) G.totals[i] += S.delta[i];
   G.dealer = S.nextDealer; G.honba = S.nextHonba; G.kyotaku = S.kyAfter;
   if (G.chunk.length >= 20) { G.chunk = []; G.chunkNo++; }
-  G.chunk.push(rec); utiOwa = true;
+  G.chunk.push(rec); utiOwa = 'go5';
   ARCH.hands = ARCH.hands.filter((h) => !(h.sid === G.sid && recKey(h) === recKey(rec)));   // 控えだけ書けた所で閉じられた局を、開き直して記録し直す時に、2つにしない
   ARCH.hands.push(Object.assign({ sid: G.sid, c: G.chunkNo }, rec));
   ARCH.dirty[chunkKey(G.sid, G.chunkNo)] = 1;
@@ -3005,16 +3005,16 @@ function showLast() {
   box.append(L);
   if (G.kyotaku > 0) box.append(el('p', 'small', `場に残った供託 ${G.kyotaku}枚は、だれの枚数にも入っていません。`));
   const row = el('div', 'lastr');
-  row.append(btn('まだ打つ', 'pass big', (e) => { lastSet(null); nextHand(e); }), btn('受付へ', 'primary big', lastOut));
+  row.append(btn('まだ打つ', 'pass big', (e) => { lastSet(null); nextHand(e); }), btn('待ち席へ', 'primary big', lastOut));
   box.append(row);
   body.replaceChildren(box); $('sheetfoot').replaceChildren();
   sh.classList.remove('one', 'two', 'w3', 'multi', 'pay', 'withart'); sh.classList.add('res', 'owari', 'on'); sh.scrollTop = 0;
   sheetMamoru();
 }
-// 卓を立つ：新しい対局の1局めを配ってから、ロビーを見せる（「この卓で打つ」から始まる）
+// 卓を立つ：新しい対局の1局めを配ってから、待ち席を見せる（「この卓で打つ」から始まる）
 function lastOut() {
   newTaku();
-  pageTo(openLobby);
+  pageTo(() => robiHe('machi'));
   startHand(false);
   drawLobby(); haiKimeru();
 }
@@ -3423,7 +3423,7 @@ function openMenu() {
 }
 function setup() {
   relayout();
-  $('menubtn').addEventListener('click', () => { if (playing || ending) { flash('演出が終わってから開いてください'); return; } openLobby(); });   // 1.05：対局中のボタンは「ロビー」（機能はロビーに集める）
+  $('menubtn').addEventListener('click', () => { if (playing || ending) { flash('演出が終わってから開いてください'); return; } robiHe('machi'); });   // 1.05：対局中のボタンは「ロビー」（機能はロビーに集める）
   ['lobby', 'mio', 'menu', 'jugyou'].forEach((id) => { if ($(id)) $(id).addEventListener('click', pageGuard, true); });
   $('tolobby').addEventListener('click', () => pageTo($('menu').dataset.kara === 'furi' ? () => furiTo('noren') : openLobby));
   menuSetup();
@@ -5378,10 +5378,10 @@ function phr(text) {
   String(text).split('|').forEach((w) => { if (w) f.appendChild(el('span', 'phr', w)); });
   return f;
 }
-// ---- 受付（ロビー）：選んだ卓（打つ・卓を替える）と、入口（習う・振り返る・設定）。卓は「卓を替える」の暖簾から選ぶ。形は uketsuke.css ----
+// ---- 受付（レイ）：卓を選んで打つ。待ち席（常連）：同じ卓でもう一度打つのと、レイの話。ミオの席：習う・振り返る。場所は、押した時だけ替わる。どこからでも、残りの2つへ1回で行ける。形は uketsuke.css ----
 //   卓を足す時は TAKU に1つと、暖簾の絵 noren_<id>.svg を足す（書き出しの一覧 build_site.sh にも）。tag＝暖簾に添える一言、soon＝まだ打てない（押せない）、
 //   narau＝習うを押した時の動き（mio＝そこにミオがいる。入口の名前が「ミオに習う」になる）、furi＝振り返るがある（どちらも無ければ「準備中」）、play＝打つを押した時の動き（無ければ今の卓へ）、
-//   jo＝卓の今の様子（無ければ五等の goJo）。夜話の入口は、読める話がある時だけ yobanashi.js が .rbsay に入れる
+//   jo＝卓の今の様子（無ければ五等の goJo）。夜話は、待ち席で休んでいる時にレイが話しかける（yasumu）。レイを押しても開ける
 //   sosa＝選べる操作、ana＝落とし穴、q＝思い出す5問（ルールの違い3問、打ち方2問）、p＝打ち方の要点（h 見出し・w わけ・c 変わる条件）。答えと結論は研究ノートに合わせる
 let takuNow = '';   // 選んでいる卓（空＝まだ決めていない。初めて描く時に決める）
 const TAKU = [{ id: 'go5', name: 'ロケット五等', col: '#e2b46a', mio: true, narau: () => pageTo(() => { openMio(-1); mioKoe('この卓のルールを、打つ前におさらいできるよ。', $('mio')); }), furi: true,
@@ -5413,13 +5413,27 @@ const TAKU = [{ id: 'go5', name: 'ロケット五等', col: '#e2b46a', mio: true
     const z = zanRobi();
     return { mid: !!z.live, half: false, sub: z.live ? `${z.live}の途中` : z.n ? `東南戦　平均${z.rank.toFixed(1)}着（${z.n}半荘）` : '東南戦の半荘' };
   } }];
-// 選んだ卓は、ほかのページから戻っても同じにする（開き直せば、いつもの五等から）
-const TAKU_KEY = 'tsuki.robi.taku';
-function takuBack() { takuNow = TAKU[0].id; try { const v = sessionStorage.getItem(TAKU_KEY); if (TAKU.some((x) => x.id === v && !x.soon)) takuNow = v; } catch (e) { /* 読めない時は五等 */ } }
-function takuPick(id) { takuNow = id; takuMen = false; pageMa(); try { sessionStorage.setItem(TAKU_KEY, id); } catch (e) { /* 覚えられなくても選べる */ } drawLobby(); }
+// 選んだ卓は、ほかのページから戻っても、開き直しても同じにする（開き直した後は、最後に打った卓）
+const TAKU_KEY = 'tsuki.robi.taku', BA_KEY = 'tsuki.robi.ba', ROBI_KEY = 'tsuki.robi.oboe';   // この窓の間の、選んでいる卓と居る所。端末に残すのは ROBI_KEY だけ（taku＝最後に打った卓、yo＝レイが最後に話しかけた日、yonda＝終わりまで読んだ夜話の題、yomi＝読みかけの夜話と段）
+function robiOboe(o) {
+  let a = null; try { a = JSON.parse(localStorage.getItem(ROBI_KEY)); } catch (e) { /* 壊れた覚えは、無い事にする */ }
+  if (!a || typeof a !== 'object' || Array.isArray(a)) a = {}; if (!Array.isArray(a.yonda)) delete a.yonda; if (!a.yomi || typeof a.yomi !== 'object' || Array.isArray(a.yomi)) delete a.yomi;
+  if (o) { Object.assign(a, o); try { localStorage.setItem(ROBI_KEY, JSON.stringify(a)); } catch (e) { /* 覚えられなくても打てる */ } }
+  return a;
+}
+const takuUteru = (id) => TAKU.some((x) => x.id === id && !x.soon);
+function takuBack() { let v = ''; try { v = sessionStorage.getItem(TAKU_KEY); } catch (e) { /* 覚えていない */ } takuNow = [v, robiOboe().taku].find(takuUteru) || TAKU[0].id; }
+function takuPick(id) { takuNow = id; try { sessionStorage.setItem(TAKU_KEY, id); } catch (e) { /* 覚えられなくても選べる */ } }
+const TAKU_JUN = ['zan', 'duo', 'go5'].map((id) => TAKU.find((x) => x.id === id));   // 並べる順。前に打った卓が替わっても、場所は替えない
+const BA = { uke: '受付', machi: '待ち席', mio: 'ミオの席' };
+let ba = 'uke', owaTaku = '';   // 居る所。習う・振り返る・設定からは、居た所へ戻る。卓からは、いつも待ち席へ。owaTaku＝いま打ち終えた卓（待ち席を離れるまで）
+const modoJi = () => BA[ba] + 'へ';
+function robiBa(b) { ba = b; owaTaku = ''; try { if (b === 'uke') sessionStorage.removeItem(BA_KEY); else sessionStorage.setItem(BA_KEY, b); } catch (e) { /* 覚えられない時は、受付に戻る */ } }
+function robiHe(b) { yobuSumi = false; robiBa(b); openLobby(); }
+function robiTatsu(id) { takuPick(id); robiBa('machi'); robiOboe({ taku: id }); }   // 卓へ立つ時
 // 選んでいる卓と、その卓へ行く（受付の「打つ」と、設定の右上の釦で同じ）
 function takuIma() { if (!takuNow) takuBack(); return TAKU.find((x) => x.id === takuNow) || TAKU[0]; }
-function takuHe(r, e) { if (!r.play) { toTable(e); return; } haiTatsu(r.id, r.id === 'zan' ? zanRobi : duoRobi); r.play(e); }
+function takuHe(r, e) { if (!r.play) { toTable(e); return; } robiTatsu(r.id); haiTatsu(r.id, r.id === 'zan' ? zanRobi : duoRobi); r.play(e); }
 // 設定の右上の釦の字。打ちかけが無い時は「戻る」と言わない。見ている記録と選んでいる卓が違う時は、行き先の名前を書く
 function takuJi(kara) { const r = takuIma(); return kara && r.id !== furiTaku ? `${r.name}の卓へ` : (r.jo ? r.jo() : goJo()).mid || (!r.play && rv) ? '卓に戻る' : 'この卓で打つ'; }
 // 五等の卓の今の様子：mid＝つづきから、half＝途中の局がある、sub＝打つの下の一言
@@ -5449,6 +5463,7 @@ function haipaiGo5() {
   return true;
 }
 function toTable(e) {
+  robiTatsu('go5');
   if (e && (e.clientX || e.clientY)) { tableX = e.clientX; tableY = e.clientY; renLast = performance.now(); tableAt = renLast + 1000; renEnd = renLast + REN_MAX; }
   noren();
   pageTo(() => { if (rv) reviewClose(false); else if (S) { draw(); if (!haipaiGo5() && window.EN) EN.hajime(900); } });
@@ -5457,7 +5472,7 @@ function toTable(e) {
 function openMenuAt(t, kara) {
   pageTo(() => {
     const m = $('menu'); m.dataset.kara = kara || '';
-    m.setAttribute('aria-label', kara ? '振り返る' : '設定'); $('tolobby').textContent = kara ? '‹ 戻る' : m.classList.contains('stari') ? '受付へ' : '‹ 受付へ';
+    m.setAttribute('aria-label', kara ? '振り返る' : '設定'); $('tolobby').textContent = kara ? '‹ 戻る' : (m.classList.contains('stari') ? '' : '‹ ') + modoJi();
     $('menuclose').textContent = takuJi(kara);
     const a = $('start'); if (a && !kara && !a.childElementCount) a.append(robiImg('sthei', 'bg_hitoyasumi.webp'), robiImg('stkoko', 'koko_settei.webp'));
     openMenu(); menuTab(t); if (t !== 'set' && t !== 'rec') mioKoe('迷った場面は、期待値で考えましょう。', $('menu'));
@@ -5487,41 +5502,26 @@ function newHandAsk(e) {
   ura.forEach((x) => { x.inert = true; });   // 出ている間、後ろは押せない
   $('lobbybody').appendChild(w); no.focus({ preventScroll: true });
 }
-function openLobby() { swIn = false; takuMen = false; furiMen = ''; haiOwari(); pageMa(); drawLobby(); $('lobby').classList.add('on'); haiKimeru(); }
-// ---- お茶とおしぼり：店に来た時（その日の最初）と、打ち終えて戻った時に、レイが席へ運ぶ絵を受付に重ねる。釦の場所も働きも替えない ----
-//   出す時と秒は、この表だけで替える。mae＝受付が出てから運ぶまで、iru＝出ている間（0＝受付を離れるまで。ミリ秒）。行を消せば、その時は出さない
-//   運ぶ前に何か押した時は、急いでいるので出さない（その日のうちに、次に受付へ来た時に出す）。動きを減らす設定では、初めから出して、替えない
-let haiE = null;   // いま出している絵
-const HAIZEN = { e: 'rei_haizen.webp', kotoba: 'お茶とおしぼりをどうぞ。', hajime: { mae: 2600, iru: 7000 }, modori: { mae: 0, iru: 7000 } };
-const HAI_KEY = 'tsuki.haizen', UTI_KEY = 'tsuki.robi.uti';   // 最後に出した日、ほかの卓へ立った時に一番新しかった、終わった半荘
-let haiIma = false, haiBan = 0, utiOwa = false;   // いま出ているか、今の回の番号（替わったら前の待ちは捨てる）、局を打ち終えたか
+function openLobby() { swIn = false; furiMen = ''; haiOwari(); pageMa(); const t = ba === 'machi' && owaMiru(); drawLobby(); $('lobby').classList.add('on'); haiKimeru(t); }   // 居る所を開く
+// ---- 待ち席：レイがお茶とおしぼりを運んだ席。離れるまで、絵は替わらない ----
+const HAIZEN = { e: 'rei_haizen.webp', kotoba: 'お茶とおしぼりを\u200bどうぞ。' };
+const UTI_KEY = 'tsuki.robi.uti';   // ほかの卓へ立った時に一番新しかった、終わった半荘
+let haiIma = false, haiBan = 0, utiOwa = '';   // 席の絵が出ているか、今の回の番号（替わったら前の待ちは捨てる）、打ち終えた卓
 const haiKyou = () => new Date().toLocaleDateString('sv');
-function haiHi(v) { try { if (v) localStorage.setItem(HAI_KEY, v); return localStorage.getItem(HAI_KEY); } catch (e) { return haiKyou(); } }   // 覚えられない端末では、最初の1回は出さない
 function haiTatsu(id, robi) { try { sessionStorage.setItem(UTI_KEY, JSON.stringify([id, robi().sue])); } catch (e) { /* 覚えられなくても打てる */ } }
 function haiModori() {   // ザン・DUO の卓から戻った時：立った時より新しい半荘が終わっていれば、打ち終えた事にする（端末に残る半荘は60までなので、数では見分けられない）
-  try { const v = JSON.parse(sessionStorage.getItem(UTI_KEY) || 'null'), r = v && { zan: window.zanRobi, duo: window.duoRobi }[v[0]]; sessionStorage.removeItem(UTI_KEY); if (r && !r().live && r().sue > v[1]) utiOwa = 'hoka'; } catch (e) { /* 読めない時は出さない */ }
+  try { const v = JSON.parse(sessionStorage.getItem(UTI_KEY) || 'null'), r = v && { zan: window.zanRobi, duo: window.duoRobi }[v[0]]; sessionStorage.removeItem(UTI_KEY); if (r && !r().live && r().sue > v[1]) utiOwa = v[0]; } catch (e) { /* 読めない時は出さない */ }
 }
-function haiKimeru() {
-  const uti = utiOwa === 'hoka' || (utiOwa && !handHalf()),   // hoka＝ほかの卓を打ち終えた。五等の局が途中でも出す
-    t = uti ? 'modori' : haiHi() !== haiKyou() ? 'hajime' : '';
-  if (uti) utiOwa = false;
-  const hai = () => { if (t && HAIZEN[t]) haiYobu({ ...HAIZEN, ...HAIZEN[t] }); };
-  if (window.BAMEN) BAMEN.kita(uti && haiHi() !== haiKyou() ? 'hajime' : t, hai); else hai();   // 差し込む場面（bamen.js）。お茶の代わりに出す事もある。その日の最初は、いつもお茶
+// 打ち終えて待ち席に着いた時の、その卓。五等は、次の局が途中なら打ち終えていない（ほかの卓を打ち終えた時は、五等の局が途中でも、そう扱う）
+function owaMiru() { if (!utiOwa || (utiOwa === 'go5' && handHalf())) return ''; owaTaku = utiOwa; utiOwa = ''; return owaTaku; }
+function haiKimeru(uti) {
+  if (ba !== 'machi') { if (window.BAMEN) BAMEN.kita('', () => {}); return; }
+  const hai = () => { const b = ++haiBan; haiIma = true; $('lobbybody').classList.add('hai'); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) haiMabataki(b); };
+  if (window.BAMEN) BAMEN.kita(uti ? 'modori' : '', hai, true); else hai();   // 打ち終えて戻った時は、お茶の代わりに、ほかの席の絵（bamen.js）が出る事もある。どちらも、離れるまで替わらない
+  yasumu();
 }
-const haiMieru = () => $('lobby').classList.contains('on') && !takuMen && !furiMen && !$('lobby').inert && !document.hidden && !document.querySelector('.rbkiku, #prof.on');
-async function haiYobu(h) {
-  const b = ++haiBan, i = robiImg('', h.e), shizu = matchMedia('(prefers-reduced-motion: reduce)').matches, matsu = (ms) => new Promise((f) => setTimeout(f, ms));
-  try {
-    await i.decode();
-    for (let n = 0; n < 40 && $('lobbybody').classList.contains('mada'); n++) await matsu(100);   // 入口の絵から入り終わるまで
-    if (!shizu) await matsu(h.mae);
-  } catch (e) { return; }   // 絵が読めない時は、いつもの受付のまま
-  if (b !== haiBan || !haiMieru()) return;
-  haiIma = true; haiE = h; haiHi(haiKyou()); haiNoseru(true);
-  if (!shizu && h.e === HAIZEN.e) haiMabataki(b);
-  if (h.iru && !shizu) { await matsu(h.iru); if (b === haiBan) haiOwari(true); }
-}
-// 配膳のレイの瞬き：目の所だけの絵（ほかは透明）を、半目、閉じ目、半目の順に重ねる。絵が間に合わない時、受付の外や裏にいる時は省く。何か押したら、すぐ元の絵に戻す
+const haiMieru = () => $('lobby').classList.contains('on') && ba === 'machi' && !furiMen && !$('lobby').inert && !document.hidden && !document.querySelector('.rbkiku, .rbhanashi, #prof.on');
+// 配膳のレイの瞬き：目の所だけの絵（ほかは透明）を、半目、閉じ目、半目の順に重ねる。絵が間に合わない時、待ち席の外や裏にいる時は省く。何か押したら、すぐ元の絵に戻す
 const HAI_ME = ['rei_haizen_me1.webp', 'rei_haizen_me2.webp'], HAI_MA = [1550, 3100, 2900];   // 運んできてから、瞬きまでの間（ミリ秒）
 async function haiMabataki(b) {
   const me = HAI_ME.map((u) => robiImg('rbme', u)), matsu = (ms) => new Promise((f) => setTimeout(f, ms)), kesu = () => me.forEach((i) => i.remove());
@@ -5537,19 +5537,41 @@ async function haiMabataki(b) {
   }
   osu.abort();
 }
-document.addEventListener('pointerdown', () => { if (!haiIma) haiBan++; }, { passive: true, capture: true });
-document.addEventListener('keydown', () => { if (!haiIma) haiBan++; }, true);
-function haiNoseru(yukkuri) {   // 描き直しの時は、そのまま出す
-  const box = $('lobbybody'), art = box.querySelector('.rbart'), za = box.querySelector('.rbza'), e = el('div', 'rbhai'), p = el('p', 'rbkoto rei');
-  if (!art || !za || !haiE || box.querySelector('.rbhai')) return;
-  e.appendChild(robiImg('', haiE.e)); art.appendChild(e); if (haiE.kotoba) { p.append(el('b', '', 'レイ'), el('span', '', haiE.kotoba)); za.appendChild(p); }
-  if (yukkuri) box.classList.add('haimae'); void box.offsetWidth; box.classList.add('hai'); box.classList.remove('haimae');
+function haiOwari() { haiBan++; haiIma = false; yobu = null; clearTimeout(yasumuT); const b = $('lobbybody'); if (b) b.classList.remove('hai'); }
+// レイの一言。枠は付けず、絵の暗い所に字を直に置く（名前は小さく上、言葉は下）
+function kotoba(na, t) { const p = el('p', 'rbkoto rei'); p.append(el('b', '', na), el('span', '', t)); return p; }
+// 待ち席で休んでいる時だけ、レイが夜話の口を開く。何か押すたびに数え直す。1日に1回（読みかけの話は、次に来た時も）。終わりまで読んだ話では話しかけない。ほかの釦の場所は替えない
+const YASUMU = 4500;
+let yobu = null, yobuSumi = false, yasumuT = 0;   // いま話しかけている話、今の席でもう話しかけたか
+function yasumu() {
+  clearTimeout(yasumuT); if (ba !== 'machi' || yobu || yobuSumi || !(window.YOBA && YOBA.yomeru)) return;
+  yasumuT = setTimeout(() => {
+    if (!haiMieru()) return;   // 何かが開いている・裏にいる間は話しかけない。次に押した時から、また数える
+    const o = robiOboe(), mi = YOBA.yomeru().filter((x) => x.koe && !(o.yonda || []).includes(x.dai)), h = mi.find((x) => (o.yomi || {})[x.dai]) || (o.yo === haiKyou() ? null : mi[0]), k = document.querySelector('.machi .rbkoto'); if (!h || !k) return;
+    yobu = h; yobuSumi = true; robiOboe({ yo: haiKyou() }); k.classList.add('kie');
+    setTimeout(() => { if (yobu !== h) return; const m = $('lobbybody').querySelector('.machi .rboki, .rboki'); if (!m || ba !== 'machi') return; $('lobbybody').querySelectorAll('.rbkoto').forEach((x) => x.remove()); const n = yobuKoto(h); n.classList.add('kie'); m.append(n); void n.offsetWidth; n.classList.remove('kie'); }, 450);
+  }, YASUMU);
 }
-function haiOwari(yukkuri) {   // レイは受付へ戻り、また動き出す
-  haiBan++; haiIma = false;
-  const box = $('lobbybody'); if (!box) return;
-  const ato = [...box.querySelectorAll('.rbhai, .rbkoto')]; box.classList.remove('hai');
-  if (yukkuri) setTimeout(() => ato.forEach((x) => x.remove()), 800); else ato.forEach((x) => x.remove());
+function yobuKoto(h) { const b = robiMk('button', 'rbkoto rei yobu', () => hanasu(h)); b.append(el('b', '', 'レイ'), el('span', '', h.koe), el('em', '', `「${h.dai}」の${(robiOboe().yomi || {})[h.dai] ? '続き' : '話'}を聞く`)); return b; }
+// 夜話を開く。読みかけなら続きから。終わりの行まで見えたら、読んだ事にする（読んだ話は、レイを押した時の一覧からいつでも読める）
+function hanasu(h) {
+  yobu = null; yobuSumi = true;
+  YOBA.hiraku(h, (robiOboe().yomi || {})[h.dai] || 0, (x, i, owari) => {
+    const o = robiOboe(), yomi = { ...o.yomi }, yonda = new Set(o.yonda || []); if (owari) yonda.add(x.dai);
+    if (yonda.has(x.dai) || !i) delete yomi[x.dai]; else yomi[x.dai] = i; robiOboe({ yomi, yonda: [...yonda] });
+  }, (x) => (robiOboe().yomi || {})[x.dai] || 0);
+}
+['pointerdown', 'keydown'].forEach((t) => document.addEventListener(t, () => { if (ba === 'machi' && $('lobby').classList.contains('on')) yasumu(); }, { passive: true, capture: true }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ba === 'machi' && $('lobby').classList.contains('on')) yasumu(); });
+// 待ち席でレイを押した時：今まで読める話と、紹介。もう一度押すか、ほかを押すと閉じる
+function reiKiku() {
+  const box = $('lobbybody'), mae = box.querySelector('.rbhanashi'); if (mae) { mae.remove(); return; }
+  const L = window.YOBA && YOBA.yomeru ? YOBA.yomeru().slice().reverse() : []; if (!L.length) { reiHanasu(); return; }
+  const m = el('div', 'rbhanashi'), o = robiOboe().yonda || []; m.setAttribute('role', 'group'); m.setAttribute('aria-label', 'レイの話'); const naga = el('div', 'rbnaga'); m.append(el('small', '', 'レイの話'), naga);
+  L.sort((a, b) => o.includes(a.dai) - o.includes(b.dai));   // まだの話が先
+  L.forEach((h) => { const b = robiMk('button', o.includes(h.dai) ? '' : 'shin', () => { m.remove(); hanasu(h); }); b.textContent = h.dai; naga.append(b); });
+  const p = robiMk('button', 'hito', () => { m.remove(); reiHanasu(); }); p.textContent = 'レイの紹介'; m.append(p); box.append(m); naga.classList.toggle('okuru', naga.scrollHeight > naga.clientHeight + 1); pageMa();   // 話が増えたら、一覧だけを指で送る
+  setTimeout(() => document.addEventListener('pointerdown', function f(e) { if (m.isConnected && (m.contains(e.target) || e.target.closest('.rbrei'))) return; document.removeEventListener('pointerdown', f, true); m.remove(); }, true));
 }
 // 受付の形（uketsuke.css）が前の版のまま残っている時は、この版の物を読み直す（古いページと混ざって崩れないように）
 if (window.SITE_VER) { const l = document.querySelector('link[href^="uketsuke.css"]') || document.head.appendChild(el('link')); if (!(l.getAttribute('href') || '').includes('?v=' + APP_VER + '-')) { l.rel = 'stylesheet'; l.href = 'uketsuke.css?v=' + APP_VER + '-'; } }
@@ -5579,18 +5601,18 @@ function noren() {
 }
 // 記録を送れていない時と、ログインの前だけ出す札（つながる前と、送れている時は出さない）
 function drawRobiWarn() {
-  const w = $('robiwarn');
+  const w = $('robiwarn'), u = $('machishi');
+  if (u) u.textContent = archNg && dbState !== 'ok' ? '記録を残せていません' : dbState === 'err' ? '記録を送れていません' : 'レイの話';   // 受付では、待ち席への釦に添える
   if (!w) return;
   const t = archNg && dbState !== 'ok' ? ['この端末の空きが足りず、', '記録を残せていません'] : dbState === 'err' ? ['記録を送れていません。', '端末には残っています'] : dbState === 'none' && BACKEND === 'sb' ? ['記録はこの端末だけです。', 'ログインする'] : [];
   w.hidden = !t.length; w.replaceChildren(...t.map((x) => el('span', x === 'ログインする' ? 'yuku' : '', x)));
 }
-let takuMen = false;   // 「卓を替える」の画面が出ているか（ロビーの中の画面）
 let furiMen = '', furiTaku = '';   // 「振り返る」の画面（noren＝3つの暖簾、st・ask・past＝記録の無い卓を選んでいる時）と、見ている卓。打つ卓は替えない
 const robiMk = (tag, cls, fn, label) => { const b = el(tag, cls); if (tag === 'button') { b.type = 'button'; b.addEventListener('click', fn); } if (label) b.setAttribute('aria-label', label); return b; };
-// 卓選びの絵。受付が落ち着いてから先に読み、同じ物を使い回す（開いた時に、暖簾が遅れて出ないように）
+// 受付のほかの絵。受付が落ち着いてから先に読み、同じ物を使い回す（開いた時に、遅れて出ないように）
 const robiEs = {};
 const robiImg = (cls, src) => { const i = robiEs[src] || (robiEs[src] = el('img')); i.className = cls; i.alt = ''; i.draggable = false; if (!i.src) i.src = artSrc({ src }); return i; };
-setTimeout(() => { robiImg('tkbg', 'robi_taku_erabi.webp'); robiImg('tkrei', 'rei_guide.webp'); TAKU.forEach((x) => robiImg('', `noren_${x.id}.svg`)); }, 3500);
+setTimeout(() => { robiImg('', HAIZEN.e); HAI_ME.forEach((u) => robiImg('rbme', u)); TAKU.forEach((x) => robiImg('', `mon_${x.id}.svg`)); }, 3500);   // 待ち席の絵
 setTimeout(() => [['fumado', 'furi_mado.webp'], ['fumio', 'mio.webp'], ['', 'noren_furi.svg'], ['sthei', 'bg_hitoyasumi.webp'], ['stkoko', 'koko_settei.webp']].forEach((x) => robiImg(...x)), 6000);   // 「振り返る」と「設定」の絵
 // ザンの席の二人の顔。押すと「今夜の顔ぶれ」（打ちかけの半荘がある間は、見えるだけ）
 function kaoFuda({ s, live }) {
@@ -5598,43 +5620,75 @@ function kaoFuda({ s, live }) {
   [1, 0].forEach((i) => { const [t, c, [x, y, z]] = ZAN_NIN[s[i]], n = el('span'), m = el('i'), g = el('img'); m.style.setProperty('--c', c); g.alt = ''; g.draggable = false; g.src = artSrc({ src: `zan/${s[i]}.webp` }); g.style.cssText = `width:${683 / z * 100}%;left:${-x / z * 100}%;top:${-y / z * 100}%`; g.addEventListener('error', () => { g.hidden = true; }); m.append(g); n.append(m, el('small', '', t)); b.append(n); });   // 卓と同じ並び：左が上家、右が下家
   return b;
 }
+const robiHenji = () => { const n = ASK.filter((a) => !a.follow && askNew(a)).length; return n ? `解析の返事${n}件` : ''; };
+const ayaKazu = (r) => (r.furi ? ayaList().length : 0);   // 局の後の計算（速報）で印の付いた手。まだ損とは言い切れないので、速報と添える
+// 「ミオの席へ」に添える字：解析の返事、怪しい手。どちらも無ければ、そこで出来る事
+const mioYou = (r) => { const n = ayaKazu(r); return robiHenji() || (n ? `怪しい手${n}手（速報）` : '習う・振り返る'); };
+// 卓の札（待ち席とミオの席）。押すと、見ている卓が替わる
+function takuFuda() {
+  const f = el('div', 'rbtaku'); f.setAttribute('role', 'group'); f.setAttribute('aria-label', '卓');
+  TAKU_JUN.forEach((x) => { const b = robiMk('button', x.id, () => { takuPick(x.id); drawLobby(); }); b.disabled = !!x.soon; b.setAttribute('aria-pressed', String(x === takuIma())); b.append(robiImg('', `mon_${x.id}.svg`), x.name); f.append(b); });
+  return f;
+}
+const futae = (cls, t, s, fn) => { const b = robiMk('button', cls, fn); b.append(el('b', '', t), el('small', '', s)); return b; };
 function drawLobby() {
   robiE.bg();   // 前の絵を、消す前に控える
   if (window.KAZARI) KAZARI();   // 年末年始の飾り（index.html）
-  const box = $('lobbybody'), r = takuIma(), jo = r.jo ? r.jo() : goJo(), mk = robiMk;
-  box.replaceChildren(); box.classList.toggle('taku', takuMen);
-  if (takuMen) { drawTakuMen(box, r); return; }
-  if (furiMen) { drawFuriMen(box); return; }
-  const art = el('div', 'rbart'), oki = el('div', 'rboki');
+  const box = $('lobbybody'); box.replaceChildren(); $('lobby').setAttribute('aria-label', BA[ba]);
+  box.classList.toggle('uke', !furiMen && ba === 'uke'); box.classList.toggle('machi', !furiMen && ba === 'machi');
+  if (furiMen) drawFuriMen(box); else { ({ uke: drawUke, machi: drawMachi, mio: drawMioSeki })[ba](box); drawRobiWarn(); if (window.BAMEN) BAMEN.noseru(); }
+}
+// 受付：卓ごとの暖簾。押すと、そのまま打つ（途中があれば、つづきから）
+function drawUke(box) {
+  const mk = robiMk, art = el('div', 'rbart'), oki = el('div', 'rboki'), men = el('div', 'tkmen'), kami = el('div', 'tkkami'), row = el('div', 'tkrow'), ashi = el('div', 'ukashi'), mae = robiOboe().taku; let tochu = false;
   art.append(robiE.bg(), el('span', 'rbkaz'), el('span', 'rbhi'));
   const rei = mk('button', 'rbrei', reiHanasu, 'レイのプロフィール');   // 絵が読めない時は、絵なしで出す
-  rei.appendChild(robiE.rei());
-  const say = el('div', 'rbsay');
-  if (window.YOBA) YOBA.fuda(say);   // 夜話の入口（yobanashi.js）。読める話が無い日は空のまま
-  // 選んだ卓：打つ、卓を替える。途中の局がある時は、その上に「新しく打つ」
+  rei.appendChild(robiE.rei()); kami.append(el('h1', '', '今夜の卓'), el('i'));
+  TAKU_JUN.forEach((x) => {
+    const b = mk('button', 'tkno ' + x.id, (e) => takuHe(x, e)), nu = el('span', 'tknu'), jo = x.soon ? null : (x.jo ? x.jo() : goJo()), sub = !jo ? '東南戦の半荘' : jo.mid || !x.jo ? jo.sub : '東南戦の半荘';   // 平均着は待ち席に出す
+    b.disabled = !!x.soon; b.classList.toggle('mae', x.id === mae); if (jo && jo.mid) tochu = true;
+    nu.append(el('b', '', x.name), el('span', sub.length > 7 ? 'naga' : '', sub), el('small', '', x.tag || (jo.mid ? 'つづきから' : x.id === mae ? '前に打った卓' : '')));
+    b.append(robiImg('', `noren_${x.id}.svg`), nu); row.appendChild(b);
+  });
+  const m = futae('machihe', '待ち席へ', '', () => robiHe('machi')), se = mk('button', 'set', () => openMenuAt('set')); m.lastChild.id = 'machishi'; se.textContent = '設定';
+  ashi.append(m, futae('miohe', 'ミオの席へ', mioYou(TAKU.find((x) => x.id === mae) || TAKU[0]), () => robiHe('mio')), se);
+  men.append(kami, row, ashi); oki.append(rei, men, kotoba('レイ', tochu ? '卓はそのままに\u200bしてあるわ。' : 'いつもの\u200b卓でいい？')); box.append(art, oki);
+  if (typeof ugNoseru === 'function') ugNoseru(rei);
+  if (window.YOBA && YOBA.oku) YOBA.oku();   // 話に出た小さな物を、受付の卓に置く日（まだ無い。後の版の夜話が使う）
+}
+// 待ち席：選んだ卓（上の札で替える）と、打つ。打ち終えたばかりなら、そのままミオと振り返る
+function drawMachi(box) {
+  const r = takuIma(), jo = r.jo ? r.jo() : goJo(), mk = robiMk;
+  const art = el('div', 'rbart'), oki = el('div', 'rboki'), hai = el('div', 'rbhai'), rei = mk('button', 'rbrei', reiKiku, 'レイと話す');
+  hai.append(robiImg('', HAIZEN.e)); art.append(robiE.bg(), hai); box.classList.toggle('hai', haiIma);
   const za = el('div', 'rbza'), go = mk('button', 'rbgo', (e) => takuHe(r, e)), na = el('span', 'rbna'), kae = el('div', 'rbkae');
-  na.append(el('b', '', r.name), el('span', '', jo.sub)); if (jo.sub.length > 12) na.classList.add('naga');
-  go.append(na, el('span', 'rbbar', jo.mid ? 'つづきから打つ' : 'この卓で打つ'));
-  if (jo.half) { const b = mk('button', 'rbnew', newHandAsk); b.appendChild(el('span', '', '新しく打つ')); kae.appendChild(b); }
+  na.append(el('span', '', jo.sub)); if (jo.sub.length > 12) na.classList.add('naga');
+  go.append(na, el('span', 'rbbar', jo.mid ? 'つづきから打つ' : 'この卓で打つ')); go.setAttribute('aria-label', `${r.name}。${jo.sub}。${jo.mid ? 'つづきから打つ' : 'この卓で打つ'}`);
+  if (jo.half) { const b = mk('button', 'rbnew', newHandAsk); b.appendChild(el('span', '', '新しく打つ')); kae.appendChild(b); }   // 途中の局がある時だけ
   const nin = r.id === 'zan' && typeof zanSeki === 'function' && zanSeki(); if (nin) kae.appendChild(kaoFuda(nin));   // 席に座っている二人
-  const kb = mk('button', 'rbkaeru', () => { takuMen = true; pageMa(); drawLobby(); }); kb.textContent = '卓を替える'; kae.appendChild(kb);
   // 知らせ（記録・ログイン）の木札。用がある時だけ、1枚
   const shi = el('div', 'rbshi'), warn = mk('button', 'rbwarn', () => openMenuAt('rec'));
   warn.id = 'robiwarn'; warn.hidden = true; shi.appendChild(warn);
-  za.append(go, kae, shi);
-  // 入口。返事や印の付いた手がある時だけ、振り返るの下に小さく添える
-  const iri = el('nav', 'rbiri'), nNew = ASK.filter((a) => !a.follow && askNew(a)).length;
-  const nAya = r.furi && !nNew ? ayaList().length : 0;   // 局の後の計算（速報）で印の付いた手。まだ損とは言い切れないので、速報と添える
-  const kuchi = (t, fn, note) => { const b = mk('button', '', fn || (() => {})); b.appendChild(el('b', '', t)); if (!fn) b.disabled = true; if (!fn || note) b.appendChild(el('small', '', fn ? note : '支度中')); iri.appendChild(b); return b; };
-  iri.setAttribute('aria-label', '受付のご案内');
-  kuchi(r.mio ? 'ミオに習う' : '習う', r.narau).classList.toggle('mio', !!r.mio);
-  kuchi('振り返る', () => { furiTaku = nNew ? TAKU.find((x) => x.furi).id : r.id; furiTo('noren'); }, nNew ? `解析の返事${nNew}件` : nAya ? `怪しい手${nAya}手（速報）` : '').classList.add('furi');
-  kuchi('設定', () => openMenuAt('set')).classList.add('rbset');
-  oki.append(rei, say, za, iri); box.append(art, oki);
-  if (typeof ugNoseru === 'function') ugNoseru(rei);
-  if (haiIma) haiNoseru();
-  drawRobiWarn();
-  if (window.BAMEN) BAMEN.noseru();
+  za.append(takuFuda(), go, kae, shi);
+  const iri = el('nav', 'rbiri'), owa = owaKiroku(), se = mk('button', 'rbset', () => openMenuAt('set')), modo = mk('button', 'fumodo', () => robiHe('uke'));
+  iri.setAttribute('aria-label', '待ち席のご案内'); se.append(el('b', '', '設定')); modo.textContent = '受付へ';
+  iri.append(owa ? futae('mio owa', owa.dai, 'ミオの席へ', () => { robiBa('mio'); owa.iku(); }) : futae('mio', 'ミオの席へ', mioYou(r), () => robiHe('mio')), se);
+  oki.append(rei, za, iri, yobu ? yobuKoto(yobu) : kotoba('レイ', HAIZEN.kotoba)); box.append(art, oki, modo);
+}
+// いま打ち終えた半荘（五等は局）を、すぐミオと見る口。記録が開ける卓だけ。DUO は、卓の中で見る
+function owaKiroku() {
+  if (owaTaku === 'zan' && typeof ZFU !== 'undefined') { const h = ZFU.yomu().L[0]; if (h && h.hands) return { dai: 'いまの半荘を振り返る', iku: () => { furiTaku = 'zan'; furiTo('noren'); ZFU.hiraku('past', h.id); } }; }
+  if (owaTaku === 'go5') { const h = ruleHands(ARCH.hands).reduce((a, x) => (!a || Date.parse(x.t) > Date.parse(a.t) ? x : a), null); if (h) return { dai: 'いまの局を振り返る', iku: () => { furiTaku = 'go5'; openMenuAt('past', 'furi'); openReview('past', h, !realDiffRec(h).length); } }; }
+  return null;
+}
+// ミオの席：窓の部屋に、ミオがいる。上の札で卓を替えて、習うか、振り返る
+function drawMioSeki(box) {
+  const r = takuIma(), he = el('div', 'fuheya mioseki'), nav = el('nav', 'funav'), n = ayaKazu(r), henji = robiHenji(), modo = robiMk('button', 'fumodo', () => robiHe('uke')), k = kotoba('ミオ', '理由を順に\u200b見ていきましょう。'), ashi = el('div', 'ukashi');
+  modo.textContent = '受付へ'; nav.setAttribute('aria-label', 'ミオの席のご案内'); k.className = 'rbkoto miko';
+  const na = futae('msnarau', '習う', !r.narau ? '支度中' : r.mio ? '授業と、打ち方の本' : '打ち方の本と、五問', r.narau || (() => {})); na.disabled = !r.narau;
+  const fu = futae('msfuri', '振り返る', henji || (n ? `怪しい手${n}手（速報）` : '成績・解析・見直し'), () => { furiTaku = henji ? TAKU.find((x) => x.furi).id : r.id; furiTo('noren'); }); fu.classList.toggle('aru', !!(henji || n));
+  const se = robiMk('button', 'set', () => openMenuAt('set')); se.textContent = '設定'; ashi.append(futae('machihe', '待ち席へ', 'レイの話', () => robiHe('machi')), se);
+  nav.append(takuFuda(), na, fu, ashi); he.append(robiImg('fumado', 'furi_mado.webp'), el('i', 'fukage'), robiImg('fumio', 'mio.webp'), k, modo, nav); box.append(he);
 }
 // 振り返る：ミオの部屋。暖簾を選ぶと、見ている卓の成績・解析・見直しへ。記録の無い卓は「準備中」を出し、上の札で卓を替える
 const FURI = [['st', '成績'], ['ask', '一打の解析'], ['past', '局を見直す']];
@@ -5642,11 +5696,11 @@ function furiTo(m) { furiMen = m; pageMa(); drawLobby(); $('lobby').classList.ad
 function furiHe(k) { const r = TAKU.find((x) => x.id === furiTaku) || TAKU[0]; if (r.furi) openMenuAt(k, 'furi'); else if (!(r.miru && r.miru(k))) furiTo(k); }   // miru＝その卓の帳面を開く。まだ無い画面なら false
 function drawFuriMen(box) {
   const mk = robiMk, he = el('div', 'fuheya'), nav = el('nav', 'funav'), kou = FURI.find((x) => x[0] === furiMen), r = TAKU.find((x) => x.id === furiTaku) || TAKU[0];
-  const modo = mk('button', 'fumodo', kou ? () => furiTo('noren') : openLobby); modo.textContent = kou ? '戻る' : '受付へ';
+  const modo = mk('button', 'fumodo', kou ? () => furiTo('noren') : openLobby); modo.textContent = kou ? '戻る' : modoJi();
   nav.setAttribute('aria-label', kou ? kou[1] : '振り返る'); nav.appendChild(el('h1', '', kou ? kou[1] : '振り返る'));
   if (kou) {
     const f = el('div', 'fufuda'), n = el('div', 'funai'); he.classList.add('taku2'); f.setAttribute('role', 'group'); f.setAttribute('aria-label', '記録の卓');
-    TAKU.forEach((x) => { const b = mk('button', x.id + (x.furi ? '' : ' nai'), () => { furiTaku = x.id; furiHe(kou[0]); }); b.setAttribute('aria-pressed', String(x === r)); b.append(robiImg('', `mon_${x.id}.svg`), el('b', '', x.name)); f.appendChild(b); });
+    TAKU_JUN.forEach((x) => { const b = mk('button', x.id + (x.furi ? '' : ' nai'), () => { furiTaku = x.id; furiHe(kou[0]); }); b.setAttribute('aria-pressed', String(x === r)); b.append(robiImg('', `mon_${x.id}.svg`), el('b', '', x.name)); f.appendChild(b); });
     const na = (r.naka || {})[kou[0]]; n.append(el('p', '', `${r.name}の${kou[1]}`), el('strong', na ? 'naka' : '', na ? na[0] : '支度中')); if (na) { const s = el('small'); s.appendChild(phr(na[1])); n.appendChild(s); } nav.append(f, n);
   } else {
     const w = el('div', 'funoren'), nNew = ASK.filter((a) => !a.follow && askNew(a)).length, nAya = r.furi ? ayaList().length : 0; w.appendChild(robiImg('', 'noren_furi.svg'));
@@ -5659,20 +5713,6 @@ function drawFuriMen(box) {
   }
   he.append(robiImg('fumado', 'furi_mado.webp'), el('i', 'fukage'), robiImg('fumio', 'mio.webp'), modo, nav); box.append(he);
   if (!kou && r.furi) mioKoe('迷った場面は、期待値で考えましょう。', he);   // 「振り返る」を開いた時の、ミオの一言（開いている間に1回）
-}
-// 卓を替える：卓ごとの暖簾。押すと、その卓を選んで受付へ戻る
-function drawTakuMen(box, r) {
-  const mk = robiMk, art = el('div', 'rbart'), oki = el('div', 'rboki'), men = el('div', 'tkmen'), kami = el('div', 'tkkami'), row = el('div', 'tkrow');
-  art.appendChild(robiImg('tkbg', 'robi_taku_erabi.webp'));
-  const modo = mk('button', 'fumodo', () => { takuMen = false; pageMa(); drawLobby(); }); modo.textContent = '受付へ';
-  kami.append(el('h1', '', '卓を替える'), el('i'));
-  TAKU.forEach((x) => {
-    const b = mk('button', 'tkno ' + x.id, () => takuPick(x.id)), nu = el('span', 'tknu'), jo = x.soon ? null : (x.jo ? x.jo() : goJo()), sub = !jo ? '東南戦の半荘' : jo.mid || !x.jo ? jo.sub : '東南戦の半荘';   // 平均着は受付の札に出す
-    b.disabled = !!x.soon; b.setAttribute('aria-pressed', String(x === r));
-    nu.append(el('b', '', x.name), el('span', sub.length > 7 ? 'naga' : '', sub), el('small', '', [x.tag || '', x === r ? '選択中' : ''].filter(Boolean).join('・')));
-    b.append(robiImg('', `noren_${x.id}.svg`), nu); row.appendChild(b);
-  });
-  men.append(kami, row); oki.append(robiImg('tkrei', 'rei_guide.webp'), men); box.append(art, oki, modo);
 }
 // 牌の並びの文字（mio.js の 'tiles'）→ 牌番号の列（-1 は、かたまりの切れ目）
 function mioTiles(str) {
@@ -5869,10 +5909,10 @@ function drawMio(ci) {
   box.replaceChildren();
   box.scrollTop = 0; $('mio').scrollTop = 0;
   setTimeout(mioTsuzuki, 0);
-  if (!B) { mioMen('hon', '習う', '', '受付へ', null); box.appendChild(el('p', 'small', '読み込めませんでした。ページを開き直してください。')); return; }
+  if (!B) { mioMen('hon', '習う', '', modoJi(), null); box.appendChild(el('p', 'small', '読み込めませんでした。ページを開き直してください。')); return; }
   const rd = mioRead(), top0 = ci < 0 || ci >= B.chapters.length;
   const tk = TAKU.find((x) => x.id === takuNow) || TAKU[0], iri = mioGo('iri'), fuku = () => { omoi = null; mioGo('omoi')(); };
-  if (top0 && mioTab === 'iri') { mioMen('iri', '', '', '受付へ', null); box.appendChild(iriEl(B, rd)); return; }
+  if (top0 && mioTab === 'iri') { mioMen('iri', '', '', modoJi(), null); box.appendChild(iriEl(B, rd)); return; }
   if (top0 && mioTab === 'omoi') {
     const q = omoi && omoi.i < tk.q.length;
     mioMen('hon', '思い出す', q ? `${omoi.i + 1}／${tk.q.length}問め` : '', omoi ? '思い出すへ' : '五等の入口へ', omoi ? fuku : iri);
@@ -5979,7 +6019,8 @@ async function main() {
     G.sid = newSid();
     startHand(false);
   }
-  haiModori(); openLobby(); if (typeof ZFU !== 'undefined' && ZFU.modori()) { IRI.owari(); document.documentElement.classList.remove('irikara'); $('lobbybody').classList.remove('iri', 'mada'); }   // ザンの見直しから戻った時は、店に入る動きを飛ばして、受付を出し終えた形にする
+  haiModori(); try { const b = sessionStorage.getItem(BA_KEY); if (BA[b]) ba = b; } catch (e) { /* 覚えていない時は受付から */ }
+  openLobby(); if ((typeof ZFU !== 'undefined' && ZFU.modori()) || ba !== 'uke') { IRI.owari(); document.documentElement.classList.remove('irikara'); $('lobbybody').classList.remove('iri', 'mada'); }   // ほかの頁から戻った時は、店に入る動きを飛ばして、出し終えた形にする
   else robiIri();
   setTimeout(robiE.anna, 600);
   connectDb();

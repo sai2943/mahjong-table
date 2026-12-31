@@ -103,7 +103,7 @@ window.KAOB = (() => {
       b.dataset.id = h.id; b.setAttribute('aria-pressed', String(w >= 0)); b.append(maru(h), n); S6.append(b);
     });
     shi.append(bt('', 'おまかせ', () => { kaku(omakase()); kaoMen(yomu()[0]); }), bt('omo', 'この顔ぶれで打つ', (x) => { const f = hajime; kaku(yomu()); tojiru(); if (typeof renStart === 'function') renStart(x); f(); }));
-    m.append(a, S6, shi); d.append(hei, el('div', 'kbkage'), E(t), bt('kbmodoru', '受付へ', () => zanGo(false)), iu, m); box.replaceChildren(d);
+    m.append(a, S6, shi); d.append(hei, el('div', 'kbkage'), E(t), bt('kbmodoru', '待ち席へ', () => zanGo(false)), iu, m); box.replaceChildren(d);
   }
   // 座っていない人を押すと、先に座っていた方と入れ替わる。座っている人を押すと、下家と上家が入れ替わる
   function osu(id) { const s = yomu(), on = s.includes(id); kaku(on ? [s[1], s[0]] : [s[1], id]); kaoMen(on ? '' : id); const b = box.querySelector(`[data-id=${id}]`); if (b) b.focus({ preventScroll: true }); }

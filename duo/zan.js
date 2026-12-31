@@ -168,7 +168,7 @@ function duoErabu() {
   });
   let duoMayoi = null; const duoSita = el('div', 'dhs');
   if (sbKazu()) { const q = el('button', 'dhl', `迷った場面 ${sbKazu()}`); q.type = 'button'; q.addEventListener('click', (e) => { if (e.detail && !ok) return; sbIchiran(); }); duoMayoi = q; }
-  const l = el('button', 'dhl', '受付へ'); l.type = 'button'; l.addEventListener('click', () => zanGo(false));
+  const l = el('button', 'dhl', '待ち席へ'); l.type = 'button'; l.addEventListener('click', () => zanGo(false));
   box.append(el('p', '', '35,000点持ちの東南戦。1着から順に +20・0・−20 と、1着に +15。祝儀1枚は2,000点として足します。'),
     ((p) => { p.appendChild(el('span', 'nw', '（1枚の差は、仮の決まり）。')); return p; })(el('p', 'dhk', '2つの虹の日の違いは、役満の祝儀だけ。お正月の責任払いは半分ずつで、25枚は放銃した人が13枚、責任者が12枚')), duoSita);
   if (duoMayoi) duoSita.append(duoMayoi); duoSita.append(l);
@@ -242,7 +242,7 @@ function zanDeguchi(why) {
   const box = el('div', 'zanfail'), row = el('div', 'zfb'); box.id = 'zanfail'; box.setAttribute('role', 'alertdialog');
   box.append(el('b', '', 'DUO の局を戻せませんでした'), el('p', '', why + '五等とザンの記録には関係ありません。'), row);
   const add = (t, go) => { const b = el('button', '', t); b.type = 'button'; b.addEventListener('click', () => go(b)); row.appendChild(b); };
-  add('受付へ', () => zanGo(false));
+  add('待ち席へ', () => zanGo(false));
   add('もう一度ためす', () => { try { sessionStorage.removeItem('tsuki.duo.fail'); } catch (e) {   } location.reload(); });
   add('この半荘をやめて始め直す', (b) => { if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.osita = performance.now(); setText(b, 'もう一度押すと、やめます'); return; }
     const n = performance.now(), m = b.osita; b.osita = n; if (n - m < 700) return;
@@ -347,9 +347,9 @@ function zanShowResult() {
     ['', '点', '持ち点', 'チップ'], [0, 1, 2].map((i) => [v.seki[i], zanTen(v.ugoki[i]), v.ato[i].toLocaleString('ja-JP'), zanTen(v.chip[i])]), act);
 }
 function zanShowEnd() {
-  const v = zanHan(zanEnd, zanNames()), act = [{ id: 'tsugi', text: '次の半荘', go: () => { closeSheet(); duoErabu(); } }, { id: 'lobby', text: '受付へ', go: () => zanGo(false) }];
+  const v = zanHan(zanEnd, zanNames()), act = [{ id: 'tsugi', text: '次の半荘', go: () => { closeSheet(); duoErabu(); } }, { id: 'lobby', text: '待ち席へ', go: () => zanGo(false) }];
   if (sbKazu()) act.push({ id: 'furikaeri', text: `迷った場面 ${sbKazu()}`, go: () => sbIchiran() });
-  if (zanLast) act[1] = { id: 'owaru', text: '受付へ', go: () => zanGo(false) };
+  if (zanLast) act[1] = { id: 'owaru', text: '待ち席へ', go: () => zanGo(false) };
   window.__zanHan = v;
   const box = zanSheet('zowari');
   if (typeof window.zanOwari === 'function') { window.zanOwari(box, v, act); return; }
@@ -363,7 +363,7 @@ function zanTable(box, title, lines, head, rows, act) {
 }
 function zanMenu() {
   const box = zanSheet('zmenu duo'), v = ZH.stats(duoHi);
-  const act = [{ id: 'tsugi', text: '卓に戻る', go: () => { closeSheet(); draw(); if (zanEnd) zanShowEnd(); } }, { id: 'lobby', text: '受付へ（続きは残る）', go: () => zanGo(false) }];
+  const act = [{ id: 'tsugi', text: '卓に戻る', go: () => { closeSheet(); draw(); if (zanEnd) zanShowEnd(); } }, { id: 'lobby', text: '待ち席へ（続きは残る）', go: () => zanGo(false) }];
   if (sbKazu()) act.push({ id: 'mayoi', text: `迷った場面 ${sbKazu()}`, go: () => sbIchiran() });
   zanTable(box, `DUO　${duoNow().na}`, [duoNow().bun, v.n ? `この日の終わった半荘 ${v.n}、平均着順 ${v.rank.toFixed(2)}、途中でやめた半荘 ${v.quit}` : 'この日の終わった半荘は、まだありません', 'オープンリーチは、手牌を全部見せます。流し役満は和了と同じ扱いで、親なら連荘です。待ち牌を4枚とも自分で使っている形はノーテンです。', '相手は、点差と着順を見ずに打ちます。迷った時は「迷った」を押すと、局の後で2つの手を打ち比べられます。'], [], [], act);
   const q = btn('この半荘をやめる', 'pass big', () => { if (q.dataset.armed !== '1') { q.dataset.armed = '1'; q.osita = performance.now(); setText(q, 'もう一度押すと、やめます'); return; } const n = performance.now(), m = q.osita; q.osita = n; if (n - m < 700) return; if (!zanYame()) { q.dataset.armed = ''; setText(q, 'この半荘をやめる'); flash(ZAN_YAMENAI, 8000); return; } zanGo(false); });

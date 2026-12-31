@@ -1,9 +1,9 @@
-// 月待の夜話：店の短い読み物。ロビーのレイの吹き出しに、読める話の題を1つ足し、押すと読む頁を開く。
-//   端末には何も書かない。対局・記録・設定にも触れない。app.js からは YOBA.fuda(吹き出し) だけを呼ぶ（このファイルが無くても、ロビーは前と同じに出る）
+// 月待の夜話：店の短い読み物。待ち席で、レイが話しかけるか、レイを押すと、読む頁を開く。koe＝話しかける時の一言
+//   端末には何も書かない。対局・記録・設定にも触れない。app.js からは YOBA.yomeru（今日読める話）と YOBA.hiraku（開く）だけを呼ぶ（このファイルが無くても、待ち席は出る）
 //   話を足す時は HANASHI の終わりへ。kara＝この日（端末の日付、年月日の8桁）から読める。文の中の空の行は、場面の変わり目
 //   短い話は mi: 1。行を [名前, 台詞] にすると、名前と台詞が横に並ぶ。名前の無い行は、その場の様子
 window.YOBA = (() => {
-  const HANASHI = [{ dai: '七階ぶん', kara: 20261231, e: 'robi_oomisoka.webp', bun: [
+  const HANASHI = [{ dai: '七階ぶん', koe: '大晦日にね、\u200bツバメに妙な頼まれごとを\u200bしたの。', kara: 20261231, e: 'robi_oomisoka.webp', bun: [
       '「ねえ、あたしが帰るとき、ちょっと黙っててくれる？」',
       '「……もう帰るの？」',
       '「今、来たとこ！」',
@@ -42,13 +42,56 @@ window.YOBA = (() => {
       'ふたりで、ぺこりと頭を下げた。',
       '今度は、足音が一階まで続いた。',
       'レイは、赤い糸をはねたままにしておいた。'
-  ] }, { dai: 'ひとりずつ', kara: 20270104, mi: 1, e: 'bg_hitoyasumi.webp', bun: [
+  ] }, { dai: '七つめの日の出', koe: '今年の初日の出、\u200b七つめは、\u200bここで見たの。', kara: 20270102, e: 'robi_shogatsu.webp', bun: [
+      '「レイさん、初日の出、見た？」',
+      '「ええ。六つほど」',
+      '「……お正月、まだ二日だよ？」',
+      '月待の受付で、レイは指を折ってみせた。',
+      '「海から三つ、山から二つ。あとひとつは、ほとんど人の頭だったわ」',
+      'もう片方の手の親指を折りながら、レイはふふっと笑った。',
+      '「それ、写真でしょ！」',
+      '「みんな、携帯を出してね。ちょっと見てくれって」',
+      '「その頭のやつ、ココもちょっと見たいなあ」',
+      'ひとしきり笑ってから、ココが首をかしげた。',
+      '「じゃあさ、昇ってくるとこは、まだ？」',
+      '「そうね。どれも、もう出てたわね」',
+      'ココは受付の丸い灯りを見た。その上の壁にはしめ飾り。松の葉の間に、つやつやした赤い実がいくつもついている。',
+      '「レイさん。ちょっと、こっち来て」',
+      '',
+      '夜の十時を少し回った月待で、七つめの初日の出の支度が始まった。',
+      'カウンターの前にふたり並んで、ココが片目をつぶった。腕をいっぱいに伸ばして、丸い灯りの手前に右手を横にかざす。',
+      '「お日さま、隠れた？」',
+      '「右が少し出てるわ」',
+      '「じゃ、レイさんがちょっと左に」',
+      '「私が動くのね」',
+      'ふたりの肩がくっついた。',
+      '「はい。今、朝の、すっごく早いとこです」',
+      'ココの手が、そろそろと下がっていく。灯りのてっぺんの、小さな真鍮の玉が顔を出した。',
+      'そこで、奥の卓からレイを呼ぶ声がした。',
+      '「ごめんね、すぐ戻るわ」',
+      'おしぼりを三本届けて、空いたグラスを下げて、レイが受付に戻ってみると、まだ朝の、すっごく早いところだった。',
+      '出ているのは、真鍮の玉ひとつ。',
+      'ココは左手で右の肘を支えていた。',
+      '「……ずっと、そうしてたの？」',
+      '「だって、今からいいとこだよ」',
+      'レイはまた、ココと肩をくっつけた。肘の下にそっと手を差し入れると、ココが左手を抜いた。',
+      '指のふちが金色に透けて、光がひとすじ、こぼれた。お日さまは半分まで出たところで一度だけ、ぷるっと震えた。',
+      'しめ飾りの松の下に、まんまるな朝日が昇った。',
+      '「きれいねえ」',
+      '「でしょ！」',
+      '「ココも、ちゃんと見えた？」',
+      '「うん。レイさん、すっごくいい顔してた！」',
+      'レイは隣を向いた。',
+      'ココも、こちらを向いていた。',
+      '「……もう一度ね」',
+      '今度はレイの手が、静かに日を沈めた。'
+  ] }, { dai: 'ひとりずつ', koe: 'そこのソファ、\u200bこの間は「ひとり」が\u200bふたりいたの。', kara: 20270111, mi: 1, e: 'bg_hitoyasumi.webp', bun: [
       '負けて、まだちょっと帰りたくないあおい。ソファの端でノートを開いている。卓待ちの宗一郎が、本を片手にやって来た。',
       ['宗一郎', 'ひとりでゆっくりしてるところかね'],
       ['あおい', 'はい。……でも、ここ、空いてます'],
       ['宗一郎', 'それじゃ、私もひとりで'],
       'あおいはノートに、隣の宗一郎は読みかけの頁に、目を落とした。'
-  ] }, { dai: 'それなら、もう一手', kara: 20270111, mi: 1, e: 'bg_hitoyasumi.webp', bun: [
+  ] }, { dai: 'それなら、もう一手', koe: 'この間、牌譜ひとつで、\u200b話が分かれた\u200bふたりがいたわ。', kara: 20270118, mi: 1, e: 'bg_hitoyasumi.webp', bun: [
       '迅が、さっきの局の牌譜をミオに見せている。',
       ['迅', '僕なら、ここで降ります'],
       ['ミオ', '私は、まだ降りません。……久我さん、どこで決めました？'],
@@ -63,12 +106,17 @@ window.YOBA = (() => {
   let P = null, at = 0;
 
   function toji() {
-    P.classList.remove('on');
+    oboeru(); ima2 = null; P.classList.remove('on');
     document.getElementById('lobby').inert = false;
     openLobby();
-    const b = document.querySelector('#lobby .rbyoba'); if (b) b.focus({ preventScroll: true });
+    const b = document.querySelector('#lobby .rbrei'); if (b) b.focus({ preventScroll: true });
   }
-  function hiraku(h) {
+  // kara＝読み始める段、kaku(話, 今の段, 終わりまで見えたか)＝読んだ所を覚える、doko(話)＝ほかの話の読みかけの段。どれも無くても開く
+  let ima2 = null;
+  const danImoto = () => { const y = P.querySelector('.yb'), t = y.getBoundingClientRect().top + 8; return Math.max(0, [...P.querySelectorAll('.ybbun > :is(p, hr)')].findIndex((p) => p.getBoundingClientRect().bottom > t)); };
+  const oboeru = () => { if (ima2 && ima2.kaku) ima2.kaku(ima2.h, danImoto(), ima2.owari); };
+  function hiraku(h, kara, kaku, doko) {
+    if (ima2) oboeru();
     if (!P) {
       P = mk('div', 'panel'); P.id = 'yoba'; P.setAttribute('role', 'dialog');
       // 開いた直後の二度押しで、すぐ閉じないように（場所が 0,0 のキーボードは受ける）
@@ -76,7 +124,7 @@ window.YOBA = (() => {
       P.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); toji(); } });
       document.getElementById('lobby').after(P);
     }
-    const yomu = mk('div', 'yb'), bun = mk('div', 'ybbun'), e = mk('div', 'ybe'), x = mk('button', 'ybx', '受付へ');
+    const yomu = mk('div', 'yb'), bun = mk('div', 'ybbun'), e = mk('div', 'ybe'), x = mk('button', 'ybx', '席に戻る');
     P.setAttribute('aria-label', `夜話「${h.dai}」`); P.classList.toggle('mi', !!h.mi);
     e.style.backgroundImage = `url(${h.e})`; e.setAttribute('aria-hidden', 'true');
     bun.append(mk('small', '', 'レイの夜話'), mk('h2', '', h.dai), ...h.bun.map((t) => {
@@ -85,7 +133,7 @@ window.YOBA = (() => {
     }));
     // 前に出た話も、終わりから読める
     const hoka = yomeru().filter((x) => x !== h).reverse();
-    if (hoka.length) { const n = mk('nav', 'ybhoka'); n.append(mk('small', '', 'ほかの夜話'), ...hoka.map((o) => { const b = mk('button', '', o.dai); b.type = 'button'; b.addEventListener('click', () => hiraku(o)); return b; })); bun.append(n); }
+    if (hoka.length) { const n = mk('nav', 'ybhoka'); n.append(mk('small', '', 'ほかの夜話'), ...hoka.map((o) => { const b = mk('button', '', o.dai); b.type = 'button'; b.addEventListener('click', () => hiraku(o, doko ? doko(o) : 0, kaku, doko)); return b; })); bun.append(n); }
     yomu.tabIndex = 0; yomu.appendChild(bun);
     x.type = 'button'; x.addEventListener('click', toji);
     P.replaceChildren(e, yomu, x);
@@ -93,18 +141,10 @@ window.YOBA = (() => {
     P.classList.add('on');
     document.getElementById('lobby').inert = true;
     yomu.focus({ preventScroll: true });
+    const dan = bun.querySelectorAll(':scope > :is(p, hr)'), kono = ima2 = { h, kaku, owari: false };
+    yomu.scrollTop = kara && dan[kara] ? dan[kara].offsetTop - 14 : 0;
+    if (window.IntersectionObserver) { const o = new IntersectionObserver((x) => { if (x[x.length - 1].isIntersecting) { o.disconnect(); kono.owari = true; if (ima2 === kono) oboeru(); } }, { root: yomu, threshold: .9 }); o.observe(dan[dan.length - 1]); }
   }
-  function fuda(say) {
-    const h = ima();
-    if (!h || !say || say.querySelector('.rbyoba')) return;
-    const b = mk('button', 'rbyoba'); b.type = 'button';
-    b.append(...[...'レイの夜話'].map((c) => mk('i', '', c)));   // 縦の画面では、1字ずつ下へ積む
-    b.setAttribute('aria-label', `夜話「${h.dai}」を読む`);
-    b.addEventListener('click', () => hiraku(h));
-    say.appendChild(b);
-  }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) fuda(document.querySelector('#lobby .rbsay')); });   // 開いたまま日が替わった時
-
   const css = mk('style');
   css.textContent = `
 #yoba { z-index: 32; background: #0f1b26; color: #f3ead8; overflow: hidden; }
@@ -124,5 +164,5 @@ window.YOBA = (() => {
 @media (max-width: 559px) { #yoba .ybe { width: 100%; bottom: auto; height: calc(160px + var(--sat)); background-position: 45% 6%; background-size: auto 420px; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); } #yoba .yb { top: calc(160px + var(--sat)); } #yoba.mi .ybe { width: 100%; background-position: 30% 66%; background-size: auto 330px; } #yoba .ybbun, #yoba.mi .ybbun { width: auto; padding-top: 6px; padding-left: calc(20px + var(--sal)); } }
 `;
   document.head.appendChild(css);
-  return { fuda };
+  return { yomeru, hiraku, fuda: () => null };   // fuda＝前の版の app.js が残っていた時に、止まらないように
 })();

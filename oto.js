@@ -80,8 +80,8 @@ const OTO = ((GAME) => {
   // ---- ここから下が、アプリとのつなぎ。音を差し替える時は、上の S・曲、koe/ の中身、次の3つの表だけを直す ----
   // 声：人物ごとに、ある語だけ書く。無い語・無い人は効果音だけ（レイは仮の声）
   const KOE = { rei: ['pon', 'kan', 'riichi', 'open', 'ron', 'tsumo'], koko: ['pon', 'kan', 'riichi', 'open', 'ron', 'tsumo'] };
-  // 場の案内（annai.js）：〜だよ は、ココが同卓している時。mise_ は、いない時に店の奥から掛けるコール（小さめで少しこもった声。響きは付けない）。ザンと DUO だけが読む。ここに名前が無い間は、光だけで知らせる
-  const BA_KOE = ['koko_nannyu', 'koko_orasu', 'koko_mise_nannyu', 'koko_mise_orasu'];
+  // 場の案内（annai.js）：〜だよ は、ココが同卓している時。ココがいなくてツバメがいる時は、ツバメ。mise_ は、どちらもいない時に店の奥から掛けるコール（小さめで少しこもった声。響きは付けない）。ザンと DUO だけが読む。ここに名前が無い間は、光だけで知らせる
+  const BA_KOE = ['koko_nannyu', 'koko_orasu', 'tsubame_nannyu', 'tsubame_orasu', 'koko_mise_nannyu', 'koko_mise_orasu'];
   // 効果音の音声（koe/se_*.mp3）。打牌は6つから、直前と違う物を選ぶ。ここに無い物（冬）は、上の S で合成する
   const NAMA = { dahai: ['se_dahai1', 'se_dahai2', 'se_dahai3', 'se_dahai4', 'se_dahai5', 'se_dahai6'], riichi: ['se_riichi'], ron: ['se_ron'], tsumo: ['se_tsumo'], agarare: ['se_agarare'], yose: ['se_yose'] };
   // 鳴き：牌がまとまって寄る音。打牌の「置く当たり」と区別がつくよう、当たりを並べず、短くこすれ続ける音にする。買った音なら、鳴きの録音の、牌を寄せる所だけを使う
@@ -102,6 +102,7 @@ const OTO = ((GAME) => {
   const MAE_NA = ['se_pon', 'se_kan', 'se_kita', 'se_open'];   // 1.06.189 までの名前。買った音のファイルに入っていても受け取る（使うのは se_pon だけ）
   const GO = { 'ポン': 'pon', 'カン': 'kan', '北': 'kita', 'リーチ': 'riichi', 'オープンリーチ': 'open', 'ロン': 'ron', 'ツモ': 'tsumo' };
   const NE = window.ZAN_SITE || '';   // ザンのページは、1つ上の oto.js と koe/ を一緒に使う
+  if (NE) { KOE.rei.push('hana'); KOE.koko.push('hana'); for (const h of ['tsubame', 'toru']) KOE[h] = KOE.koko.slice(); }   // ツバメ・透と、華牌を抜いた時の「ハナ」は、ザンと DUO のページだけが読む（1.06.479）
   const KEY = 'tsuki.oto.v1', MAE = 'rocket5_oto';   // MAE は 1.06.113 の名前（読むだけ）。ザンのページは tsuki. の名前だけ書ける。中身は {se, koe, kyoku}：0〜3（0＝切）で、別々に選べる
   const KO = ['se', 'koe', 'kyoku'], v = { se: 2, koe: 2, kyoku: 2 };
   try {
@@ -444,19 +445,27 @@ const OTO = ((GAME) => {
     const id = (typeof CHARS !== 'undefined' && CHARS[r] || {}).id, b = buf[id + '_' + w];
     if (!b || !b.duration) { yomu(); return; }
     const n = c.currentTime, s = c.createBufferSource(); let t = n + .09;
-    if (ima && ima.end > n) { if (n - ima.at < .15) t = ima.end + .04; else try { ima.s.stop(n + .03); } catch (e) { /* 終わっていた */ } }   // 同時なら順に、後から来た声は前の声を止めて出す
+    if (ima && ima.end > n) { if (n - ima.at < .15 && !ima.hana) t = ima.end + .04; else [ima.s, ima.mae].forEach((x) => { try { if (x) x.stop(n + .03); } catch (e) { /* 終わっていた */ } }); }   // 同時なら順に、後から来た声は前の声を止めて出す（「ハナ」の後ろには並ばない）
     s.buffer = b; s.connect(koG); s.start(t); ima = { s, at: n, end: t + b.duration }; hiite(n, ima.end + .1, w === 'riichi' || w === 'open' ? .12 : .4);
   }
-  // 場の案内（w＝nannyu・orasu、r＝ココの席。いなければ 0）。ポン・リーチ・ロンなどの声や音が優先で、重なる時は案内を出さず、後から来たら案内を消す
+  // 華牌を抜いた「ハナ」：ほかの声を止めない。声の途中なら、その後に続ける（1秒より待つ時と、案内の途中は、抜いた音だけ）
+  function hana(r) {
+    if (!dete() || !v.koe || !r || an) return;
+    const b = buf[((typeof CHARS !== 'undefined' && CHARS[r]) || {}).id + '_hana']; if (!b || !b.duration) return;
+    const n = c.currentTime, t = Math.max(n + .09, ima && ima.end > n ? ima.end + .04 : 0); if (t - n > 1) return;
+    const s = c.createBufferSource(); s.buffer = b; s.connect(koG); s.start(t); ima = { s, at: n, end: t + b.duration, mae: ima && ima.end > n ? ima.s : null, hana: true }; hiite(t, ima.end, .6);   // mae＝前から続いている声。次の掛け声が来たら、一緒に止める
+  }
+  // 場の案内（w＝nannyu・orasu、r＝知らせる人の席、hito＝その人。いなければ 0）。ポン・リーチ・ロンなどの声や音が優先で、重なる時は案内を出さず、後から来たら案内を消す
   let an = null, yobiAt = -9;   // an＝鳴っている案内 { s, g }、yobiAt＝最後に掛け声があった時
   function annaiTome() {
     if (!an) return; const { s, g } = an, n = c.currentTime; an = null;
     g.gain.setTargetAtTime(0, n, .015); try { s.stop(n + .1); } catch (e) { /* 終わっていた */ }
   }
-  function annai(w, r) {
+  function annai(w, r, hito = 'koko') {
     annaiTome(); if (!dete() || !v.koe) return;
-    const f = 'koko_' + (r ? '' : 'mise_') + w; if (!BA_KOE.includes(f)) return;
+    const f = (r ? hito + '_' : 'koko_mise_') + w; if (!BA_KOE.includes(f)) return;
     const n = c.currentTime, b = buf[f]; if (!b || !b.duration) { yomu(); return; }   // まだ読めていない時は、遅れて鳴らさず、今回は省く
+    if (ima && ima.hana && ima.end > n) { try { ima.s.stop(n); } catch (e) { /* 終わっていた */ } ima = null; }   // 局の始まりで親がすぐ華牌を抜いた時は、案内を先に（その1枚は、抜いた音だけ）
     if ((ima && ima.end > n) || n - yobiAt < .3) return;
     try {
       const s = c.createBufferSource(), g = c.createGain(), p = r && c.createStereoPanner ? c.createStereoPanner() : null;
@@ -562,7 +571,7 @@ const OTO = ((GAME) => {
   function yobi(r, text, cls) {
     const w = na(text); if (w && c) { yobiAt = c.currentTime; annaiTome(); }
     if (w === 'ron' || w === 'tsumo') { koe(r, w); clearTimeout(owari); owari = setTimeout(() => { if (taku()) se(r ? 'agarare' : w, r); }, c && ima ? Math.max(0, (ima.end - c.currentTime) * 1000) : 0); return; }
-    if (w) { se(SE[w], r, kazu[r]); koe(r, w); } else if (/pull/.test(cls || '')) se('nuki', r, kazu[r]);   // 春夏秋冬は声なし、抜いた音だけ
+    if (w) { se(SE[w], r, kazu[r]); koe(r, w); } else if (/pull/.test(cls || '')) { se('nuki', r, kazu[r]); if (NE && /^[春夏秋冬華花]$/.test(text)) hana(r); }   // ザンの華牌だけ「ハナ」と言う。五等の春夏秋冬と DUO のウサギは、抜いた音だけ
   }
   // その席が今さらした牌の数。オープンは、卓に表で並ぶ牌（app.js の openShowSeat）の数で、伏せている牌の事は音にしない
   let kazu = {};

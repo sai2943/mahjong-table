@@ -105,7 +105,7 @@
   // kara＝来た所の名（受付・習う・教本）。閉じる釦の字に使う。閉じれば、下にある元の画面がそのまま出る。渡さない時は、受付が見えていれば受付、ほかは習う
   function hiraku(rule, kara) {
     if (box || !B.length) return;
-    const on = (id) => { const e = document.getElementById(id); return !!e && e.classList.contains('on'); }, he = (kara || (on('lobby') && !on('mio') ? '受付' : '習う')) + 'へ', moto = document.activeElement;
+    const on = (id) => { const e = document.getElementById(id); return !!e && e.classList.contains('on'); }, he = (kara || (on('lobby') && !on('mio') ? (document.querySelector('#lobby .mioseki') ? 'ミオの席' : document.querySelector('#lobby .machi') ? '待ち席' : '受付') : '習う')) + 'へ', moto = document.activeElement;
     box = E('div', 'mionote'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'ミオのノート');
     const bt = (c, na, fn) => { const b = E('button', c); b.type = 'button'; b.setAttribute('aria-label', na); b.addEventListener('click', fn); return b; };
     const mi = E('div', 'nmi'), hon = E('div', 'nbook'), sh = bt('nshio', 'もくじを開く', () => mekuru(0));

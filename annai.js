@@ -1,4 +1,4 @@
-// 南場に入る時とオーラスに入る時の案内（ザンと DUO）：局名に、短い金の光を1回だけ通し、ココが声で知らせる（1.06.371）
+// 南場に入る時とオーラスに入る時の案内（ザンと DUO）：局名に、短い金の光を1回だけ通し、ココかツバメが声で知らせる（1.06.371、ツバメは 1.06.479）
 //   守る事：対局を待たせない（待ち時間は足さない、押すのも妨げない）／「次へ」で局が進んだ、その時だけ。開き直し・戻す・見直し・連荘では出さない
 //   声は oto.js の annai。声が無くても、局名と光で分かる
 window.ANNAI = (() => {
@@ -25,7 +25,8 @@ window.ANNAI = (() => {
     kesu();
     const w = mae === 2 && ato === 3 ? 'nannyu' : mae === 4 && ato === 5 ? 'orasu' : ''; if (!w) return;
     hikaru();
-    if (window.OTO_ON) OTO.annai(w, [1, 2].find((r) => CHARS[r].id === 'koko') || 0);
+    const hito = ['koko', 'tsubame'].find((id) => [1, 2].some((r) => CHARS[r].id === id));   // 2人ともいる時はココ。どちらもいない時は、店の奥から
+    if (window.OTO_ON) OTO.annai(w, [1, 2].find((r) => CHARS[r].id === hito) || 0, hito);
   }
   ['pointerdown', 'keydown', 'resize', 'orientationchange', 'pagehide'].forEach((e) => addEventListener(e, kesu, { capture: true, passive: true }));
   document.addEventListener('visibilitychange', kesu); ugoku.addEventListener('change', kesu);

@@ -1,0 +1,32 @@
+/* 印とメモ（shirushi.js）。しおりの形は、五等の「迷った」の印にそろえる */
+.sri { display: inline-block; flex: none; box-sizing: border-box; width: 9px; height: 13px; background: #7b8994; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); }
+/* ---- 卓：「戻す」の札の隣の、小さい印1つ ---- */
+#tsw.open .tss, #tsw .tss[hidden], #srm[hidden] { display: none; }
+#tsw .tss, #srm button { position: relative; z-index: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 36px; min-width: 0; height: 44px; min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: #d8c896; font: inherit; font-size: 11.5px; line-height: 1; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+#tsw .tss::before, #srm button::before { content: ""; position: absolute; z-index: -1; inset: 1px 0; border: 1px solid #ab906199; border-radius: 5px; background: linear-gradient(165deg, #16303f, #0c1c28); }
+#tsw .tss { position: absolute; left: calc(100% + 4px); top: 0; }   /* 「戻す」の札の大きさと場所は替えない */
+html:not(.land) #tsw { position: relative; }
+@container vp (max-width: 620px) { html.land.pai #tsw:not(.open) .tss { left: 0; top: 112px; } }   /* 幅の小さい画面：札の隣は、左の人の河が伸びて来るので、左の人の顔の下に置く */
+#tsw .tss::after { content: ""; position: absolute; inset: 0 -4px; }   /* 見た目は36、押せる幅は44 */
+:is(.tss, #srm button).aru .sri { background: #d8503a; } #tsw .tss.on, #srm button.on { color: #1c1608; } #tsw .tss.on::before, #srm button.on::before { background: linear-gradient(165deg, #fae4b0, #e8c57e); border-color: #fff0c0; } :is(.tss, #srm button).on .sri { background: #a3301f; }
+:is(#tsw .tss, #srm button):focus-visible { outline: 2px solid #fff; outline-offset: -3px; border-radius: 6px; }
+/* 見直しの卓：同じ場所に、印・メモ・次の印 */
+#srm { position: absolute; z-index: 5; top: -1px; left: calc(var(--EC, 36px) + 2px); display: flex; gap: 4px; } #srm button { width: 44px; }
+html:not(.land) #srm { position: static; width: max-content; margin: 8px auto 0; }
+/* ---- メモの紙 ---- */
+#srk { position: fixed; inset: 0; z-index: 90; display: flex; justify-content: center; align-items: flex-start; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left)); overflow: auto; background: #060c12b8; font-family: -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", sans-serif; }
+.srp { box-sizing: border-box; width: min(100%, 520px); margin: 0; padding: 10px 16px 12px; border: 1px solid #af8d61; border-radius: 4px; background: linear-gradient(100deg, #fcf5e2, #f9f0da 62%, #f1e3c7); color: #252f36; box-shadow: 0 8px 24px #000a; }
+.srp h2 { margin: 0 0 6px; font: 700 16px/1.4 "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", serif; letter-spacing: .06em; color: #114c4c; }
+.srp textarea { display: block; box-sizing: border-box; width: 100%; height: 60px; margin: 0; padding: 7px 10px; border: 1px solid #846a4580; border-radius: 3px; background: #fffdf6; color: inherit; font: 16px/1.4 inherit; font-family: inherit; font-size: 16px; line-height: 1.4; resize: none; -webkit-user-select: text; user-select: text; }
+.sre { margin: 6px 0 0; font-size: 13px; color: #972f20; } .sre:empty { display: none; }
+.srn { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; } .srn button { min-width: 92px; min-height: 44px; margin: 0; padding: 0 14px; border: 1px solid #846a4580; border-radius: 3px; background: #ead9b866; color: inherit; font: inherit; font-size: 15px; cursor: pointer; touch-action: manipulation; } .srn .srh { margin-right: auto; color: #972f20; } .srn .srok { border-color: #114c4c; background: #1b5a54; color: #fffaf0; font-weight: 700; }
+/* ---- 見直しの帳面 ---- */
+#zf .sri { background: #a3301f; } .srl { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 13px; line-height: 1.4; color: #34444d; } .srl > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zfr > .srl { grid-column: 1 / -1; padding: 1px 0 3px 4px; }
+#zf .srb { box-sizing: border-box; width: 100%; min-height: 44px; padding: 5px 4px 5px 18px; border-bottom: 1px solid var(--kei); text-align: left; background: #dcc79a26; } #zf .srb > span { flex: 1; white-space: normal; overflow-wrap: anywhere; } #zf .srb > em { flex: none; font-style: normal; font-size: 12.5px; color: var(--ao); text-decoration: underline; text-underline-offset: 4px; } #zf .srb:active { background: #dcc79a77; }
+#zf .srb.nashi .sri { background: #846a4580; }
+#zf .srky { padding-left: 14px; border-left: 3px solid #a3301f66; } .zfc.to { font-size: 13px; color: var(--usu); }
+/* ---- 局の結果：低い画面で「振り返り」も出る時は、上の釦4つを詰めて並べる ---- */
+@media (orientation: landscape) and (max-width: 760px) { .zg:not(.tate) .ztop:has([data-id="shirushi"]):has([data-id="furikaeri"]) { gap: 6px; } .zg:not(.tate) .ztop:has([data-id="furikaeri"]) [data-id="shirushi"], .zg:not(.tate) .ztop:has([data-id="shirushi"]) .zbtn.ko { padding: 0 7px; } }
+/* ---- iPhone のアプリの中だけの配置（zan/apuri.css）：「戻す」の札は上の帯の左で、隣はドラ表示なので、印はその下に置く ---- */
+@media (min-width: 850px) and (min-height: 400px) and (orientation: landscape) { html[data-app].zan.land.pai:not(.rot):not(:has(body.review)) #tsw:not(.open) .tss { position: absolute; left: calc(var(--zx) + 2px); top: 46px; } }

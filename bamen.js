@@ -12,8 +12,8 @@ window.BAMEN = (() => {
   // 押せる物の行き先。aru＝今の版で行けるか（行けない時は、場面ごと出さない）
   const IKU = {
     note: { aru: () => !!(window.NOTE && NOTE.kazu), iku: (n) => NOTE.hiraku(((window.NOTE_BUN || []).filter((p) => n.includes(p.id)).pop() || {}).rule) },   // 新しいページの卓の、いちばん新しいページから開く
-    narau: { aru: () => true, iku: () => document.querySelector('#lobby .rbiri button').click() },
-    furikaeru: { aru: () => true, iku: () => document.querySelector('#lobby .rbiri .furi').click() }
+    narau: { aru: () => !!document.querySelector('#lobby .rbiri .mio'), iku: () => document.querySelector('#lobby .rbiri .mio').click() },
+    furikaeru: { aru: () => !!document.querySelector('#lobby .rbiri .mio'), iku: () => document.querySelector('#lobby .rbiri .mio').click() }
   };
   const UGOKI = ['akari', 'yure', 'yuge', 'nagare'];
 
@@ -102,14 +102,15 @@ window.BAMEN = (() => {
   const e2 = (d, f, c) => { const i = E('img', c); i.alt = ''; i.draggable = false; const u = `${moto}${d.id}/${f}${shirushi}`, m = yonda[u]; if (m) { i.width = m.naturalWidth; i.height = m.naturalHeight; } i.src = u; return i; };   // 高さを先に決める（場所を測る時に要る）
 
   // ---- 出す ----
-  let kei = null, mono = null, mita = false, ban = 0, komaT = 0;   // 出ている景色、出ている小物、それが本当に見えたか、今の回の番号（替わったら前の待ちは捨てる）
+  let kei = null, mono = null, mita = false, ban = 0, komaT = 0, noko = false;   // 出ている景色、出ている小物、それが本当に見えたか、今の回の番号（替わったら前の待ちは捨てる）
   const mieru = () => { const l = $('lobby'), b = $('lobbybody'); return l && l.classList.contains('on') && !l.inert && !document.hidden && !!b.querySelector('.rbart .rbbg') && !document.querySelector('.rbkiku, #prof.on, .mionote'); };
   const uke = async () => { for (let n = 0; n < 40 && $('lobbybody').classList.contains('mada'); n++) await mi(100); };   // 入口の絵から入り終わるまで
   const mamoru = (f, a) => { try { return f(); } catch (e) { console.warn('場面を引きます', e); hiku(); return a; } };
 
   // 受付に来た。t＝お茶の回（hajime＝その日の最初、modori＝打ち終えて戻った時、空＝出ない回）、hai＝お茶を出す
-  async function kita(t, hai) {
-    owaru(); const b = ++ban; let t0 = performance.now(), deta = false;
+  //   nokoru＝待ち席。景色は、離れるまで引かない（押しても、時間が過ぎても替わらない）
+  async function kita(t, hai, nokoru) {
+    owaru(); noko = !!nokoru; const b = ++ban; let t0 = performance.now(), deta = false;
     if (t !== 'modori') { deta = true; hai(); }   // お茶の代わりに出す事があるのは、打ち終えて戻った時だけ。ほかの回は待たせない
     try {
       if (t !== 'modori') { await uke(); t0 = performance.now(); } await hima();
@@ -119,7 +120,7 @@ window.BAMEN = (() => {
         const k = kono.filter((d) => d.haikei).filter(kaisu)[0], m = kono.filter((d) => !d.haikei).find(kaisu);
         const nokori = (ms) => mi(Math.max(0, ms - (performance.now() - t0))).then(() => { throw new Error('間に合わない'); });
         if (m) Promise.race([ehon(m), nokori(MATSU)]).then(uke).then(() => { if (b === ban && mieru()) { mono = m; mita = false; noseru(true); } }).catch(() => {});
-        if (k) { await Promise.race([ehon(k), nokori(t === 'modori' ? KAWARI : MATSU)]); await uke(); if (b === ban && mieru()) { kei = k; noseru(true); if (kei !== k) throw new Error('切れる'); deta = true; kaku(k.id, { hi: hiduke(now) }); if (k.nagasa !== 0 && !shizuka()) mi(k.nagasa || 7000).then(() => { if (b === ban && kei === k) keiHiku(true); }); } else if (b !== ban) deta = true; }
+        if (k) { await Promise.race([ehon(k), nokori(t === 'modori' ? KAWARI : MATSU)]); await uke(); if (b === ban && mieru()) { kei = k; noseru(true); if (kei !== k) throw new Error('切れる'); deta = true; kaku(k.id, { hi: hiduke(now) }); if (!noko && k.nagasa !== 0 && !shizuka()) mi(k.nagasa || 7000).then(() => { if (b === ban && kei === k) keiHiku(true); }); } else if (b !== ban) deta = true; }
       } else deta = true;   // 待っている間に、何か押したか、受付を離れた
     } catch (e) { if (b !== ban) deta = true; else kei = null; }
     if (!deta) hai();
@@ -132,7 +133,7 @@ window.BAMEN = (() => {
       if (kei && !art.querySelector('.bmkei')) {
         const h = kei.haikei, w = E('div', 'bmkei' + (h.fusagu ? ' fusagu' : '') + (h.ippai ? ' ippai' : '')), K = h.koma.map((k) => e2(kei, k.e, 'bmk'));
         const s = h.yoko.semai || h.yoko; w.style.cssText = `--haba2:${s.haba}%;--zurasu2:${s.zurasu || 0}%;--haba:${h.yoko.haba}%;--zurasu:${h.yoko.zurasu || 0}%`;
-        w.append(...K); art.append(w); if (!hamaru()) { console.warn(`場面を出しません：${kei.id}（この大きさでは、切ってはいけない所が切れる）`); keiHiku(); return; } koma(h, K);
+        w.append(...K); art.append(w); if (!hamaru()) { console.warn(`場面を出しません：${kei.id}（この大きさでは、切ってはいけない所が切れる）`); keiHiku(); if (noko) box.classList.add('hai'); return; } koma(h, K);
         w.append(...K); art.append(w); koma(h, K);
         if (kei.kotoba) { const p = E('p', 'rbkoto bmkoto ' + { レイ: 'rei', ココ: 'koko', ミオ: 'mio' }[kei.kotoba.dare]); p.append(E('b', '', kei.kotoba.dare), E('span', '', kei.kotoba.bun)); box.querySelector('.rbza').append(p); }
         if (yukkuri) void box.offsetWidth; else w.classList.add('sugu');
@@ -210,11 +211,11 @@ window.BAMEN = (() => {
   function monoHiku() { mono = null; const o = document.querySelector('.bmoki'); if (o) o.remove(); }
   function owaru() { ban++; tomeru(); keiHiku(); monoHiku(); }
   function hiku() { try { owaru(); } catch (e) { /* いつもの受付のまま */ } }
-  const oshita = (e) => { if (e && e.target && e.target.closest && e.target.closest('.bmmono')) return; if (kei) keiHiku(true); else if (!mono) { ban++; tomeru(); } };   // 出る前に押した時は、急いでいるので出さない
+  const oshita = (e) => { if (noko) return; if (e && e.target && e.target.closest && e.target.closest('.bmmono')) return; if (kei) keiHiku(true); else if (!mono) { ban++; tomeru(); } };   // 出る前に押した時は、急いでいるので出さない
   document.addEventListener('pointerdown', oshita, { passive: true, capture: true }); document.addEventListener('keydown', oshita, true);
 
   // 手元で見る時だけ（127.0.0.1・localhost）：?bamen=名前 で条件に関わらず出し、?toki=2026-12-30T07:00 でその時刻のつもりにする
-  if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) { const q = new URLSearchParams(location.search), t = q.get('toki'), n = q.get('bamen'); if (t) IMA = () => new Date(t); if (n) kita = async (x, hai) => { owaru(); const b = ++ban, d = (await zenbu()).find((y) => y.id === n); if (!d) { console.warn('その名前の場面が無いか、書き方が違います：' + n); hai(); return; } await ehon(d); await uke(); if (b !== ban) return; if (d.haikei) kei = d; else { mono = d; mita = false; } noseru(true); if (d.haikei && !kei) { hai(); return; } if (d.haikei && d.nagasa !== 0 && !shizuka()) { await mi(d.nagasa || 7000); if (b === ban) keiHiku(true); } }; }
+  if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) { const q = new URLSearchParams(location.search), t = q.get('toki'), n = q.get('bamen'); if (t) IMA = () => new Date(t); if (n) kita = async (x, hai, nokoru) => { owaru(); noko = !!nokoru; const b = ++ban, d = (await zenbu()).find((y) => y.id === n); if (!d) { console.warn('その名前の場面が無いか、書き方が違います：' + n); hai(); return; } await ehon(d); await uke(); if (b !== ban) return; if (d.haikei) kei = d; else { mono = d; mita = false; } noseru(true); if (d.haikei && !kei) { hai(); return; } if (!noko && d.haikei && d.nagasa !== 0 && !shizuka()) { await mi(d.nagasa || 7000); if (b === ban) keiHiku(true); } }; }
   setTimeout(() => hima().then(zenbu), 4000);   // 表だけ先に読む（絵は、出すと決まってから）
-  return { kita: (t, hai) => { kita(t, hai).catch(hiku); }, noseru: () => noseru(false), shiraberu, daiMiru, eTachi, au, IKU, UGOKI, toki: (f) => { IMA = f; }, get ima() { return { kei: kei && kei.id, mono: mono && mono.id }; } };
+  return { kita: (t, hai, n) => { kita(t, hai, n).catch(hiku); }, noseru: () => noseru(false), shiraberu, daiMiru, eTachi, au, IKU, UGOKI, toki: (f) => { IMA = f; }, get ima() { return { kei: kei && kei.id, mono: mono && mono.id }; } };
 })();

@@ -77,7 +77,7 @@ function monMae(m) {
 }
 function monList() {
   if (typeof kyoKami !== 'function') { const s = el('script'); s.src = 'zan_kyohon.js?' + Date.now(); s.onload = () => { if (typeof kyoKami === 'function') monList(); }; s.onerror = () => zanGo(false); document.head.appendChild(s); return; }   // 教本を読めなかった時は、もう1回だけ読む
-  const box = monKami('list', 'ザンの教本', `全${KYO.sho.length}章`, '受付へ'), D = Mon.D;
+  const box = monKami('list', 'ザンの教本', `全${KYO.sho.length}章`, 'ミオの席へ'), D = Mon.D;
   box.append(kyoCards());
   if (window.NOTE && NOTE.kazu) { const n = monBtn('', 'nchou', () => NOTE.hiraku('ザン')), w = el('div', 'nfutaz'); n.append(el('b', '', 'ミオのノート'), el('span', '', `全${NOTE.kazu}ページ　${NOTE.hi}まで`)); w.append(n); box.append(w); }   // ザンのいちばん新しいページから開く
   if (window.KEIKO) { const k = monBtn('', 'kiriguchi', () => (window.JOUKEN ? JOUKEN.hiraku() : KEIKO.hiraku('ザンの一覧'))), w = box.querySelector('.nfutaz') || el('div', 'nfutaz'); k.append(el('b', '', window.JOUKEN ? '稽古' : '待ちの稽古'), el('span', '', window.JOUKEN ? '待ち・条件戦' : `聴牌の前の支度　${KEIKO.kazu}問`)); w.prepend(k); box.append(w); }   // 清一色の聴牌の前を解く。ノートと横に並べる
