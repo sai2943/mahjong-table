@@ -208,8 +208,9 @@ function zanLoad(resume) {
   sel = -1; mode = null; myDrawn = -1;
   document.querySelectorAll('.callout, .bubble').forEach((e) => e.remove());
   S = readState();
-  if (!resume && !half.hands.length && window.KUBARU && G.speed > 0) { KUBARU.taku(zanCond.pts, () => settle(0, null)); return; }   // 半荘の1局目だけ、打つ画面のまま配ってから、最初の打牌へ
+  if (!resume && !half.hands.length && window.KUBARU && G.speed > 0) { KUBARU.taku(zanCond.pts, () => settle(0, null)); if (window.ANNAI) ANNAI.hajime(200); return; }   // 半荘の1局目だけ、打つ画面のまま配ってから、最初の打牌へ
   settle(resume ? S.ev : 0, resume ? S : null);
+  if (!resume && !half.hands.length && window.ANNAI) ANNAI.hajime(0);
 }
 // 盤面の印（五等の bamen と同じ）：エンジンの版が替わった時に、打ち直した先が同じ盤面かを確かめる
 let zanBm, zanKake = false;   // zanKake＝打ちかけを残せていない事を、もう知らせた
