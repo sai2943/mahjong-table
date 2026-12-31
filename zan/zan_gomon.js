@@ -70,7 +70,19 @@ function gonState(b) {
     opts: b.pt >= 0 ? null : { shanten: 9, any: 1, openOk: false, dora: 0, ankan: [], kakan: [], tiles: b.hd.map((t) => ({ t, can: true, riichi: false, open: false, orule: 0, ohan: 0, oyh: 0, shanten: 9, uke: 0, pm: 0, pt: 0, waits: 0, oonly: false })) },
     ten: { pts: b.po.slice(), kyoku: `${b.kyo < 3 ? '東' : '南'}${b.kyo % 3 + 1}局`, kiya: b.ki } };
 }
+// 縦の画面の河：卓は19枚目から3列目に詰める。五問の間だけは6枚で折り、4列目を足す（横の画面は、卓の作りのままで6枚で折れている）
+let gonKawa = null;
+function gonKawa6(id, i, side) {
+  gonKawa(id, i, side);
+  const box = $(id), t = (Mon.page === 'gask' || Mon.page === 'gans') && !isLand() && side !== 'me' ? box.querySelector('.rcol.tight') : null;
+  box.classList.toggle('yon', !!t);
+  if (!t) return;
+  const n = t.cloneNode(false), c = [...t.children].slice(6);
+  [t, n].forEach((x) => { x.classList.remove('tight', 'rdecl'); x.style.removeProperty('--n'); });
+  n.append(...c); box.append(n);
+}
 function gonAsk() {
+  if (!gonKawa) { gonKawa = drawRiver; drawRiver = gonKawa6; }   // 五問を開いた時に1度だけ（zan_mondai.js の drawHand と同じ替え方）
   $('mio').classList.remove('on');
   const i = Gon.v.now.a.length, b = Gon.ba = gonBa(Gon.v.now.q[i]);
   Mon.page = 'gask'; $('monp').classList.remove('on'); document.querySelector('.app').inert = false;

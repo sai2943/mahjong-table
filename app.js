@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.499';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.503';      // アプリの版。直して公開するたびに 0.01 上げる
 // 公開の直後、端末に前の版の入口（index.html）が残っていると、アガった後の帯と「習う」が開かず、設定の「決まり」に釦が出ない。1つの版につき1度だけ、入口を取り直して開き直す
 if (!window.OBI || !document.getElementById('miohon') || !document.getElementById('miofuda') || !document.getElementById('pol1sg')) {
   const IRINAOSHI = 'tsuki.irinaoshi';
@@ -5580,7 +5580,10 @@ const robiE = (() => {
   const c = {}, mk = (k, cls, src) => () => { if (!c[k]) { const i = (cls && document.querySelector('#lobby .' + cls)) || el('img', cls); if (!i.src) { i.alt = ''; i.draggable = false; i.src = artSrc({ src }); } i.addEventListener('error', () => { i.hidden = true; }); if (i.complete && !i.naturalWidth && i.getAttribute('src')) i.hidden = true; c[k] = i; } return c[k]; };
   return { bg: mk('bg', 'rbbg', 'robi_uketsuke.webp'), rei: mk('rei', '', 'rei_tebura.webp'), anna: mk('anna', 'nranna', 'rei_guide.webp') };
 })();
-// 店に入った時だけ：灯りが入り、レイ、打つ、ほかの順に出る。出そろうのを待たずに押せる
+// 受付の釦が出る前に置いた指は、出てから離しても押した事にしない。触れた所が釦でなかったか、ページが動き出す前に触れていた時
+{ let ue; document.addEventListener('pointerdown', (e) => { ue = !!e.target.closest('button'); }, true);
+  $('lobbybody').addEventListener('click', (e) => { const a = ue; ue = undefined; if (e.detail && e.target.closest('button') && (a === false || (a === undefined && e.pointerType === 'touch' && performance.now() < 8000))) { e.stopPropagation(); e.preventDefault(); } }, true); }
+// 店に入った時だけ：灯りが入る。釦と暖簾は初めから見えていて、すぐ押せる
 function robiIri() {
   const b = $('lobbybody'), i = robiE.rei();
   b.classList.add('iri', 'mada');
@@ -5806,7 +5809,9 @@ function mioBlock(b) {
     const d = el('div', 'mtiles'), row = el('div', 'mtrow');
     const T = mioTiles(a), n = T.filter((t) => t >= 0).length;
     row.style.setProperty('--mai', n); row.style.setProperty('--ma', T.length - n);
-    T.forEach((t) => row.appendChild(t < 0 ? el('span', 'mgap') : tileEl(t, 'mt')));
+    const ki = a.split(/\s+/).filter(Boolean).indexOf('｜'); let naki = null, g = 0;   // 「｜」の後は、鳴いた組
+    T.forEach((t) => { if (t >= 0) (naki || row).append(tileEl(t, 'mt')); else if (++g === ki) { naki = el('span', 'mnaki'); row.append(naki); } else if (!naki) row.append(el('span', 'mgap')); });
+    if (naki) { naki.append(el('small', '', 'ポン')); row.classList.add('ari'); }
     d.appendChild(row);
     if (c) d.appendChild(rich('p', 'mcap', c));
     return d;

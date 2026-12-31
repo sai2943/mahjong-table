@@ -132,6 +132,42 @@
   #jugyou .jkoe { top: 61%; } #jugyou .jse { font-size: 13px; line-height: 1.36; } #jugyou .jnafuda { margin-bottom: 2px; font-size: 13px; }
   #jugyou .jzu { padding: 12px 14px 10px; font-size: 12px; } #jugyou .jnaga strong { font-size: 1em; } #jugyou .jnaga .jna { font-size: 1em; } #jugyou .jya { min-width: 9px; margin: 0 2px; } #jugyou .jya::after { width: 6px; height: 6px; }
 }
+
+/* ミオの授業・第二章9。出目の長さで「振る」が動かないようにし、足りない時だけ条件表を縦送りにする。 */
+@media (orientation: landscape) {
+  #jugyou .jsai p { flex: 0 1 max(9.5em, 8.5lh); min-width: 0; white-space: normal; line-height: 1.1; text-wrap: balance; word-break: auto-phrase; }
+  #jugyou .jsai .jfuri { flex: none; }
+  @container (height < 9lh) or (width < 16lh) {
+    #jugyou .jkura:has(+ .jsai) {
+      flex-shrink: 1; overflow: auto; overscroll-behavior: contain; padding-block: 0 2px;
+      scrollbar-width: thin; scrollbar-color: #dbbc84 #122e38;
+      background: linear-gradient(#163744,#163744) right bottom / 3px 22px no-repeat local,
+                  linear-gradient(transparent,#ffd48f) right bottom / 3px 21px no-repeat;
+    }
+    #jugyou .jkura:has(+ .jsai) .jkoma { height: max-content; gap: 0; line-height: 1.14; }
+    #jugyou .jkura:has(+ .jsai) .jkoma:first-child { flex: 1.185; }
+    #jugyou .jkura:has(+ .jsai) .jkoma + .jkoma::before { inset-block: 0; }
+    #jugyou .jkura:has(+ .jsai) .jnaka { width: 100%; padding-inline: 1px; gap: 0; }
+    #jugyou .jkura:has(+ .jsai) p { white-space: normal; text-wrap: balance; word-break: auto-phrase; }
+    #jugyou .jzu > .jsai { margin: 0; padding: 0; gap: 4px; }
+    #jugyou .jsai p { flex-basis: 11lh; text-align: center; }
+    #jugyou .jsai .jfuri { padding-inline: 7px; min-width: 50px; }
+    #jugyou .jkura:has(+ .jsai) .jna { font-size: 1em; }
+    #jugyou .jsai + figcaption { line-height: 1.16; }
+  }
+  @container (height < 12lh) {
+    #jugyou .jkami .jzu:has(> .jsai) { margin-bottom: 8px; }
+  }
+  @container (height < 9lh) or (height < 226px) {
+    #jugyou[data-men=ba] .jkami header:has(+ .jzu > .jsai) { min-height: 32px; height: 32px; gap: 5px; white-space: nowrap; }
+    #jugyou .jkami header:has(+ .jzu > .jsai) :is(.jno,h1) { letter-spacing: 0; }
+  }
+  @container (width < 325px) {
+    #jugyou[data-men=ba] .jkami header:has(+ .jzu > .jsai) { margin-inline: 4% 2%; gap: 3px; }
+    #jugyou .jkami .jzu:has(> .jsai) { margin-inline: 4% 2%; padding: 10px 11px; }
+  }
+}
+
 @media (orientation: portrait) {
   #jugyou { --pad: clamp(14px, 4.75vw, 40px); --t: max(10px, var(--sat)); --b: max(2.8vh, var(--sab)); --kiri: 46%; --hashi: var(--l); }
   #jugyou .jroom { width: 100%; height: calc(var(--kiri) + 9%); object-position: 15% 0; }
@@ -158,3 +194,77 @@
   #jugyou .jya { align-self: flex-start; flex: none; width: 1px; min-width: 0; height: 18px; margin: 0 0 0 21%; background: linear-gradient(#d0ae6b44, #f7d79b); }
   #jugyou .jya::after { top: auto; bottom: 0; right: 50%; transform: translateX(50%) rotate(135deg); }
 }
+
+/* ミオの授業。横持ちでは下の安全域を保ち、名札＋台詞の実際の高さで必要な分だけ上へ伸ばす。 */
+@media (orientation: landscape) {
+  #jugyou[data-men=ba] { container: mio-lesson / size; --koe-base: 34%; --mio-read: calc(4.7lh + 9px); }
+  #jugyou .jkoe { top: auto; height: auto; min-height: max(calc(var(--koe-base) - var(--b)), var(--mio-read)); overflow: visible; }
+  /* 既存の awase が句ごとの改行を詰めたら、高さの上限を外す。 */
+  #jugyou .jkoe:not(:has(.tsume)) { max-height: var(--mio-read); }
+  #jugyou[data-men=ba] .jmio { max-height: min(58%, calc(100% - var(--b) - var(--mio-read) - 6vh)); }
+  #jugyou .jkoe .phr { max-width: 100%; }
+  @media (max-width: 760px) { #jugyou[data-men=ba] { --koe-base: 35%; } }
+  @media (max-width: 620px) { #jugyou[data-men=ba] { --koe-base: 39%; } }
+  @container mio-lesson (width < 26lh) or ((width > 620px) and (width < 32lh)) {
+    #jugyou .jue { right: calc(100% - var(--hashi) + 5px); gap: 4px; }
+    #jugyou .jue .jmon { gap: 2px; letter-spacing: 0; line-height: 1.2; white-space: normal; }
+    #jugyou .jue .jshizu { flex: none; letter-spacing: 0; padding-inline: 0; }
+  }
+  @container mio-lesson (height < 14.5lh) {
+    #jugyou[data-men=ba] .jkage::before {
+      content: ""; position: absolute; inset: 0 auto 0 0; width: var(--hashi);
+      background: linear-gradient(0deg, transparent 14%, #091422ed 34%, transparent 48%);
+      mask-image: linear-gradient(90deg, black 94%, transparent);
+    }
+  }
+  @container mio-lesson (width <= 24lh) {
+    #jugyou[data-men=ba] :is(.jkoe, .jmio) { --mio-read: calc(5.4lh + 5px); }
+    #jugyou[data-men=ba] .jkage::before { background: linear-gradient(0deg, transparent 16%, #091422ed 49%, transparent 58%); }
+    #jugyou .jue .jmon { max-width: calc(1.45em + 2px + 3.5lh); }
+  }
+}
+
+/* ---- 1人の手の図（te）：手牌は必ず1列。横の画面は、下に画面の幅いっぱいの板を敷き、台詞は帳面に書く ---- */
+#jugyou .jte { --jw: min(calc((100cqw - 26px - (var(--kumi) - 1) * 13px) / var(--zen) - 1px), calc((100cqh - 2em - 5px) * .74), 54px); align-items: center; justify-content: center; }
+#jugyou .jte .jretsu { display: contents; } #jugyou .jte .jhai { gap: 1px; }
+#jugyou .jte .jkumi { position: relative; padding: 0 6px; } #jugyou .jte .jkumi:not(:first-child)::before, #jugyou .jte .jretsu + .jretsu .jkumi::before { content: ""; position: absolute; left: 0; top: -2px; bottom: 2px; width: 1px; background: linear-gradient(transparent, #e3c692 16%, #e3c692 84%, transparent); }
+#jugyou .jbtn.erabu .jtoi { grid-column: 3; } #jugyou .jbtn.erabu:has(> #jmou[hidden]) .jtoi { grid-column: 2 / -1; }   /* 声が無い時は、空いた所まで答えの釦を広げる */
+@media (orientation: landscape) {
+  #jugyou[data-zu=te] { --ita: clamp(86px, 34%, 140px); --soko: calc(var(--b) + var(--ctrl) + 10px); }
+  #jugyou[data-men=ba][data-zu=te] .jkami { bottom: calc(var(--soko) + var(--ita) + 9px); }
+  #jugyou[data-men=ba][data-zu=te] .jkami header { height: 44px; border-bottom: 1px solid #975e3680; }
+  #jugyou[data-zu=te] .jzu { position: absolute; left: var(--l); right: var(--r); bottom: var(--soko); height: var(--ita); margin: 0; padding: 9px 12px 7px; }
+  #jugyou[data-men=ba][data-zu=te] .jmio { top: calc(var(--t) + 40px); max-height: calc(100% - var(--t) - var(--soko) - var(--ita) - 36px); object-position: 50% 0; }
+  #jugyou[data-zu=te] .jkage { display: none; }
+  #jugyou[data-zu=te] .jkoe { top: calc(var(--t) + 50px); bottom: calc(var(--soko) + var(--ita) + 15px); left: calc(var(--hashi) + (100% - var(--hashi) - var(--r)) * .07); right: calc(var(--r) + 3.5%); min-height: 0; max-height: none; color: #35261d; text-shadow: none; }
+  #jugyou[data-zu=te] .jnafuda { float: left; margin: 0 .7em 0 0; font-size: 1em; line-height: inherit; color: #873e15; } #jugyou[data-zu=te] .jnafuda::after { display: none; }
+  #jugyou[data-zu=te] .jkoe { font-size: clamp(15px, min(1.9vw, 4.6vh), 22px); line-height: 1.44; } #jugyou[data-zu=te] .jse { font-size: inherit; line-height: inherit; } #jugyou[data-zu=te] .jkoe figcaption { clear: both; margin-top: .2em; font-size: .82em; line-height: 1.4; color: #6b4a31; }
+}
+@media (orientation: portrait) {
+  #jugyou .jkoe figcaption { margin-top: .5em; font-size: clamp(13px, 3.5vw, 17px); line-height: 1.45; color: #eadcbd; }
+  #jugyou[data-zu=te] .jzu { position: absolute; left: calc(var(--l) + 7px); right: calc(var(--r) + 7px); top: calc(var(--hajime) + max(56px, 7vh)); bottom: calc(var(--b) + var(--ctrl) + 32px); margin: 0; padding: 14px 9px; }
+  #jugyou .jte { --jw: min(calc((100cqw - 42px) / var(--mae) - 1px), calc((100cqh - 70px) * .32), 54px); flex-direction: column; gap: clamp(10px, 8cqh, 40px); }
+  #jugyou .jte .jretsu { display: flex; } #jugyou .jte .jkumi { padding: 0 5px; } #jugyou .jte .jretsu .jkumi:first-child::before { display: none; }
+}
+/* ---- 高さの低い横の画面（iPhone の Safari で帯やタブの列が出ている時、字を大きくしている時）：題と釦の列を詰めて、図へ回す ---- */
+@media (orientation: landscape) and (max-height: 359px) {
+  #jugyou { --ctrl: 44px; --t: max(8px, var(--sat)); }
+  #jugyou[data-men=ba] .jkami { bottom: calc(var(--b) + var(--ctrl) + 9px); }
+  #jugyou[data-men=ba] .jkami header, #jugyou[data-men=ba][data-zu=te] .jkami header { height: 34px; min-height: 34px; }
+  #jugyou .jzu { margin-bottom: 9px; padding: 9px 13px 8px; } #jugyou .jkoma { gap: .12em; line-height: 1.17; } #jugyou .jnaka { gap: .1em; } #jugyou .jzu figcaption { line-height: 1.2; }
+  #jugyou .jnara { --jw: min(calc((100cqw - 28px) / var(--mai) - 6px), calc(((100cqh - 24px) / var(--dan) - 2.1em) * .72), 60px); }
+  #jugyou :is(.jkura, .jnaga) { --jw: min(calc((100cqw - 40px) / var(--kazu) / var(--hira, 3.6)), calc((100cqh - 26px - var(--gyo) * 1.45em) * .74), 58px); }
+  #jugyou[data-zu=te] { --ita: clamp(86px, calc(100% - 210px - var(--b)), 120px); } #jugyou[data-zu=te] .jkoe { top: calc(var(--t) + 38px); bottom: calc(var(--soko) + var(--ita) + 12px); }
+}
+/* ---- 高さの低い縦の画面：ミオの段と余白を詰めて、図へ回す ---- */
+@media (orientation: portrait) and (max-height: 620px) {
+  #jugyou[data-men=ba] { --hajime: 212px; --b: max(12px, var(--sab)); --ctrl: 48px; } #jugyou[data-men=ba]:not([data-zu=te]) { --hajime: 188px; }
+  #jugyou .jkoe { top: calc(var(--t) + 44px); bottom: calc(100% - var(--hajime) + 4px); } #jugyou .jse { font-size: 15px; line-height: 1.45; } #jugyou .jnafuda { font-size: 14px; }
+  #jugyou .jkoe figcaption { margin-top: 2px; font-size: 12px; line-height: 1.35; }
+  #jugyou[data-men=ba] .jkami { bottom: calc(var(--b) + var(--ctrl) + 9px); } #jugyou[data-men=ba] .jkami header { height: 34px; }
+  #jugyou .jzu { margin-bottom: 9px; font-size: 12.5px; line-height: 1.38; } #jugyou .jzu figcaption { font-size: 11.5px; line-height: 1.3; } #jugyou .jya { height: 11px; }
+  #jugyou .jnaga { --jw: min(calc((100cqw - 40px) * .2), calc((100cqh - 60px) / var(--kazu) * .32), 40px); }
+  #jugyou[data-zu=te] .jzu { top: calc(var(--hajime) + 44px); bottom: calc(var(--b) + var(--ctrl) + 20px); }
+  #jugyou .jnaga { font-size: 11.8px; } #jugyou .jnaga .jkoma * { line-height: 1.26; } #jugyou .jnaga .jya { height: 9px; } #jugyou .jno { white-space: nowrap; }
+}
+@media (orientation: portrait) and (max-width: 340px) { #jugyou .jnara small { max-width: 5em; white-space: normal; text-align: center; text-wrap: balance; line-height: 1.2; } #jugyou .jkami h1 { font-size: 15px; } #jugyou .jno { font-size: 12px; } }

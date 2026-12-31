@@ -83,3 +83,6 @@
 @media (max-height: 340px), (max-width: 400px) { #mio[data-zan=list] .zshita { gap: 5px; } #mio[data-zan=list] .zshita button { min-height: 44px; padding: 2px 0; } #mio[data-zan=list] .zshita b { font-size: 14px; } #mio[data-zan=list] .zshita .nchou b { font-size: 13px; } #mio[data-zan=list] .zshita .nchou { padding: 2px 1px 2px 8px; background: linear-gradient(90deg, #2b5058 4px, #c9b48c 4px, #f3e8cb 8px, #fbf5e4 60%, #efe3c4); } }
 @media (max-height: 340px), (max-width: 340px) { #mio[data-zan=list] .zshita b { font-size: 12.5px; } #mio[data-zan=list] .zshita .nchou b { font-size: 11.5px; } #mio[data-zan=list] .zshita button > span { font-size: 11px; } }
 @media (orientation: portrait) and (max-width: 560px) { html:not(.rot) #mio[data-zan=list] .zshita { grid-auto-flow: row; grid-template-columns: 1fr 1fr; } }
+/* 今日の五問：縦の画面で河が19枚を超えた時は、4列（1列6枚）を3列ぶんの幅に収める */
+html.mondai:not(.land) .river.yon { --rw4: calc(var(--rw) * .74); --cw: var(--rw4); --ch: calc(var(--rw4) * 4 / 3); }
+html.mondai:not(.land) .river.yon .rcol { width: var(--ch); }
