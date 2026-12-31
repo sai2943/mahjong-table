@@ -20,6 +20,8 @@ window.HIKAE = (() => {
   const kakuZ = (z) => { try { LS.setItem(KEY, JSON.stringify(z)); return true; } catch (e) { return false; } };
   const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36) + '.' + s.length; };
   const jirushi = (r) => (Array.isArray(r.hands) ? `${r.st}:${r.hands.length}` : 'm');
+  // 控えの印 a より、b が先まで進んでいるか。進んでいない物（古い画面が書いた、途中へ戻った物）は送らない。分からない時（x）も送らず、先に読む。m＝控えはまとめだけ
+  const susumi = (a, b) => { const p = /^(open|void|done):(\d+)$/.exec(a), q = /^(open|void|done):(\d+)$/.exec(b), R = { open: 0, void: 1, done: 2 }; if (a === 'm') return !!q && q[1] === 'done'; return !!p && !!q && (+q[2] > +p[2] || (+q[2] === +p[2] && R[q[1]] > R[p[1]])); };
   // 半荘の形。half.js の isHalf・isMae と同じ線で見る。合わない物を1つでも端末へ入れると、卓が記録の全部を書かなくなるので、入れない・送らない
   const RULE = { zan: ['duo', 'duo-bbbg', 'zan'], duo: ['duo', 'duo-bbbg', 'zan', 'duo-g', 'duo-25'] }, ints = (a, n) => Array.isArray(a) && (n === undefined || a.length === n) && a.every(Number.isInteger);
   const isHand = (h) => !!h && ints(h.pts, 3) && ints(h.seed, 2) && ints(h.pol, 3) && ints(h.decs) && ints(h.delta, 3) && ints(h.chip, 3) && [h.ky, h.d, h.h, h.k, h.ky2].every(Number.isInteger);
@@ -118,15 +120,15 @@ window.HIKAE = (() => {
   let st = '', ima = null, saigo = 0;
   const jotai = (s) => { st = s; gyo(); };
   function aou() { if (window.ZAN_SITE || typeof AWASE === 'undefined') return Promise.resolve(); return ima || (ima = hashiru().then(() => { saigo = Date.now(); }, () => { jotai('err'); }).finally(() => { ima = null; })); }
-  async function hashiru() {
+  async function hashiru(kai = 1) {
     const a = await tok(), u = a.u, z = yomuZ();
     if (z.me && z.me !== u) return jotai('hoka');   // この端末の半荘は、別の人の物。混ぜない
     const hajime = !z.at, S = {}; for (const c of ['zan', 'duo', 'oki']) S[c] = await ichiran(u, 'hikae.' + c);
-    // 1. 端末が知らない版の物だけを読む。前に合わせたのに端末から無くなっている半荘（別の窓が古い記録で上書きした時）も読み直す
+    // 1. 端末が知らない版の物だけを読む。前に合わせたのに端末から無くなっている半荘（別の窓が古い記録で上書きした時）と、控えた時から替わっている半荘も読み直す（中身を比べて、進んでいる方を残す）
     const mae = AWASE.yomu(LS), kumo = {}, aru = {}, D = {};
     for (const c of ['zan', 'duo']) {
-      const [ka, , km] = HAN[c], A = retsu(mae[ka], 'halves'), M = new Set(km ? retsu(mae[km], 'halves').map((r) => r.id) : []); aru[c] = new Set(A.map((r) => r.id).concat([...M]));
-      const ids = Object.keys(S[c]).filter((id) => { const e = z[c][id]; return !e || e[0] !== S[c][id] ? !(M.has(id) && (!e || e[1] === 'm')) : !aru[c].has(id) && e[1] !== 'x' && (km || A.length < NOKOSU); });
+      const [ka, , km] = HAN[c], A = retsu(mae[ka], 'halves'), M = new Set(km ? retsu(mae[km], 'halves').map((r) => r.id) : []); aru[c] = new Set(A.map((r) => r.id).concat([...M])); const J = new Map(A.map((r) => [r.id, jirushi(r)]));
+      const ids = Object.keys(S[c]).filter((id) => { const e = z[c][id]; return !e || e[0] !== S[c][id] ? !(M.has(id) && (!e || e[1] === 'm')) : J.has(id) && J.get(id) !== e[1] ? true : !aru[c].has(id) && e[1] !== 'x' && (km || A.length < NOKOSU); });
       Object.keys(S[c]).forEach((id) => { if (M.has(id) && !z[c][id]) z[c][id] = [S[c][id], 'm']; });
       D[c] = await toru(u, 'hikae.' + c, ids, 30);
     }
@@ -149,13 +151,14 @@ window.HIKAE = (() => {
     { const a = new Set(retsu(LS.getItem(HAN.duo[0]), 'halves').map((r) => r.id)); Object.keys(z.duo).forEach((id) => { if (!a.has(id)) z.duo[id][1] = 'x'; }); }
     z.me = u; if (!hajime) kakuZ(z);
     // 3. 替わった物を送る
-    try { await okuru(u, z, S, D); z.at = new Date().toISOString(); } catch (e) { if (!(kara && kaita)) throw e; }   // 戻した後に送れなくても、戻した物を読み直す（残りは次に送る）
+    let nokori = 0; try { nokori = await okuru(u, z, S, D); if (!nokori || !z.at) z.at = new Date().toISOString(); } catch (e) { if (!(kara && kaita)) throw e; }   // 戻した後に送れなくても、戻した物を読み直す（残りは次に送る）
     kakuZ(z);
     const ato = AWASE.kazu(AWASE.yomu(LS)), fue = ato.map((n, i) => n - sumae[i]);
     if (kara && kaita) {   // 設定も戻したので、開き直して読み直す
       try { sessionStorage.setItem(SHIRASE, JSON.stringify(fue)); } catch (e) { /* 知らせが出ないだけ */ }
       location.reload(); return;
     }
+    if (nokori && kai < 3) return hashiru(kai + 1);   // 送る間に、ほかの端末か画面が先に書いた：読み直して、もう一度
     jotai('ok');
   }
   const kazu0 = (o) => AWASE.kazu(o).every((n) => !n);
@@ -167,24 +170,26 @@ window.HIKAE = (() => {
     }
   }
   async function okuru(u, z, S, D) {
-    const t = AWASE.yomu(LS); await shinOkuru(u, z, S, t);
+    const t = AWASE.yomu(LS); let nokori = 0; await shinOkuru(u, z, S, t);   // 返す数＝送れなかった物
     for (const c of ['zan', 'duo']) for (const r of retsu(t[HAN[c][0]], 'halves')) {
       if (!yoi(r, c) || !S[c][r.id]) continue; const j = jirushi(r), e = z[c][r.id]; if (e && e[1] === j) continue;
-      const v = await kaeru(u, 'hikae.' + c, r.id, r, e ? e[0] : S[c][r.id]); if (v) z[c][r.id] = [v, j]; else delete z[c][r.id];   // ほかの端末が先に書いていた：次に、読んで合わせてから
+      const v = e && susumi(e[1], j) ? await kaeru(u, 'hikae.' + c, r.id, r, e[0]) : null; if (v) z[c][r.id] = [v, j]; else { delete z[c][r.id]; nokori++; }   // ほかの端末が先に書いていたか、控えの方が進んでいる：次に、読んで合わせてから
     }
-    await okiOkuru(u, z, S.oki, D.oki, t, Object.keys(t));
+    return nokori + await okiOkuru(u, z, S.oki, D.oki, t, Object.keys(t));
   }
   async function okiOkuru(u, z, S, D, t, kagi) {
+    let nokori = 0;
     for (const k of kagi) {
       if (nozoku(k) || !/^[\w.-]{1,120}$/.test(k) || t[k].length > OKISA) continue;
       const h = hash(t[k]), e = z.oki[k]; if (S[k] && e && e[1] === h) { continue; }
       if (S[k] && MANABU.includes(k) && !(D && D[k])) D = Object.assign({}, D, await toru(u, 'hikae.oki', [k], 1));   // 習うの続きは、送る前に必ず読んで足す（ほかの端末の分を消さない）
       const d = D && D[k] && D[k].data, data = { v: MANABU.includes(k) && d && typeof d.v === 'string' ? manabu(k, t[k], d.v) : t[k], t: new Date().toISOString() };
       if (S[k] && d && d.v === data.v) { z.oki[k] = [S[k], h]; continue; }
-      const v = S[k] ? await kaeru(u, 'hikae.oki', k, data, S[k]) : (await tasuGyo(u, 'hikae.oki', [[k, data]]))[k]; if (v) z.oki[k] = [v, h];
+      const v = S[k] ? await kaeru(u, 'hikae.oki', k, data, S[k]) : (await tasuGyo(u, 'hikae.oki', [[k, data]]))[k]; if (v) z.oki[k] = [v, h]; else nokori++;
     }
     // この端末から送った後に、この端末で消した物（手動に戻した設定、打ち終えた打ちかけ）。ほかの端末が後から書いた物は、消さない。記録と習うの続きは、消えていても控えを消さない
     for (const k of Object.keys(z.oki)) if (S[k] && S[k] === z.oki[k][0] && t[k] === undefined && z.oki[k][1] !== '-' && !SHIRUSHI.includes(k) && !MANABU.includes(k) && !nozoku(k)) { const v = await kaeru(u, 'hikae.oki', k, { v: null, t: new Date().toISOString() }, S[k]); if (v) z.oki[k] = [v, '-']; }
+    return nokori;
   }
 
   // ---- 卓：1局終わるたびに、その半荘と打ちかけを送る ----
@@ -193,6 +198,7 @@ window.HIKAE = (() => {
     const s = JSON.stringify(half), z0 = yomuZ(); if (!z0.at || !auth()) return;   // 1度も合わせていない端末からは送らない
     retsuji = retsuji.then(() => new Promise((ok) => setTimeout(ok, 1500))).then(async () => {   // 結果の画面が出る動きの邪魔をしない
       const r = JSON.parse(s), u = z0.me; if (!yoi(r, c)) return; const e = yomuZ()[c][r.id], coll = 'hikae.' + c; await tok(u);
+      if (e && !susumi(e[1], jirushi(r))) return;   // 待つ間に、受付が先まで進んだ物を合わせた：古い中身は送らない
       const v = e ? await kaeru(u, coll, r.id, r, e[0]) : (await tasuGyo(u, coll, [[r.id, r]]))[r.id];
       if (v) { const z = yomuZ(); z[c][r.id] = [v, jirushi(r)]; kakuZ(z); }
       const k = HAN[c][1], l = LS.getItem(k), z = yomuZ(), o = z.oki[k]; if (l === null || l.length > OKISA) return;
@@ -219,12 +225,16 @@ window.HIKAE = (() => {
     return { kawari: sabun(o, t, () => true), mae: AWASE.kazu(t), ni: AWASE.kazu(ni), ato: AWASE.kazu(o) };
   }
   const kazuBun = (n) => [['五等', n[0], '局'], ['ザン', n[1], '半荘'], ['DUO ', n[2], '半荘']].filter((x) => x[1] > 0).map((x) => x.slice(0, 3).join('')).join('、');
+  // 端末の成績のうち、控えに入ったと分かっていない半荘の数（覚えの印と、いまの中身を比べる）
+  const mada = (z) => Object.keys(HAN).reduce((n, c) => n + retsu(LS.getItem(HAN[c][0]), 'halves').filter((r) => { const e = z[c][r.id]; return !e || e[1] !== jirushi(r); }).length + (HAN[c][2] ? retsu(LS.getItem(HAN[c][2]), 'halves').filter((r) => !z[c][r.id]).length : 0), 0);
   let g = null;
   function gyo() {
-    if (!g) return; const z = yomuZ(), d = new Date(z.at), n = AWASE.kazu(AWASE.yomu(LS));
+    if (!g) return; const z = yomuZ(), d = new Date(z.at), n = AWASE.kazu(AWASE.yomu(LS)), nk = st === '' ? 0 : mada(z);
     const itsu = Number.isFinite(d.getTime()) ? `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}` : '';
     g.textContent = st === 'hoka' ? 'この端末のザンと DUO の成績は、別のログインの物なので、ネットに控えていません' : !auth() ? 'ザンと DUO の成績は、この端末だけにあります。ログインすると、ネットにも控えが残り、ホーム画面に入れ直しても戻ります'
-      : st === 'err' ? `ザンと DUO の成績を、ネットに控えられませんでした。この端末には残っています。次に開いた時に、もう一度控えます${itsu ? `（前の控えは ${itsu}）` : ''}` : itsu ? `ザンと DUO の成績も、ネットに控えています（${itsu}${n[1] + n[2] ? `、${kazuBun([0, n[1], n[2]])}` : ''}）。ホーム画面に入れ直した時は、ここでログインすると戻ります` : 'ザンと DUO の成績を、ネットに控えています…';
+      : st === 'err' ? `ザンと DUO の成績を、ネットに控えられませんでした。この端末には残っています。次に開いた時に、もう一度控えます${itsu ? `（前の控えは ${itsu}）` : ''}` 
+      : st === '' ? 'ザンと DUO の成績の控えを、確かめています…'
+      : itsu && nk ? `ザンと DUO の成績のうち、${nk}半荘は、まだネットに控えていません。この端末には残っています。次に開いた時に、もう一度控えます` : itsu ? `ザンと DUO の成績も、ネットに控えています（${itsu}${n[1] + n[2] ? `、${kazuBun([0, n[1], n[2]])}` : ''}）。ホーム画面に入れ直した時は、ここでログインすると戻ります` : 'ザンと DUO の成績の控えを、確かめています…';
   }
   function dasu() {
     const s = document.getElementById('sync'), saki = document.getElementById('copylog'); if (!s || !saki || g) return;

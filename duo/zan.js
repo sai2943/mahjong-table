@@ -117,13 +117,16 @@ function zanBoot() {
   try { set = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch (e) {   }
   Object.assign(G, { speed: set && Number.isFinite(set.speed) ? set.speed : 400, hint: false, oadv: false, decl: false, pol: [DUO_AITE, DUO_AITE, DUO_AITE], polv: DUO_AITE, human: 0, sid: 'duo', swk: false });
   ZH = window.HALVES.create({ ex: new Proxy({}, { get: (_, k) => ex[k] }), store: localStorage, ver: ENGINE_VER, now: () => new Date().toISOString(), rand: () => crypto.getRandomValues(new Uint32Array(1))[0],
-    canWrite: () => WRITER, db: () => null, owner: () => '' });
+    canWrite: () => WRITER, db: () => null, owner: () => '', furui: zanFurui });
   LOADED = true; swIn = true;
   if (!ZH.load()) duoErabu(); else zanLoad(true);
   zanMamori();
   if (!ZH.readOk()) flash('この端末の DUO の記録を読めませんでした。このページでは、その記録を書き換えません', 8000);
   GAME_READY = true;
 }
+// この卓を開いている間に、ほかの画面で、同じ半荘が先まで進んでいた：この卓からは何も書かず、待ち席へ戻る
+function zanFurui() { flash('この半荘は、ほかの画面で先に進んでいました。進んだ方の記録を残して、待ち席へ戻ります', 6000); setTimeout(() => zanGo(false), 3000); }
+if (ZANMODE) window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });   // 「戻る」で前の画面のまま出た時は、記録を読み直す
 function zanMamori() {
   let o = null;
   try { o = JSON.parse(sessionStorage.getItem(ZAN_OSU_KEY) || 'null'); sessionStorage.removeItem(ZAN_OSU_KEY); } catch (e) {   }
@@ -199,6 +202,7 @@ function duoErabu() {
 function zanBegin() {
   zanEnd = null;
   ZH.begin({ rule: duoHi, hs: 0, kiya: crypto.getRandomValues(new Uint32Array(1))[0] % 3, pol: [DUO_AITE, DUO_AITE, DUO_AITE], mn: 2 });
+  if (ZH.furui()) return;
   zanLoad(false);
 }
 // 配牌の場面（haipai.js）に渡す物。卓・親の席・ドラ表示牌を、いまの局から出す（席の側：手前＝自分、右＝下家、奥＝空いた席、左＝上家）
@@ -247,7 +251,7 @@ function zanSave() {
   if (!l || !l.cur || String(l.cur.seed) !== String(G.seed)) return false;
   if (S && !rv && !playing) zanBm = zanBamen(S);
   const ok = ZH.sync(G.decs, G.sugs, { turns: G.turns, kinds: G.kinds, adv: G.adv, e: ENGINE_VER, bm: zanBm });
-  if (!ok && WRITER && ZH.readOk() && !zanKake) flash('この端末の空きが足りず、打ちかけの局を残せていません。閉じると、前に残せた所まで戻ります', 6000);
+  if (!ok && WRITER && ZH.readOk() && !ZH.furui() && !zanKake) flash('この端末の空きが足りず、打ちかけの局を残せていません。閉じると、前に残せた所まで戻ります', 6000);
   zanKake = !ok;
   return ok;
 }
@@ -259,7 +263,7 @@ function zanFail() {
 }
 // 打ちかけの半荘をやめる。前に終わった半荘をまだ記録に書けていない時は、やめない（false）。打ちかけの控えに、その半荘も入っているため
 const ZAN_YAMENAI = 'この端末の空きが足りず、前に終わった半荘を記録に書けていないので、やめられません。空きを作ってから、もう一度押してください';
-const zanYame = () => ZH.abandon() || !ZH.live();
+const zanYame = () => ZH.abandon() || !ZH.live() || ZH.furui();
 function zanDeguchi(why) {
   if (document.getElementById('zanfail')) return;
   const box = el('div', 'zanfail'), row = el('div', 'zfb'); box.id = 'zanfail'; box.setAttribute('role', 'alertdialog');
@@ -270,6 +274,7 @@ function zanDeguchi(why) {
   add('この半荘をやめて始め直す', (b) => { if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.osita = performance.now(); setText(b, 'もう一度押すと、やめます'); return; }
     const n = performance.now(), m = b.osita; b.osita = n; if (n - m < 700) return;
     if (ZH && ZH.live() && !zanYame()) { setText(box.querySelector('p'), ZAN_YAMENAI); b.dataset.armed = ''; setText(b, 'この半荘をやめて始め直す'); return; }
+    if (ZH && ZH.furui()) { zanGo(false); return; }
     try { localStorage.removeItem(window.HALVES.KEY_LIVE); } catch (e) {   }
     try { sessionStorage.removeItem('tsuki.duo.fail'); } catch (e) {   } location.reload(); });
   document.body.appendChild(box);
