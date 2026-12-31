@@ -98,6 +98,8 @@ html.miru body.land.review .rvline > div .sh { font-size: 10px; letter-spacing: 
 html.miru body.land.review .rvline > div .sh :is(.nw, .jt) { white-space: normal; }
 }
 @media (max-height: 340px), (max-width: 340px) { html.miru body.land.review .rvline > div .mv > .jt.jt:nth-of-type(3):not(.pm) { display: inline-block; max-width: 4.4em; line-break: strict; vertical-align: top; }   /* 「オープン／リーチ」と割り、3行めだけで「リーチ」と見分ける */
+html.miru body.land.review #info > .rvev.maisu { order: -1; font-size: 11px; line-height: 1.2; letter-spacing: -.03em; }   /* いちばん低い画面：損の枚数を、巡目より先に */
+@media (max-width: 600px) { html.miru body.land.review .ibox.ibox.more:has(.maisu)::after { top: auto; bottom: 3px; } }   /* 送れる印は、枚数の字に掛からない下の段へ */
 html.miru body.land.review #info { padding-top: 1px; } html.miru body.land.review .rvline > :is(.me, .bot) { padding: 0; line-height: 1.1; }
 html.land.pai body.review:not(.drill):not(.pset) #bandR #actl > .act.act { min-height: 38px; } }
 html.miru body.land.review .rvline > div .mv > .jt.jt:nth-of-type(n+3), html.miru body.land.review .rvline > div .mv > .jt:nth-of-type(n+3) .nw { white-space: normal; overflow-wrap: anywhere; font-size: 10px; letter-spacing: -.04em; }   /* 「オープンリーチ」が札から出ないように */

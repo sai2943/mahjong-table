@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.651';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.659';      // アプリの版。直して公開するたびに 0.01 上げる
 // 公開の直後、端末に前の版の入口（index.html）が残っていると、アガった後の帯と「習う」が開かず、設定の「決まり」に釦が出ない。1つの版につき1度だけ、入口を取り直して開き直す
 if (!window.OBI || !document.getElementById('miohon') || !document.getElementById('miofuda') || !document.getElementById('pol1sg')) {
   const IRINAOSHI = 'tsuki.irinaoshi';
@@ -5784,6 +5784,7 @@ function drawMachi(box) {
   hai.append(robiImg('', HAIZEN.e)); art.append(robiE.bg(), hai); box.classList.toggle('hai', haiIma);
   const za = el('div', 'rbza'), kae = el('div', 'rbkae');
   if (jo.half) { const b = mk('button', 'rbnew', newHandAsk); b.appendChild(el('span', '', '新しく打つ')); kae.appendChild(b); }   // 途中の局がある時だけ
+  if (r && r.id === 'zan' && window.IREKA) IREKA.awase();   // 日が替わった時と、間が空いた時は、ここで顔ぶれが替わる
   const nin = r && r.id === 'zan' && typeof zanSeki === 'function' && zanSeki(); if (nin) kae.append(el('small', 'nindai', '今夜の顔ぶれ'), kaoFuda(nin));   // 席に座っている二人
   // 知らせ（記録・ログイン）の木札。用がある時だけ、1枚
   const shi = el('div', 'rbshi'), warn = mk('button', 'rbwarn', () => openMenuAt('rec'));

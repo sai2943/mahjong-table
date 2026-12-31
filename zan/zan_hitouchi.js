@@ -12,8 +12,8 @@ window.HITO1 = (() => {
   const yomu = () => { try { const a = JSON.parse(sessionStorage.getItem(KEY) || 'null'); return a && a.e === ENGINE_VER && a.kei === MNAO.KEI && Array.isArray(a.Q) ? a : null; } catch (e) { return null; } };
   const nokosu = () => { try { sessionStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* 覚えられない時は、開き直すと、残りの局だけから選ぶ */ } };
   const mm = (q) => q.a.sd / q.a.n, muki = (q) => q.a.n > 1 && q.a.sc && !q.a.sc[0];   // 押すか降りるかの手は、見直しと同じく言い切らない
-  function tomeru() { ban++; W.forEach((w) => { w.terminate(); MNAO.W = MNAO.W.filter((x) => x !== w); }); W = []; hashi = false; }
-  function suteru() { tomeru(); st = half = dekita = null; try { sessionStorage.removeItem(KEY); } catch (e) { /* 残っても、次の半荘では印が違うので使わない */ } }
+  function tomeru() { ban++; W.forEach((w) => { w.terminate(); MNAO.W = MNAO.W.filter((x) => x !== w); }); W = []; hashi = false; NKURA.nokosu(); }
+  function suteru() { tomeru(); st = half = dekita = null; NKURA.suteru(); try { sessionStorage.removeItem(KEY); } catch (e) { /* 残っても、次の半荘では印が違うので使わない */ } }
   // 次に比べる物［手の並び, 何回まで, 入れる所, 種のずれ］。無ければ null
   function tsugi() {
     if (saki) { const q = st.Q[st.kotae.q]; if (q.c.n0 < MNAO.HON) return [[q], Math.min(MNAO.HON, q.c.n0 + 600), 'c', 3e6]; kakutei(q); return null; }
@@ -36,7 +36,7 @@ window.HITO1 = (() => {
       const n = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1)); W = Array.from({ length: n }, naoWorker); await Promise.all(W.map((w) => w.tanomu({ t: 'boot', bytes: engBytes, goal: zanGoalB, nedan: zanNdBytes })));
       for (let t = iki() && tsugi(); t && iki(); t = tsugi()) {
         const [L, kai, k, ne] = t, S0 = []; let at = 0; L.forEach((q) => { for (let c = q[k].n0 / MNAO.KIRI; c < kai / MNAO.KIRI; c++) S0.push([q, c]); });
-        const R = []; await Promise.all(W.map(async (w) => { while (iki() && at < S0.length) { const no = at++, [q, c] = S0[no]; R[no] = await w.tanomu(naoMon({ x: Object.assign({}, half.hands[q.i], { hs: half.hs }), K: q.K }, st.Q.indexOf(q), c, ne)); } }));
+        const R = []; await Promise.all(W.map(async (w) => { while (iki() && at < S0.length) { const no = at++, [q, c] = S0[no]; R[no] = await naoTanomu(w, st.id, naoMon({ x: Object.assign({}, half.hands[q.i], { hs: half.hs }), K: q.K }, st.Q.indexOf(q), c, ne)); } }));
         if (!iki()) return; S0.forEach(([q], x) => { naoTasu(q[k], R[x]); q[k].n0 += MNAO.KIRI; });
       }
     } catch (e) { if (iki()) { tomeru(); if (st) { st.sunda = 1; if (saki && st.kotae) st.kotae.dame = 2; if (saki && rv) drawActions(); } } }   // 数えられない時は、黙っている
@@ -72,6 +72,6 @@ window.HITO1 = (() => {
   // 場面を開く前の支度（zan_miru.js の miruBoot から）。枚数を場面の文に出し、戻る先を結果の画面にする
   function shitaku() { if (!saki) return false; const m = yomu(); if (!m || m.id !== MIRU.id || !m.kotae) return false; st = m; half = MIRU.half; dasuMai(); if (!m.kotae.n) hashiru(); zanLast = !!m.last; zanBegin = () => { location.href = location.pathname; }; return true; }
   // 場面の文（zan_miru.js の miruSoeru から）。枚数が出るまでの間と、数え切ったら差がはっきりしなかった時
-  const kotoba = (i, K) => (!saki || !st || !st.kotae || st.kotae.i !== i || st.kotae.K !== K || (st.kotae.n && !st.kotae.dame) ? '' : ['損の枚数を数えています…', '数え切ると、はっきりした差ではありませんでした', '枚数は、数えられませんでした'][st.kotae.dame || 0]);
+  const kotoba = (i, K) => (!saki || !st || !st.kotae || st.kotae.i !== i || st.kotae.K !== K || (st.kotae.n && !st.kotae.dame) ? '' : ['損の枚数を数えています…', 'はっきりした差は出ませんでした', '枚数は、数えられませんでした'][st.kotae.dame || 0]);
   return { hanareru, kotoba, kyoku, dasu, modoru, suteru, koe: (q, h) => { const m = half; half = h; try { return koe(q); } finally { half = m; } }, shitaku, ima: () => st };
 })();

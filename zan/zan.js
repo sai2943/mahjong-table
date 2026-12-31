@@ -150,6 +150,7 @@ const zanKumi = (pol, hs) => (pol || []).filter((x, i) => i !== (hs | 0)).sort()
 const zanSei = (ima) => { const k = zanKumi(zanPol || ZAN_AITE); return ZH.stats('zan', ZH.zenbu().filter((r) => (zanKumi(r.pol, r.hs) === k) === ima)); };
 const zanMiru = (pol) => zanKumi(pol) === '152,153';   // 点差と残りの局を見て打つ二人か
 function zanBegin() {
+  if (window.KAOB && KAOB.irekae(() => zanBegin())) return;   // 前の半荘で席を立った人がいれば、先に見せる
   zanEnd = null; if (window.HITO1) HITO1.suteru();
   const a = window.KAOB && KAOB.aite(), pol = a ? a.pol : zanAite();   // 選んだ二人（kaobure.js）
   const hatsu = zanMiru(pol) && ZH.zenbu().some((r) => zanKumi(r.pol, r.hs) === '150,150') && !ZH.zenbu().some((r) => zanMiru(r.pol));   // 点差を見る二人と打つ、初めの半荘
@@ -188,9 +189,10 @@ function zanLoad(resume) {
   sel = -1; mode = null; myDrawn = -1;
   document.querySelectorAll('.callout, .bubble').forEach((e) => e.remove());
   S = readState();
-  if (!resume && !half.hands.length && window.KUBARU && G.speed > 0) { KUBARU.taku(zanCond.pts, () => settle(0, null)); if (window.ANNAI) ANNAI.hajime(200); return; }   // 半荘の1局目だけ、打つ画面のまま配ってから、最初の打牌へ
+  if (!resume && !half.hands.length && window.KUBARU && G.speed > 0) { KUBARU.taku(zanCond.pts, () => { settle(0, null); if (window.KAOB) KAOB.rasu(half); }); if (window.ANNAI) ANNAI.hajime(200); return; }   // 半荘の1局目だけ、打つ画面のまま配ってから、最初の打牌へ
   settle(resume ? S.ev : 0, resume ? S : null);
   if (!resume && !half.hands.length && window.ANNAI) ANNAI.hajime(0);
+  if (!resume && !half.hands.length && window.KAOB) KAOB.rasu(half);
 }
 // 盤面の印（五等の bamen と同じ）：エンジンの版が替わった時に、打ち直した先が同じ盤面かを確かめる
 let zanBm, zanKake = false;   // zanKake＝打ちかけを残せていない事を、もう知らせた
@@ -329,6 +331,7 @@ function zanShowResult() {
     ['', '点', '持ち点', 'チップ'], [0, 1, 2].map((i) => [v.seki[i], zanTen(v.ugoki[i]), v.ato[i].toLocaleString('ja-JP'), zanTen(v.chip[i])]), act);
 }
 function zanShowEnd() {
+  if (window.KAOB) KAOB.awase();   // ここで、次の半荘の二人が決まる
   const v = zanHan(zanEnd, zanNames()), act = [{ id: 'tsugi', text: '次の半荘', go: () => zanBegin() }, { id: 'lobby', text: '待ち席へ', go: () => zanGo(false) }];
   if (window.KAOB && KAOB.ari()) act.splice(1, 0, { id: 'kao', text: '顔ぶれを選ぶ', go: () => { closeSheet(); KAOB.erabu(zanBegin); } });
   if (zanLast) act[act.length - 1] = { id: 'owaru', text: '待ち席へ', go: () => zanGo(false) };

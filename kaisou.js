@@ -88,12 +88,15 @@ window.KAISOU = (() => {
     let hanasu = -1; const L = W.L.map((x) => { const [na, t] = gyou(h.bun[x.n], x.bu), se = /^「.*」$/.test(t); return { ...x, kagi: x.n + (x.bu >= 0 ? '_' + x.bu : ''), ...(x.kawari && !E[x.ba] ? x.kawari : {}), na: na || (se ? W.dare[++hanasu] : ''), t: se ? t.slice(1, -1) : t }; }), hon = L.length - 1;   // hon＝本文の終わり。その後ろに、続きを「そのあと」として足す
     for (const z of tsuzuki(h)) { L.push({ n: z.dan, sono: true, ba: 'kuro', t: '', ma: 2.2 }); atoN(W.ato[z.kara]).forEach((x) => { const [na, t] = gyou(z.bun[x.n], x.bu), se = /^「.*」$/.test(t); L.push({ ...x, kagi: z.dan + x.n + (x.bu >= 0 ? '_' + x.bu : ''), n: z.dan + x.n, na: na || (se ? x.na : ''), t: se ? t.slice(1, -1) : t }); }); }
     P = mk('div', 'panel on'); P.id = 'kaisou'; P.tabIndex = -1; P.setAttribute('role', 'dialog'); P.setAttribute('aria-label', `夜話「${h.dai}」`);
-    const dai = mk('div', 'ksdai'), kage = mk('i', 'kskage'), ji = mk('div', 'ksji'), kami = mk('header'), mato = mk('i', 'ksmaku'), daimei = mk('h2', 'kstitle', h.dai), btn = (c, t, f) => { const b = mk('button', c, t); b.type = 'button'; b.addEventListener('click', (e) => { e.stopPropagation(); if (ugoku()) f(b); }); return b; };
-    const susumu = mk('i', 'kssen'), tome = btn('kstome', '自動', () => { jidou = !jidou; hyoji(); matsu(); });
+    const dai = mk('div', 'ksdai'), kage = mk('i', 'kskage'), ji = mk('div', 'ksji'), kami = mk('header'), mato = mk('i', 'ksmaku'), daimei = mk('h2', 'kstitle', h.dai), btn = (c, t, f) => { const b = mk('button', c, t); b.type = 'button'; b.addEventListener('click', (e) => { e.stopPropagation(); if (ugoku()) { kieta = false; f(b); } }); return b; };
+    const susumu = mk('i', 'kssen'), tome = btn('kstome', '自動', () => { if (machi) { mae = performance.now() + 600; narasu(true); } else { jidou = !jidou; hyoji(); matsu(); } }),
+      nashi = btn('ksnashi', '声なしで続ける', () => { mae = performance.now() + 600; machi = ''; koenashi = true; hyoji(); matsu(); });
+    // 画面が消えると、iPhone は音を止め、次に触るまで出させない。戻っても勝手には鳴らさず、「自動」の所を「続きを聞く」に替えて、押したら今の文を頭から。押しても出なければ「もう一度」と「声なしで続ける」
+    let machi = '', kieta = false, koenashi = false;   // machi＝声を待たせている時の釦の字。kieta＝画面が消えてから、まだ触っていない。koenashi＝この話の終わりまで、字だけ
     let n = -1, koe = 0, t = 0,   // koe＝今の行の声：0 無い、1 鳴っている、2 終わった
       ban = 0, deta = false, mae = performance.now() + 500, ato = 0, saki = Math.max(0, L.findIndex((x) => x.n >= (kara | 0))), naga = null, ba = null, owatta = false;
     const ugoku = () => performance.now() > mae;   // 出た直後の二度押しは受けない
-    ji.setAttribute('aria-live', 'polite'); kami.append(btn('', '読み返す', yomikaesu), tome, btn('', '席に戻る', () => owaru(false)));
+    ji.setAttribute('aria-live', 'polite'); kami.append(btn('', '読み返す', yomikaesu), nashi, tome, btn('', '席に戻る', () => owaru(false)));
     P.append(dai, kage, ji, mato, daimei, susumu, kami); document.getElementById('lobby').after(P); document.getElementById('lobby').inert = true; ura = [...P.parentNode.children].filter((e) => e !== P && !e.inert); ura.forEach((e) => { e.inert = true; }); P.focus({ preventScroll: true }); void P.offsetWidth; P.classList.add('kurai');
 
     // ---- 絵の置き方。寸法は 912×420（横）と 420×912（縦）で決め、ほかの大きさには比で合わせる ----
@@ -141,21 +144,36 @@ window.KAISOU = (() => {
       return moto ? .3 : m;
     }
     async function dasu(i, moto) {   // moto＝選んで戻った時
-      const b = ++ban, x = L[i]; clearTimeout(t); clearTimeout(ato); oto('yowaTome'); koe = 0; n = i; oto('yowaSaki', [0, 1, 2].map((k) => koeNa(h, L[i + k])).filter(Boolean)); saki = Math.max(saki, i); deta = false; hyoji(); kaku(h, x.n, i >= hon && 'hon'); if (x.sono) daimei.textContent = 'そのあと'; else if (i <= hon) daimei.textContent = h.dai; P.classList.toggle('sono', !!x.sono);
+      const b = ++ban, x = L[i]; clearTimeout(t); clearTimeout(ato); oto('yowaTome'); koe = 0; n = i; oto('yowaSaki', [0, 1, 2].map((k) => koeNa(h, L[i + k])).filter(Boolean)); saki = Math.max(saki, i); deta = false; machi = ''; hyoji(); if (x.sono) daimei.textContent = 'そのあと'; else if (i <= hon) daimei.textContent = h.dai; P.classList.toggle('sono', !!x.sono);
       for (const e of ji.children) { e.classList.add('kieru'); setTimeout(() => e.remove(), 300); }
-      const m = basho(x, moto); if (!x.t) { await sec(x.ma || 1.5); if (b === ban && P && !naga) dasu(i + 1); return; }
-      await sec(moto ? .3 : Math.max(m, .12) + (x.ma || 0)); if (b === ban && P) moji();
+      const m = basho(x, moto); if (!x.t) { await sec(x.ma || 1.5); await mieru(); if (b === ban && P && !naga) dasu(i + 1); return; }
+      await sec(moto ? .3 : Math.max(m, .12) + (x.ma || 0)); await mieru(); if (b === ban && P) moji();
     }
+    const mieru = () => new Promise((f) => { if (document.hidden) document.addEventListener('visibilitychange', f, { once: true }); else f(); });   // 画面が消えている間は、進まない
     function moji() {
-      const x = L[n]; if (deta || !x.t) return; deta = true; const d = mk('div', !x.na ? 'ji' : x.gawa || (/mae|muna/.test(x.tsuX) ? 'hitori' : W.gawa[x.na] || 'hitori')); if (x.na) d.append(mk('small', '', x.na)); d.append(mk('p', '', kugiru(x.t))); ji.append(d);
-      const b = ban, f = koeNa(h, x), deru = Date.now(); if (f && oto('yowa', f, (natta) => { if (b === ban && P && koe === 1) { koe = natta ? 2 : 0; matsu(natta ? 0 : Date.now() - deru); } })) koe = 1;
+      const x = L[n]; if (deta || !x.t) return; deta = true; kaku(h, x.n, n >= hon && 'hon');   // 読んだ所は、字が出てから書く
+      const d = mk('div', !x.na ? 'ji' : x.gawa || (/mae|muna/.test(x.tsuX) ? 'hitori' : W.gawa[x.na] || 'hitori')); if (x.na) d.append(mk('small', '', x.na)); d.append(mk('p', '', kugiru(x.t))); ji.append(d);
+      if (kieta && kikeru()) { machi = '続きを聞く'; hyoji(); } else narasu();
       if (x.ato === 'deru' && ba && ba.oku) { const b = ba; ato = setTimeout(() => { if (ba === b) b.oku({ ...x, tsu: '' }); }, 2200); }
       matsu();
     }
-    function hyoji() { P.classList.toggle('jidou', jidou); tome.setAttribute('aria-pressed', jidou); susumu.style.setProperty('--w', (n + 1) / L.length * 100 + '%'); }
-    function matsu(sunda) { clearTimeout(t); if (jidou && koe !== 1 && deta && !naga && !owatta && !document.hidden) t = setTimeout(tsugi, (koe ? koeKan(h, L[n + 1]) : Math.max(600, YOMU(L[n].t) + (L[n].yomu || 0) * 1000 - (sunda > 0 ? sunda : 0))) + (n === L.length - 1 ? 900 : 0)); }
+    const kikeru = () => !koenashi && koeNa(h, L[n]) && oto('yowaAri');
+    function narasu(kiku) {   // 今の文の声を、頭から。kiku＝釦で頼まれた
+      const b = ban, deru = Date.now(), f = !koenashi && koeNa(h, L[n]); koe = 0;
+      if (f && oto('yowa', f, (natta) => {
+        if (b !== ban || !P || koe !== 1) return; koe = natta === true ? 2 : 0;
+        if (koe || !(kiku || natta)) matsu(koe ? 0 : Date.now() - deru); else { machi = kiku ? 'もう一度' : '続きを聞く'; hyoji(); }
+      }, () => { machi = ''; hyoji(); })) koe = 1;
+    }
+    function kakure() {
+      if (!document.hidden) { matsu(); return; }
+      clearTimeout(t); kieta = true; if (owatta || naga || !deta || !kikeru() || !(koe === 1 || (jidou && koe))) return;   // 自動の時は、声が終わった所でも待つ（次の声を勝手に鳴らさない）
+      oto('yowaTome'); koe = 0; machi = '続きを聞く'; hyoji();
+    }
+    function hyoji() { P.classList.toggle('jidou', jidou); tome.textContent = machi || '自動'; tome.classList.toggle('kiku', !!machi); if (machi) tome.removeAttribute('aria-pressed'); else tome.setAttribute('aria-pressed', jidou); nashi.hidden = machi !== 'もう一度'; susumu.style.setProperty('--w', (n + 1) / L.length * 100 + '%'); }
+    function matsu(sunda) { clearTimeout(t); if (jidou && !machi && koe !== 1 && deta && !naga && !owatta && !document.hidden) t = setTimeout(tsugi, (koe ? koeKan(h, L[n + 1]) : Math.max(600, YOMU(L[n].t) + (L[n].yomu || 0) * 1000 - (sunda > 0 ? sunda : 0))) + (n === L.length - 1 ? 900 : 0)); }
     function tsugi() { if (n >= L.length - 1) owaru(true); else dasu(n + 1); }
-    function osu() { if (!ugoku() || naga || owatta || n < 0) return; if (!L[n].t) return; if (!deta) { ban++; moji(); return; } mae = performance.now() + 160; tsugi(); }
+    function osu() { if (!ugoku() || naga || owatta || n < 0) return; if (!L[n].t) return; if (!deta) { ban++; kieta = false; moji(); return; } mae = performance.now() + 160; kieta = false; tsugi(); }
     // 読み返す：ここまでの話。押した所へ戻る
     function yomikaesu() {
       clearTimeout(t); oto('yowaTome'); koe = 0; naga = mk('div', 'ksnaga'); const r = mk('div', 'ksnagare'), k = mk('header'); let ima = null; k.append(mk('h2', '', h.dai), btn('', '閉じる', tojiru));
@@ -165,13 +183,13 @@ window.KAISOU = (() => {
     function tojiru() { naga.remove(); naga = null; mae = performance.now() + 350; P.focus({ preventScroll: true }); if (!L[n].t) dasu(n + 1); else matsu(); }
     async function owaru(saigo) {
       if (owatta) return; owatta = true; ban++; oto('yowaTome'); clearTimeout(t); clearTimeout(ato); P.classList.add('kurai', 'owaru'); await sec(shizuka() ? .2 : saigo ? 1.4 : .5); const p = P;
-      removeEventListener('resize', naosu); document.removeEventListener('visibilitychange', matsu); P = null; if (ba && ba.owari) ba.owari(); document.getElementById('lobby').inert = false; ura.forEach((e) => { e.inert = false; }); ura = []; modoru(); p.classList.add('kieru'); setTimeout(() => p.remove(), 420);
+      removeEventListener('resize', naosu); document.removeEventListener('visibilitychange', kakure); P = null; if (ba && ba.owari) ba.owari(); document.getElementById('lobby').inert = false; ura.forEach((e) => { e.inert = false; }); ura = []; modoru(); p.classList.add('kieru'); setTimeout(() => p.remove(), 420);
     }
     const naosu = () => { if (ba && ba.oku && L[n]) ba.oku(L[n].ba === 'uke' || !ba.ima ? L[n] : ba.ima(), true); };
     P.addEventListener('click', osu); P.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); if (naga) tojiru(); else owaru(false); } else if (!naga && e.target === P && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight')) { e.preventDefault(); if (!e.repeat) osu(); } });
-    addEventListener('resize', naosu); document.addEventListener('visibilitychange', matsu);
+    addEventListener('resize', naosu); document.addEventListener('visibilitychange', kakure);
     // 待ち席が暗くなる間に、絵をそろえる。4秒でそろわない時は、今までの読む頁へ
-    Promise.all([Promise.race([maeni(h), sec(4).then(() => false)]), sec(shizuka() ? .2 : .9)]).then(([ok]) => { if (!P || owatta) return; if (!ok) { const p = P; P = null; removeEventListener('resize', naosu); document.removeEventListener('visibilitychange', matsu); p.remove(); document.getElementById('lobby').inert = false; ura.forEach((e) => { e.inert = false; }); ura = []; modoru(true); return; } if (!L[saki].t && !L[saki].sono) saki++; P.classList.add('hajime'); if (saki) { basho({ ...L[saki], kiri: '' }, true); } dasu(saki, !!saki); });
+    Promise.all([Promise.race([maeni(h), sec(4).then(() => false)]), sec(shizuka() ? .2 : .9)]).then(([ok]) => { if (!P || owatta) return; if (!ok) { const p = P; P = null; removeEventListener('resize', naosu); document.removeEventListener('visibilitychange', kakure); p.remove(); document.getElementById('lobby').inert = false; ura.forEach((e) => { e.inert = false; }); ura = []; modoru(true); return; } if (!L[saki].t && !L[saki].sono) saki++; P.classList.add('hajime'); if (saki) { basho({ ...L[saki], kiri: '' }, true); } dasu(saki, !!saki); });
     return true;
   }
   return { aru: au, maeni, hiraku, tasu };

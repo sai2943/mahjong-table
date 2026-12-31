@@ -36,15 +36,19 @@ window.KAOB = (() => {
   let seki = null;
   function yomu() { if (seki) return seki; let s = null; try { s = JSON.parse(localStorage.getItem(KEY)); } catch (x) { /* 読めない時は、いつもの二人 */ } return (seki = tadashii(s) ? s : MOTO.slice()); }
   function kaku(s) { seki = s.slice(); try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (x) { /* この画面の間だけ覚える */ } }
-  // 選ぶ画面を出すのは、初めての時と、受付の顔を押して来た時（?seki=1）だけ。ほかは、前と同じ二人ですぐ始まる
+  // ---- 入れ替わり（../irekawari.js）----　二人はくじで座り、何半荘か打つと立つ。ここは、記録を渡して、決まった二人を席に置くだけ
+  const kawaru = () => !!window.IREKA && ari() && window.HALVES.KEY_ARCH === 'tsuki.halves.v1' && !/[?&](hajimete|miru)=/.test(location.search);
+  function awase() { if (!kawaru()) return; const s = IREKA.awase(ZH.zenbu(), iru().map((h) => h.id)); if (s) seki = s.s.map((x) => x.id); }
+  const kaetta = (id) => kawaru() && IREKA.mou(id);   // 負けて帰った人。その日は呼べない
+  // 選ぶ画面を出すのは、受付の顔を押して来た時（?seki=1）だけ
   function kiku() {
     const osita = /[?&]seki=1(&|$)/.test(location.search); let mada = true; try { mada = !tadashii(JSON.parse(localStorage.getItem(KEY))); } catch (x) { /* 読めない時は聞く */ }
-    if (osita) history.replaceState(null, '', location.pathname); return ari() && (osita || mada);
+    if (osita) history.replaceState(null, '', location.pathname); awase(); return ari() && (osita || (mada && !kawaru()));
   }
   // 半荘を始める時に渡す物。呼べない人がいたら、いつもの二人に戻して、そう言う
   function aite() {
     if (!ari()) return null;
-    let s = yomu(); if (!s.every((id) => yoberu(hito(id)))) { kaku(s = MOTO.slice()); flash('今夜は、都合がつきませんでした。レイとココが入ります。', 6000); }
+    awase(); let s = yomu(); if (!s.every((id) => yoberu(hito(id)))) { kaku(s = MOTO.slice()); flash('今夜は、都合がつきませんでした。レイとココが入ります。', 6000); }
     return { pol: [150, hito(s[0]).pol, hito(s[1]).pol], hito: ['', ...s] };
   }
   // その半荘に座っていた人（席の番号の順）。hito の無い前の半荘は、レイとココだけだった
@@ -75,7 +79,7 @@ window.KAOB = (() => {
   }
   // おまかせ：一緒に打った半荘がいちばん少ない二人から、くじで選ぶ。下家と上家もくじ
   function omakase() {
-    const I = iru().map((h) => h.id), { kumi } = atsumeru(), P = []; I.forEach((a, i) => I.slice(i + 1).forEach((b) => P.push([a, b])));
+    const I = iru().map((h) => h.id).filter((id) => !kaetta(id)), { kumi } = atsumeru(), P = []; I.forEach((a, i) => I.slice(i + 1).forEach((b) => P.push([a, b])));
     const n = (p) => kumi[p.slice().sort().join()] || 0, ima = yomu().slice().sort().join(), min = Math.min(...P.map(n)); let q = P.filter((p) => n(p) === min); if (q.length > 1) q = q.filter((p) => p.slice().sort().join() !== ima);
     const p = q[Math.floor(Math.random() * q.length)]; return Math.random() < .5 ? p : [p[1], p[0]];
   }
@@ -99,7 +103,7 @@ window.KAOB = (() => {
     iu.setAttribute('aria-live', 'polite'); iu.append(el('b', '', t.short), el('span', '', yonda ? t.iu : '今夜は、だれと打つ？'));
     a.append(el('h2', '', '今夜の顔ぶれ'), bt('kbmoji', '成績', kirokuMen));
     iru().forEach((h) => {
-      const w = s.indexOf(h.id), b = bt('kbfuda' + (w < 0 ? '' : ' on'), undefined, () => osu(h.id)), n = el('span', '', h.short); if (w >= 0) n.append(el('small', '', SEKI[w + 1]));
+      const w = s.indexOf(h.id), b = bt('kbfuda' + (w < 0 ? '' : ' on'), undefined, () => osu(h.id)), n = el('span', '', h.short); const ka = w < 0 && kaetta(h.id); if (w >= 0) n.append(el('small', '', SEKI[w + 1])); if (ka) { const m = el('small', 'kbka', '今日はもう'); m.append(document.createElement('br'), '帰りました'); n.append(m); } b.disabled = ka;
       b.dataset.id = h.id; b.setAttribute('aria-pressed', String(w >= 0)); b.append(maru(h), n); S6.append(b);
     });
     shi.append(bt('', 'おまかせ', () => { kaku(omakase()); kaoMen(yomu()[0]); }), bt('omo', 'この顔ぶれで打つ', (x) => { const f = hajime; kaku(yomu()); tojiru(); if (typeof renStart === 'function') renStart(x); f(); }));
@@ -119,5 +123,32 @@ window.KAOB = (() => {
     });
     h.append(a, t, y, el('p', 'kbashi', 'どの行も、あなたの成績です。1半荘は、同卓した二人の両方に付きます。人ごとの差は、数百半荘打っても、まだ運の方が大きいです。')); box.replaceChildren(h);
   }
-  return { ari, kiku, erabu, aite, suwaru, dare, omakase, hitokoto, tojiru, HITO };
+  // ---- 席を立つ人と、座る人 ----
+  //   rasu＝この半荘で立つ／deru＝立つ時／make＝沈んで帰る時
+  const KAERI = {
+    rei: { rasu: '私はこれでラス半。受付に戻るわ。', deru: '席、空けるわね。' },
+    koko: { rasu: 'ココ、これでラス半！', deru: '交代だよ！　飲み物、見てくるね！' },
+    tsubame: { rasu: 'これ、ラス半ね', deru: 'じゃ、あたし行くね', make: '今日はだめだ。また今度ね', rasu1: 'これ、ラス半ね。次の荷物あるから', deru1: 'じゃ、行ってくる' },   // 1＝仕事の合間の晩
+    toru: { rasu: '……僕、これでラス半', deru: '……お先に', make: '……負けた。帰るよ' },
+    aoi: { rasu: 'あの、これでラス半にします！', deru: 'お先に失礼します！', make: '……悔しいです。今日は、ここまでにします' },
+    go: { rasu: 'よし、これでラス半だ', deru: 'じゃあな。明日の仕込みがあるからよ', make: '参った！　今日は帰るぜ' },
+  };
+  const koeAri = () => !window.EN || EN.mode() === 2;
+  // 半荘の初め、配り終えた後：この半荘で立つ人が、そう言う
+  function rasu(half) {
+    if (!kawaru() || !koeAri()) return; const r = IREKA.rasu(), t = r && KAERI[r.id][r.h ? 'rasu1' : 'rasu']; if (!t || dare(half)[(half.hs + 1 + r.seki) % 3] !== r.id) return;
+    setTimeout(() => { const l = ZH.live(); if (l && l.half.id === half.id && !box) bubble((half.hs + 1 + r.seki) % 3, t, 3200); }, 500);
+  }
+  // 次の半荘の前：入れ替わりがあれば、立つ人と座る人を見せてから go。押せば、すぐ始まる。無ければ false
+  function irekae(go) {
+    if (!kawaru()) return false; awase(); const k = IREKA.shirase(), a = k && hito(k.deta), b = k && hito(k.kita); if (!a || !b) return false;
+    if (!koeAri() || !(G.speed > 0)) { setTimeout(() => flash(`${a.short}が席を立ち、${b.short}が座りました`, 3000), 0); return false; }
+    tojiru(); const men2 = performance.now(), B = box = el('div', 'kaob kbire'), hei = el('img', 'kbhei'); let dan = -1, tm = 0; hei.alt = ''; hei.src = '../robi_uketsuke.webp';
+    B.setAttribute('role', 'dialog'); B.setAttribute('aria-label', '席の入れ替わり'); B.append(hei, el('div', 'kbkage')); document.body.append(B); document.querySelector('.app').inert = true;
+    const D = [[a, KAERI[a.id][k.make ? 'make' : k.h ? 'deru1' : 'deru'], k.make ? 'sad' : '', 'deru'], [b, b.iu, '', 'kuru']].map(([h, t, m, c]) => { const d = el('div', 'kbdan ' + c), i = E(h), p = el('p', 'kbkoto'); if (m && ART_IMG[`${h.id}_${m}`]) i.src = artSrc(ART_IMG[`${h.id}_${m}`]); p.append(el('b', '', h.short), el('span', '', t)); d.append(i, p); B.append(d); return d; });
+    const MA = [1300, 1000], susumu = (x) => { clearTimeout(tm); if (box !== B) return; dan = x ? 2 : dan + 1; D.forEach((d, i) => { d.classList.toggle('on', i === dan); d.classList.toggle('ato', i < dan); d.setAttribute('aria-hidden', String(i !== dan)); }); if (dan < 2) { tm = setTimeout(() => susumu(), MA[dan]); return; } tojiru(); if (x && typeof renStart === 'function') renStart(x); go(); };
+    B.addEventListener('click', (x) => { if (performance.now() - men2 >= 350) susumu(x); });
+    requestAnimationFrame(() => requestAnimationFrame(() => susumu())); return true;
+  }
+  return { awase, rasu, irekae, KAERI, ari, kiku, erabu, aite, suwaru, dare, omakase, hitokoto, tojiru, HITO };
 })();

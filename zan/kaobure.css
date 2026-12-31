@@ -30,3 +30,13 @@
 @container (orientation: portrait) {   /* 縦に持っても回らない設定の時：顔を上に、席を下に */
   .kbhito { left: 25%; width: 50%; height: 40%; top: max(6px, var(--sat)); bottom: auto; } .kbkage { background: linear-gradient(#06101a33, #06101aee 40%, #06101af5); } .kbiu { left: 12px; right: 12px; width: auto; bottom: 60%; } .kbmigi { left: 14px; right: 14px; top: 41%; } .kbseki { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kbhyo { grid-template-columns: 1fr; }
 }
+/* 席を立つ人と、座る人。押すと先へ進む */
+.kbire { cursor: pointer; } .kbire .kbkage { background: linear-gradient(#06101a66 0, #06101a73 45%, #06101af0); }
+.kbdan { position: absolute; inset: 0; opacity: 0; transition: opacity .25s ease; } .kbdan.on { opacity: 1; } .kbire .kbhito { left: 29%; width: 42%; height: 100%; bottom: -4%; transition: transform .35s ease-out; }
+.kbdan.kuru .kbhito { transform: translateX(18px); } .kbdan.kuru.on .kbhito { transform: none; } .kbdan.deru.ato .kbhito { transform: translateX(-26px); }
+.kbkoto { position: absolute; left: max(16px, var(--sal)); right: max(16px, var(--sar)); bottom: max(20px, var(--sab)); margin: 0; text-align: center; font-size: 24px; line-height: 1.5; text-shadow: 0 1px 3px #000, 0 0 12px #000, 0 0 22px #06101a; } .kbkoto b { display: block; font-size: 15px; font-weight: 700; letter-spacing: .14em; color: #f0c484; }
+.kbdan::after { content: ""; position: absolute; inset: 52% 0 0; background: linear-gradient(transparent, #06101ad9 48%, #06101af7); } .kbkoto { z-index: 1; }
+@container (max-width: 760px) { .kbkoto { font-size: 20px; } }
+@container (orientation: portrait) { .kbire .kbhito { left: 10%; width: 80%; height: 70%; top: auto; bottom: 0; } .kbkoto { font-size: 19px; } }
+@media (prefers-reduced-motion: reduce) { .kbdan, .kbire .kbhito { transition: none; } }
+.kaob .kbfuda:disabled { cursor: default; color: #fbeed6b0; } .kbfuda:disabled .kbmaru { opacity: .4; } .kaob .kbfuda .kbka { display: block; margin-left: 0; font-size: 13px; line-height: 1.35; letter-spacing: 0; color: #dcc7a4; }
