@@ -8,7 +8,10 @@ const miruOnaji = (e) => e === ENGINE_VER || e === 'c14r';   // c14u は、打�
 const MIRU_FURU = '月待が新しくなる前の局です。ごくまれに、途中の捨て牌が実際と違う事があります。';
 if (MIRU) { window.PSET_ONLY = true; document.documentElement.classList.add('miru'); zanBoot = miruBoot; zanMenu = miruModoru; }
 function miruModoru() { if (window.HITO1 && HITO1.modoru()) return; if (MIRU.mio && MIRU.kotae && document.body.classList.contains('review')) { naoKami(); return; } if (MIRU.kz && document.body.classList.contains('review')) { kzKami(); return; } miruKaeru(); }
-function miruKaeru() { naoTomeru(); try { sessionStorage.setItem(MIRU_KEY, MIRU.kuse ? 'kuse' : MIRU.ichi ? 'ichida' : MIRU.id); } catch (e) { /* 覚えられない時は、受付に出る */ } miruGyo(); location.href = ZAN_HOME; }
+function miruKaeru() { naoTomeru();
+  const o = /[?&]owa=([12])(&|$)/.exec(location.search);   // 半荘が終わった画面から来た時は、そこへ戻る
+  if (o && zanEnd && !document.getElementById('zanfail')) { zanLast = o[1] === '2'; zanBegin = () => { location.href = location.pathname; }; rv = null; document.body.classList.remove('review'); if ($('zf')) $('zf').classList.remove('on'); zanShowEnd(); const z = document.querySelector('.zg.han'); if (z && window.ZYAMA) ZYAMA.osu(z); return; }   // 動きは見た後なので、初めから出し切る
+  try { sessionStorage.setItem(MIRU_KEY, MIRU.kuse ? 'kuse' : MIRU.ichi ? 'ichida' : MIRU.id); } catch (e) { /* 覚えられない時は、受付に出る */ } miruGyo(); location.href = ZAN_HOME; }
 // 一覧へ戻った時に、最後に見ていた局の行を見せる（web/zanfuri.js の GYO）
 function miruGyo() { if (MIRU.mio || MIRU.kuse || MIRU.ichi) return; try { const g = JSON.parse(sessionStorage.getItem('tsuki.furi.gyo') || 'null'); if (g && g.k) { g.k.i = MIRU.i; sessionStorage.setItem('tsuki.furi.gyo', JSON.stringify(g)); } } catch (e) { /* 覚えられない時は、開いた局の行へ戻る */ } }
 function miruHalf() {
@@ -29,7 +32,7 @@ function miruBoot() {
   Object.assign(G, { sid: 'miru', handNo: 1, human: 0, hint: false, oadv: false, decl: false, speed: 0, pol: [150, 150, 150], inHand: false, hold: -1 });
   const h = MIRU.half = miruHalf();
   ZH = { live: () => (h ? { half: h, cur: {} } : null), halves: () => [], askYame: () => false, readOk: () => true, stats: () => ({ n: 0, quit: 0, ranks: [0, 0, 0], rank: null }) };
-  decide = () => {}; openProfile = () => {}; loadPast = miruLoad; restoreLive = () => {}; reviewClose = miruModoru; rvMeasures = () => false; evRun = () => {};
+  decide = () => {}; loadPast = miruLoad; restoreLive = () => {}; reviewClose = miruModoru; rvMeasures = () => false; evRun = () => {};
   const mae = drawReview; drawReview = () => { mae(); miruSoeru(); if (SRT) SRT.miru(); };
   if (h && window.KAOB) KAOB.suwaru(h);   // その半荘に座っていた二人の名前と顔
   setText($('menubtn'), '一覧へ');
@@ -156,7 +159,7 @@ function naoWorker() {
 }
 const nel = (tag, cls, t) => { const e = document.createElement(tag); if (cls) e.className = cls; if (t !== undefined) e.textContent = t; return e; };   // el() は文を折り返しの札に分けるので、帳面では使わない
 function naoWaku() {
-  let z = $('zf'); if (z) return z;
+  let z = $('zf'); if (z && !z.dataset.saki) return z; if (z) z.remove();   // data-saki＝部品がそろう前に index.html が出した帳面
   z = nel('div', ''); z.id = 'zf'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', 'ミオの見直し'); const o = nel('div', 'zfo'), b = nel('button', 'zfb', '‹ 戻る'), t = nel('b', 'zfmi', 'ミオの見直し'); b.type = 'button'; b.addEventListener('click', miruKaeru); o.append(b, t); z.append(o, nel('div', 'zfk'));
   document.body.appendChild(z); return z;
 }

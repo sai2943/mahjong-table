@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" class="kon">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -28,6 +28,7 @@
   window.mjOrientPref = pref;
   window.mjOrientCan = function () { return matchMedia(ROTQ).matches; };
   window.mjOrientUpdate();
+  if (/[?&](mondai|miru)=/.test(location.search)) { const d = document.documentElement, t = setInterval(() => { if (document.getElementById('monp')) { clearInterval(t); d.classList.remove('honyomi'); } }, 50); d.classList.add('honyomi'); }   // 教本の紙ができたら、隠すのをやめる（問題は卓の上で解く）
   addEventListener('resize', window.mjOrientUpdate);
   addEventListener('orientationchange', window.mjOrientUpdate);
   if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', window.mjOrientUpdate);
@@ -260,6 +261,7 @@ main > #handrow { padding-bottom: 6px; }
 .orules .otbl th, .orules .otbl td { border-bottom: 1px solid rgba(127,127,127,.3); padding: .35em .3em; text-align: left; vertical-align: top; }
 .orules ul { margin: .2em 0; padding-left: 1.2em; }
 .orules li { margin: .25em 0; }
+html.honyomi body:not(.review) > .app { visibility: hidden; }
 #flash { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); max-width: 90%; padding: 8px 14px; border-radius: 10px; background: rgba(15, 30, 24, .94); color: #fff;
   opacity: 0; pointer-events: none; transition: opacity .15s; z-index: 30; text-align: center; }
 #flash.on { opacity: 1; } .yameb::after { content: "もう一度押すと、やめます"; display: block; height: 0; overflow: hidden; visibility: hidden; } #flash.on, #flash.uke { pointer-events: auto; }
@@ -1655,8 +1657,19 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
 <link rel="stylesheet" href="../hajimete.css?v=e55d85773e">
 <link rel="stylesheet" href="jouken.css?v=32b1d65f13">
 <link rel="stylesheet" href="apuri.css?v=a5a0a24cc1">
+<link rel="stylesheet" href="hitofude.css?v=8ebf239dfb">
 </head>
 <body>
+<script>
+(function () {
+  var m = /[?&]miru=([\w-]+)\.(mio|kuse)(&|$)/.exec(location.search); if (!m) return;
+  var na = m[2] === 'mio' ? 'ミオの見直し' : '自分の癖', z = document.createElement('div');
+  z.id = 'zf'; z.className = 'on'; z.setAttribute('data-saki', '1'); z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', na);
+  z.innerHTML = '<div class="zfo"><button class="zfb" type="button">‹ 戻る</button><b class="zfmi">' + na + '</b></div><div class="zfk"><div class="zf0"><b>記録を開いています</b><i class="zfbar"><i></i></i></div></div>';
+  z.querySelector('.zfb').addEventListener('click', function () { try { sessionStorage.setItem('tsuki.furi.modori', m[2] === 'mio' ? m[1] : 'kuse'); } catch (e) {} location.href = window.ZAN_SITE || '../'; });
+  document.body.appendChild(z);
+})();
+</script>
 <div class="app">
   <header class="top">
     <div class="dorabox"><span class="lbl">ドラ表示</span><span class="dorabox" id="dora"></span></div>
@@ -1805,9 +1818,9 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
 <script src="../hikae.js?v=02175f33db"></script>
 <script src="../yamaba.js?v=c6ab40315d"></script>
 <script src="../yamaba_zan.js?v=152485e765"></script>
-<script src="zan_gamen.js?v=c14r-bd0db2f854"></script>
+<script src="zan_gamen.js?v=c14r-9c2ba27a52"></script>
 <script src="kaobure.js?v=fd2fb4c771"></script>
-<script src="zan.js?v=6c12f706f8"></script>
+<script src="zan.js?v=1d72aba414"></script>
 <script src="../notebun.js?v=effc79fedf"></script>
 <script src="../note.js?v=6662116e93"></script>
 <script src="../keiko.js?v=fd43240ada"></script>
@@ -1818,9 +1831,9 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
 <script src="zan_hajimete.js?v=34f49c446d"></script>
 <script src="../shirushi.js?v=276d0374f7"></script>
 <script src="../ichida.js?v=eda15f17dc"></script>
-<script src="zan_miru.js?v=47a65e2975"></script>
+<script src="zan_miru.js?v=c1b8cb7aa1"></script>
 <script src="kuse_miwake.js?v=552714135a"></script>
-<script src="zan_hitouchi.js?v=aca4ca8048"></script>
+<script src="zan_hitouchi.js?v=b1417dbb95"></script>
 <script src="zan_hanashi.js?v=51ffa7b102"></script>
 <script src="zan_kuse.js?v=7e69c9c1e2"></script>
 <script src="zan_shirushi.js?v=8cdf95b678"></script>
@@ -1836,7 +1849,8 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
 <script src="../aida.js?v=1f3daf816d"></script>
 <script src="../kubaru.js?v=ed03f004a0"></script>
 <script src="../tensu.js?v=39ce6cb76b"></script>
-<script src="app.js?v=b79f1c91e3"></script>
+<script src="app.js?v=0c4cac5067"></script>
+<script src="hitofude.js?v=cbad99df4c"></script>
 <script src="../kawa.js?v=045cc7a434"></script>
 <script src="../akari.js?v=b32ba242ef"></script>
 <script src="kaisetsu.js?v=c14n-454d8b8a4d"></script>

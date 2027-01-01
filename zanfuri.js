@@ -220,7 +220,7 @@ const ZFU = (() => {
   function botan(cls, t, go) { const b = E('button', cls, t); b.type = 'button'; b.addEventListener('click', go); return b; }
   function kaku(nokosu) {
     const m = $('zf'), i = m.querySelector('.zfk'), y = i.scrollTop; i.replaceChildren(); GAMEN[ima][1](i); shirushi2(); i.scrollTop = nokosu ? y : 0;
-    m.querySelectorAll('.zft button').forEach((b) => b.setAttribute('aria-current', b.dataset.k === ima ? 'page' : 'false')); tsuzuki();
+    m.querySelectorAll('.zft button').forEach((b) => { const k = b.dataset.k; b.setAttribute('aria-current', k === ima ? 'page' : 'false'); b.disabled = !GAMEN[k] || (k !== 'st' && !CHO.miru); }); tsuzuki();
   }
   // 紙の下にまだ続きがある時だけ「続きは下へ」を出す（紙の下の余白 14px だけの時は出さない）。行の線でちょうど切れると、そこで終わりに見えるため
   function tsuzuki() { const m = $('zf'), i = m && m.querySelector('.zfk'); if (i) m.classList.toggle('tsu', i.scrollHeight - i.clientHeight - i.scrollTop > 24); }

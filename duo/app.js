@@ -1,5 +1,5 @@
 'use strict';
-const APP_VER = '1.06.787';
+const APP_VER = '1.06.801';
 const APP_DEV = '';
 const ENGINE_VER = 'c14v';
 const RULE = 'rocket5';
@@ -1741,6 +1741,43 @@ function flash(text, ms, aki) {   // aki＝卓の空きを探して置く（河�
   f.classList.add('on');
   clearTimeout(flashTimer);
   flashTimer = setTimeout(() => f.classList.remove('on'), ms || 1800);
+  clearTimeout(flashBan); flashDame = ''; flashBan = setTimeout(flashYoke, 0, f);
+}
+// 知らせを、見えている釦（手牌も）に重ねない。重なった時だけ、いちばん近い空きへ移す。後から出た釦もあるので、出ている間は見続ける。空きが無ければ、そのまま
+let flashBan = 0, flashDame = '';
+// 8px おきに探す（spotFind は2px おきで、遅い端末では0.4秒ほど止まり、その間の押した間合いが狂う）。釦には重ねず、字や牌に掛かる分は遠さと比べる
+function flashAnaba(W, H, o, xP, yP) {
+  let p = null, sc = Infinity; const N = 8, s0 = (v, m) => m + ((v - m) % N + N) % N;
+  for (let y = s0(yP, o.y0); y + H <= o.y1; y += N) for (let x = s0(xP, o.x0); x + W <= o.x1; x += N) {
+    let v = Math.abs(y - yP) + Math.abs(x - xP) * .5; if (v >= sc) continue;
+    if (o.hard.some((q) => q.left < x + W + 2 && q.right > x - 2 && q.top < y + H + 2 && q.bottom > y - 2)) continue;
+    for (const q of o.soft) { v += .05 * q.w * Math.max(0, Math.min(q.right, x + W) - Math.max(q.left, x)) * Math.max(0, Math.min(q.bottom, y + H) - Math.max(q.top, y)); if (v >= sc) break; }
+    if (v < sc) { sc = v; p = [x, y]; }
+  }
+  return p && { p, sc };
+}
+function flashYoke(f) {
+  clearTimeout(flashBan);
+  if (!f.classList.contains('on') || !document.elementFromPoint) return;
+  flashBan = setTimeout(flashYoke, 250, f);
+  const a = vRect(f), E = [...document.querySelectorAll('button, a[href], input, select, summary, [role="button"]')], kasa = (q) => q.width && q.left < a.right + 2 && q.right > a.left - 2 && q.top < a.bottom + 2 && q.bottom > a.top - 2;
+  if (!a.width || !E.some((e) => kasa(vRect(e)))) return;
+  const g = f.getBoundingClientRect(), mie = (e, w) => {   // いちばん上に見えているか。w＝その四角と重なる所で見る
+    const q = e.getBoundingClientRect(), x0 = Math.max(q.left, w ? w.left : 0), x1 = Math.min(q.right, w ? w.right : window.innerWidth), y0 = Math.max(q.top, w ? w.top : 0), y1 = Math.min(q.bottom, w ? w.bottom : window.innerHeight);
+    if (x1 - x0 < 1 || y1 - y0 < 1) return false; const t = document.elementFromPoint((x0 + x1) / 2, (y0 + y1) / 2); return !!t && e.contains(t); };
+  f.style.pointerEvents = 'none';
+  const M = E.filter((e) => mie(e) || mie(e, g)), hard = M.map(vRect), kagi = f.textContent + hard.map((q) => `${q.left | 0},${q.top | 0}`).join(), aru = hard.some(kasa) && kagi !== flashDame, soft = aru ? [...document.querySelectorAll('.t, p, h1, h2, h3, td, #center, #info > *')].filter((e) => mie(e)).map((e) => { const q = vRect(e); return { left: q.left, right: q.right, top: q.top, bottom: q.bottom, w: e.classList.contains('t') ? 1 : 3 }; }) : [];
+  f.style.pointerEvents = '';
+  if (!aru) return;
+  const app = document.querySelector('.app'), cs = getComputedStyle(app), p = vRect(app), o = { x0: p.left + (parseFloat(cs.paddingLeft) || 0) + 2, x1: p.right - (parseFloat(cs.paddingRight) || 0) - 2, y0: 2, y1: vH() - 2, hard, soft }, mae = f.getAttribute('style') || '';
+  f.style.transform = 'none'; f.style.bottom = 'auto'; f.style.left = '0'; f.style.width = 'max-content';
+  let yoi = null;   // 字や盤にも、なるべく重ねない幅と所
+  for (const w of [0, 340, 264, 200, 168]) {
+    f.style.maxWidth = w ? w + 'px' : ''; const W = f.offsetWidth, H = f.offsetHeight, s = flashAnaba(W, H, o, (a.left + a.right - W) / 2, (a.top + a.bottom - H) / 2);
+    if (s && (!yoi || s.sc < yoi.sc - 20)) yoi = { ...s, w: f.style.maxWidth };
+  }
+  if (!yoi) { f.setAttribute('style', mae); flashDame = kagi; return; }
+  f.style.maxWidth = yoi.w; f.style.left = yoi.p[0] + 'px'; f.style.top = yoi.p[1] + 'px';
 }
 // 知らせを押した指は、後ろの釦（ポンなど）に渡さない。押すと知らせが消え、続けて押した分は0.4秒まで受ける
 { let t = 0; const f = typeof document !== 'undefined' && document.getElementById('flash'); if (f) f.addEventListener('click', (e) => { e.stopPropagation(); f.classList.remove('on'); f.classList.add('uke'); clearTimeout(t); t = setTimeout(() => f.classList.remove('uke'), 400); }); }
@@ -2503,7 +2540,7 @@ function drawHand() {
   box.replaceChildren();
   const { rest, drawn, n } = handOrder();
   const sig = rest.map((x) => x.t).join(',') + '|' + (drawn ? drawn.t : '');
-  if (sig !== handSig) { handSig = sig; handChangedAt = performance.now(); }
+  if (sig !== handSig) { if (!handSig) hairiSig = sig; handSig = sig; handChangedAt = performance.now(); }
   const live = S.status === 1 && !playing && !rv;
   const add = (x, extra) => {
     const b = el('button', 'tilebtn' + (extra || ''));
@@ -2581,7 +2618,7 @@ function fitWide(root) {
 }
 function tapTile(x, e) {
   if (playing || rv) return;
-  if (itsu(e) - handChangedAt < 320) return;
+  if (itsu(e) - Math.max(handChangedAt, hairiAt) < 320) { if (handSig !== hairiSig || sel === x.t) return; hairiAt = itsu(e); }
   if (tileKind(x.t) === 23 && !northPlain()) {
     if (!S.manual || S.pafter || mode) { const m = S.pafter && S.players[G.human].melds.slice(-1)[0]; flash(m && m.type === 1 ? 'カンの直後は、北を抜けません。次の番に抜けます' : '北は切れません'); return; }
     if (sel === x.t) { decide(7000 + x.t); return; }
@@ -4299,7 +4336,7 @@ function drawCharBtns() {
 const EV_N = 200, EV_CHUNK = 20;
 let rv = null;
 let curStart = { d: 0, h: 0, k: 0, pol: [23, 23, 23], mn: 0 };
-let handSig = '', handChangedAt = 0;
+let handSig = '', handChangedAt = 0, hairiSig = null, hairiAt = 0;
 let nextDrawn = -1;
 let myDrawn = -1;
 function diffIdx(decs, sugs, kinds) {

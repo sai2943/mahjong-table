@@ -113,6 +113,7 @@ function zanBoot() {
     canWrite: () => WRITER, db: () => null, owner: () => '', furui: zanFurui });
   LOADED = true; swIn = true;
   const aru = ZH.load(), hajime = () => { if (window.KAOB && KAOB.kiku()) KAOB.erabu(zanBegin); else zanBegin(); };
+  if (!aru && zanOwa(false) && ZAN_HOME) { location.replace(ZAN_HOME); return; }   // 空きの話より先に見る（待ち席へ戻る人には、聞かない）
   if ((!aru || !ZH.readOk()) && zanTomeru(hajime)) { /* 打っても残らない：止めた */ } else if (aru) zanLoad(true); else hajime();
   zanMamori();
   const yk = ZH.yoketa(), yn = yk.includes('A') ? 'これまでの記録' : '打ちかけの半荘';
@@ -348,12 +349,18 @@ function zanShowResult() {
   zanMise(); zanTable(box, `${v.name}${v.honba ? ' ' + v.honba + '本場' : ''}　${v.shurui}`, v.wins.map((w) => `${v.seki[w.seki]}：${w.yakuman ? w.rank : w.han + '翻 ' + w.rank} ${w.ten.toLocaleString('ja-JP').replace(/^(-?\d\d?),(\d{3})$/, '$1$2')}点　${w.yaku.map((y) => y.name + (y.han ? y.han : '')).join('・')}　ドラ${w.dora.kei}（表${w.dora.omote} 赤${w.dora.aka} 華${w.dora.hana} 裏${w.dora.ura}）`),
     ['', '点', '持ち点', 'チップ'], [0, 1, 2].map((i) => [v.seki[i], zanTen(v.ugoki[i]), v.ato[i].toLocaleString('ja-JP').replace(/^(-?\d\d?),(\d{3})$/, '$1$2'), zanTen(v.chip[i])]), act);
 }
+// 半荘が終わった画面を開いている印（この窓の間だけ）。この印のまま開き直した時は、次の半荘を始めずに、来た所へ戻す
+const ZAN_OWA_KEY = 'tsuki.zan.owari';
+function zanOwa(v) { try { const m = sessionStorage.getItem(ZAN_OWA_KEY); if (v) sessionStorage.setItem(ZAN_OWA_KEY, '1'); else sessionStorage.removeItem(ZAN_OWA_KEY); return !!m; } catch (e) { return false; } }
 function zanShowEnd() {
   if (window.KAOB) KAOB.awase();   // ここで、次の半荘の二人が決まる
   const v = zanHan(zanEnd, zanNames()), act = [{ id: 'tsugi', text: '次の半荘', go: () => zanBegin() }, { id: 'lobby', text: '待ち席へ', go: () => zanGo(false) }];
-  if (window.KAOB && KAOB.ari()) act.splice(1, 0, { id: 'kao', text: '顔ぶれを選ぶ', go: () => { closeSheet(); KAOB.erabu(zanBegin); } });
+  if (window.KAOB && KAOB.ari()) act.splice(1, 0, { id: 'kao', text: '顔ぶれを選ぶ', go: () => { if (typeof MIRU !== 'undefined' && MIRU) { location.href = `${location.pathname}?seki=1`; return; } closeSheet(); KAOB.erabu(zanBegin); } });   // 見直しの頁の記録は写しなので、本当の卓で選ぶ
   if (zanLast) act[act.length - 1] = { id: 'owaru', text: '待ち席へ', go: () => zanGo(false) };
   if (typeof SRT !== 'undefined' && SRT) act.push(SRT.act(zanEnd.id, -1, 'この半荘'));
+  // ミオの見直しへ。その「戻る」で、この画面に戻る（owa、2＝ラストゲーム）
+  if (ZAN_HOME) act.push({ id: 'mio', text: 'ミオに見直してもらう', go: () => { location.href = `${location.pathname}?miru=${encodeURIComponent(zanEnd.id)}.mio&owa=${zanLast ? 2 : 1}`; } });
+  zanOwa(true); act.filter((a) => a.id !== 'shirushi').forEach((a) => { const g = a.go; a.go = () => { zanOwa(false); g(); }; });
   if (window.HITO1) HITO1.hanareru(act);
   window.__zanHan = v;
   const box = zanSheet('zowari');

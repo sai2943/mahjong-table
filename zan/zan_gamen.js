@@ -136,7 +136,7 @@ const zanGamen = (() => {
   }
   const SAKI = { lobby: 0, kao: 1, yameru: 1, tsuzuku: 2, tsugi: 3, owaru: 4 };
   function botan(bs, act) { (act || []).filter((a) => !UE.includes(a.id)).sort((a, b) => SAKI[a.id] - SAKI[b.id]).forEach((a) => { const b = btn(a.text, a.go, a.id === 'owaru' || (!act.some((q) => q.id === 'owaru') && (a.id === 'tsugi' || a.id === 'tsuzuku'))); b.dataset.id = a.id; bs.append(b); }); if ((act || []).some((a) => a.id === 'yameru')) { bs.classList.add('erabu'); bs.querySelectorAll('.main').forEach((b) => b.classList.remove('main')); } }
-  const UE = ['shirushi', 'furikaeri', 'last', 'taku'];
+  const UE = ['mio', 'shirushi', 'furikaeri', 'last', 'taku'];
   function taku(z, act) { UE.forEach((id) => { const a = (act || []).find((q) => q.id === id); if (!a) return; const b = btn(a.text, a.go); b.classList.add('ko'); if (a.on) b.classList.add('on'); b.dataset.id = id; z.querySelector('.ztop').append(b); }); }
   // 流し役満の点の札に渡す中身。手牌と役が無いだけで、ほかは役満のツモと同じ
   const nagare = (v) => (v.nagashi >= 0 && v.nagare ? { seki: v.nagashi, tsumo: true, from: -1, han: 0, rank: '', yakuman: 1, iro: [], sekinin: -1, nagashi: true, ...v.nagare } : null);

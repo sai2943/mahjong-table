@@ -1,0 +1,23 @@
+/* ザンの鳴きの3つ（カン・ポン・スルー）を「一筆」の形にする。1.06.779
+   当てるのは、河を大きくする配置（apuri.css と同じ画面）で、3つの幅54・間12・両端6が取れる時だけ。取れるかは hitofude.js が見て、#actr に .hitofude を付ける。付かない画面、ほかの釦、五等と DUO は前のまま
+   字と枠の線はブラウンの元データ（89番の一筆）で、hitofude.js の中。釦の字は透明で残す（読み上げと、画面の字を見る物のため） */
+@media (min-width: 850px) and (min-height: 400px) and (max-height: 480px) and (orientation: landscape), (min-height: 850px) and (min-width: 400px) and (max-width: 480px) and (orientation: portrait) {
+html.zan.land.pai:not([data-app].rot):not(:has(body.review)) #table#table > #bandR { --hfok: 1; }
+}
+#actr > .act > .hf { display: none; }
+#table#table#table#table > #bandR > #actr#actr.hitofude { grid-template-columns: repeat(3, min(61px, calc((100% - 24px) / 3))); gap: 12px; justify-content: end; padding-right: 3px; box-sizing: border-box; }
+#table#table#table#table > #bandR > #actr#actr.hitofude > .act.act.act { position: relative; grid-row: 1; height: 54px; min-height: 54px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; filter: none; transform: none; color: transparent; text-shadow: none; overflow: visible; }
+#table#table#table#table > #bandR > #actr#actr.hitofude > .act.act.act[data-hf="kan"] { grid-column: 1; }
+#table#table#table#table > #bandR > #actr#actr.hitofude > .act.act.act[data-hf="pon"] { grid-column: 2; }
+#table#table#table#table > #bandR > #actr#actr.hitofude > .act.act.act[data-hf="suru"] { grid-column: 3; }
+#actr.hitofude > .act > .hf { display: block; position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.hf { transform-origin: center; } .hf .k { fill: #050c13; } .hf .s { fill: var(--f); } .hf .u { fill: var(--m); } .hf .i { fill: var(--i); } .hf .j { fill: var(--j); }
+[data-hf="kan"] { --f: #efc18a; --m: #0c1622; --i: #dd7152; --j: #fffbef; }
+[data-hf="pon"] { --f: #ffe3a5; --m: #0b1423; --i: #e5ad51; --j: #fff0c4; }
+[data-hf="suru"] { --f: #a2c6c4; --m: #102936; --i: #8cc5c6; --j: #f0faf7; }
+/* 指を置いている間：3つとも面の色が替わり、絵だけが 2px 下がって 96% に縮む。当たる範囲は動かない */
+#actr.hitofude > .act:active > .hf { transform: translateY(2px) scale(.96); } #actr.hitofude > .act:active > .hf .u { fill: #654326; }
+#actr.hitofude > .act:focus-visible { outline: 2px solid #ffe3a5; outline-offset: 3px; }
+/* カンが無い時の空き。見えない。押しても何も起きない */
+#actr.hitofude > .hfaki { grid-column: 1; grid-row: 1; height: 54px; margin-right: -6px; align-self: end; }
+#actr:not(.hitofude) > .hfaki { display: none; }

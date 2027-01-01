@@ -33,7 +33,7 @@ function zanSeki() {
   if (!h) return { s, live: false }; const t = Array.isArray(h.hito) ? [1, 2].map((d) => h.hito[(h.hs + d) % 3]) : ['rei', 'koko']; return { s: ok(t) ? t : ['rei', 'koko'], live: true };
 }
 function zanOsu(e) { try { if (e && (e.clientX || e.clientY)) sessionStorage.setItem(ZAN_OSU_KEY, JSON.stringify([e.clientX, e.clientY, Date.now()])); else sessionStorage.removeItem(ZAN_OSU_KEY); } catch (x) {   } }
-function zanIku(e, url) { zanOsu(e); location.href = url || 'zan/'; }
+function zanIku(e, url) { zanOsu(e); try { sessionStorage.removeItem('tsuki.zan.owari'); } catch (x) { /* 残っても、受付に戻るだけ */ } location.href = url || 'zan/'; }
 // DUO の卓（duo/）：打ちかけの局と、これまでの収支（どの日も足す。1,000点を1、祝儀1枚を2と数える）。記録の名前は duo/half.js と同じ
 function duoRobi() {
   const r = { live: '', n: 0, kei: 0, sue: '' }, get = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };

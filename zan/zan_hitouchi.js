@@ -77,7 +77,7 @@ window.HITO1 = (() => {
     if (st.sunda) dekita(); else hashiru();
   }
   // 結果の画面を離れる釦では、数えるのをその場で止める。画面が隠れた時も止め、戻って来た時だけ続ける
-  function hanareru(act) { act.filter((a) => ['tsugi', 'kao', 'lobby', 'owaru'].includes(a.id)).forEach((a) => { const g = a.go; a.go = () => { tomeru(); mada = false; g(); }; }); }
+  function hanareru(act) { act.filter((a) => ['tsugi', 'kao', 'lobby', 'owaru', 'mio'].includes(a.id)).forEach((a) => { const g = a.go; a.go = () => { tomeru(); mada = false; g(); }; }); }
   let mada = false; document.addEventListener('visibilitychange', () => { if (document.hidden) { if (hashi) { tomeru(); mada = true; } } else if (mada) { mada = false; hashiru(); } });
   // 場面から戻る時：受付の一覧でなく、終わった半荘の結果へ
   function modoru() { if (!saki || futa || !st || !MIRU.half || !document.body.classList.contains('review')) return false; tomeru(); mada = false; nokosu(); rv = null; document.body.classList.remove('review'); zanShowEnd(); return true; }
