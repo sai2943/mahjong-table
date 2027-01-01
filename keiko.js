@@ -6,7 +6,7 @@
   // 組：na 名、se 目次の台詞、m 問。問は [一向聴の13枚（1〜9が何枚ずつか）, 重なる牌, 聴牌する牌, 1つめで切る牌, 狙い]。牌は 0〜8。後の2つは、始めの組には無い（1つめで切る牌は、受けが一番広い牌）
   //   七対子を数えても数えなくても、答えが替わらない物だけを入れる。受けが同じ枚数で並ぶ切り方は、どれも正解。やさしい順
   const KUMI = [
-    { na: 'はじめの8問', se: '急がなくて大丈夫です。確かめながら、支度をしましょう。', m: [
+    { na: 'はじめの8問', se: '', m: [
       ['102310321', 2, 5], ['121213012', 1, 1], ['102102331', 6, 4], ['123010231', 6, 3],
       ['120212131', 5, 7], ['121132012', 1, 1], ['120121132', 4, 1], ['131220103', 8, 5],
     ] },
@@ -92,14 +92,14 @@
   // 台詞は1つ36字まで。数字は図に出す
   const SE = {
     jun: '聴牌してから考えるのは大変です。その前に、ここまで決めておきます。',
-    toi: ['思いがけない牌が重なりました。どれを切ると、受けが一番広いですか。', '何が入ると聴牌ですか。一つずつ足して、ゆっくり確かめてください。', '聴牌する牌が来ました。切る牌と、その時の待ちを押してください。'],
+    toi: ['思いがけない牌が重なりました。どれを切ると、受けが一番広いですか。', '何が入ると聴牌ですか。', '聴牌する牌が来ました。切る牌と、その時の待ちを押してください。'],
   };
 
   // ---- 枠
   function waku(men, se, naka) {
     matsu(); box.dataset.men = men; box.classList.remove('kota');
     const m = E('div', 'kmio'), i = E('img'); i.src = NE + 'mio.webp'; i.alt = 'ミオ'; i.draggable = false; m.append(i);
-    const s = E('div', 'kse'); s.setAttribute('aria-live', 'polite'); s.append(E('b', '', 'ミオ'), E('p', '', se));
+    const s = E('div', 'kse'); s.setAttribute('aria-live', 'polite'); s.append(E('b', '', 'ミオ'), E('p', '', se)); if (!se) s.style.visibility = 'hidden';   // 話す事が無い時は、名前も出さない
     box.querySelector('.knaka').replaceChildren(m, s, ...naka); box.querySelector('.knaka').scrollTop = 0;
   }
   const iu = (t) => { box.querySelector('.kse p').textContent = t; };
@@ -181,18 +181,18 @@
     if (T.p === 0) {
       const R = hiroC(z), y = kanyoi(z, R[0].n), nT = R.filter((r) => r.n === R[0].n).length, su = Math.max(3, nT), L = R.slice(0, su), m = R.findIndex((r) => r.k === T.cut); if (m >= su) L.push(R[m]);
       ok = (m >= 0 && m < nT) || (T.cut === 9 && y); T.r[0] = +ok; L.slice(0, nT).forEach((r) => hit(r.k));
-      se = ok ? (T.cut === 9 ? (kz.n >= R[0].n ? '受けが減らず、嶺上の牌もすぐ引けます。カンも良い形です。' : '嶺上の牌をすぐ引けるので、カンでも速さはほとんど同じです。') : 'はい、それが一番広い形です。このまま支度をしましょう。') : T.cut === 9 ? 'カンすると受けが減ります。残した時の広さと、見比べてみましょう。' : '選んだ牌と、一番広い牌を並べました。受けを見比べてみましょう。';
+      se = ok ? (T.cut === 9 ? (kz.n >= R[0].n ? '受けが減らず、嶺上の牌もすぐ引けます。カンも良い形です。' : '嶺上の牌をすぐ引けるので、カンでも速さはほとんど同じです。') : 'はい、それが一番広い形です。') : T.cut === 9 ? 'カンすると受けが減ります。' : `${R.slice(0, nT).map((r) => na(r.k)).join('か')}を切ると、受けが一番広いです。`;
       men('', ...L.map((r, j) => gyo(r, j < nT)), ...(kz ? [kanGyo(kz, y ? (kz.n >= R[0].n ? '受けは同じで、嶺上の1枚をすぐ引ける分だけ速い。どちらも正解' : '嶺上の1枚をすぐ引ける。聴牌までの速さはほぼ同じなので、どちらも正解') : kz.n ? '嶺上の1枚をすぐ引けるが、受けが大きく減る' : '一向聴から遠のく')] : []), P('ksaki', `${nT > 1 ? '枚数が並んだ切り方は、どれも正解です。' : ''}この先は、${na(T.D)}を切った形で続けます。`), P('kchu', '枚数だけの比べです。七対子の聴牌は数えません。'));
     } else if (T.p === 1) {
       const U = ukeC(z), nuke = U.filter((k) => !T.sel.has(k)), yobun = [...T.sel].filter((k) => !U.includes(k)), nai = NARABI.filter((k) => z[k] === 4); ok = !nuke.length && !yobun.length; T.r[1] = +ok;
-      se = ok ? '全部そろっています。次が来る前に、切る牌を仮に決めておきましょう。' : nuke.length ? '抜けていた牌を並べました。入れた形を、もう一度読んでみましょう。' : '入っても聴牌しない牌がありました。一覧で確かめてみましょう。';
+      se = ok ? '全部そろっています。次が来る前に、切る牌を仮に決めておきましょう。' : nuke.length ? (nuke.length < U.length ? 'ほかに、この牌でも聴牌です。' : '抜けていた牌を並べました。') : '入っても聴牌しない牌がありました。';
       const g = E('div', 'kkura'), dan = (t, L) => { if (L.length) g.append(E('span', 'kf', t), te(L)); }; dan('聴牌になる牌', U); dan('抜けていた牌', nuke); dan('聴牌しない牌', yobun);
       men('答え', g, P('ksaki', `${U.length}種、${maiC(z, U)}枚。${nai.length ? `${nai.map(na).join('、')}は自分で4枚持っているので、もう来ません。` : ''}`), P('ksaki', '次の牌が来る前に、切る牌を1枚、仮に決めておきます。2枚ある牌から探して、それを抜いた12枚に入る牌を足して読みます。'));
       men('一覧を先に見る', ichiran(), P('kchu', '次の場面の答えも、この中にあります。'));
     } else {
       const A = kiruC(z), b = A.find((r) => !r.w.includes(T.D)), me = A.find((r) => r.k === T.cut), W = me ? me.w : [], okc = T.cut === b.k, okw = !!me && W.length === T.sel.size && W.every((k) => T.sel.has(k)), furi = W.includes(T.D);
       ok = okc && okw; T.r[2] = +okc; T.r[3] = T.cut === 9 ? null : +okw; hit(b.k); kaku(idOf(T.i), T.r.slice());
-      se = ok ? '切る牌も待ちも合っています。落ち着いて比べられましたね。' : T.cut === 9 ? 'カンすると、聴牌しません。残して一枚切る形を見てみましょう。' : okc ? '切る牌は合っています。待ちは、雀頭を替えながら読み直しましょう。' : !me ? 'そこを切ると、聴牌しません。切る牌ごとの待ちを見てみましょう。' : furi ? '前に切った牌が待ちに入るので、フリテンです。ほかの切り方を見ましょう。' : okw ? '待ちは読めています。もっと枚数の多い切り方がありました。' : '切る牌ごとに、待ちを並べました。枚数を見比べてみましょう。';
+      se = ok ? '切る牌も待ちも合っています。' : T.cut === 9 ? 'カンすると、聴牌しません。' : okc ? '切る牌は合っています。待ちは、雀頭を替えながら読み直しましょう。' : !me ? 'そこを切ると、聴牌しません。' : furi ? '前に切った牌が待ちに入るので、フリテンです。' : okw ? '待ちは読めています。もっと枚数の多い切り方がありました。' : b.w.join() !== W.join() ? '切る牌で、待ちが変わります。' : '切る牌ごとに、待ちを並べました。';
       const oshita = [...T.sel].sort((p, q) => p - q), mina = me && !okw ? [(() => { const d = E('div', 'kkura'); d.append(E('span', 'kf', '押した待ち'), te(oshita), E('span', 'kf', `${na(T.cut)}切りの待ち`), te(W)); return d; })()] : [];
       const nr = NERAI[MON[T.i][4]]; men('切る牌ごと', ...mina, ...A.map((r) => gyo(r, r === b, r.w.includes(T.D) ? `前に${na(T.D)}を切っているのでフリテン` : '')), ...(me || T.cut === 9 ? [] : [P('ksaki', `${na(T.cut)}を切ると、聴牌しません。`)]), ...(kz ? [kanGyo(kz, kz.n ? '聴牌しない。一向聴のまま' : '聴牌しない。一向聴からも遠のく')] : []), ...(nr ? [P('ksaki kner', E('b', '', 'この問の狙い'), nr)] : []), P('kchu', '枚数だけの比べです。打点、ドラ、場に見えた牌、カンで増えるドラは入れていません。七対子の聴牌も数えません。'));
       men('読み方', P('ksaki', `${na(b.k)}を切った後の読み方。`), yomikata(kaeC(z, b.k, -1))); men('入る牌ごと', ichiran());

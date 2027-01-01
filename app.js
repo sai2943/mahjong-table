@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.731';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.739';      // アプリの版。直して公開するたびに 0.01 上げる
 // 公開の直後、端末に前の版の入口（index.html）が残っていると、アガった後の帯と「習う」が開かず、設定の「決まり」に釦が出ない。1つの版につき1度だけ、入口を取り直して開き直す
 if (!window.OBI || !document.getElementById('miohon') || !document.getElementById('miofuda') || !document.getElementById('pol1sg')) {
   const IRINAOSHI = 'tsuki.irinaoshi';
@@ -5146,13 +5146,7 @@ function openAnswer(a) {
       const v = answerVerdict(secs);
       if (typeof naIma === 'function' && !a.follow) bub.appendChild(naAnsAtama(a, v));   // 確かめ直した答えがあれば、それを出す
       else { bub.appendChild(el('span', 'ans-chip', '古い版の計算')); if (v) { bub.appendChild(rich('span', 'ans-verdict', v.main)); if (v.sub) bub.appendChild(rich('span', 'ans-sub', v.sub)); } }
-      const gl = typeof GUIDE !== 'undefined' ? Object.fromEntries(GUIDE.guideLines || []) : {};
-      const hito = (mood) => {   // ミオのひとこと（字と声）。前の答えしか無い間と、差を言い切れない時は出さない
-        const say = naru && mood === 'normal' ? '' : mood === 'good' ? gl['いい手のとき'] : mood === 'sad' ? gl['惜しい手のとき'] : mood === 'think' ? '差は小さい場面です。どちらを選んでも大きくは変わりません。' : '理由を順に見ていきましょう。';
-        if (say) { const p = rich('p', 'ans-say', say); bub.appendChild(p); setTimeout(() => mioKoe(say, p, a.id)); }
-      };
-      hito(mood);
-      if (naru) naHito = { m: mood, f: (m) => { bub.querySelectorAll('.ans-say').forEach((x) => x.remove()); const t = hero.querySelector('.ans-art'); if (t) t.innerHTML = charaSvgOf(GUIDE, false, m, 'bust'); page0.classList.replace('mood-' + naHito.m, 'mood-' + m); naHito.m = m; hito(m); } };
+      if (naru) naHito = { m: mood, f: (m) => { const t = hero.querySelector('.ans-art'); if (t) t.innerHTML = charaSvgOf(GUIDE, false, m, 'bust'); page0.classList.replace('mood-' + naHito.m, 'mood-' + m); naHito.m = m; } };
     } else {
       bub.appendChild(rich('span', 'ans-verdict', '返事はまだありません'));
       bub.appendChild(rich('p', 'ans-say', '返事を書くのは、いまお休みしています。送ってもらった質問は、消さずに残しています。'));
@@ -5484,7 +5478,7 @@ function phr(text) {
 //   sosa＝選べる操作、ana＝落とし穴、q＝思い出す5問（ルールの違い3問、打ち方2問）、p＝打ち方の要点（h 見出し・w わけ・c 変わる条件）。答えと結論は研究ノートに合わせる
 const kakuSu = (n) => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n).toLocaleString('ja-JP');
 let takuNow = '';   // 選んでいる卓（空＝まだ決めていない。初めて描く時に決める）
-const TAKU = [{ id: 'go5', name: 'ロケット五等', col: '#e2b46a', mio: true, narau: () => pageTo(() => { openMio(-1); mioKoe('この卓のルールを、打つ前におさらいできるよ。', $('mio')); }), furi: true,
+const TAKU = [{ id: 'go5', name: 'ロケット五等', col: '#e2b46a', mio: true, narau: () => pageTo(() => openMio(-1)), furi: true,
   q: [
     { t: '子の満貫をツモ。1人からもらう枚数は？', a: ['ロンと同じ枚数', 'ロンの半分'], ok: 0, why: '2人から、ロンと同じ枚数を1人ずつもらいます。' },
     { t: 'オープンリーチは、リーチ込みで何翻？', a: ['2翻', '3翻'], ok: 0, why: 'リーチ込みで2翻。リーチの時に出すチップは3枚です（ふつうのリーチは1枚）。ダブルリーチと重なった時は、合わせて3翻です。' },
@@ -5550,7 +5544,7 @@ let pageEnd = 0;
 let onajiAt = 0, oshiX = -999, oshiY = -999, kaeX = -999, kaeY = -999;
 if (typeof document !== 'undefined') document.addEventListener('pointerdown', (e) => { oshiX = e.clientX; oshiY = e.clientY; }, { capture: true, passive: true });
 function pageGuard(e) {
-  const n = performance.now(), onaji = n < onajiAt && Math.hypot(e.clientX - kaeX, e.clientY - kaeY) <= 48 && !e.target.closest('#tolobby, #mioclose, .fumodo, .zfb'); if (!(n < pageAt || onaji) || !(e.clientX || e.clientY)) return;
+  const n = Math.min(performance.now(), e.timeStamp || Infinity), onaji = n < onajiAt && Math.hypot(e.clientX - kaeX, e.clientY - kaeY) <= 48 && !e.target.closest('#tolobby, #mioclose, .fumodo, .zfb'); if (!(n < pageAt || onaji) || !(e.clientX || e.clientY)) return;
   if (n < pageAt) pageAt = Math.max(pageAt, Math.min(n + 400, pageEnd)); if (onaji) onajiAt = Math.max(onajiAt, Math.min(n + 500, pageEnd));
   e.stopPropagation(); e.preventDefault();
 }
@@ -5582,7 +5576,7 @@ function openMenuAt(t, kara) {
     m.setAttribute('aria-label', kara ? '振り返る' : '設定'); $('tolobby').textContent = kara ? '‹ 戻る' : (m.classList.contains('stari') ? '' : '‹ ') + modoJi();
     $('menuclose').textContent = takuJi(kara); $('menuclose').hidden = !kara;   // 設定からは「〜へ」で来た所へ戻るだけ。卓へ行く釦は、帳面の時に出す
     const a = $('start'); if (a && !kara && !a.childElementCount) a.append(robiImg('sthei', 'bg_hitoyasumi.webp'), robiImg('stkoko', 'koko_settei.webp'));
-    openMenu(); menuTab(t); if (!kara && window.SHIGUSA) SHIGUSA.koko(a && a.querySelector('.stkoko')); if (t !== 'set' && t !== 'rec') mioKoe('迷った場面は、期待値で考えましょう。', $('menu'));
+    openMenu(); menuTab(t); if (!kara && window.SHIGUSA) SHIGUSA.koko(a && a.querySelector('.stkoko'));
   });
 }
 // 途中の局がある（自分で1回でも決めた、まだ記録に入っていない局）
@@ -5611,7 +5605,7 @@ function newHandAsk(e) {
 }
 function openLobby() { swIn = false; furiMen = ''; haiOwari(); pageMa(); const t = ba === 'machi' && owaMiru(); drawLobby(); $('lobby').classList.add('on'); haiKimeru(t); }   // 居る所を開く
 // ---- 待ち席：レイがお茶とおしぼりを運んだ席。離れるまで、絵は替わらない ----
-const HAIZEN = { e: 'rei_haizen.webp', kotoba: 'お茶とおしぼりを\u200bどうぞ。' };
+const HAIZEN = { e: 'rei_haizen.webp', kotoba: 'お茶、\u200bここに置くわね。' };
 const UTI_KEY = 'tsuki.robi.uti';   // ほかの卓へ立った時に一番新しかった、終わった半荘
 let haiIma = false, haiBan = 0, utiOwa = '';   // 席の絵が出ているか、今の回の番号（替わったら前の待ちは捨てる）、打ち終えた卓
 const haiKyou = () => new Date().toLocaleDateString('sv');
@@ -5776,7 +5770,7 @@ function drawUke(box) {
   });
   const m = futae('machihe', '待ち席へ', '', () => robiHe('machi')), se = mk('button', 'set', () => openMenuAt('set')); m.lastChild.id = 'machishi'; se.textContent = '設定';
   ashi.append(m, futae('miohe', 'ミオの席へ', mioYou(TAKU.find((x) => x.id === mae) || TAKU[0]), () => robiHe('mio')), se);
-  men.append(kami, row, ashi); oki.append(rei, men, kotoba('レイ', tochu ? '卓はそのままに\u200bしてあるわ。' : mae ? 'いつもの\u200b卓でいい？' : 'のれんを\u200b押してね。')); box.append(art, oki);
+  men.append(kami, row, ashi); oki.append(rei, men, kotoba('レイ', tochu ? '卓はそのままに\u200bしてあるわ。' : mae ? 'いつもの\u200b卓でいい？' : 'どの卓に\u200bする？')); box.append(art, oki);
   if (typeof ugNoseru === 'function') ugNoseru(rei);
   if (window.YOBA && YOBA.oku) YOBA.oku();   // 話に出た小さな物を、受付の卓に置く日（まだ無い。後の版の夜話が使う）
 }
@@ -5820,12 +5814,12 @@ function owaKiroku() {
 }
 // ミオの席：窓の部屋に、ミオがいる。上の札で卓を替えて、習うか、振り返る
 function drawMioSeki(box) {
-  const r = takuIma(), he = el('div', 'fuheya mioseki'), nav = el('nav', 'funav'), n = ayaKazu(r), henji = robiHenji(), modo = robiMk('button', 'fumodo', () => robiHe('uke')), k = kotoba('ミオ', '理由を順に\u200b見ていきましょう。'), ashi = el('div', 'ukashi');
-  modo.textContent = '受付へ'; nav.setAttribute('aria-label', 'ミオの席のご案内'); k.className = 'rbkoto miko';
+  const r = takuIma(), he = el('div', 'fuheya mioseki'), nav = el('nav', 'funav'), n = ayaKazu(r), henji = robiHenji(), modo = robiMk('button', 'fumodo', () => robiHe('uke')), ashi = el('div', 'ukashi');
+  modo.textContent = '受付へ'; nav.setAttribute('aria-label', 'ミオの席のご案内'); 
   const na = futae('msnarau', '習う', !r.narau ? '支度中' : r.mio ? '授業と、打ち方の本' : '打ち方の本と、五問', r.narau || (() => {})); na.disabled = !r.narau;
   const fu = futae('msfuri', '振り返る', henji || (n ? `怪しい手${n}手（速報）` : '成績・解析・見直し'), () => { furiTaku = henji ? TAKU.find((x) => x.furi).id : r.id; furiTo('noren'); }); fu.classList.toggle('aru', !!(henji || n));
   const se = robiMk('button', 'set', () => openMenuAt('set')); se.textContent = '設定'; ashi.append(futae('machihe', '待ち席へ', 'レイの話', () => robiHe('machi')), se);
-  nav.append(takuFuda(), na, fu, ashi); he.append(robiImg('fumado', 'furi_mado.webp'), el('i', 'fukage'), robiImg('fumio', 'mio.webp'), k, modo, nav); box.append(he);
+  nav.append(takuFuda(), na, fu, ashi); he.append(robiImg('fumado', 'furi_mado.webp'), el('i', 'fukage'), robiImg('fumio', 'mio.webp'), modo, nav); box.append(he);
 }
 // 振り返る：ミオの部屋。暖簾を選ぶと、見ている卓の成績・解析・見直しへ。記録の無い卓は「準備中」を出し、上の札で卓を替える
 const FURI = [['st', '成績'], ['ask', '一打の解析'], ['past', '局を見直す']];
@@ -5849,7 +5843,6 @@ function drawFuriMen(box) {
     nav.appendChild(w);
   }
   he.append(robiImg('fumado', 'furi_mado.webp'), el('i', 'fukage'), robiImg('fumio', 'mio.webp'), modo, nav); box.append(he);
-  if (!kou && r.furi) mioKoe('迷った場面は、期待値で考えましょう。', he);   // 「振り返る」を開いた時の、ミオの一言（開いている間に1回）
 }
 // 牌の並びの文字（mio.js の 'tiles'）→ 牌番号の列（-1 は、かたまりの切れ目）
 function mioTiles(str) {

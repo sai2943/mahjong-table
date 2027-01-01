@@ -1,5 +1,5 @@
 'use strict';
-const APP_VER = '1.06.731';
+const APP_VER = '1.06.739';
 const APP_DEV = '';
 const ENGINE_VER = 'c14v';
 const RULE = 'rocket5';
@@ -6319,8 +6319,7 @@ function openAnswer(a) {
       const v = jd;
       if (ANS_CHIP[mood]) bub.appendChild(ansChip(ANS_CHIP[mood]));
       if (v) { bub.appendChild(rich('span', 'ans-verdict', v.main)); if (v.sub) bub.appendChild(rich('span', 'ans-sub', v.sub)); }
-      const gl = typeof GUIDE !== 'undefined' ? Object.fromEntries(GUIDE.guideLines || []) : {};
-      const say = mood === 'good' ? gl['いい選択のとき'] : mood === 'sad' ? gl['惜しい選択のとき'] : mood === 'think' ? 'どちらの期待値が高いかは分かりません。' : '理由を順に見ていきましょう。';
+      const say = mood === 'think' ? 'どちらの期待値が高いかは分かりません。' : '';
       if (say) bub.appendChild(rich('p', 'ans-say', say));
     } else {
       bub.appendChild(rich('span', 'ans-verdict', 'まだ調べています'));

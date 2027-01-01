@@ -21,7 +21,6 @@ window.EN = (() => {
     15: ['一発。……出来すぎね。', 'good'],
     16: ['……いま、手が震えたわ。', 'good'],
     17: ['……それだったのね。', 'sad'],
-    18: ['やるじゃない。', 'sad'],
     19: ['……ココに取られたわ。', 'sad'],
     20: ['引かれたわ。', 'think'],
     21: ['供託も、あなたの分よ。', ''],
@@ -43,7 +42,7 @@ window.EN = (() => {
     37: ['ほんとに来た！ こわい', 'surprise'],
     38: ['ツモー！ ロケット発射！', 'good'],
     39: ['うそ、一発！？', 'surprise'],
-    40: ['やったー！ 役満だよ！', 'good'],
+    40: ['役満っ！', 'good'],
     41: ['ほら、言ったとおり！', 'good'],
     42: ['あーっ、振っちゃった！', 'sad'],
     43: ['レイさん、それ高い？', 'sad'],
@@ -328,7 +327,7 @@ window.EN = (() => {
   function kecchaku() {
     const me = S.wins.find((w) => w.who === G.human), w = me || S.wins[0], g = [], lo = S.rtype >= 2 && !S.tezumari ? rel(S.loser) : -1;
     if (S.tezumari || S.nagashi) return null;
-    if (me) g.push([...(w.det.kyotaku >= 3 ? [21] : []), ...(lo === REI ? [17, 18] : lo === KOKO ? [42] : [20, 44])]);
+    if (me) g.push([...(w.det.kyotaku >= 3 ? [21] : []), ...(lo === REI ? [17] : lo === KOKO ? [42] : [20, 44])]);
     else if (w && lo !== 0) {   // あなたが振り込んだ時は、誰も喜ばない
       const rei = rel(w.who) === REI, a = [];
       if (w.rank === 5 || (rei && w.rank > 5)) { if (S.delta[G.human] >= 0) a.push(rei ? 16 : 40); }

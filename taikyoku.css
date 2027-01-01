@@ -61,3 +61,14 @@ html.kon #menubtn { position: relative; z-index: 3; } html.kon #menubtn::before 
 /* 横長でない横の画面（667×375 など）：左の人の河の3段めに「迷った」が重ならないように、しおりの絵を省いて幅38に。ザンと DUO は画面ごと回すので、入れ物の形で見る */
 @media (orientation: landscape) and (max-aspect-ratio: 39/20) and (min-height: 341px) { html.land.pai #tsw:not(.open) { gap: 2px; } html.land.pai #tsw .tsm { width: 38px; padding: 0; justify-content: center; } html.land.pai #tsw .tsm i { display: none; } html.land.pai #tsw .tsm em { font-size: 11px; } }
 @container vp (max-aspect-ratio: 39/20) and (min-height: 341px) { html.land.pai #tsw:not(.open) { gap: 2px; } html.zan.land.pai #tsw:not(.open) .tsk { width: 66px; } html.zan.land.pai #tsw:not(.open) .tsk b { width: 16px; } html.land.pai #tsw .tsm { width: 38px; padding: 0; justify-content: center; } html.land.pai #tsw .tsm i { display: none; } html.land.pai #tsw .tsm em { font-size: 11px; } }
+
+/* 河：牌と牌の間に細い暗い線を入れ、左右の人の河は6枚の段と段の間を少し空ける（五等・ザン・DUO、見直しの画面も）。牌の大きさは替えない
+   --kdan＝左右の河の段の間。牌のまわりの線が1pxずつなので、2pxで、間がちょうど暗い線になる（3pxから先は、牌の厚みの白が間に出る）
+   --kyose＝空けた分だけ、左右の河を盤へ寄せる（左上の札や、顔に当てない）
+   自分の河の段の間は、前のまま。空けると、3段めが手牌に当たる（選んだ牌は9px浮く） */
+html.land.pai { --kdan: 2px; --kyose: 4px; }
+html.land.pai .river .t { box-shadow: var(--ring, 0 0 0 0 transparent), var(--frame, 0 0 0 0 transparent), 0 0 0 1px #07121b; }
+html.land.pai .river :is(.rrow, .rcol), html.land.pai .river.right .rcol:has(.cell.up) { gap: 1px; }
+html.land.pai .river.left .rcol + .rcol { margin-right: var(--kdan); } html.land.pai .river.right .rcol + .rcol { margin-left: var(--kdan); }
+html.land.pai .river.left { position: relative; left: var(--kyose); } html.land.pai .river.right { position: relative; left: calc(var(--kyose) * -1); }
+html.land.pai .river:has(> .rcol:nth-child(4)) { --kdan: 1px; }   /* 19枚目から（4列）は幅が要るので、間は1px */
