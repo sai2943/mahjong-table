@@ -1,5 +1,5 @@
 'use strict';
-const APP_VER = '1.06.705';
+const APP_VER = '1.06.711';
 const APP_DEV = '';
 const ENGINE_VER = 'c14v';
 const RULE = 'rocket5';
@@ -1738,6 +1738,8 @@ function flash(text, ms, aki) {   // aki＝卓の空きを探して置く（河�
   clearTimeout(flashTimer);
   flashTimer = setTimeout(() => f.classList.remove('on'), ms || 1800);
 }
+// 知らせを押した指は、後ろの釦（ポンなど）に渡さない。押すと知らせが消え、続けて押した分は0.4秒まで受ける
+{ let t = 0; const f = typeof document !== 'undefined' && document.getElementById('flash'); if (f) f.addEventListener('click', (e) => { e.stopPropagation(); f.classList.remove('on'); f.classList.add('uke'); clearTimeout(t); t = setTimeout(() => f.classList.remove('uke'), 400); }); }
 // 知らせを、牌・ボタン・説明の枠・盤・顔のどれにも重ならない空きに置く。無ければ、いつもの場所のまま
 function flashAki(f) {
   const app = document.querySelector('.app'), cs = getComputedStyle(app), a = vRect(app), hard = [], soft = [];

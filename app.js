@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.705';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.711';      // アプリの版。直して公開するたびに 0.01 上げる
 // 公開の直後、端末に前の版の入口（index.html）が残っていると、アガった後の帯と「習う」が開かず、設定の「決まり」に釦が出ない。1つの版につき1度だけ、入口を取り直して開き直す
 if (!window.OBI || !document.getElementById('miohon') || !document.getElementById('miofuda') || !document.getElementById('pol1sg')) {
   const IRINAOSHI = 'tsuki.irinaoshi';
@@ -1113,6 +1113,8 @@ function flash(text, ms, aki) {   // aki＝卓の空きを探して置く（河�
   clearTimeout(flashTimer);
   flashTimer = setTimeout(() => f.classList.remove('on'), ms || 1800);
 }
+// 知らせを押した指は、後ろの釦（ポンなど）に渡さない。押すと知らせが消え、続けて押した分は0.4秒まで受ける
+{ let t = 0; const f = typeof document !== 'undefined' && document.getElementById('flash'); if (f) f.addEventListener('click', (e) => { e.stopPropagation(); f.classList.remove('on'); f.classList.add('uke'); clearTimeout(t); t = setTimeout(() => f.classList.remove('uke'), 400); }); }
 // 知らせを、牌・ボタン・説明の枠・盤・顔のどれにも重ならない空きに置く。無ければ、いつもの場所のまま
 function flashAki(f) {
   const app = document.querySelector('.app'), cs = getComputedStyle(app), a = vRect(app), hard = [], soft = [];
@@ -5544,8 +5546,15 @@ function goJo() {
 let pageAt = 0;
 //   pageEnd：押し続けている間は、止むまで延ばす（次の画面の同じ場所に別の釦が来るため。長くてもここまで）
 let pageEnd = 0;
-function pageGuard(e) { const n = performance.now(); if (n < pageAt && (e.clientX || e.clientY)) { pageAt = Math.max(pageAt, Math.min(n + 400, pageEnd)); e.stopPropagation(); e.preventDefault(); } }
-function pageMa() { pageAt = performance.now() + 350; pageEnd = pageAt + SHEET_MAX; }
+//   onajiAt：画面を替えた押しと同じ所（48px まで）だけは、もう少し長く0.7秒まで受けない（「卓を選ぶ」の2打めで、五等の暖簾に入らないように）。ほかの所と、戻る釦（続けて押して2つ戻る）は0.35秒のまま
+let onajiAt = 0, oshiX = -999, oshiY = -999, kaeX = -999, kaeY = -999;
+if (typeof document !== 'undefined') document.addEventListener('pointerdown', (e) => { oshiX = e.clientX; oshiY = e.clientY; }, { capture: true, passive: true });
+function pageGuard(e) {
+  const n = performance.now(), onaji = n < onajiAt && Math.hypot(e.clientX - kaeX, e.clientY - kaeY) <= 48 && !e.target.closest('#tolobby, #mioclose, .fumodo, .zfb'); if (!(n < pageAt || onaji) || !(e.clientX || e.clientY)) return;
+  if (n < pageAt) pageAt = Math.max(pageAt, Math.min(n + 400, pageEnd)); if (onaji) onajiAt = Math.max(onajiAt, Math.min(n + 500, pageEnd));
+  e.stopPropagation(); e.preventDefault();
+}
+function pageMa() { const n = performance.now(); pageAt = n + 350; onajiAt = n + 700; kaeX = oshiX; kaeY = oshiY; pageEnd = pageAt + SHEET_MAX; }
 function pageTo(open) { shioriHanasu(); ['lobby', 'mio', 'menu', 'jugyou'].forEach((id) => { if ($(id)) $(id).classList.remove('on'); }); pageMa(); open(); }
 // 卓へ。「打つ」を押した場所に手牌が来るので、次の局へと同じ守り（renda）を掛ける
 // 配牌の場面（haipai.js）に渡す物。卓・親の席・ドラ表示牌を、いまの局から出す（席の側：手前＝自分、右＝下家、奥＝空いた席、左＝上家）

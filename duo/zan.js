@@ -126,6 +126,7 @@ function zanBoot() {
   zanMamori();
   if (!ZH.readOk()) flash('この端末の DUO の記録を読めませんでした。このページでは、その記録を書き換えません', 8000);
   GAME_READY = true;
+  const koe = (n) => { if (n && (playing || !S || document.getElementById('kubaru'))) setTimeout(koe, 300, n - 1); else if (window.EN) EN.yomu(); }; setTimeout(koe, 1200, 30);   // 掛け声の絵を先に読む（最初の一声から1枚の絵で出す）。卓の支度と配る動きの邪魔をしないように、最初の番が来てから。長くても約10秒まで
 }
 // この卓を開いている間に、ほかの画面で、同じ半荘が先まで進んでいた：この卓からは何も書かず、待ち席へ戻る
 function zanFurui() { flash('この半荘は、ほかの画面で先に進んでいました。進んだ方の記録を残して、待ち席へ戻ります', 6000); setTimeout(() => zanGo(false), 3000); }
@@ -161,8 +162,9 @@ function duoSet(r) { if (!DUO_HI[r]) return; duoHi = r; }
 // 日を選ぶ画面。形は hierabi.css、大きさは hierabi.js の HIE.awase
 function duoErabu() {
   const mukashi = document.getElementById('duohi'); if (mukashi) { HIE.yame(); mukashi.remove(); }
-  const box = el('div'), hako = el('div', 'hi-e'), at = performance.now(); let mae = at, ok = false; box.id = 'duohi';
-  box.addEventListener('pointerdown', (e) => { ok = e.timeStamp - mae > 500 || e.timeStamp - at > 4000; mae = e.timeStamp; }, true);      // ロビーの「打つ」の連打で、日が決まらないように
+  const box = el('div'), hako = el('div', 'hi-e'), at = performance.now(); let mae = at, ok = false, osu = null; box.id = 'duohi';
+  try { osu = JSON.parse(sessionStorage.getItem(ZAN_OSU_KEY) || 'null'); } catch (e) { /* 押した所が分からない時は、場所を見ない */ } if (!Array.isArray(osu) || Date.now() - osu[2] > 30000) osu = null;
+  box.addEventListener('pointerdown', (e) => { const onaji = osu && Math.hypot(e.clientX - osu[0], e.clientY - osu[1]) <= 48; ok = e.timeStamp - mae > (onaji ? 900 : 500) || e.timeStamp - at > 4000; mae = e.timeStamp; }, true);      // ロビーの「打つ」の連打で、日が決まらないように
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'DUO の日を選ぶ');
   const kami = el('header'), nagare = el('div', 'hi-flow'), row = el('section', 'hi-view'), op = (cls, t, go) => { const b = el('button', `dhl hi-op ${cls}`, t); b.type = 'button'; b.addEventListener('click', (e) => { if (e.detail && !ok) return; go(); }); return b; };
   kami.append(el('h1', 'dht', 'どの DUO で打ちますか'), el('i'));
@@ -385,7 +387,7 @@ function zanMenu() {
   const act = [{ id: 'tsugi', text: '卓に戻る', go: () => { closeSheet(); draw(); if (zanEnd) zanShowEnd(); } }, { id: 'lobby', text: '待ち席へ（続きは残る）', go: () => zanGo(false) }];
   if (sbKazu()) act.push({ id: 'mayoi', text: `迷った場面 ${sbKazu()}`, go: () => sbIchiran() });
   zanTable(box, `DUO　${duoNow().na}`, [duoNow().bun, v.n ? `この日の終わった半荘 ${v.n}、収支 ${v.score + DUO_MAI * v.chip ? zanTen(v.score + DUO_MAI * v.chip) : '±0'}、途中でやめた半荘 ${v.quit}` : 'この日の終わった半荘は、まだありません', 'オープンリーチは、手牌を全部見せます。流し役満は和了と同じ扱いで、親なら連荘です。待ち牌を4枚とも自分で使っている形はノーテンです。', '相手は、点差と着順を見ずに打ちます。迷った時は「迷った」を押すと、局の後で2つの手を打ち比べられます。'], [], [], act);
-  const q = btn('この半荘をやめる', 'pass big', () => { if (q.dataset.armed !== '1') { q.dataset.armed = '1'; q.osita = performance.now(); setText(q, 'もう一度押すと、やめます'); return; } const n = performance.now(), m = q.osita; q.osita = n; if (n - m < 700) return; if (!zanYame()) { q.dataset.armed = ''; setText(q, 'この半荘をやめる'); flash(ZAN_YAMENAI, 8000); return; } zanGo(false); });
+  const q = btn('この半荘をやめる', 'pass big yameb', () => { if (q.dataset.armed !== '1') { q.dataset.armed = '1'; q.osita = performance.now(); setText(q, 'もう一度押すと、やめます'); return; } const n = performance.now(), m = q.osita; q.osita = n; if (n - m < 700) return; if (!zanYame()) { q.dataset.armed = ''; setText(q, 'この半荘をやめる'); flash(ZAN_YAMENAI, 8000); return; } zanGo(false); });
   if (!zanEnd) $('sheetfoot').firstChild.appendChild(q);
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = { zanKyoku, zanHan, zanYaku };

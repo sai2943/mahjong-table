@@ -130,6 +130,8 @@
 .uke .tkmen { left: 33.5%; } .uke .tkrow { padding-bottom: 0; } .uke .tkkami { height: 40px; } .uke .tkkami h1 { font-size: clamp(20px, 2.5vw, 26px); }
 .uke .tknu { padding: 28% 0 6%; } .uke .tknu small { margin-top: 5px; padding: 6px 0 2px; min-height: 26px; font-size: clamp(12px, 1.4vw, 15px); }
 .uke .tkno:active { transform: translateY(2px); }
+@media (orientation: landscape) and (max-height: 360px) { .uke .tkrow { width: min(100%, 135vh); align-self: center; } #lobby .uke .tknu { padding: 25% 0 4%; } }
+.ukashi { position: relative; z-index: 2; }
 .ukashi { flex: none; height: 56px; display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; border-top: 1px solid #e2b68055; }
 #lobby .ukashi button { align-self: stretch; min-height: 48px; padding: 0 14px; font: 600 clamp(17px, 2vw, 21px)/1.3 var(--serif); letter-spacing: .1em; color: #fff2dc; text-align: left; white-space: nowrap; text-shadow: 0 2px 4px #100804; }
 .ukashi b { font-weight: inherit; } .ukashi b, .ukashi small { display: block; } .ukashi small { font: 500 13px/1.3 var(--sans); letter-spacing: .02em; color: #ffda95; } #lobby .ukashi .miohe { border-left: 1px solid #e3ba8066; } #lobby .ukashi .set { border-left: 1px solid #e3ba8066; text-align: center; }

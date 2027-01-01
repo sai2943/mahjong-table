@@ -116,6 +116,7 @@ function zanBoot() {
   zanMamori();
   if (!ZH.readOk()) flash('この端末のザンの記録を読めませんでした。このページでは、その記録を書き換えません', 8000);
   GAME_READY = true;
+  const koe = (n) => { if (n && (playing || !S || document.getElementById('kubaru'))) setTimeout(koe, 300, n - 1); else if (window.EN) EN.yomu(); }; setTimeout(koe, 1200, 30);   // 掛け声の絵を先に読む（最初の一声から1枚の絵で出す）。卓の支度と配る動きの邪魔をしないように、最初の番が来てから。長くても約10秒まで
 }
 // この卓を開いている間に、ほかの画面で、同じ半荘が先まで進んでいた：この卓からは何も書かず、待ち席へ戻る
 function zanFurui() { flash('この半荘は、ほかの画面で先に進んでいました。進んだ方の記録を残して、待ち席へ戻ります', 6000); setTimeout(() => zanGo(false), 3000); }
@@ -362,7 +363,7 @@ function zanMenu() {
   zanTable(box, 'ザン', [wake ? `途中でやめた半荘 ${v.quit}。成績は、ミオの席の「振り返る」で。` : v.n ? `終わった半荘 ${v.n}、収支 ${zanSu(v)}枚（1半荘あたり ${zanHei(v)}枚）、途中でやめた半荘 ${v.quit}` : 'まだ終わった半荘はありません', (zanMiru(zanPol || ZAN_AITE) ? `${seatName(1)}と${seatName(2)}は、点差と残りの局を見て打ちます。` : zanKumi(zanPol) === '150,150' ? '相手は、点差と着順を見ずに打ちます。' : '') + (wake ? '' : '成績は、ミオの席の「振り返る」で。')].filter(Boolean),
     wake ? ['', '半荘', '収支', '1半荘あたり', '1着', '2着', '3着'] : [], wake ? [gyo('いまの二人', a), gyo('ほかの半荘', b)] : [], act);
   if (wake) { const t = box.querySelector('.zantb'); t.style.display = 'table'; box.insertBefore(t, box.querySelector('p')); }   // komado.css は空の表を隠している。小さい画面でも見えるように、文より先に置く
-  const q = btn('この半荘をやめる', 'pass big', () => { if (q.dataset.armed !== '1') { q.dataset.armed = '1'; q.osita = performance.now(); setText(q, 'もう一度押すと、やめます'); return; } const n = performance.now(), m = q.osita; q.osita = n; if (n - m < 700) return; if (!zanYame()) { q.dataset.armed = ''; setText(q, 'この半荘をやめる'); flash(ZAN_YAMENAI, 8000); return; } zanGo(false); });
+  const q = btn('この半荘をやめる', 'pass big yameb', () => { if (q.dataset.armed !== '1') { q.dataset.armed = '1'; q.osita = performance.now(); setText(q, 'もう一度押すと、やめます'); return; } const n = performance.now(), m = q.osita; q.osita = n; if (n - m < 700) return; if (!zanYame()) { q.dataset.armed = ''; setText(q, 'この半荘をやめる'); flash(ZAN_YAMENAI, 8000); return; } zanGo(false); });
   if (!zanEnd) $('sheetfoot').firstChild.appendChild(q);
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = { zanKyoku, zanHan, zanYaku };
