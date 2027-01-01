@@ -85,13 +85,17 @@ function kouList() {
 }
 function kouDan() { const t = el('table', 'koudan'); t.setAttribute('aria-label', '段の表。下の行ほど危ない牌'); Kou.D.dan.forEach(([a, b]) => { const r = el('tr'); r.append(el('th', '', a), el('td', '', b)); t.append(r); }); return t; }
 
+// ミオの声（OTO.mio。文は koe/mk_hyou.json に全部そろっている時だけ読む）：始めのひとこと・答え・見比べの決まり。場面が替わるまで読み、場を見ても続ける。
+// 渡した順に試し、初めに読める文を読む（前に付く確かめの答えに声が無ければ、答えだけを読む）。どれも読めない時は、前の声を止めるだけ
+const kouKoe = (...L) => { if (!window.OTO_ON || !OTO.mio || !OTO.mioTome) return; const p = Mon.page, n = JSON.stringify(Kou.v.now); if (!L.some((t) => t && OTO.mio(t, document.body, () => Mon.page === p && JSON.stringify(Kou.v.now) === n))) OTO.mioTome(); };
+
 // ---- 1題 ----
 function kouHyouji() {
   const n = Kou.v.now, q = Kou.q = kouQ(n.id); $('mio').classList.remove('on'); $('monp').classList.remove('on'); document.querySelector('.app').inert = false;
   Mon.page = 'k' + n.p; const a = $('monans'); if (a) a.remove();
   sel = -1; mode = null; myDrawn = q.ts; handSig = ''; G.handNo = 500 + Kou.D.q.indexOf(q); S = gonState(kouAto(q, n));
   relayout(); draw(); monMatsu();
-  if (n.p === 'why') kouWhy(); else if (n.p === 'cut2') kouMi(); else if (n.p === 'ans') kouAns();
+  if (n.p === 'why') kouWhy(); else if (n.p === 'cut2') kouMi(); else if (n.p === 'ans') kouAns(); else kouKoe(kuNow() && !n.hz && !n.nk && kuNow().iri ? kuNow().iri[n.i] : '');
 }
 // 切る時の言葉。リーチを受けた聴牌の問は、聴牌に取る牌を切れば曲げる
 const kouKiruJi = (q, t) => { if (q.b === 'E') return KOU_SEN[t]; if (q.b === 'K') return kouNaku(t) ? `鳴いて${kouNK(kouKind(t))}を切る` : KOU_NAK[2]; const s = kouSa(q, t), k = kouKind(t), c = q.sa && Object.keys(q.sa).some((x) => +x >= 1000 && kouKind(+x) === k); return `${kouNK(k)}を切${(k === q.a ? q.rz : c) ? 'って曲げる' : 'る'}`; };
@@ -302,7 +306,7 @@ function kuAns() {
   tx.append(top, el('p', '', `${!m && !tOk ? (['te', 'yaku', 'ni'].includes(k.toi) || k.sus === 3 ? '' : T.ko) : ''}${!ok && q.b !== 'E' && q.b !== 'K' && c !== q.z ? kuWarui(q, t)[0] : ''}${ok === 2 && kuB(k.wb, n.i, c) || k.wa[n.i]}`)); if (n.hz) (kouWakiKa() ? bs : tx).append(el('p', 'kouchu', `「${k.na}」の手でした。`));
   const y = el('div', 'kouy'), ii = !m && ok && tOk ? 1 : 0;
   y.append(monBtn('対局の卓へ', 'sub', () => { if (Mon.page === 'kans') location.href = location.pathname; }), monBtn(n.hz ? '次へ' : n.i ? '見比べる' : '2手めへ', 'main', () => { if (Mon.page !== 'kans') return; if (n.hz || n.i) { kuShimai(ii); return; } kouNow({ k: k.id, i: 1, id: k.q[1], p: 'cut', t: Date.now(), r: { a: t, ii } }); kouHyouji(); }));
-  bs.append(y); if (!kouWakiKa()) bs.append(kouBa(a)); a.append(tx, bs); kouOku(a);
+  bs.append(y); if (!kouWakiKa()) bs.append(kouBa(a)); a.append(tx, bs); kouOku(a); kouKoe(tx.children[1].textContent, ok === 2 && kuB(k.wb, n.i, c) || k.wa[n.i]);
 }
 const kuB = (o, i, c) => (o && o[i] && o[i][c]) || null;   // もう1つの正解を選んだ時の言葉
 // 組の終わり：控えてから、2つの手を並べる
@@ -333,6 +337,7 @@ function kuShimai(ii) {
   f.append(monBtn('対局の卓へ', owari ? 'main' : 'sub', () => { location.href = location.pathname; }));
   if (!owari) f.append(monBtn('次の組', 'main', () => { if (Mon.page === 'kend') kuStart(); })); else if (ato) f.append(monBtn('迷った組をもう1度', 'sub', () => { if (Mon.page === 'kend') kuStart(); }));
   h.append(f); p.append(h, ...(k.mae ? [el('p', 'monm koumae', k.mae)] : []), el('p', 'monm', k.sen), g, el('p', 'monnote', k.shu ? k.shu : owari ? '今日はここまでにしましょう。続きは、また明日。' : `今日の${d}組め。`));
+  kouKoe((k.mae || '') + k.sen + (k.shu || ''));
 }
 if (MON_ON && Kou.D) {
   const mi = monInfo, mh = monHand, mk = monKiru, ml = monList, mm = monMenu, k = () => /^k(cut2?|why|ans|end)$/.test(Mon.page);

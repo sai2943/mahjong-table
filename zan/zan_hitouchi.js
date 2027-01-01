@@ -11,7 +11,8 @@ window.HITO1 = (() => {
   let st = null, W = [], ban = 0, hashi = false, half = null, dekita = null;
   const yomu = () => { try { const a = JSON.parse(sessionStorage.getItem(KEY) || 'null'); return a && a.e === ENGINE_VER && a.kei === MNAO.KEI && Array.isArray(a.Q) && a.Q.every((q) => !q || q.ka) ? a : null; } catch (e) { return null; } };
   const kagi = (h, q) => ICHIDA.kagi(h, q.i, q.K), onaji = (m, h) => m.Q.every((q) => !q || q.ka === kagi(h, q));   // 書き留めた手が、いまのこの半荘の物か（番号が同じでも、中身が違えば使わない）
-  let chigai = false;
+  let chigai = '';   // 場面を開かない時の訳。「残しています」は、控えが残っていると確かめた時だけ言う
+  const nokori = (f) => (ICHIDA.zenbu().some(f) ? '控えは、そのまま残しています。' : '');
   const nokosu = () => { if (futa) return; try { sessionStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* 覚えられない時は、開き直すと、残りの局だけから選ぶ */ } };
   const mm = (q) => q.a.sd / q.a.n, muki = (q) => q.a.n > 1 && q.a.sc && !q.a.sc[0];   // 押すか降りるかの手は、見直しと同じく言い切らない
   function tomeru() { ban++; W.forEach((w) => { w.terminate(); MNAO.W = MNAO.W.filter((x) => x !== w); }); W = []; hashi = false; NKURA.nokosu(); }
@@ -86,15 +87,15 @@ window.HITO1 = (() => {
   // 場面を開く前の支度（zan_miru.js の miruBoot から）。枚数を場面の文に出し、戻る先を結果の画面にする
   // 受付の「一打の控え」から：同じ版で数えてあれば、その枚数。無ければ、ここで数える
   function shitaku2() {
-    const r = ICHIDA.toru(MIRU.id); if (!r || r.i !== MIRU.i || r.K !== MIRU.te || !MIRU.half || !MIRU.half.hands[r.i]) return; half = MIRU.half; const ka = kagi(half, r), x = half.hands[r.i];
-    // 印が違う控えと、印の無い前の控えのうち、題・局・本場が合わない物か、ミオと同じ手の番は、別の局面。数えず、場面も開かない
-    if (!ka || (r.ka ? r.ka !== ka : r.ky !== x.ky || r.hb !== x.h || x.decs[r.K] === x.sugs[r.K] || r.d !== dai(r))) { chigai = true; return; } if (r.f) ICHIDA.kekka(r.h, r.i, r.K, { f: undefined });
-    const m = yomu(), q = { i: r.i, K: r.K, kd: r.kd, jun: r.jun, ka, a: Object.assign(naoZero(), { n0: 0 }), c: Object.assign(naoZero(), { n0: 0 }) }, ari = r.j && r.ka && r.e === han2() && r.k && r.k.n;
-    if (!ari && r.j) ICHIDA.kekka(r.h, r.i, r.K, { j: 0, e: han2(), k: undefined });   // 数え直しに失敗しても「比較済み」のまま残さない
+    const r = ICHIDA.toru(MIRU.id); if (!r || r.i !== MIRU.i || r.K !== MIRU.te || !MIRU.half || !MIRU.half.hands[r.i]) return; half = MIRU.half; const ka = kagi(half, r);
+    // 印が違う控えは、別の局面。印の無い前の控えは、どの半荘の物か確かめられない。どちらも読むだけで、数えず、場面も開かず、何も書かない
+    if (!r.ka || r.ka !== ka) { chigai = (r.ka ? 'この端末にある半荘と、控えの中身が合いません。' : '前の控えのため、元の局面を確認できません。') + nokori((z) => z.h === r.h && z.i === r.i && z.K === r.K && z.ka === r.ka); return; } if (r.f) ICHIDA.kekka(r.h, r.i, r.K, { f: undefined }, ka);
+    const m = yomu(), q = { i: r.i, K: r.K, kd: r.kd, jun: r.jun, ka, a: Object.assign(naoZero(), { n0: 0 }), c: Object.assign(naoZero(), { n0: 0 }) }, ari = r.j && r.e === han2() && r.k && r.k.n;
+    if (!ari && r.j) ICHIDA.kekka(r.h, r.i, r.K, { j: 0, e: han2(), k: undefined }, ka);   // 数え直しに失敗しても「比較済み」のまま残さない
     if (!ari && m && m.id === r.h && onaji(m, half) && m.kotae && m.kotae.i === r.i && m.kotae.K === r.K) st = m; else { st = { id: r.h, e: ENGINE_VER, kei: MNAO.KEI, sunda: 1, Q: [], kotae: Object.assign({ i: r.i, K: r.K, kd: r.kd, jun: r.jun, q: r.n }, ari ? r.k : {}, ari ? { dame: r.j - 1 } : {}) }; st.Q[r.n] = q; }
     if (st === m && st.kotae.n) kakutei(st.Q[st.kotae.q]); dasuMai(); if (!st.kotae.n) hashiru();
   }
-  function shitaku() { if (futa) shitaku2(); if (!saki || futa) return false; const m = yomu(); if (!m || m.id !== MIRU.id || !m.kotae) return false; if (!MIRU.half || !onaji(m, MIRU.half)) { chigai = true; return false; } st = m; half = MIRU.half; dasuMai(); if (!m.kotae.n) hashiru(); zanLast = !!m.last; zanBegin = () => { location.href = location.pathname; }; return true; }
+  function shitaku() { if (futa) shitaku2(); if (!saki || futa) return false; const m = yomu(); if (!m || m.id !== MIRU.id || !m.kotae) return false; if (!MIRU.half || !onaji(m, MIRU.half)) { const t = m.Q[m.kotae.q], n = t && nokori((z) => z.i === t.i && z.K === t.K && z.ka === t.ka); chigai = n ? `この端末にある半荘と、控えの中身が合いません。${n}` : '保存先の半荘と一致しないため、開けません。'; return false; } st = m; half = MIRU.half; dasuMai(); if (!m.kotae.n) hashiru(); zanLast = !!m.last; zanBegin = () => { location.href = location.pathname; }; return true; }
   // 場面の文（zan_miru.js の miruSoeru から）。枚数が出るまでの間と、数え切ったら差がはっきりしなかった時
   const kotoba = (i, K) => (!saki || !st || !st.kotae || st.kotae.i !== i || st.kotae.K !== K || (st.kotae.n && !st.kotae.dame) ? '' : ['損の枚数を数えています…', 'はっきりした差は出ませんでした', '枚数は、数えられませんでした'][st.kotae.dame || 0]);
   return { hanareru, kotoba, kyoku, dasu, modoru, suteru, koe: (q, h) => { const m = half; half = h; try { return koe(q); } finally { half = m; } }, shitaku, chigai: () => chigai, ima: () => st };

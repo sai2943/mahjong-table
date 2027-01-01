@@ -26,7 +26,7 @@ function miruHalf() {
 }
 // 開けない時：理由と、戻る釦だけ
 function miruDame(why) {
-  const b = el('div', 'zanfail'), row = el('div', 'zfb'), go = el('button', '', '‹ 見直し一覧'); b.id = 'zanfail'; b.setAttribute('role', 'alertdialog'); go.type = 'button'; go.addEventListener('click', miruKaeru); row.append(go);
+  const b = el('div', 'zanfail'), row = el('div', 'zfb'), go = el('button', '', MIRU.ichi || MIRU.kuse ? miruJi() : '‹ 見直し一覧'); b.id = 'zanfail'; b.setAttribute('role', 'alertdialog'); go.type = 'button'; go.addEventListener('click', miruKaeru); row.append(go);
   b.append(el('b', '', MIRU.ichi || (window.HITO1 && HITO1.chigai()) ? 'この局面は開けません' : 'この局は開けませんでした'), el('p', '', why), row); document.body.appendChild(b);
 }
 function miruBoot() {
@@ -40,7 +40,7 @@ function miruBoot() {
   setText($('menubtn'), miruJi());
   if (!MIRU.kuse && (!h || !h.hands[MIRU.i])) { miruDame('この端末に、その半荘の記録がありません。'); return; }
   zanEnd = h;
-  const t0 = performance.now(), go = () => { if (typeof evKeep === 'function' && (window.HITO1 || document.readyState !== 'loading')) { if (window.HITO1 && HITO1.shitaku()) setText($('menubtn'), '‹ 結果'); if (window.HITO1 && HITO1.chigai()) miruDame('この端末にある半荘と、控えの中身が合いません。控えは、そのまま残しています。'); else if (MIRU.kuse) kzHajime(); else if (MIRU.mio) naoHajime(); else miruHiraku(MIRU.i, MIRU.te); } else if (performance.now() - t0 > 15000) miruDame('画面の部品を読めませんでした。通信を確かめて、もう一度開いてください。'); else setTimeout(go, 30); };
+  const t0 = performance.now(), go = () => { if (typeof evKeep === 'function' && (window.HITO1 || document.readyState !== 'loading')) { if (window.HITO1 && HITO1.shitaku()) setText($('menubtn'), '‹ 結果'); if (window.HITO1 && HITO1.chigai()) miruDame(HITO1.chigai()); else if (MIRU.kuse) kzHajime(); else if (MIRU.mio) naoHajime(); else miruHiraku(MIRU.i, MIRU.te); } else if (performance.now() - t0 > 15000) miruDame('画面の部品を読めませんでした。通信を確かめて、もう一度開いてください。'); else setTimeout(go, 30); };
   go();   // 見直しの部品（kaisetsu.js）は app.js の後に読まれる
 }
 // 持ち点と局を渡してから配る。渡さないと、相手が東1局のつもりで打って、記録と違う局になる
@@ -53,7 +53,7 @@ function miruLoad(r) {
 // 打ち直すのに要る物がそろった局か（保存が途中で壊れた局は、そこだけ飛ばす）
 const kzYoi = (x) => { const L = (a, n) => Array.isArray(a) && (n === undefined || a.length === n) && a.every(Number.isInteger); return !!x && L(x.seed, 2) && L(x.decs) && L(x.sugs, x.decs.length) && [x.pts, x.pol, x.delta, x.chip].every((a) => L(a, 3)) && [x.ky, x.d, x.h, x.k].every(Number.isInteger); };
 function miruHiraku(i, K0) {
-  const fu = () => { if (MIRU.ichi && i === MIRU.i) ICHIDA.kekka(MIRU.id, i, K0, { f: 1 }); };   // 開けなかった事は、控えの一覧にも出す
+  const fu = () => { if (MIRU.ichi && i === MIRU.i) ICHIDA.kekka(MIRU.id, i, K0, { f: 1 }, ICHIDA.kagi(MIRU.half, i, K0)); };   // 開けなかった事は、控えの一覧にも出す
   if (!MIRU.half.hands[i] || (!MIRU.half.hands[i].mada && !kzYoi(MIRU.half.hands[i]))) { closeSheet(); fu(); miruDame('この局は、記録が欠けていて読めません。ほかの局は、一覧から開けます。'); return; }
   const h = MIRU.half, x = h.hands[i], n = x.decs.length, r = Object.assign({}, x, { hs: h.hs, t: h.t, n: i + 1, sid: h.id, kd: [], tv: [] });
   MIRU.i = i; closeSheet(); rv = null; document.body.classList.remove('review');

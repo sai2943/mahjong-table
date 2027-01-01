@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.865';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.875';      // アプリの版。直して公開するたびに 0.01 上げる
 // 公開の直後、端末に前の版の入口（index.html）が残っていると、アガった後の帯と「習う」が開かず、設定の「決まり」に釦が出ない。1つの版につき1度だけ、入口を取り直して開き直す
 if (!window.OBI || !document.getElementById('miohon') || !document.getElementById('miofuda') || !document.getElementById('pol1sg')) {
   const IRINAOSHI = 'tsuki.irinaoshi';
@@ -750,6 +750,9 @@ function bamenIma() { if (S && !rv && !playing) bmIma = bamen(S); return bmIma; 
 let hiraki = null;   // 開いた時の、保存の版と印
 const KAWATTA = '月待が新しくなったので、打ちかけの局の続きが前と変わりました。この局は取り消して、新しい局を配りました（記録と通算には入れていません）';
 const CANCELED = '打ちかけの局を続けられなかったので、取り消して新しい局を配りました（記録と通算には入れていません）';
+// 卓の知らせ：受付や待ち席の裏で出すと見えないので、卓へ着くまで取っておく
+let takuShirase = null;
+function takuFlash(t, ms) { if ($('lobby').classList.contains('on')) takuShirase = [t, ms]; else flash(t, ms); }
 function startHand(resume, tries) {
   endSeq++; ending = false; miseYame();
   if (!resume) {
@@ -771,15 +774,15 @@ function startHand(resume, tries) {
   G.handPol = curStart.pol.slice();
   if (!engTry(() => beginHand(resume))) {
     // 打ちかけの局を、いまの版で打った所まで戻せない（または、局の始まりでエンジンが止まった）：この局は取り消して、新しい局を配る。同じ配牌をもう一度は見せない
-    if (resume || (tries | 0) < 5) { G.handNo--; startHand(false, resume ? 0 : (tries | 0) + 1); flash(resume ? CANCELED : '局を配り直しました', 6000); return; }
+    if (resume || (tries | 0) < 5) { G.handNo--; startHand(false, resume ? 0 : (tries | 0) + 1); takuFlash(resume ? CANCELED : '局を配り直しました', 6000); return; }
   }
   sel = -1; mode = null; myDrawn = -1;
   document.querySelectorAll('.callout, .bubble').forEach((x) => x.remove());   // 前の局の知らせ・セリフを残さない
   S = readState();
   const hk = hiraki; hiraki = null;
   if (resume && hk && hk.e !== ENGINE_VER && G.decs.length) {
-    if (hk.bm !== undefined && hk.bm !== bamen(S)) { G.handNo--; startHand(false); flash(KAWATTA, 8000); return; }
-    if (hk.bm === undefined && S.players[G.human].open) flash('前の版で打ちかけた局です。相手の打牌が、前と変わっていることがあります', 8000);
+    if (hk.bm !== undefined && hk.bm !== bamen(S)) { G.handNo--; startHand(false); takuFlash(KAWATTA, 8000); return; }
+    if (hk.bm === undefined && S.players[G.human].open) takuFlash('前の版で打ちかけた局です。相手の打牌が、前と変わっていることがあります', 8000);
   }
   saveLocal();
   closeSheet();
@@ -5660,7 +5663,8 @@ function toTable(e) {
   robiTatsu('go5'); if (flashUra === 'go5') $('flash').style.zIndex = '';   // 五等の記録の知らせは、卓へも持っていく
   renStart(e);
   noren();
-  pageTo(() => { if (rv) { rv.moto = null; reviewClose(false); } else if (S) { draw(); const kubaru = haipaiGo5(); if (!kubaru) { nukiSumasu(); if (window.EN) EN.hajime(900); } hairiSig = handSig; } });
+  pageTo(() => { if (rv) { rv.moto = null; reviewClose(false); } else if (S) { draw(); const kubaru = haipaiGo5(); if (!kubaru) { nukiSumasu(); if (window.EN) EN.hajime(900); } hairiSig = handSig; }
+    if (takuShirase) { const k = takuShirase; takuShirase = null; flash(...k); } });
 }
 // 成績・解析・見直しと設定を、決めた項目から開く。kara＝どこから（furi＝「振り返る」。戻る先が暖簾になり、項目から設定を外す）
 function openMenuAt(t, kara) {

@@ -315,7 +315,8 @@ window.HIKAE = (() => {
     });
     const h = document.getElementById('hikkoshi'); (h ? h.nextElementSibling || h : saki).after(b, m, p, f);
   }
-  function shirase() { let a = null; try { a = yo(sessionStorage.getItem(SHIRASE)); sessionStorage.removeItem(SHIRASE); } catch (e) { /* 出さない */ } if (!Array.isArray(a) || typeof flash !== 'function') return; const b = kazuBun(a); setTimeout(() => flash(b ? `控えから、${b}を戻しました` : '控えの記録は、もうこの端末にありました', 6000), 1500); }
+  // 読み直した後は受付か待ち席に居るので、その上に出す（z を付けないと、裏に隠れる）
+  function shirase() { let a = null; try { a = yo(sessionStorage.getItem(SHIRASE)); sessionStorage.removeItem(SHIRASE); } catch (e) { /* 出さない */ } if (!Array.isArray(a) || typeof flash !== 'function') return; const b = kazuBun(a); setTimeout(() => { flash(b ? `控えから、${b}を戻しました` : '控えの記録は、もうこの端末にありました', 6000); document.getElementById('flash').style.zIndex = 31; }, 1500); }
   // 空きが減った時に、端末の記録を消されにくくする。Firefox は聞く窓を出すので頼まない
   async function nagaku() { try { const s = navigator.storage; if (s && s.persist && !/Firefox/.test(navigator.userAgent) && !(await s.persisted())) await s.persist(); } catch (e) { /* 頼めなくても使える */ } }
   if (window.ZAN_SITE) taku();
