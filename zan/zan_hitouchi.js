@@ -9,7 +9,9 @@ window.HITO1 = (() => {
   const KEY = 'tsuki.hitouchi', DAN = [[50, 99], [100, 6], [200, 3]], TOJI = 900, KIBISHI = 1.2;   // DAN＝［何回まで, 前の段の上から何手］、TOJI＝1つの手を言い切れずにあきらめる回数、KIBISHI＝途中で何度も見る分、言い切る線を見直しより厳しくする倍
   const han2 = () => `${ENGINE_VER}.${MNAO.KEI}`, futa = !!MIRU && MIRU.ichi, saki = futa || (MIRU && /[?&]hito=1(&|$)/.test(location.search));   // 結果の画面から場面を見に来た時。futa＝受付の「一打の控え」から
   let st = null, W = [], ban = 0, hashi = false, half = null, dekita = null;
-  const yomu = () => { try { const a = JSON.parse(sessionStorage.getItem(KEY) || 'null'); return a && a.e === ENGINE_VER && a.kei === MNAO.KEI && Array.isArray(a.Q) ? a : null; } catch (e) { return null; } };
+  const yomu = () => { try { const a = JSON.parse(sessionStorage.getItem(KEY) || 'null'); return a && a.e === ENGINE_VER && a.kei === MNAO.KEI && Array.isArray(a.Q) && a.Q.every((q) => !q || q.ka) ? a : null; } catch (e) { return null; } };
+  const kagi = (h, q) => ICHIDA.kagi(h, q.i, q.K), onaji = (m, h) => m.Q.every((q) => !q || q.ka === kagi(h, q));   // 書き留めた手が、いまのこの半荘の物か（番号が同じでも、中身が違えば使わない）
+  let chigai = false;
   const nokosu = () => { if (futa) return; try { sessionStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* 覚えられない時は、開き直すと、残りの局だけから選ぶ */ } };
   const mm = (q) => q.a.sd / q.a.n, muki = (q) => q.a.n > 1 && q.a.sc && !q.a.sc[0];   // 押すか降りるかの手は、見直しと同じく言い切らない
   function tomeru() { ban++; W.forEach((w) => { w.terminate(); MNAO.W = MNAO.W.filter((x) => x !== w); }); W = []; hashi = false; NKURA.nokosu(); }
@@ -27,7 +29,7 @@ window.HITO1 = (() => {
   }
   function kimaru(q) { st.kotae = q ? { i: q.i, K: q.K, kd: q.kd, jun: q.jun, q: st.Q.indexOf(q) } : null; st.sunda = 1; nokosu(); tomeru(); if (dekita) dekita(); }
   // 場面を開いた後：見直しと同じ回数まで数え切って、枚数を出す
-  function kakutei(q) { const r = naoLine(q.c), k = { m: r.m, se: r.se, n: q.c.n, j: q.c.jun, D: naoD(q.c) }, dame = r.say && r.m < 0 ? 0 : 1; Object.assign(st.kotae, k, { dame }); ICHIDA.kekka(st.id, q.i, q.K, { j: dame + 1, e: han2(), k }); nokosu(); tomeru(); dasuMai(); if (rv) drawActions(); }
+  function kakutei(q) { const r = naoLine(q.c), k = { m: r.m, se: r.se, n: q.c.n, j: q.c.jun, D: naoD(q.c) }, dame = r.say && r.m < 0 ? 0 : 1; Object.assign(st.kotae, k, { dame }); if (q.ka === kagi(half, q)) ICHIDA.kekka(st.id, q.i, q.K, { j: dame + 1, e: han2(), k, ka: q.ka }, q.ka); nokosu(); tomeru(); dasuMai(); if (rv) drawActions(); }
   const dasuMai = () => { if (st.kotae.n && !st.kotae.dame) MIRU.kotae = { L: [st.kotae] }; };
   async function hashiru() {
     if (hashi || !st || (st.sunda && !saki) || typeof Worker !== 'function') return; hashi = true; const b = ban, iki = () => b === ban;
@@ -44,8 +46,8 @@ window.HITO1 = (() => {
   // 局が終わった時（zanNext から）。違う手を書き留める
   function kyoku(h, list, G) {
     if (MIRU || !h) return; const i = h.hands.length - 1, zero = () => Object.assign(naoZero(), { n0: 0 });
-    if (!st || st.id !== h.id) { const m = yomu(); if (m && m.id === h.id) st = m; else { suteru(); st = { id: h.id, e: ENGINE_VER, kei: MNAO.KEI, Q: [] }; } } half = h;
-    if (!st.Q.some((q) => q.i === i)) list.filter((K) => G.decs[K] < 9998).forEach((K) => st.Q.push({ i, K, kd: G.kinds[K], jun: G.turns[K], a: zero(), c: zero() })); nokosu();
+    if (!st || st.id !== h.id || !onaji(st, h)) { const m = yomu(); if (m && m.id === h.id && onaji(m, h)) st = m; else { suteru(); st = { id: h.id, e: ENGINE_VER, kei: MNAO.KEI, Q: [] }; } } half = h;
+    if (!st.Q.some((q) => q.i === i)) list.filter((K) => G.decs[K] < 9998).forEach((K) => st.Q.push({ i, K, kd: G.kinds[K], jun: G.turns[K], ka: ICHIDA.kagi(h, i, K), a: zero(), c: zero() })); nokosu();
   }
   // ミオの文。どこの何の番かだけを言い、答えは言わない（開いた先で話す）
   function koe(q) {
@@ -63,12 +65,12 @@ window.HITO1 = (() => {
     const [f, g] = L.map((v) => Math.floor(v / 1000)); return f !== g ? 'リーチ' : '打牌';
   }
   const hikaeru = (q) => {
-    const x = half.hands[q.i], te = (h) => [h.seed, h.decs].join('|'); let ari = false; try { ari = JSON.parse(localStorage.getItem(window.HALVES.KEY_ARCH)).halves.some((z) => z && z.id === half.id && z.hands && z.hands[q.i] && te(z.hands[q.i]) === te(x)); } catch (e) { ari = false; }
+    const x = half.hands[q.i], te = (h) => [h.seed, h.decs].join('|'); let ari = false; try { ari = JSON.parse(localStorage.getItem(window.HALVES.KEY_ARCH)).halves.some((z) => z && z.id === half.id && z.hands && z.hands[q.i] && te(z.hands[q.i]) === te(x) && kagi(z, q) === kagi(half, q)); } catch (e) { ari = false; }
     if (!ari) return 0;   // 半荘の記録が書けなかった時と、同じ名前で別に進んだ記録が有る時（古い画面）は、指す先が違うので残さない
-    return ICHIDA.oku({ h: half.id, i: q.i, K: q.K, kd: q.kd, jun: q.jun, n: q.q, d: dai(q), ky: x.ky, hb: x.h, t: String(half.t || '') }); };
+    return ICHIDA.oku({ h: half.id, i: q.i, K: q.K, kd: q.kd, jun: q.jun, n: q.q, d: dai(q), ky: x.ky, hb: x.h, t: String(half.t || ''), ka: kagi(half, q) }, half); };
   // 半荘の結果の画面の、釦の列の左。場所は先に空けてあり、後から出ても、ほかの釦は動かない
   function dasu(z, h) {
-    const bs = z.querySelector('.zbtns'); if (!bs || !h || h.st !== 'done') return; half = h; if (!st) { const m = yomu(); if (m && m.id === h.id) st = m; } if (!st || st.id !== h.id) return;
+    const bs = z.querySelector('.zbtns'); if (!bs || !h || h.st !== 'done') return; half = h; if (!st) { const m = yomu(); if (m && m.id === h.id) st = m; } if (!st || st.id !== h.id || !onaji(st, h)) return;
     dekita = () => {
       if (!st.kotae || st.kotae.dame === 1 || !z.isConnected || z.querySelector('.hito1')) return; const q = st.kotae, T = koe(q); if (!MIRU && hikaeru(q) === 2) T.push('一打の控えに', '残しておきました。'); const b = document.createElement('button'), f = document.createElement('i'), s = document.createElement('span'); b.type = 'button'; b.className = 'hito1'; b.disabled = true; setTimeout(() => { b.disabled = false; }, 400);   // 出た直後の押し間違いを防ぐ間は、薄いまま（zan_gamen.css）。濃くなったら押せる
       f.className = 'fc'; f.innerHTML = charaSvgOf(GUIDE, true).replace('href="mio', 'href="../mio'); T.forEach((t) => { const e = document.createElement('span'); e.textContent = t; s.append(e); }); b.append(f, s);
@@ -84,13 +86,16 @@ window.HITO1 = (() => {
   // 場面を開く前の支度（zan_miru.js の miruBoot から）。枚数を場面の文に出し、戻る先を結果の画面にする
   // 受付の「一打の控え」から：同じ版で数えてあれば、その枚数。無ければ、ここで数える
   function shitaku2() {
-    const r = ICHIDA.toru(MIRU.id); if (!r || r.i !== MIRU.i || r.K !== MIRU.te) return; if (r.f) ICHIDA.kekka(r.h, r.i, r.K, { f: undefined });
-    const m = yomu(), q = { i: r.i, K: r.K, kd: r.kd, jun: r.jun, a: Object.assign(naoZero(), { n0: 0 }), c: Object.assign(naoZero(), { n0: 0 }) }, ari = r.j && r.e === han2() && r.k && r.k.n; half = MIRU.half;
-    if (!ari && m && m.id === r.h && m.kotae && m.kotae.i === r.i && m.kotae.K === r.K) st = m; else { st = { id: r.h, e: ENGINE_VER, kei: MNAO.KEI, sunda: 1, Q: [], kotae: Object.assign({ i: r.i, K: r.K, kd: r.kd, jun: r.jun, q: r.n }, ari ? r.k : {}, ari ? { dame: r.j - 1 } : {}) }; st.Q[r.n] = q; }
-    dasuMai(); if (!st.kotae.n) hashiru();
+    const r = ICHIDA.toru(MIRU.id); if (!r || r.i !== MIRU.i || r.K !== MIRU.te || !MIRU.half || !MIRU.half.hands[r.i]) return; half = MIRU.half; const ka = kagi(half, r), x = half.hands[r.i];
+    // 印が違う控えと、印の無い前の控えのうち、題・局・本場が合わない物か、ミオと同じ手の番は、別の局面。数えず、場面も開かない
+    if (!ka || (r.ka ? r.ka !== ka : r.ky !== x.ky || r.hb !== x.h || x.decs[r.K] === x.sugs[r.K] || r.d !== dai(r))) { chigai = true; return; } if (r.f) ICHIDA.kekka(r.h, r.i, r.K, { f: undefined });
+    const m = yomu(), q = { i: r.i, K: r.K, kd: r.kd, jun: r.jun, ka, a: Object.assign(naoZero(), { n0: 0 }), c: Object.assign(naoZero(), { n0: 0 }) }, ari = r.j && r.ka && r.e === han2() && r.k && r.k.n;
+    if (!ari && r.j) ICHIDA.kekka(r.h, r.i, r.K, { j: 0, e: han2(), k: undefined });   // 数え直しに失敗しても「比較済み」のまま残さない
+    if (!ari && m && m.id === r.h && onaji(m, half) && m.kotae && m.kotae.i === r.i && m.kotae.K === r.K) st = m; else { st = { id: r.h, e: ENGINE_VER, kei: MNAO.KEI, sunda: 1, Q: [], kotae: Object.assign({ i: r.i, K: r.K, kd: r.kd, jun: r.jun, q: r.n }, ari ? r.k : {}, ari ? { dame: r.j - 1 } : {}) }; st.Q[r.n] = q; }
+    if (st === m && st.kotae.n) kakutei(st.Q[st.kotae.q]); dasuMai(); if (!st.kotae.n) hashiru();
   }
-  function shitaku() { if (futa) shitaku2(); if (!saki || futa) return false; const m = yomu(); if (!m || m.id !== MIRU.id || !m.kotae) return false; st = m; half = MIRU.half; dasuMai(); if (!m.kotae.n) hashiru(); zanLast = !!m.last; zanBegin = () => { location.href = location.pathname; }; return true; }
+  function shitaku() { if (futa) shitaku2(); if (!saki || futa) return false; const m = yomu(); if (!m || m.id !== MIRU.id || !m.kotae) return false; if (!MIRU.half || !onaji(m, MIRU.half)) { chigai = true; return false; } st = m; half = MIRU.half; dasuMai(); if (!m.kotae.n) hashiru(); zanLast = !!m.last; zanBegin = () => { location.href = location.pathname; }; return true; }
   // 場面の文（zan_miru.js の miruSoeru から）。枚数が出るまでの間と、数え切ったら差がはっきりしなかった時
   const kotoba = (i, K) => (!saki || !st || !st.kotae || st.kotae.i !== i || st.kotae.K !== K || (st.kotae.n && !st.kotae.dame) ? '' : ['損の枚数を数えています…', 'はっきりした差は出ませんでした', '枚数は、数えられませんでした'][st.kotae.dame || 0]);
-  return { hanareru, kotoba, kyoku, dasu, modoru, suteru, koe: (q, h) => { const m = half; half = h; try { return koe(q); } finally { half = m; } }, shitaku, ima: () => st };
+  return { hanareru, kotoba, kyoku, dasu, modoru, suteru, koe: (q, h) => { const m = half; half = h; try { return koe(q); } finally { half = m; } }, shitaku, chigai: () => chigai, ima: () => st };
 })();

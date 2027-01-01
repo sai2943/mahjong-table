@@ -27,7 +27,7 @@ function miruHalf() {
 // 開けない時：理由と、戻る釦だけ
 function miruDame(why) {
   const b = el('div', 'zanfail'), row = el('div', 'zfb'), go = el('button', '', '‹ 見直し一覧'); b.id = 'zanfail'; b.setAttribute('role', 'alertdialog'); go.type = 'button'; go.addEventListener('click', miruKaeru); row.append(go);
-  b.append(el('b', '', MIRU.ichi ? 'この局面は開けません' : 'この局は開けませんでした'), el('p', '', why), row); document.body.appendChild(b);
+  b.append(el('b', '', MIRU.ichi || (window.HITO1 && HITO1.chigai()) ? 'この局面は開けません' : 'この局は開けませんでした'), el('p', '', why), row); document.body.appendChild(b);
 }
 function miruBoot() {
   REC_OFF = true; LOADED = true; GAME_READY = true;
@@ -40,7 +40,7 @@ function miruBoot() {
   setText($('menubtn'), miruJi());
   if (!MIRU.kuse && (!h || !h.hands[MIRU.i])) { miruDame('この端末に、その半荘の記録がありません。'); return; }
   zanEnd = h;
-  const t0 = performance.now(), go = () => { if (typeof evKeep === 'function' && (window.HITO1 || document.readyState !== 'loading')) { if (window.HITO1 && HITO1.shitaku()) setText($('menubtn'), '‹ 結果'); if (MIRU.kuse) kzHajime(); else if (MIRU.mio) naoHajime(); else miruHiraku(MIRU.i, MIRU.te); } else if (performance.now() - t0 > 15000) miruDame('画面の部品を読めませんでした。通信を確かめて、もう一度開いてください。'); else setTimeout(go, 30); };
+  const t0 = performance.now(), go = () => { if (typeof evKeep === 'function' && (window.HITO1 || document.readyState !== 'loading')) { if (window.HITO1 && HITO1.shitaku()) setText($('menubtn'), '‹ 結果'); if (window.HITO1 && HITO1.chigai()) miruDame('この端末にある半荘と、控えの中身が合いません。控えは、そのまま残しています。'); else if (MIRU.kuse) kzHajime(); else if (MIRU.mio) naoHajime(); else miruHiraku(MIRU.i, MIRU.te); } else if (performance.now() - t0 > 15000) miruDame('画面の部品を読めませんでした。通信を確かめて、もう一度開いてください。'); else setTimeout(go, 30); };
   go();   // 見直しの部品（kaisetsu.js）は app.js の後に読まれる
 }
 // 持ち点と局を渡してから配る。渡さないと、相手が東1局のつもりで打って、記録と違う局になる
@@ -137,7 +137,7 @@ const NKURA_KEY = 'tsuki.minaosi.kumi', NKURA = { o: null, kae: false,
   nokosu() { if (!this.kae || !this.o) return; this.kae = false; try { sessionStorage.setItem(NKURA_KEY, JSON.stringify(this.o)); } catch (err) { /* 残せない時は、数え直すだけ */ } },
   suteru() { this.o = null; this.kae = false; try { sessionStorage.removeItem(NKURA_KEY); } catch (err) { /* 次の半荘では印が違うので使わない */ } } };
 async function naoTanomu(w, id, m) {
-  const R = NKURA.hon(id), x = m.x, k = [x.seed, x.decs.length, m.K, x.decs[m.K], x.sugs[m.K], m.p, m.n, m.seed].join('.'); if (R[k]) return R[k];
+  const R = NKURA.hon(id), x = m.x, k = [x.seed, ICHIDA.yubi(JSON.stringify([x.hs, x.pol, x.mn | 0, x.pts, x.ky, x.d, x.h, x.k, x.decs])), m.K, x.decs[m.K], x.sugs[m.K], m.p, m.n, m.seed].join('.'); if (R[k]) return R[k];
   const { n, sd, sq, dr, jun, sc, det } = await w.tanomu(m); R[k] = { n, sd, sq, dr, jun: Array.from(jun), sc: Array.from(sc), det }; NKURA.kae = true; return R[k];
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) NKURA.nokosu(); }); addEventListener('pagehide', () => NKURA.nokosu());
@@ -165,10 +165,12 @@ function naoWaku() {
   z = nel('div', ''); z.id = 'zf'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', 'ミオの見直し'); const o = nel('div', 'zfo'), b = nel('button', 'zfb', miruOwa() ? '‹ 結果' : '‹ 見直し一覧'), t = nel('b', 'zfmi', 'ミオの見直し'); b.type = 'button'; b.addEventListener('click', miruKaeru); o.append(b, t); z.append(o, nel('div', 'zfk'));
   document.body.appendChild(z); return z;
 }
+// 半荘の中身の印。同じ名前で中身の違う半荘（端末を移した後など）に、前の答えを当てないため。印の無い前の答えも、見直し直す
+const naoShirushi = (h) => ICHIDA.yubi(JSON.stringify([h.hs, h.hands.map((x) => [x.pol, x.mn | 0, x.ky, x.d, x.h, x.k, x.pts, x.seed, x.decs, x.sugs])]));
 // ミオの選択の記録が欠けた局の数。欠けた手は違う手に入らないので、比べる手が0でも「無かった」とは言えない（北を手に残した番の -1 と、手詰まりの番は、もともと比べない）
 const naoKake = (h) => h.hands.filter((x) => x.decs.some((c, K) => !tezCode(c) && !Number.isInteger((x.sugs || [])[K]))).length;
 async function naoHajime() {
-  const h = MIRU.half, z = naoWaku(), k = z.querySelector('.zfk'), mae = naoYomu().find((x) => x && x.id === h.id && miruOnaji(x.e) && Array.isArray(x.L)), furui = !!mae && mae.kei !== MNAO.KEI; z.classList.add('on');
+  const h = MIRU.half, z = naoWaku(), k = z.querySelector('.zfk'), mae = naoYomu().find((x) => x && x.id === h.id && miruOnaji(x.e) && Array.isArray(x.L) && x.ka === naoShirushi(h)), furui = !!mae && mae.kei !== MNAO.KEI; z.classList.add('on');
   if (mae && !furui) { MIRU.kotae = mae; naoKami(); return; }
   const p = nel('div', 'zf0'), bun = nel('span', '', '記録を開いています'), bar = nel('i', 'zfbar'), naka = nel('i', ''); bar.appendChild(naka); p.append(nel('b', '', furui ? '枚数の出し方を直したので、もう一度見直しています' : 'ミオが見直しています'), bun, bar, nel('small', '', '1分から数分かかります。途中で戻っても、記録はそのままです。')); k.replaceChildren(p); jpMark(z);
   const ban = ++MNAO.ban, iki = () => ban === MNAO.ban; await sleep(30);
@@ -184,7 +186,7 @@ async function naoHajime() {
     await mawasu(N, MNAO.N[1], 'a', 2e6); if (!iki()) return; const C = N.filter((q) => mm(q) <= -MNAO.KUCHI).sort((p, q) => mm(p) - mm(q)).slice(0, 3);
     await mawasu(C, MNAO.HON, 'b', 3e6); if (!iki()) return;
     const L = C.map((q) => ({ i: q.i, K: q.K, kd: q.kd, jun: q.jun, r: naoLine(q.b), n: q.b.n, j: q.b.jun, D: naoD(q.b) })).filter((q) => q.r && q.r.say && q.r.m < 0).map(({ r, ...q }) => ({ ...q, m: r.m, se: r.se })).sort((p, q) => p.m - q.m);
-    MIRU.kotae = { id: h.id, e: ENGINE_VER, kei: MNAO.KEI, n: Q.length, nuki: Q.filter((q) => q.a.sc && q.a.sc[0]).length, awa, L }; naoTomeru(); naoNokosu(MIRU.kotae); naoKami();
+    MIRU.kotae = { id: h.id, e: ENGINE_VER, kei: MNAO.KEI, ka: naoShirushi(h), n: Q.length, nuki: Q.filter((q) => q.a.sc && q.a.sc[0]).length, awa, L }; naoTomeru(); naoNokosu(MIRU.kotae); naoKami();
   } catch (e) { if (!iki()) return; naoTomeru(); p.replaceChildren(nel('b', '', '見直しを続けられませんでした'), nel('span', '', 'もう一度開くと、うまくいく事があります。記録はそのままです。')); jpMark(z); }
 }
 // この局が終わった時の順位（南2局と南3局だけ）。手 a・b の6つは、半荘がこの局で終わった時の1〜3着と、続く時の1〜3番手

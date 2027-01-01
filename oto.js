@@ -105,6 +105,12 @@ const OTO = ((GAME) => {
   if (NE) { KOE.rei.push('hana'); KOE.koko.push('hana'); for (const h of ['tsubame', 'toru', 'aoi', 'go']) KOE[h] = KOE.koko.slice(); }   // ツバメ・透・あおい・剛と、華牌を抜いた時の「ハナ」は、ザンと DUO のページだけが読む（1.06.479、あおい・剛は 1.06.519）
   const AGA = { rei: ['haneman', 'baiman', 'sanbaiman', 'yakuman', 'kazoe', 'double', 'triple'], koko: ['haneman', 'baiman', 'sanbaiman', 'yakuman', 'kazoe', 'double', 'triple'], tsubame: ['haneman', 'baiman', 'sanbaiman', 'yakuman', 'kazoe', 'double', 'triple'], toru: ['haneman', 'baiman', 'sanbaiman', 'yakuman', 'kazoe', 'double', 'triple'], aoi: ['haneman', 'baiman', 'sanbaiman', 'yakuman', 'kazoe', 'double', 'triple'], go: ['haneman', 'baiman', 'sanbaiman', 'yakuman', 'kazoe', 'double', 'triple'] };   // 和了の画面で、相手の手の名前が出た時の一言（1.06.535）。人ごとに、ある語だけ書く。ザンと DUO だけが読む
   if (NE) for (const h in AGA) if (KOE[h]) KOE[h].push(...AGA[h]);   // 「ロン」などの声がまだ無い人（1.06.519 の前のあおいと剛）は、ここでも言わない
+  // 祝儀がある時は「倍満の」＋「1枚」。「の」までで1つの音なので、間が空くのは「の」の後だけ。10枚まで。多いので、いま座っている2人の分だけを読む
+  const MAI = { no: NE ? AGA : {}, saidai: 10, ma: .07 };
+  function maiYomu() {
+    if (!c || !v.koe || typeof CHARS === 'undefined') return;
+    for (const r of [1, 2]) { const h = (CHARS[r] || {}).id, L = KOE[h] && MAI.no[h]; if (L) yomuL([...L.map((w) => `${h}_${w}_no`), ...Array.from({ length: MAI.saidai }, (_, i) => `${h}_mai${i + 1}`)]); }
+  }
   const KEY = 'tsuki.oto.v1', MAE = 'rocket5_oto';   // MAE は 1.06.113 の名前（読むだけ）。ザンのページは tsuki. の名前だけ書ける。中身は {se, koe, kyoku}：0〜3（0＝切）で、別々に選べる
   const KO = ['se', 'koe', 'kyoku'], v = { se: 2, koe: 2, kyoku: 2 };
   try {
@@ -213,7 +219,10 @@ const OTO = ((GAME) => {
   function hiite(t, end, k) { const g = hiku.gain; g.cancelScheduledValues(t); g.setTargetAtTime(k, t, .03); g.setTargetAtTime(1, end, .5); }
   function yomu() {
     if (!c) return;
-    for (const f of [...(v.se ? Object.values(NAMA).flat().concat(Object.keys(AGARI)) : []), ...(v.koe ? Object.keys(KOE).flatMap((h) => KOE[h].map((w) => h + '_' + w)).concat(NE ? BA_KOE : []) : [])]) {
+    yomuL([...(v.se ? Object.values(NAMA).flat().concat(Object.keys(AGARI)) : []), ...(v.koe ? Object.keys(KOE).flatMap((h) => KOE[h].map((w) => h + '_' + w)).concat(NE ? BA_KOE : []) : [])]); maiYomu();
+  }
+  function yomuL(L) {
+    for (const f of L) {
       if (buf[f]) continue;
       buf[f] = 1;
       toru(f).catch(() => { const n = dame[f] = (dame[f] || 0) + 1; if (n < 12) setTimeout(() => { delete buf[f]; }, Math.min(60, 2.5 * 2 ** n) * 1000); });
@@ -445,6 +454,7 @@ const OTO = ((GAME) => {
   const haiTome = () => { haiG.forEach((g) => g.gain.setTargetAtTime(0, c.currentTime, .008)); haiG = []; };
   // k＝合図の名前、r＝席、i＝起こす・理牌はかかるミリ秒
   function haipai(k, r = 0, i = 0) {
+    maiYomu();   // 顔ぶれが替わっていれば、ここで読む
     if (k === 'tomeru') { if (c) haiTome(); return; }
     const h = HAI[k]; if (!h || k === 'aite' || !naru()) return;
     const g = c.createGain(), q = marume(g, h.maru), L = NAMA.dahai, t = c.currentTime + .012, a = r ? HAI.aite : 1; g.connect(pan(r));
@@ -487,16 +497,19 @@ const OTO = ((GAME) => {
     if (ima && ima.end > n) { if (n - ima.at < .15 && !ima.hana) t = ima.end + .04; else [ima.s, ima.mae].forEach((x) => { try { if (x) x.stop(n + .03); } catch (e) { /* 終わっていた */ } }); }   // 同時なら順に、後から来た声は前の声を止めて出す（「ハナ」の後ろには並ばない）
     s.buffer = b; s.connect(koG); s.start(t); ima = { s, at: n, end: t + b.duration }; hiite(n, ima.end + .1, w === 'riichi' || w === 'open' ? .12 : .4);
   }
-  // 和了の画面の一言：yamaba_zan.js が、名前（跳満など）の出た時に呼ぶ。相手の跳満からだけで、自分は言わない。「ロン」などの声がまだ続いていれば、終わるのを0.35秒まで待ち、それより長ければ言わない
+  // 和了の画面の一言：yamaba_zan.js が、名前（跳満など）の出た時に呼ぶ。相手の跳満からだけで、自分は言わない。画面の申告に枚数があれば「倍満の、1枚」、無ければ（11枚からも）「倍満」。「ロン」などの声がまだ続いていれば、終わるのを0.35秒まで待ち、それより長ければ言わない
   // 人は席の番号でなく名前で探す（顔ぶれが替わった後に見直しても、別の人の声にならない）
   let aga = null;
-  function agaTome() { if (!aga) return; const { s, g } = aga, n = c.currentTime; aga = null; g.gain.setTargetAtTime(0, n, .012); try { s.stop(n + .08); } catch (e) { /* 終わっていた */ } if (ima && ima.s === s) ima = null; }
+  function agaTome() { if (!aga) return; const { s, g, L } = aga, n = c.currentTime; aga = null; g.gain.setTargetAtTime(0, n, .012); L.forEach((x) => { try { x.stop(n + .08); } catch (e) { /* 終わっていた */ } }); if (ima && ima.s === s) ima = null; }
   function agaNa(o) {
     agaTome(); if (!dete() || !v.koe || !o || o.me) return;
     const w = o.dan >= 5 ? (o.kazoe ? 'kazoe' : { 2: 'double', 3: 'triple' }[o.bai] || 'yakuman') : { 2: 'haneman', 3: 'baiman', 4: 'sanbaiman' }[o.dan], h = w && typeof CHARS !== 'undefined' && [1, 2].map((r) => CHARS[r]).find((x) => x && x.id && x.short === o.na);
     if (!h || !(KOE[h.id] && AGA[h.id] || []).includes(w)) return;
-    const n = c.currentTime, b = buf[h.id + '_' + w], t = Math.max(n + .02, ima && ima.end > n ? ima.end + .04 : 0); if (!b || !b.duration) { yomu(); return; } if (t - n > .35) return;
-    const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.connect(g).connect(koG); s.start(t); aga = { s, g }; ima = { s, at: n, end: t + b.duration }; hiite(n, ima.end + .1, .4);
+    const n = c.currentTime, m = o.mai > 0 && o.mai <= MAI.saidai && [buf[`${h.id}_${w}_no`], buf[`${h.id}_mai${o.mai}`]], tsuku = m && m.every((x) => x && x.duration);
+    if (m && !tsuku) maiYomu();   // 読めていなければ、名前だけ
+    const b = tsuku ? m[0] : buf[h.id + '_' + w], t = Math.max(n + .02, ima && ima.end > n ? ima.end + .04 : 0); if (!b || !b.duration) { yomu(); return; } if (t - n > .35) return;
+    const g = c.createGain(), oku = (x, a) => { const q = c.createBufferSource(); q.buffer = x; q.connect(g); q.start(a); return q; }, L = [oku(b, t)], t2 = t + b.duration + MAI.ma; g.connect(koG); if (tsuku) L.push(oku(m[1], t2));
+    const s = L[L.length - 1]; aga = { s, g, L }; ima = { s, at: n, end: tsuku ? t2 + m[1].duration : t + b.duration, mae: tsuku ? L[0] : null }; hiite(n, ima.end + .1, .4);
     s.onended = () => { g.disconnect(); if (aga && aga.s === s) aga = null; };
   }
   if (NE) window.AKOE = { na: agaNa, tome: agaTome };

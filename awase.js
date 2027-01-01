@@ -39,10 +39,16 @@ const AWASE = (() => {
     return Object.assign({ v: 1 }, q, p, { m: [...m.values()] });
   }
   // 一打の控え（ichida.js）{h:半荘, i:何局目, K:何手目, t:半荘の日付, u:直した時刻, j:数えたか, x:外した}。1半荘に1行。u の新しい方、同じ時刻ならアプリ。分かれた半荘の行は、新しい名前へ。同じ一手で、片方だけが数えてあれば、その結果を残す
-  function ichida(p, q, wakare) {
+  //   ka＝どの局面かの印。同じ名前でも、印が違えば別の半荘の控え。合わせた後の半荘と合う方が名前を持ち、合わない方は別の名前で残す（消さない）。数えた結果は、印も同じ時だけ移す
+  const yubi = (s) => [2166136261, 3335557163].map((v) => { let h = v; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h.toString(36); }).join('.');
+  const kagi = (h, i, K) => { const x = h && Array.isArray(h.hands) && h.hands[i]; return x && Array.isArray(x.decs) && K < x.decs.length ? yubi(JSON.stringify([h.hs, x.pol, x.mn | 0, x.ky, x.d, x.h, x.k, x.pts, x.seed, x.decs.slice(0, K + 1), (x.sugs || [])[K]])) : ''; };   // ichida.js と同じ
+  function ichida(p, q, wakare, N) {
     const m = new Map(), ok = (r) => typeof r.h === 'string' && Number.isInteger(r.i) && Number.isInteger(r.K) && typeof r.t === 'string';
-    const oku = (r) => { const x = m.get(r.h); if (!x) { m.set(r.h, r); return; } const shin = (+r.u || 0) > (+x.u || 0) ? r : x, mae = shin === r ? x : r; m.set(r.h, !shin.x && !shin.j && mae.j && shin.i === mae.i && shin.K === mae.K ? Object.assign({}, shin, { j: mae.j, e: mae.e, k: mae.k }) : shin); };
-    retsu(p, 'm').filter(ok).forEach(oku); retsu(q, 'm').filter(ok).forEach((r) => { const w = wakare.get(r.h); oku(w ? Object.assign({}, r, { h: w.id }) : r); });
+    const au = (r, h) => !!r.ka && r.ka === kagi(N.get(h), r.i, r.K);
+    const oku = (r) => { const x = m.get(r.h); if (!x) { m.set(r.h, r); return; }
+      if (!r.x && !x.x && r.ka && x.ka && r.ka !== x.ka && !(au(r, r.h) && au(x, x.h))) { const y = au(r, r.h) || (!au(x, x.h) && (+r.u || 0) > (+x.u || 0)) ? x : r; if (y === x) m.set(r.h, r); oku(Object.assign({}, y, { h: `${y.h}-w${y.ka}` })); return; }
+      const shin = (+r.u || 0) > (+x.u || 0) ? r : x, mae = shin === r ? x : r; m.set(r.h, !shin.x && !shin.j && mae.j && shin.i === mae.i && shin.K === mae.K && shin.ka === mae.ka && (!shin.e || shin.e === mae.e) ? Object.assign({}, shin, { j: mae.j, e: mae.e, k: mae.k }) : shin); };
+    retsu(p, 'm').filter(ok).forEach(oku); retsu(q, 'm').filter(ok).forEach((r) => { const w = wakare.get(r.h); oku(w && (au(r, w.id) || !au(r, r.h)) ? Object.assign({}, r, { h: w.id }) : r); });
     const L = [...m.values()].sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0)), S = new Set(L.filter((r) => !r.x).slice(-30).concat(L.filter((r) => r.x).slice(-300)));   // 30・300＝ichida.js の KAZU・HAZU
     return Object.assign({ v: 1 }, q, p, (p && p.s) || (q && q.s) ? { s: 1 } : {}, { m: L.filter((r) => S.has(r)) });
   }
@@ -124,7 +130,7 @@ const AWASE = (() => {
         };
         o[kd] = JSON.stringify(memo(pa, pb, wakare, iki(a, la), iki(b, lb), (r) => { const h = m.get(r.h); return !!h && r.i >= 0 && r.i < (h.hands || []).length; }));
       }
-      const ki = ICHI[i], ia = ki && yo(ima[ki]), ib = ki && yo(ni[ki]); if (ia || ib) o[ki] = JSON.stringify(ichida(ia, ib, wakare));
+      const ki = ICHI[i], ia = ki && yo(ima[ki]), ib = ki && yo(ni[ki]); if (ia || ib) o[ki] = JSON.stringify(ichida(ia, ib, wakare, m));
       if (mata) uchikake.push(['ザン', 'DUO'][i]);
     });
     SHIRABE.forEach((k) => {   // 見分け方は shirabe.js の sbAwase と同じ。同じ物はアプリの方。ただし、荷物だけが答えを持っていれば荷物

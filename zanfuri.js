@@ -156,8 +156,8 @@ const ZFU = (() => {
   function ichiHiraku() { ichi = true; hazu = []; mita2 = null; pageMa(); kaku(); }
   function ichiTojiru() { ichi = false; pageMa(); kaku(); }
   function ichiRow(r, N) {
-    const w = E('div', 'zfig'), x = hazu.includes(r), h = N.get(r.h), aru = !!(h && h.hands[r.i]), b = x ? E('div', 'zfr zfic') : aru ? botan('zfr zfic', undefined, (ev) => deru(`zan/?miru=${encodeURIComponent(r.h)}.${r.i}&te=${r.K}&hito=2`, { h: r.h, i: r.i, y: takasa(ev.currentTarget) })) : E('div', 'zfr zfic');
-    b.append(E('span', 'zfd', hizuke(r.t)), E('span', 'zfib', `${KYOKU[r.ky] || ''}${r.hb ? ` ${r.hb}本場` : ''}・${r.jun}巡目`), E('b', '', r.d), E('small', '', x ? '外しました' : !aru || r.f ? 'この局面は開けません' : ['未比較', '比較済み', '差はまだ不明'][r.j] || '未比較')); if (x) b.classList.add('hazu');
+    const w = E('div', 'zfig'), x = hazu.includes(r), h = N.get(r.h), aru = !!(h && h.hands[r.i]) && (!r.ka || r.ka === ICHIDA.kagi(h, r.i, r.K)), b = x ? E('div', 'zfr zfic') : aru ? botan('zfr zfic', undefined, (ev) => deru(`zan/?miru=${encodeURIComponent(r.h)}.${r.i}&te=${r.K}&hito=2`, { h: r.h, i: r.i, y: takasa(ev.currentTarget) })) : E('div', 'zfr zfic');
+    b.append(E('span', 'zfd', hizuke(r.t)), E('span', 'zfib', `${KYOKU[r.ky] || ''}${r.hb ? ` ${r.hb}本場` : ''}・${r.jun}巡目`), E('b', '', r.d), E('small', '', x ? '外しました' : !aru || r.f ? 'この局面は開けません' : ['未比較', '比較済み', '差はまだ不明'][r.ka ? r.j : 0] || '未比較')); if (x) b.classList.add('hazu');
     const k = botan('zfmo', x ? '戻す' : '外す', () => { if (!(x ? ICHIDA.modosu(r) : ICHIDA.hazusu(r.h))) { k.textContent = '書けません'; return; } hazu = x ? hazu.filter((q) => q !== r) : hazu.concat(r); kaku(true); const n = [...kami().querySelectorAll('.zfig')].find((e) => e.dataset.h === r.h); if (n) n.querySelector('.zfmo').focus({ preventScroll: true }); });
     k.setAttribute('aria-label', `${hizuke(r.t)}の一打を${x ? '戻す' : '外す'}`); w.dataset.h = r.h; na2(b, r.h, r.i); w.append(b, k); return w;
   }
