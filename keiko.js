@@ -85,7 +85,7 @@
 
   let ku = 0, MON = KUMI[0].m;   // 今の組
   const kumi = (j) => { ku = KUMI[j] ? j : 0; MON = KUMI[ku].m; };
-  let ura = [], box = null, moto = null, kara = '', oshi = 0;
+  let ura = [], box = null, moto = null, kara = '', tojita = null, oshi = 0;
   let T = { o: 0 };   // 今の問。i 何問め／h 元の13枚／x 重なる牌／y 聴牌する牌／D 1つめで切る牌／g 広がった13枚／p 場面／z 今の手／cut 選んだ牌（9＝カン）／sel 押した牌／r 合っていたか
   const ima = () => performance.now(), matsu = () => { oshi = ima() + 350; };   // 画面が替わった直後の指は数えない
 
@@ -210,12 +210,12 @@
   function tojiru() {
     if (!box || ima() < oshi) return; ura.forEach((e) => { e.inert = false; }); ura = []; box.remove(); box = null; removeEventListener('keydown', kagi, true);
     const o = E('div', 'kooi'); let t = 0; const m = () => { clearTimeout(t); t = setTimeout(() => o.remove(), 600); }; o.addEventListener('pointerdown', m); document.body.append(o); m();
-    if (moto && moto.isConnected && moto !== document.body) moto.focus({ preventScroll: true });
+    if (moto && moto.isConnected && moto !== document.body) moto.focus({ preventScroll: true }); if (tojita) tojita();
   }
   const kagi = (e) => { if (e.key !== 'Escape' || e.repeat) return; e.preventDefault(); e.stopPropagation(); if (box.dataset.men === 'top') tojiru(); else top(); };   // 後ろの画面には渡さない
-  // k＝来た所の名（授業・ザンの一覧）。戻る釦の字に使う
-  function hiraku(k) {
-    if (box) return; kara = k || '習う'; try { kumi(JSON.parse(localStorage.getItem(KEY) || '{}').k); } catch (e) { kumi(0); } moto = document.activeElement;
+  // k＝来た所の名（授業・ザンの一覧）。戻る釦の字に使う。fn＝閉じた後にする事
+  function hiraku(k, fn) {
+    if (box) return; kara = k || '習う'; tojita = fn; try { kumi(JSON.parse(localStorage.getItem(KEY) || '{}').k); } catch (e) { kumi(0); } moto = document.activeElement;
     box = E('div', 'keiko'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', '待ちの稽古');
     const h = E('img', 'kheya'); h.src = NE + 'mado_ame.webp'; h.alt = ''; h.draggable = false; box.append(h, E('div', 'kkage'), E('div', 'knaka')); ura = [...document.body.children].filter((e) => !e.inert); ura.forEach((e) => { e.inert = true; }); document.body.append(box); addEventListener('keydown', kagi, true); top();
   }

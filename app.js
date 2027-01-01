@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.691';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.705';      // アプリの版。直して公開するたびに 0.01 上げる
 // 公開の直後、端末に前の版の入口（index.html）が残っていると、アガった後の帯と「習う」が開かず、設定の「決まり」に釦が出ない。1つの版につき1度だけ、入口を取り直して開き直す
 if (!window.OBI || !document.getElementById('miohon') || !document.getElementById('miofuda') || !document.getElementById('pol1sg')) {
   const IRINAOSHI = 'tsuki.irinaoshi';
@@ -2764,7 +2764,7 @@ function resMore() {
     others.forEach((i) => { d2.appendChild(el('p', 'who', seatName(i))); d2.appendChild(handTiles(i, 'xs')); });
     box.appendChild(d2);
   }
-  if (dbState === 'none' || dbState === 'err') box.appendChild(el('p', 'rwarn', syncText() + '。「成績」で写しを取れば、ミオに見せられます。'));
+  if (dbState === 'none' || dbState === 'err') box.appendChild(el('p', 'rwarn', syncText() + '。設定の「記録」で写しを取れば、ミオに見せられます。'));
   return box;
 }
 // 冬（アリス・チューリップ）：めくった牌ごとに、何に当たったか。[{ t：めくった牌, n：当たり, why：理由, ks：当たった牌の種類 [k, 枚数], hana：華牌がめくれた }]
@@ -4834,7 +4834,7 @@ async function sendLiveAsk(id, K, kind, turn, cands) {
     await db.doc('requests/' + id).set(Object.assign({ rule: RULE }, body));
     ASK = [Object.assign({ id }, body)].concat(ASK.filter((a) => a.id !== id));
     closeAsk();
-    flash('送りました。局が終わったあと、返事を「成績」の画面の「解析の依頼」に書きます');
+    flash('送りました。局が終わったあと、返事は「振り返る」の「一打の解析」に出ます');
   } catch (err) { flash('送れませんでした。少し待ってから、もう一度押してください'); }
 }
 async function sendAsk(id, rec, K, cands) {
@@ -4854,7 +4854,7 @@ async function sendAsk(id, rec, K, cands) {
     await db.doc('requests/' + id).set(Object.assign({ rule: RULE }, body));
     ASK = [Object.assign({ id }, body)].concat(ASK.filter((a) => a.id !== id));
     closeAsk();
-    flash('送りました。返事は「成績」の画面の「解析の依頼」に出ます');
+    flash('送りました。返事は「振り返る」の「一打の解析」に出ます');
     if (rv) drawActions();
   } catch (err) { flash('送れませんでした。少し待ってから、もう一度押してください'); }
 }
@@ -5502,14 +5502,14 @@ const TAKU = [{ id: 'go5', name: 'ロケット五等', col: '#e2b46a', mio: true
   miru: (k) => typeof ZFU !== 'undefined' && ZFU.hiraku(k, '', 'duo'), play: (e) => duoIku(e),
   jo() {
     const z = duoRobi();
-    return { mid: !!z.live, half: false, sub: z.live ? `${z.live}の途中` : z.n ? `東南戦　収支${kakuSu(z.kei)}` : '東南戦の半荘' };
+    return { mid: !!z.live, half: false, sub: z.live ? `${z.live}の途中` : z.n ? `東南戦　通算 ${kakuSu(z.kei)}` : '東南戦の半荘' };
   } },
 // ザンは別のページ（zanrobi.js の口で開く）。口が無い版では「準備中」のまま押せない。五等の記録・通算は出さない
 { id: 'zan', name: 'ザン', col: '#d18580', get soon() { return typeof zanRobi !== 'function'; }, get tag() { return this.soon ? '支度中' : ''; },
   narau: () => zanIku(null, 'zan/?mondai=1'), miru: (k) => typeof ZFU !== 'undefined' && ZFU.hiraku(k), play: (e) => zanIku(e),
   jo() {
     const z = zanRobi();
-    return { mid: !!z.live, half: false, sub: z.live ? `${z.live}の途中` : z.n ? `東南戦　収支${kakuSu(z.kei)}枚` : '東南戦の半荘' };
+    return { mid: !!z.live, half: false, sub: z.live ? `${z.live}の途中` : z.n ? `東南戦　通算 ${kakuSu(z.kei)}枚` : '東南戦の半荘' };
   } }];
 // 選んだ卓は、ほかのページから戻っても、開き直しても同じにする（開き直した後は、最後に打った卓）
 const TAKU_KEY = 'tsuki.robi.taku', BA_KEY = 'tsuki.robi.ba', ROBI_KEY = 'tsuki.robi.oboe';   // この窓の間の、選んでいる卓と居る所。端末に残すのは ROBI_KEY だけ（taku＝最後に打った卓、yo＝レイが最後に話しかけた日、yonda＝終わりまで読んだ夜話の題、yomi＝読みかけの夜話と段）
@@ -5528,11 +5528,12 @@ let ba = 'uke', owaTaku = '';   // 居る所。習う・振り返る・設定か
 const modoJi = () => BA[ba] + 'へ';
 function robiBa(b) { ba = b; owaTaku = ''; try { if (b === 'uke') sessionStorage.removeItem(BA_KEY); else sessionStorage.setItem(BA_KEY, b); } catch (e) { /* 覚えられない時は、受付に戻る */ } }
 function robiHe(b) { yobuSumi = false; robiBa(b); openLobby(); if (b === 'mio' && window.SHIGUSA) SHIGUSA.mio(document.querySelector('#lobby .fumio')); }
+function machiModori(id) { robiBa('machi'); owaTaku = id; openLobby(); }   // 打ち終えて待ち席から見に来た帳面を閉じた時
 function robiTatsu(id) { takuPick(id); robiBa('machi'); robiOboe({ taku: id }); }   // 卓へ立つ時
-// 選んでいる卓と、その卓へ行く（受付の「打つ」と、設定の右上の釦で同じ）
+// 選んでいる卓と、その卓へ行く（受付の「打つ」と、帳面の右上の釦で同じ）
 function takuIma() { if (!takuNow) takuBack(); return TAKU.find((x) => x.id === takuNow) || TAKU[0]; }
 function takuHe(r, e) { if (!r.play) { toTable(e); return; } robiTatsu(r.id); haiTatsu(r.id, r.id === 'zan' ? zanRobi : duoRobi); r.play(e); }
-// 設定の右上の釦の字。打ちかけが無い時は「戻る」と言わない。見ている記録と選んでいる卓が違う時は、行き先の名前を書く
+// 帳面の右上の釦の字。打ちかけが無い時は「戻る」と言わない。見ている記録と選んでいる卓が違う時は、行き先の名前を書く
 function takuJi(kara) { const r = takuIma(); return kara && r.id !== furiTaku ? `${r.name}の卓へ` : (r.jo ? r.jo() : goJo()).mid || (!r.play && rv) ? '卓に戻る' : 'この卓で打つ'; }
 // 五等の卓の今の様子：mid＝つづきから、half＝途中の局がある、sub＝打つの下の一言
 function goJo() {
@@ -5570,7 +5571,7 @@ function openMenuAt(t, kara) {
   pageTo(() => {
     const m = $('menu'); m.dataset.kara = kara || '';
     m.setAttribute('aria-label', kara ? '振り返る' : '設定'); $('tolobby').textContent = kara ? '‹ 戻る' : (m.classList.contains('stari') ? '' : '‹ ') + modoJi();
-    $('menuclose').textContent = takuJi(kara);
+    $('menuclose').textContent = takuJi(kara); $('menuclose').hidden = !kara;   // 設定からは「〜へ」で来た所へ戻るだけ。卓へ行く釦は、帳面の時に出す
     const a = $('start'); if (a && !kara && !a.childElementCount) a.append(robiImg('sthei', 'bg_hitoyasumi.webp'), robiImg('stkoko', 'koko_settei.webp'));
     openMenu(); menuTab(t); if (!kara && window.SHIGUSA) SHIGUSA.koko(a && a.querySelector('.stkoko')); if (t !== 'set' && t !== 'rec') mioKoe('迷った場面は、期待値で考えましょう。', $('menu'));
   });
@@ -5804,7 +5805,7 @@ function drawMachi(box) {
 }
 // いま打ち終えた半荘（五等は局）を、すぐミオと見る口。記録が開ける卓だけ。DUO は、卓の中で見る
 function owaKiroku() {
-  if (owaTaku === 'zan' && typeof ZFU !== 'undefined') { const h = ZFU.yomu().L[0]; if (h && h.hands) return { dai: 'さっきの半荘を振り返る', iku: () => { furiTaku = 'zan'; furiTo('noren'); ZFU.hiraku('past', h.id); } }; }
+  if (owaTaku === 'zan' && typeof ZFU !== 'undefined') { const h = ZFU.yomu().L[0]; if (h && h.hands) return { dai: 'さっきの半荘を振り返る', iku: () => { furiTaku = 'zan'; furiTo('noren'); ZFU.hiraku('past', h.id); ZFU.machiKara(); } }; }
   if (owaTaku === 'go5') { const h = ruleHands(ARCH.hands).reduce((a, x) => (!a || Date.parse(x.t) > Date.parse(a.t) ? x : a), null); if (h) return { dai: 'さっきの局を振り返る', iku: () => { furiTaku = 'go5'; openMenuAt('past', 'furi'); openReview('past', h, !realDiffRec(h).length); } }; }
   return null;
 }

@@ -112,7 +112,7 @@
   // 「ひとりで」の1問ごとの記録。[段, 迷わず答えた 1／迷った 0, 迷った時に出した言葉]。新しい方から300問
   const kiroku = () => { try { const k = JSON.parse(localStorage.getItem(KEY) || '{}').k; return Array.isArray(k) ? k : []; } catch (e) { return []; } };
   const nokosu = (x) => { try { localStorage.setItem(KEY, JSON.stringify({ s: yomu(), k: [x, ...kiroku()].slice(0, 300) })); } catch (e) { /* 同じ */ } };
-  let box = null, moto = null, tojita = null, kara = '', oshi = 0, tok = 0;
+  let box = null, moto = null, tojita = null, kara = '', tsuke = '', oshi = 0, tok = 0;
   let T = {};   // 今の段。i 段、b 場面の番号、L 場面の並び、miss 「ひとりで」で迷ったか
   const ima = () => performance.now(), mada = () => ima() < oshi;   // 画面が替わった直後の指は数えない
   const ato = (ms, fn) => { const t = tok; setTimeout(() => { if (box && t === tok) fn(); }, ms); };
@@ -151,7 +151,7 @@
 
   // ---- 段を進める。場面の代わりに関数があれば「ひとりで」：毎回その場で作る、初めて見る問。続けて2問、迷わずに答えたら次へ。4問やっても続かなければ、目次に「もう一度」と残す
   const TSUZUKU = 2, KAGIRI = 4;
-  function hajime(i) { koeZumi = new Map(); if (DAN[i].soto) { location.href = DAN[i].soto; return; } T = { i, b: 0, L: DAN[i].ba, miss: 0, ren: 0, kai: 0 }; bamen(); }
+  function hajime(i) { koeZumi = new Map(); if (DAN[i].soto) { location.href = DAN[i].soto + tsuke; return; } T = { i, b: 0, L: DAN[i].ba, miss: 0, ren: 0, kai: 0 }; bamen(); }
   function tsugi() {
     if (!box || mada()) return; if (T.fn) { const f = T.fn, m = T.mayotta; shimeru(); f(m); return; } const h = typeof T.L[T.b] === 'function';
     if (h && T.ren < TSUZUKU && T.kai < KAGIRI) { bamen(); return; } if (h && T.ren < TSUZUKU) T.miss = 1;
@@ -584,8 +584,8 @@
     if (moto && moto.isConnected && moto !== document.body) moto.focus({ preventScroll: true });
   }
   const kagi = (e) => { if (e.key !== 'Escape' || e.repeat) return; e.preventDefault(); e.stopPropagation(); if (T.fn) return; if (box.dataset.men === 'top') tojiru(); else top(); };
-  // k＝来た所の名、fn＝閉じた後に呼ぶ物
-  function hiraku(k, fn) { if (box) return; kara = k || '習う'; tojita = fn; T = {}; tateru(); top(); }
+  // k＝来た所の名、fn＝閉じた後に呼ぶ物、q＝七・十四の卓へ行く時に添える印（戻った時に、来た所が分かるように）
+  function hiraku(k, fn, q) { if (box) return; kara = k || '習う'; tojita = fn; tsuke = q || ''; T = {}; tateru(); top(); }
   function tateru() {
      moto = document.activeElement; new Image().src = NE + 'mio_good.webp';
     box = E('div', 'keiko hajimete'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'はじめての卓');

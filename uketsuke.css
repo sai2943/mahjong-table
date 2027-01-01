@@ -297,6 +297,7 @@
 #lobby .rbkae button.rbkao { height: auto; border: 0; align-items: flex-start; letter-spacing: 0; } .rbkao > span { display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .rbkao i { position: relative; display: block; width: clamp(38px, 4.6vw, 46px); aspect-ratio: 1; border-radius: 50%; overflow: hidden; border: 2px solid #d8b27a; background: #16293a; box-sizing: border-box; } .rbkao img { position: absolute; height: auto; max-width: none; } .rbkao small { font: 600 13px/1.25 var(--serif); letter-spacing: .02em; color: #ffe9c9; }
 /* 戻る釦は、どの画面でも左上（習う・振り返ると同じ場所）。右上は、卓へ進む釦だけ */
+#menu .foot > #menuclose[hidden] { display: none; }
 #menu.stari .stkami { padding-right: 137px; }
 #menu.stari[data-tab="set"] > .foot { inset: 0; display: block; pointer-events: none; } #menu.stari[data-tab="set"] > .foot :is(#tolobby, #menuclose) { position: absolute; top: max(8px, var(--sat)); pointer-events: auto; }
 #menu.stari[data-tab="set"] > .foot #tolobby { left: max(15px, var(--sal)); text-shadow: 0 1px 3px #05080e, 0 2px 6px #05080e; background: linear-gradient(90deg, transparent, #0b1217b0 22%, #0b1217a6 80%, transparent); } #menu.stari[data-tab="set"] > .foot #tolobby::before { content: none; } #menu.stari[data-tab="set"] > .foot #menuclose { right: max(var(--sar), var(--pad)); }

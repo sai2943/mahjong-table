@@ -89,15 +89,15 @@ const ZFU = (() => {
   // 印の1行（押すとメモの紙）
   function memoGyo(r, i, q) { const b = botan('srl srb' + (q ? '' : ' nashi'), undefined, () => SRS.kami(r.id, i, i < 0 ? 'この半荘' : naO(r, i, q), () => kaku(true))); b.append(E('i', 'sri'), E('span', '', q ? q.s || (i < 0 ? 'この半荘に印' : '印') : 'この半荘に印を付ける'), E('em', '', q ? (q.s ? '直す' : 'メモを書く') : 'メモも書けます')); return b; }
   // 見ていた行へ戻る：han＝半荘の一覧で押した行、mita2＝いま印を付けている行。別のページから戻る時のために、この窓の間だけ覚える
-  let han = null, mita2 = null;
+  let han = null, mita2 = null, machi = false;   // machi＝待ち席の「さっきの半荘を振り返る」から開いた
   const kami = () => document.querySelector('#zf .zfk'), takasa = (e) => e.getBoundingClientRect().top - kami().getBoundingClientRect().top;
   const gyoE = (g) => (g ? [...kami().querySelectorAll('.zfr')].find((e) => e.dataset.h === g.h && +e.dataset.i === g.i) : null), na2 = (e, h, i) => { e.dataset.h = h; e.dataset.i = i; return e; };
   function shirushi2() { const e = gyoE(mita2); if (e) { e.classList.add('imamita'); e.querySelector('.zfd small').append(E('i', '', 'いま見た')); } return e; }
   function modoru(g) { mita2 = g; const e = shirushi2(), k = kami(); if (!e) return; k.scrollTop += takasa(e) - Math.max(0, Math.min(g.y, k.clientHeight - e.offsetHeight)); e.focus({ preventScroll: true }); tsuzuki(); }
-  function deru(url, k) { try { sessionStorage.setItem(GYO, JSON.stringify({ k, han, n: kazuMiru })); } catch (er) { /* 覚えられない時は、一覧の先頭へ戻る */ } location.href = url; }
+  function deru(url, k) { try { sessionStorage.setItem(GYO, JSON.stringify({ k, han, n: kazuMiru, machi })); } catch (er) { /* 覚えられない時は、一覧の先頭へ戻る */ } location.href = url; }
   // 半荘の1行。押すと、その半荘の局の一覧へ（まとめだけの半荘は、押せない行）
   function hanRow(r, M) {
-    const T = tochu(r), S = M ? shirushi(r, M) : [], z = T && r.hands[r.hands.length - 1], e = r.hands && CHO.miru ? botan('zfr', undefined, () => { han = { h: r.id, i: -1, y: takasa(e), n: kazuMiru }; mita2 = null; mita = r.id; ima = 'past'; pageMa(); kaku(); }) : E('div', 'zfr'), c = T ? 0 : r.end.rank[r.hs], p = E('span', 'zfp'); p.append(E('b', '', T && !z ? `${r.doko || '1局目'}の途中` : `${(T ? z.pts[r.hs] + z.delta[r.hs] : r.end.pts[r.hs]).toLocaleString('ja-JP')}点`), T ? E('small', '', r.st === 'open' ? '打ちかけ' : '途中でやめた半荘') : utiwake(r));
+    const T = tochu(r), S = M ? shirushi(r, M) : [], z = T && r.hands[r.hands.length - 1], e = r.hands && CHO.miru ? botan('zfr', undefined, () => { han = { h: r.id, i: -1, y: takasa(e), n: kazuMiru, g: ima }; mita2 = null; mita = r.id; ima = 'past'; pageMa(); kaku(); }) : E('div', 'zfr'), c = T ? 0 : r.end.rank[r.hs], p = E('span', 'zfp'); p.append(E('b', '', T && !z ? `${r.doko || '1局目'}の途中` : `${(T ? z.pts[r.hs] + z.delta[r.hs] : r.end.pts[r.hs]).toLocaleString('ja-JP')}点`), T ? E('small', '', r.st === 'open' ? '打ちかけ' : '途中でやめた半荘') : utiwake(r));
     const d = E('span', 'zfd', hizuke(r.t)); d.append(E('small', '', T ? (z ? `${r.hands.length}局まで` : '') : `全${kyoku(r).n}局${r.end.why === '飛び' ? '・飛び' : ''}`)); e.append(T ? E('span', 'zfc to', '途中') : E('span', `zfc j${c + 1}`, `${c + 1}着`), d, p, T ? E('span') : kazu(mai(r), CHO.tan, 0, true)); if (S.length) e.append(shiori(shirushiBun(r, S))); return na2(e, r.id, -1);
   }
   function hanList(l, L, M) { L.slice(0, kazuMiru).forEach((r) => { l.append(hanRow(r, dake ? undefined : M)); if (M && dake) shirushi(r, M).forEach((q) => { if (q.i < 0) { l.append(memoGyo(r, -1, q)); return; } const e = kyRow(r, q.i, q); e.classList.add('srky'); e.append(shiori(q.s || '印')); l.append(e); }); }); if (L.length > kazuMiru) l.append(botan('zfm', `もっと見る（あと${L.length - kazuMiru}半荘）`, () => { const n = kazuMiru; kazuMiru += 30; kaku(true); tashitaHe([...kami().querySelectorAll('.zfr')].filter((e) => +e.dataset.i === -1)[n], kami()); tsuzuki(); })); }
@@ -146,13 +146,17 @@ const ZFU = (() => {
     if (gHiraku) o.append(rateHen('go5', kaku2));
     if (nokori) o.append(E('p', 'zf5n', `残っている${n.toLocaleString('ja-JP')}局の分だけです。ほかにも局があるかもしれません。`)); return o;
   }
+  // 半荘の一覧へ。g＝開いた時の画面（成績の下の一覧か、見直しの一覧）
+  function ichiran(g) { const h = han; mita = ''; mita2 = han = null; machi = false; ima = g; if (h) kazuMiru = Math.max(HITO, h.n); $('zf').setAttribute('aria-label', `${CHO.na}の${GAMEN[g][0]}`); pageMa(); kaku(); if (h) modoru(h); }
+  // 「戻る」：1つ前の画面へ。局の一覧からは、開いた一覧か待ち席へ。半荘の一覧と成績からは、「振り返る」へ
+  function modosu() { if (mita && !machi) { ichiran((han && han.g) || 'past'); return; } const m = mita && machi; tojiru(); if (m) machiModori('zan'); else furiTo('noren'); }
   function minaoshi(box) {
     const M = srs(), D = yomu(), N = D.L.filter((x) => x.hands), Z = D.Z || [], T = Z.concat(hoka(Z, M)).filter((x) => okT(x) && shirushi(x, M).length), A = T.concat(N).filter((x) => shirushi(x, M).length).sort((x, y) => (Date.parse(y.t) || 0) - (Date.parse(x.t) || 0)), r = N.concat(T).find((x) => x.id === mita), hd = E('div', 'zfh'), h = E('h2', '', r ? '見直す局' : '見直す半荘'); hd.append(h); box.append(hd);
     if (!r) { mita = ''; h.append(E('small', '', 'ザン')); if (!A.length) dake = false; if (!N.length && !A.length) { box.append(kara(D)); return; }
       if (A.length) { const g = E('div', 'zfw'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', '出す半荘'); [[false, '全部'], [true, '印だけ']].forEach(([v, t]) => { const b = botan('', t, () => { dake = v; kazuMiru = HITO; kaku(); }); b.setAttribute('aria-pressed', String(dake === v)); g.append(b); }); hd.append(g); }
       if (N.length && !dake) box.append(botan('zfmio', '自分の癖を見る', () => { location.href = 'zan/?miru=zenbu.kuse'; }));
       const l = E('div', 'zfl'); hanList(l, dake ? A : N, M); kagiri(l, D); box.append(l); return; }
-    h.append(E('small', '', hizuke(r.t))); hd.append(botan('zfmo', '半荘の一覧へ', () => { mita = ''; mita2 = null; const g = han; han = null; if (g) kazuMiru = Math.max(HITO, g.n); pageMa(); kaku(); if (g) modoru(g); }));
+    h.append(E('small', '', hizuke(r.t))); hd.append(botan('zfmo', '半荘の一覧へ', () => ichiran('past')));
     if (!tochu(r)) box.append(botan('zfmio', 'ミオに見直してもらう', () => deru(`zan/?miru=${encodeURIComponent(r.id)}.mio`, null)));
     const go = E('p', 'zfgo', tochu(r) ? '途中まで' : `${r.end.rank[r.hs] + 1}着`); if (!tochu(r)) go.append(kazu(mai(r), '枚', 0, true)); hd.append(go);
     const l = E('div', 'zfl'), S = shirushi(r, M); if (typeof SRS !== 'undefined') l.append(memoGyo(r, -1, S.find((q) => q.i < 0)));
@@ -206,7 +210,7 @@ const ZFU = (() => {
   function tojiru() { const m = $('zf'); if (m) m.classList.remove('on'); $('lobby').inert = false; }
   function tsukuru() {
     const m = E('div', ''), o = E('div', 'zfo'), t = E('nav', 'zft'); m.id = 'zf'; m.setAttribute('role', 'dialog');
-    o.append(botan('zfb', '‹ 戻る', () => { tojiru(); furiTo('noren'); }), t);
+    o.append(botan('zfb', '‹ 戻る', modosu), t);
     FURI.forEach(([k]) => { const b = botan('', { st: '成績', ask: '解析', past: '見直し' }[k], () => { if (k === ima && !mita) return; mita = ''; tojiru(); furiHe(k); }); b.dataset.k = k; t.append(b); });
     const kami = E('div', 'zfk'), shita = E('div', 'zftsu', '続きは下へ'); shita.setAttribute('aria-hidden', 'true'); kami.addEventListener('scroll', tsuzuki, { passive: true }); addEventListener('resize', tsuzuki);
     m.append(o, kami, shita); m.addEventListener('click', pageGuard, true); document.body.append(m); return m;
@@ -214,7 +218,7 @@ const ZFU = (() => {
   // k＝st・ask・past。まだ無い画面なら false を返し、受付の側が「支度中」を出す
   function hiraku(k, id, ta) {
     const t = TA[ta || 'zan']; if (!GAMEN[k] || (k !== 'st' && !t.miru)) return false; CHO = t; rHiraku = false; hi = '';
-    const m = $('zf') || tsukuru(); ima = k; mita = id || ''; kazuMiru = HITO; dake = false; han = mita2 = null; m.setAttribute('aria-label', `${CHO.na}の${GAMEN[k][0]}`); pageMa(); kaku(); m.classList.add('on'); m.querySelector('.zfk').scrollTop = 0; tsuzuki(); $('lobby').inert = true; return true;
+    const m = $('zf') || tsukuru(); ima = k; mita = id || ''; kazuMiru = HITO; dake = machi = false; han = mita2 = null; m.setAttribute('aria-label', `${CHO.na}の${GAMEN[k][0]}`); pageMa(); kaku(); m.classList.add('on'); m.querySelector('.zfk').scrollTop = 0; tsuzuki(); $('lobby').inert = true; return true;
   }
   // 1手ずつの画面から受付へ戻った時：見ていた半荘の帳面を、もう1度開く
   function modori() {
@@ -222,8 +226,8 @@ const ZFU = (() => {
     try { g = JSON.parse(sessionStorage.getItem(GYO) || 'null'); sessionStorage.removeItem(GYO); } catch (e) { /* 読めない時は、一覧の先頭から */ }
     if (!id) return false; furiTaku = 'zan'; furiTo('noren');
     let d = false; try { d = sessionStorage.getItem(DAKE) === '1'; sessionStorage.removeItem(DAKE); } catch (e) { /* 覚えていない時は、半荘の局の一覧 */ }
-    const o = hiraku('past', d ? '' : id); if (o && g) { if (d && g.n > HITO) kazuMiru = g.n; if (!d && g.han && g.han.h === id) han = g.han; }
+    const o = hiraku('past', d ? '' : id); if (o && g) { if (d && g.n > HITO) kazuMiru = g.n; if (!d && g.han && g.han.h === id) han = g.han; if (!d && g.machi) machi = true; }
     if (o && d) { dake = true; kaku(); } if (o && g && g.k && g.k.h === id) modoru(g.k); return o;   // 「印だけ」の一覧から来た時は、その一覧へ戻る
   }
-  return { modori, hiraku, tojiru, yomu, matome, kyoku, kikan, go5, TA };
+  return { modori, hiraku, tojiru, machiKara: () => { machi = true; }, yomu, matome, kyoku, kikan, go5, TA };
 })();

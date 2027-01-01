@@ -90,7 +90,7 @@ function hajiInfo() {
 }
 // 打ち切った印
 function hajiShirushi(id = 'ikkyoku', v = 1) { try { const o = JSON.parse(localStorage.getItem(HAJI_KEY) || '{}'), s = o && o.s && typeof o.s === 'object' && !Array.isArray(o.s) ? o.s : {}; if (s[id] !== 1) s[id] = v; localStorage.setItem(HAJI_KEY, JSON.stringify({ s, k: Array.isArray(o.k) ? o.k : [] })); } catch (e) { /* 残せなくても戻れる */ } }
-function hajiKaeru() { location.href = '?mondai=1&hajimete=modoru'; }
+function hajiKaeru() { location.href = '?mondai=1&hajimete=modoru' + (/[?&]keiko=1(&|$)/.test(location.search) ? '&keiko=1' : ''); }
 // 局の結果は、いつもの画面のまま。釦だけ替える
 function hajiKekka() {
   hajiShirushi(); const v = zanKyoku(S, zanX(), zanCond, zanNames(), ZH.live().half.kiya), box = zanSheet('zkyoku');

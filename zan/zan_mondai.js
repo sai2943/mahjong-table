@@ -78,7 +78,7 @@ function monMae(m) {
 function monList() {
   if (typeof kyoKami !== 'function') { const s = el('script'); s.src = 'zan_kyohon.js?' + Date.now(); s.onload = () => { if (typeof kyoKami === 'function') monList(); }; s.onerror = () => zanGo(false); document.head.appendChild(s); return; }   // 教本を読めなかった時は、もう1回だけ読む
   const box = monKami('list', 'ザンの教本', `全${KYO.sho.length}章`, 'ミオの席へ'), D = Mon.D;
-  if (window.HAJIMETE && /[?&]hajimete=modoru(&|$)/.test(location.search) && !Mon.hajimete) { Mon.hajimete = 1; setTimeout(() => HAJIMETE.hiraku('ザンの一覧', monList), 0); }   // 七から戻った時は、目次を開く
+  if (window.HAJIMETE && /[?&]hajimete=modoru(&|$)/.test(location.search) && !Mon.hajimete) { Mon.hajimete = 1; setTimeout(() => (window.JOUKEN && /[?&]keiko=1(&|$)/.test(location.search) ? HAJIMETE.hiraku('稽古', JOUKEN.hiraku, '&keiko=1') : HAJIMETE.hiraku('ザンの一覧', monList)), 0); }   // 七から戻った時は、目次を開く
   if (window.HAJIMETE && HAJIMETE.susume()) { const b = monBtn('', 'hiriguchi', () => HAJIMETE.hiraku('ザンの一覧', kaku)), kaku = () => b.replaceChildren(el('b', '', 'はじめての卓'), el('span', '', HAJIMETE.susume() === 2 ? '続きから' : '初めての人は、ここから')); kaku(); box.append(b); }   // まだザンを打ち終えていない人と、途中の人にだけ
   box.append(kyoCards());
   if (window.NOTE && NOTE.kazu) { const n = monBtn('', 'nchou', () => NOTE.hiraku('ザン')), w = el('div', 'nfutaz'); n.append(el('b', '', 'ミオのノート'), el('span', '', `全${NOTE.kazu}ページ　${NOTE.hi}まで`)); w.append(n); box.append(w); }   // ザンのいちばん新しいページから開く
