@@ -193,22 +193,44 @@ window.HIKAE = (() => {
   }
 
   // ---- 卓：1局終わるたびに、その半荘と打ちかけを送る ----
-  let retsuji = Promise.resolve();
+  //   送れなかった物は持っておき、つながった時か、少し待ってから、もう一度送る。保存先に届いたのに返事だけ消えると、覚えの版が古くなり、その後が全部断られる。断られたら保存先を読み、こちらが先まで進んでいる時だけ、読んだ版で送る
+  const machi = new Map(), MATSU = [5000, 15000, 60000, 180000]; let jikan = 0, kai2 = 0, naka = false;   // machi＝{ 半荘の名前：[卓, 中身] }。同じ半荘は新しい方だけ
+  function yoyaku(ms) { clearTimeout(jikan); jikan = setTimeout(nagasu, ms); }
   function kyoku(c, half) {
-    const s = JSON.stringify(half), z0 = yomuZ(); if (!z0.at || !auth()) return;   // 1度も合わせていない端末からは送らない
-    retsuji = retsuji.then(() => new Promise((ok) => setTimeout(ok, 1500))).then(async () => {   // 結果の画面が出る動きの邪魔をしない
-      const r = JSON.parse(s), u = z0.me; if (!yoi(r, c)) return; const e = yomuZ()[c][r.id], coll = 'hikae.' + c; await tok(u);
-      if (e && !susumi(e[1], jirushi(r))) return;   // 待つ間に、受付が先まで進んだ物を合わせた：古い中身は送らない
-      const v = e ? await kaeru(u, coll, r.id, r, e[0]) : (await tasuGyo(u, coll, [[r.id, r]]))[r.id];
-      if (v) { const z = yomuZ(); z[c][r.id] = [v, jirushi(r)]; kakuZ(z); }
-      const k = HAN[c][1], l = LS.getItem(k), z = yomuZ(), o = z.oki[k]; if (l === null || l.length > OKISA) return;
-      const d = { v: l, t: new Date().toISOString() }, w = o ? await kaeru(u, 'hikae.oki', k, d, o[0]) : (await tasuGyo(u, 'hikae.oki', [[k, d]]))[k];
-      if (w) { const y = yomuZ(); y.oki[k] = [w, hash(l)]; kakuZ(y); }
-    }).catch(() => { /* 送れない時は、受付に戻った時に送る */ });
+    if (!yomuZ().at || !auth()) return;   // 1度も合わせていない端末からは送らない
+    machi.delete(half.id); machi.set(half.id, [c, JSON.stringify(half)]); if (!jikan || kai2) yoyaku(1500); kai2 = 0;   // 結果の画面が出る動きの邪魔をしない
+  }
+  async function nagasu() {
+    jikan = 0; if (naka || !machi.size) return; naka = true; let dame = false;
+    for (const [id, x] of [...machi]) { try { await hitotsu(x[0], JSON.parse(x[1])); if (machi.get(id) === x) machi.delete(id); } catch (e) { dame = true; break; } }
+    naka = false; if (!machi.size || jikan) return;
+    if (!dame) yoyaku(1500); else if (kai2 < MATSU.length) yoyaku(MATSU[kai2++]);   // それでも送れない時は、つながった時か、受付に戻った時に送る
+  }
+  async function hitotsu(c, r) {
+    const u = yomuZ().me, coll = 'hikae.' + c, N = window.HALVES.newer; if (!yoi(r, c)) return; await tok(u);
+    const e = yomuZ()[c][r.id], j = jirushi(r), oboe = (v) => { const z = yomuZ(); z[c][r.id] = [v, j]; kakuZ(z); };
+    if (e && e[1] !== j && !susumi(e[1], j)) return;   // 待つ間に、受付が先まで進んだ物を合わせた：古い中身は送らない
+    if (!e || e[1] !== j) {
+      let v = e ? await kaeru(u, coll, r.id, r, e[0]) : (await tasuGyo(u, coll, [[r.id, r]]))[r.id];
+      if (!v) {
+        const x = (await toru(u, coll, [r.id], 1))[r.id], d = x && x.data; if (!x || !isHalf(d, c) || N(r, d) !== r) return;   // ほかの端末の方が進んでいるか、別々に進んだ：受付で合わせる
+        v = jirushi(d) === j ? x.updated_at : await kaeru(u, coll, r.id, r, x.updated_at); if (!v) throw new Error('割り込まれた');
+      }
+      oboe(v);
+    }
+    const k = HAN[c][1], l = LS.getItem(k), o = yomuZ().oki[k]; if (l === null || l.length > OKISA || !yoiLive(l, c)) return;
+    const h = hash(l); if (o && o[1] === h) return;
+    const d = { v: l, t: new Date().toISOString() }; let w = o ? await kaeru(u, 'hikae.oki', k, d, o[0]) : (await tasuGyo(u, 'hikae.oki', [[k, d]]))[k];
+    if (!w) {
+      const x = (await toru(u, 'hikae.oki', [k], 1))[k], m = x && x.data && x.data.v, a = yo(l).half, b = yoiLive(m, c) ? yo(m).half : null; if (!x || (b && (b.id !== a.id || N(a, b) !== a))) return;
+      w = m === l ? x.updated_at : await kaeru(u, 'hikae.oki', k, d, x.updated_at);
+    }
+    if (w) { const y = yomuZ(); y.oki[k] = [w, h]; kakuZ(y); }
   }
   function taku() {
     const H = window.HALVES, moto = H && H.create, c = H && Object.keys(HAN).find((x) => HAN[x][0] === H.KEY_ARCH); if (!moto || !c) return;
     H.create = (env) => { const o = moto(env); if (env.store !== LS) return o; const next = o.next, yame = o.abandon;   // 「はじめての卓」などの仮の置き場は見ない
+      const mata = () => { if (machi.size && !naka) { kai2 = 0; yoyaku(1000); } }; window.addEventListener('online', mata); document.addEventListener('visibilitychange', () => { if (!document.hidden) mata(); });
       o.next = (y) => { const r = next(y); if (r) kyoku(c, r.half); return r; };
       o.abandon = () => { const l = o.live(), h = l && l.half, r = yame(); if (r && h && h.hands.length) kyoku(c, h); return r; }; return o; };
   }

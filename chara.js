@@ -168,7 +168,7 @@ const ART = {
 //   ミオ：good＝嬉しい、sad＝惜しい、think＝考え中、smug＝自信、surprise＝驚き、close＝顔のアップ（アイコンの元）。normal（解説中）は元の絵
 const ART_IMG = {
   rei: { src: 'rei.webp', w: 683, h: 1024, face: [189, 60, 350], cut: true, edge: 'B' },
-  rei_riichi: { src: 'rei_riichi.webp', w: 683, h: 1024, face: [165, 53, 350], cut: true, edge: 'B' },
+  rei_riichi: { src: 'rei_make.webp', w: 683, h: 1024, face: [189, 60, 350], cut: true, edge: 'B' },   // リーチ中も、口を閉じて不敵に
   rei_good: { src: 'rei_tebura.webp', w: 1024, h: 1536, face: [250, 65, 560], cut: true, edge: 'B' },   // レイは勝っても大きく笑わない。口を閉じた笑み（手に牌を持たない絵なので、アガリ牌とも紛れない）
   rei_sad: { src: 'rei_make.webp', w: 683, h: 1024, face: [189, 60, 350], cut: true, edge: 'B' },
   rei_think: { src: 'rei_think.webp', w: 683, h: 1024, face: [167, 60, 350], cut: true, edge: 'TB' },

@@ -156,12 +156,13 @@ window.EN = (() => {
   const MEZURA = { nagashi: 1, tezumari: 1 };   // めったに出ない言葉の絵は、いつもの絵の後から読む
   let mezuraOk = false, mezuraMatsu = 0;
   const aru = (text) => !!GO[text.replace(/\n/g, '')];   // 絵のある言葉か（ザンと DUO は、絵のある言葉だけを掛け声の絵にする）
+  const YASUMI = { rei_ron: 1, rei_open: 1, rei_nagashi: 1 };   // 使わない絵（レイが口を大きく開けて笑っている）。ほかの常連と同じ、顔＋字の組み立てで出す。人柄に合う絵が来たら、ここから外す
   const ICHI = {};   // 'rei_riichi' など → { x：絵, ok：読み終えた }
   function yomu() {
     if (!mode()) return;   // 「なし」では絵を出さない
     if (!mezuraMatsu) mezuraMatsu = setTimeout(() => { mezuraOk = true; yomu(); }, 6000);
     ['rei', 'koko', 'me'].forEach((w) => new Set(Object.values(GO)).forEach((g) => {
-      const k = w + '_' + g; if (ICHI[k] || (MEZURA[g] && !mezuraOk)) return;
+      const k = w + '_' + g; if (YASUMI[k] || ICHI[k] || (MEZURA[g] && !mezuraOk)) return;
       const x = new Image(), o = ICHI[k] = { x, ok: false };
       x.alt = ''; x.draggable = false; x.src = artSrc({ src: `${NE}koe_${k}.webp` });
       x.decode().then(() => { o.ok = true; }, () => { delete ICHI[k]; });   // 読めなかった絵は、次の掛け声の時にもう一度読んでみる

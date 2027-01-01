@@ -1,5 +1,5 @@
 'use strict';
-const APP_VER = '1.06.673';
+const APP_VER = '1.06.681';
 const APP_DEV = '';
 const ENGINE_VER = 'c14v';
 const RULE = 'rocket5';
