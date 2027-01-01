@@ -272,10 +272,21 @@ window.HIKAE = (() => {
   function tasuFile(ni) {   // 端末に記録があれば、設定と打ちかけは今のまま。無ければ、ファイルの物
     const t = AWASE.yomu(LS), kara = kazu0(t), a = Object.assign({}, t); if (!kara) a['tsuki.hikkoshi.v1'] = '1'; else delete a['tsuki.hikkoshi.v1'];
     const o = AWASE.awase(a, ni).o; MANABU.forEach((k) => { if (t[k] !== undefined && ni[k] !== undefined) o[k] = manabu(k, kara ? ni[k] : t[k], kara ? t[k] : ni[k]); });
-    return { kawari: sabun(o, t, () => true), mae: t, ni: AWASE.kazu(ni).concat(hitouchi(ni).size), ato: AWASE.kazu(o).concat(hitouchi(o).size) };
+    return { kawari: sabun(o, t, () => true), hazure: hazure(t, o), mae: t, ni: AWASE.kazu(ni).concat(hitouchi(ni).size), ato: AWASE.kazu(o).concat(hitouchi(o).size) };
   }
   // 一打の控え（ichida.js）の、外していない物の名前
   const hitouchi = (o) => new Set(retsu(o['tsuki.ichida.v1'], 'm').filter((r) => r.h && !r.x).map((r) => r.h));
+  // 足し合わせで外れる一打の控え。30件の上限（ichida.js の KAZU）で古い物が外れる時と、ファイルの側で外してある時がある。合計の件数だけでは、入れ替わった事が分からないので、名前で比べる。han＝端末の半荘が1つも消えないと確かめられたか
+  function hazure(t, o) {
+    const a = hitouchi(t), b = hitouchi(o), x = new Set(retsu(o['tsuki.ichida.v1'], 'm').filter((r) => r.x).map((r) => r.h)), de = [...a].filter((h) => !b.has(h)).sort(), na = (z, c) => new Set([HAN[c][0], HAN[c][2]].flatMap((k) => (k ? retsu(z[k], 'halves') : [])).map((r) => r.id));
+    return { de, furui: de.filter((h) => !x.has(h)).length, hazushi: de.filter((h) => x.has(h)).length, iri: [...b].filter((h) => !a.has(h)).length, han: Object.keys(HAN).every((c) => { const z = na(o, c); return [...na(t, c)].every((h) => z.has(h)); }) };
+  }
+  // 押す前に出す文。2度めに押した時に作り直して、変わっていたら聞き直す
+  function tasuBun(r) {
+    const z = r.hazure, n = z.de.length, mae = `ファイルには${kazuBun(r.ni) || '設定だけ'}。足し合わせると、${kazuBun(r.ato) || '記録は0'}になります。同じ物は1つに数え`; if (!n) return `${mae}、今の記録は消しません`;
+    const so = [z.iri ? `新しい控えが${z.iri}件入り` : '', z.furui ? `古い控えが${z.furui}件外れます` : '', z.hazushi ? `${z.furui ? 'ほかに、' : ''}ファイルの側で外してある控えが${z.hazushi}件外れます` : ''], bun = [so[0], so[1] || so[2]].filter(Boolean).join('、') + (so[1] && so[2] ? `。${so[2]}` : '');
+    return `${mae}ます。一打の控えは${z.furui ? `${window.ICHIDA ? ICHIDA.KAZU : 30}件までなので` : ''}、${bun}${z.han ? '。半荘の記録は残ります' : ''}`;
+  }
   // 読み直した後の知らせに渡す物：[五等の局, ザンの半荘, DUO の半荘, 一打の控え, 中身が替わったか、入らなかった控えがあるか]。どれも増えた数
   const narabe = (v) => (Array.isArray(v) ? v.map(narabe) : v && typeof v === 'object' ? Object.keys(v).sort().map((k) => [k, narabe(v[k])]) : v);
   function fueta(mae, ni) { const ato = AWASE.yomu(LS), h = hitouchi(mae), n = AWASE.kazu(mae), onaji = (x, y) => x === y || (yo(x) && yo(y) && JSON.stringify(narabe(yo(x))) === JSON.stringify(narabe(yo(y)))); return AWASE.kazu(ato).map((x, i) => x - n[i]).concat([...hitouchi(ato)].filter((x) => !h.has(x)).length, (ni && [...hitouchi(ni)].some((x) => !hitouchi(ato).has(x))) || Object.keys(ato).some((k) => k !== KEY && !onaji(mae[k], ato[k])) ? 1 : 0); }
@@ -298,7 +309,7 @@ window.HIKAE = (() => {
     g = E2('p', 'small'); g.id = 'hikaegyo'; g.setAttribute('role', 'status'); s.after(g); gyo();
     if (window.TSUKI_APP) return;   // アプリには、アプリの書き出しと引っ越しがある
     const b = E2('button', 'plain', '記録をファイルに残す'), m = E2('button', 'plain', 'ファイルから記録を戻す'), p = E2('p', 'small'), f = E2('input'); b.type = m.type = 'button'; b.id = 'hikaedasu'; m.id = 'hikaemodosu'; p.id = 'hikaebun'; p.setAttribute('role', 'status'); f.type = 'file'; f.accept = '.json,application/json'; f.hidden = true; f.id = 'hikaefile';
-    let ni = null, oshi = 0; const yameru = () => { ni = null; m.textContent = 'ファイルから記録を戻す'; };
+    let ni = null, oshi = 0, mita = ''; const kiku = (r, saki) => { oshi = performance.now(); mita = tasuBun(r) + r.hazure.de.join('|'); m.textContent = '足し合わせる'; p.textContent = (saki || '') + tasuBun(r); }, yameru = () => { ni = null; m.textContent = 'ファイルから記録を戻す'; };
     b.addEventListener('click', async () => {
       yameru(); const d = new Date(), na = `tsukimachi-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`, F = new File([window.HIKKOSHI.nimotsu()], na, { type: 'application/json' }), n = AWASE.kazu(AWASE.yomu(LS));
       const zumi = `${kazuBun(n) || '設定'}を「${na}」に入れました。なくさない所に置いてください`;
@@ -309,13 +320,14 @@ window.HIKAE = (() => {
       if (!ni) { f.value = ''; f.click(); return; }
       if (performance.now() - oshi < 700) return;
       if (typeof saveLocal === 'function') saveLocal();
-      const r = tasuFile(ni); if (!kaku(r.kawari, auth() && auth().u === yomuZ().me ? ariZ(yomuZ()) : () => false)) { yameru(); p.textContent = 'この端末の空きが足りないので、足しませんでした。記録は前のままです'; return; }
+      const r = tasuFile(ni); if (tasuBun(r) + r.hazure.de.join('|') !== mita) { kiku(r, '記録が変わったので、数え直しました。'); return; }
+      if (!kaku(r.kawari, auth() && auth().u === yomuZ().me ? ariZ(yomuZ()) : () => false)) { yameru(); p.textContent = 'この端末の空きが足りないので、足しませんでした。記録は前のままです'; return; }
       try { sessionStorage.setItem(SHIRASE, JSON.stringify(fueta(r.mae, ni))); } catch (e) { /* 知らせが出ないだけ */ }
       location.reload();
     });
     f.addEventListener('change', async () => {
       const F = f.files[0]; if (!F) return; ni = yomuFile(await F.text().catch(() => '')); if (!ni) { yameru(); p.textContent = 'このファイルは、月待の記録ではないか、途中で切れています。記録は前のままです'; return; }
-      const r = tasuFile(ni); oshi = performance.now(); m.textContent = '足し合わせる'; p.textContent = `ファイルには${kazuBun(r.ni) || '設定だけ'}。足し合わせると、${kazuBun(r.ato) || '記録は0'}になります。同じ物は1つに数え、今の記録は消しません`;
+      kiku(tasuFile(ni));
     });
     const h = document.getElementById('hikkoshi'); (h ? h.nextElementSibling || h : saki).after(b, m, p, f);
   }

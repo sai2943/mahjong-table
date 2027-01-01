@@ -1503,7 +1503,7 @@ html.land.pai .table > .aband { height: auto; min-width: 0; padding: 0; display:
 html.land.pai #table > :is(#bandL, #bandR) { grid-area: auto; }
 html.land.pai #table > #bandL { left: calc(var(--NK) + var(--rh) * 2 + 6px); right: calc(50% + var(--rw) * 3 + 6px); top: calc(var(--rw) * 6 + 9px); bottom: 7px; }
 html.land.pai #table > #bandR { left: calc(50% + var(--rw) * 3 + 6px); right: calc(var(--NK) + var(--rw) * 4 + 6px); top: calc(var(--rw) * 6 + 9px); bottom: 8px; justify-content: flex-end; padding: 0 !important; }
-html.land.pai #table.r3ex > #bandR { bottom: calc(var(--rw) * 1.3334 * var(--men) + var(--so0) + 5px); }
+html.land.pai #table.r3ex > #bandR { bottom: calc(var(--rw) * 1.3334 * var(--men) + var(--so0) + 6px); }
 html.land.pai #bandL > .ibox { margin-top: 0; }
 html.land.pai body:not(.review) #bandR { margin: 0 -2px 0 2px; }
 html.land.pai body:not(.review) #bandR #actr { margin: 0; display: flex; flex-wrap: wrap-reverse; justify-content: flex-start; gap: 5px; width: 100%; } html.land.pai body:not(.review) #bandR #actr > .act { flex: 1 1 40%; min-width: max-content; min-height: 43px; padding: 0; border-radius: 16px; font-size: min(15px, calc(var(--rw) * .5)); white-space: nowrap; }
@@ -1526,9 +1526,11 @@ html:not(.land) body:not(.review) #actr:not(:has(> .suru)) > .kan { order: -1; }
 html.land.pai body:not(.review) #table.r3ex #actr:has(> .nagai) > .act { font-size: min(13px, calc(var(--rw) * .43)); }
 /* 低い横の画面（iPhone の Safari で帯とタブの列が出ている時など。高さ 360 まで）：
    鳴き・リーチの釦が2段になる時、上の段が下家の河に掛からないよう、河の下の空き（牌の幅×4）に収める。手牌は、上の余白を詰めて、下の端が画面から出ないように */
+/* 自分のリーチの宣言牌（横向き）がある段は、牌の幅の3分の1だけ長い。6枚そろうと釦の左の端に届くので、その分だけ釦を右へ寄せる（自分がリーチした後だけの事なので、「ポン」「スルー」の場所は動かない） */
+html.land.pai body:not(.review) #table:has(#riverM > .rrow > .l90 ~ :nth-child(6), #riverM > .rrow > .l90:nth-child(6)) > #bandR { border-left: max(0px, calc(var(--rw) / 3 - 2px)) solid transparent; }
 /* 画面が低くなくても、左右の余白で牌が小さくなる時（667×375 で余白44など）は、同じ事が起きる。牌の幅が24に足りない時だけ効く */
 @media (orientation: landscape) and (min-height: 361px) {
-  html.land.pai body:not(.review) #table:not(.r3ex) > #bandR #actr:is(:has(> :nth-child(3)), :has(> .kan)):not(:has(> :nth-child(5))) > .act { min-height: clamp(29px, calc(var(--rw) * 2 - 4.7px), 43px); }
+  html.land.pai body:not(.review) #table:not(.r3ex) > #bandR #actr:is(:has(> :nth-child(3)), :has(> .kan)):not(:has(> :nth-child(5))) > .act { min-height: clamp(29px, calc(var(--rw) * 2 - 4.55px), 43px); }
   html.land.pai body:not(.review) #table:not(.r3ex) > #bandR #actr:not(:has(> .suru)):not(:has(> :not(.kan))) > .kan { margin-bottom: min(48px, calc(var(--rw) * 2 + .3px)); }
 }
 @media (orientation: landscape) and (max-height: 360px) {
@@ -1821,7 +1823,7 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
 <script src="../irekawari.js?v=062ca21238"></script>
 <script>window.ZAN_SITE = "../";</script>
 <script src="half.js?v=73c9a093b1"></script>
-<script src="../hikae.js?v=5fb4e11909"></script>
+<script src="../hikae.js?v=6072b3a016"></script>
 <script src="../yamaba.js?v=c6ab40315d"></script>
 <script src="../yamaba_zan.js?v=eca57c9c96"></script>
 <script src="zan_gamen.js?v=c14r-9c2ba27a52"></script>
@@ -1837,11 +1839,11 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
 <script src="zan_hajimete.js?v=34f49c446d"></script>
 <script src="../shirushi.js?v=276d0374f7"></script>
 <script src="../ichida.js?v=2ef1ec635e"></script>
-<script src="zan_miru.js?v=d66f0b6c5a"></script>
+<script src="zan_miru.js?v=001bf25c82"></script>
 <script src="kuse_miwake.js?v=552714135a"></script>
 <script src="zan_hitouchi.js?v=9513d5ca14"></script>
 <script src="zan_hanashi.js?v=35960631b4"></script>
-<script src="zan_kuse.js?v=4882142821"></script>
+<script src="zan_kuse.js?v=def392eee3"></script>
 <script src="zan_shirushi.js?v=132fe31b7d"></script>
 <script src="zan_kyohon.js?v=a497ffdbf8"></script>
 <script src="zan_gomon_data.js?v=480ed96832"></script>
@@ -1857,7 +1859,7 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
 <script src="../aida.js?v=24cc9f49ee"></script>
 <script src="../kubaru.js?v=ed03f004a0"></script>
 <script src="../tensu.js?v=39ce6cb76b"></script>
-<script src="app.js?v=c9982da85e"></script>
+<script src="app.js?v=69f0e2a0db"></script>
 <script src="hitofude.js?v=cbad99df4c"></script>
 <script src="takunaka.js?v=a38767ed6d"></script>
 <script src="../kawa.js?v=045cc7a434"></script>

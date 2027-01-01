@@ -2,7 +2,7 @@
 // 自分の癖：端末に残っている自分の半荘を打ち直して、癖ごとに「その番があった局」と「癖のほうを選んだ局」を数え、多くて3つだけ見せる。押すと、その場面へ戻る。
 // 数えるのは端末の中だけで、外へは何も送らない。数えた答え（tsuki.kuse.zan.v1）は、いつでも半荘の記録から作り直せる。
 // 見分け方と、言い切る線は kuse_miwake.js（合成の対局で測った物。教本やミオの答えは使わない）。ここは、記録からその場面を作って渡し、答えを並べるだけ。
-const KZ_KEY = 'tsuki.kuse.zan.v1', KZ_VER = 1;   // KZ_VER：見分け方か、場面の作り方を替えたら上げる（前の答えは使わず、数え直す）
+const KZ_KEY = 'tsuki.kuse.zan.v1', KZ_VER = 2;   // KZ_VER：見分け方か、場面の作り方を替えたら上げる（前の答えは使わず、数え直す）
 const KZ = [
   { id: 'dama', na: '役がある聴牌を、曲げずに待つ', ban: '見ているのは、先に張って、曲げなくても役があり、待ちが良いか5枚以上残っている聴牌です。', kochi: '曲げずに待った', achi: '曲げた', kou: '曲げる', tsugi: '役があっても、曲げる。裏ドラと一発の祝儀は、曲げた時だけの物です。' },
   { id: 'gukei', na: '4枚残りの愚形で、曲げない', ban: '見ているのは、先に張って、曲げないと役が無く、待ちが両面でなく、ちょうど4枚残っている聴牌です。', kochi: '曲げずに待った', achi: '曲げた', kou: '曲げる', tsugi: '待ちが悪くても、4枚残っていたら曲げる。曲げないと、裏ドラと打点を捨ててしまいます。' },
@@ -28,8 +28,8 @@ function kzKyoku(B, i) {
 // 「進める一向聴でも降りる」の場面のうち、親で降り始めた後、まだ押し返せた番か。印の無い前の答えの局だけ、その局を打ち直して見る（全部を数え直さないため）
 const kzOya = (v) => (v.oya === undefined ? (v.oya = ((kzHalf({ ...v.h, hands: [v.h.hands[v.i]] }).L.find((x) => x.id === 'ori' && x.K === v.K) || {}).oya || 0)) : v.oya);
 const kzYomu = () => { try { const a = JSON.parse(localStorage.getItem(KZ_KEY) || 'null'); return a && a.v === KZ_VER && a.h && typeof a.h === 'object' ? a.h : {}; } catch (e) { return {}; } };
-// 半荘の中身の印（局ごとの山と手から作る）。端末を移した後に、同じ名前で中身の違う半荘へ、前の答えを当てないため
-const kzShirushi = (h) => { let v = 2166136261; h.hands.forEach((x) => (kzYoi(x) ? [-1, ...x.seed, ...x.decs] : [-2]).forEach((n) => { for (let i = 0; i < 32; i += 8) v = Math.imul(v ^ ((n >>> i) & 255), 16777619); })); return (v >>> 0).toString(36); };
+// 半荘の中身の印（局の条件・山・手・ミオの選択・点と祝儀から作る。点が合わずに外した局が入れ替わった時も、数え直す）。端末を移した後に、同じ名前で中身の違う半荘へ、前の答えを当てないため
+const kzShirushi = (h) => naoShirushi(h);
 const kzOnaji = (m, h) => !!m && m.s === kzShirushi(h) && Array.isArray(m.L) && Number.isInteger(m.dame) && Number.isInteger(m.kake);
 const kzNokosu = (N) => { try { localStorage.setItem(KZ_KEY, JSON.stringify({ v: KZ_VER, h: N })); } catch (e) { /* 残せない時は、次も数え直す */ } };
 function kzHalf(h) {   // 1半荘を頭から1回だけ打ち直して数える。終わりが記録と合わない局（dame）と、読めない局（kake）は、数えない
@@ -54,7 +54,7 @@ function kzMatome(H, kioku) {
 async function kzHajime() {
   const z = naoWaku(), k = z.querySelector('.zfk'); z.setAttribute('aria-label', '自分の癖'); z.querySelector('.zfmi').textContent = '自分の癖'; z.querySelector('.zfb').addEventListener('click', kzModoru, true); z.classList.add('on');
   let a = null; try { a = JSON.parse(localStorage.getItem(HALVES.KEY_ARCH) || 'null'); } catch (e) { /* 読めない時は、無い時と同じ */ }
-  const H = (a && Array.isArray(a.halves) ? a.halves : []).filter((h) => h && h.rule === 'zan' && h.st === 'done' && Array.isArray(h.hands) && h.hands.length).sort((x, y) => (Date.parse(y.t) || 0) - (Date.parse(x.t) || 0)), mae = kzYomu(), N = {}, Q = H.filter((h) => { if (kzOnaji(mae[h.id], h)) { N[h.id] = mae[h.id]; return false; } return true; });
+  const H = (a && Array.isArray(a.halves) ? a.halves : []).filter((h) => h && h.rule === 'zan' && h.st === 'done' && Array.isArray(h.hands) && h.hands.length).map(miruSeiri).sort((x, y) => (Date.parse(y.t) || 0) - (Date.parse(x.t) || 0)), mae = kzYomu(), N = {}, Q = H.filter((h) => { if (kzOnaji(mae[h.id], h)) { N[h.id] = mae[h.id]; return false; } return true; });
   if (Q.length) {
     const p = nel('div', 'zf0'), bun = nel('span', '', `${Q.length}半荘を、打ち直して数えています`), bar = nel('i', 'zfbar'), naka = nel('i', ''); bar.appendChild(naka); p.append(nel('b', '', '自分の打ち方を数えています'), bun, bar, nel('small', '', '数えるのはこの端末の中だけです。次からは、新しい半荘だけを数えます。')); k.replaceChildren(p); await sleep(30);
     let t = performance.now(); for (const [i, h] of Q.entries()) { N[h.id] = kzHalf(h); if (i % 10 === 9) kzNokosu(N); if (performance.now() - t > 60) { naka.style.width = `${100 * (i + 1) / Q.length}%`; await sleep(0); t = performance.now(); } }

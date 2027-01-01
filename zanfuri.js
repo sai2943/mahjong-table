@@ -40,7 +40,7 @@ const ZFU = (() => {
   const tedori = (sum, n, r) => sum * r.mai - n * r.ba;
   // 和了は点が増えた局、放銃は、記録に残した放銃の席（lo）の局。
   //  lo の無い前の記録は、ロンの局でいちばん減らした席。1,000点の放銃と、もう1人のリーチ棒が同じ額の時は、自分が曲げていなければ自分の放銃（流局と、ツモられた局は入れない。half.js の matome と同じ）
-  const hoju = (h, s) => { const d = h.delta[s]; if (h.type < 2 || d >= 0) return false; if (Number.isInteger(h.lo)) return h.lo === s; const o = h.delta.filter((x, i) => i !== s); return o.every((x) => x >= d) && (o.every((x) => x > d) || !(h.decs || []).some((c) => c >= 1000 && c < 3000)); };
+  const hoju = (h, s) => { const d = h.delta[s]; if (h.type < 2 || d >= 0) return false; if (Number.isInteger(h.lo)) return h.lo === s; const o = h.delta.filter((x, i) => i !== s); return o.every((x) => x >= d) && (o.every((x) => x > d) || !(Array.isArray(h.decs) ? h.decs : []).some((c) => c >= 1000 && c < 3000)); };
   function kyoku(r) {
     if (!r.hands) return { n: r.k[0], wa: r.k[1], ho: r.k[2] };
     let n = 0, wa = 0, ho = 0;
