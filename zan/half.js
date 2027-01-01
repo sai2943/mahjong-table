@@ -41,14 +41,22 @@
     let yoso = [], yoketa = '';
     const wakeru = (hs) => { yoso = hs.filter((x) => !isHalf(x)); return hs.filter(isHalf); };
     const hodoku = (s) => { try { return s ? JSON.parse(s) : null; } catch (e) { return undefined; } };
+    function utsusu(key, raw) {
+      try { for (let i = 1; i < 10; i++) { const k = `${key}.yomenai.${i}`, a = store.getItem(k); if (a == null) store.setItem(k, raw); if (store.getItem(k) === raw) return true; } } catch (e) { /* 空きが無い */ }
+      return false;
+    }
     function yokeru(key, raw) {
-      if (env.canWrite()) try {
-        for (let i = 1; i < 10; i++) { const k = `${key}.yomenai.${i}`, a = store.getItem(k); if (a == null) store.setItem(k, raw); if (store.getItem(k) === raw) { yoketa += key === KEY_LIVE ? 'L' : 'A'; return; } }
-      } catch (e) { /* 空きが無い */ }
-      readOk = false;
+      if (env.canWrite() && utsusu(key, raw)) yoketa += key === KEY_LIVE ? 'L' : 'A'; else readOk = false;
+    }
+    // まとめを読む。読めない物はよけて、空から始める。よけられない時は maeOk を false にし、上から書かず、古い半荘も外さない
+    function maeYomu() {
+      let raw = null; try { raw = store.getItem(KEY_MAE); } catch (e) { maeOk = false; return; }
+      const m = hodoku(raw); if (m === null) return;
+      if (m && Array.isArray(m.halves)) { maeOk = true; const aru = new Set(m.halves.map((x) => x && x.id)); mae = m.halves.concat(mae.filter((x) => x && !aru.has(x.id))); return; }
+      maeOk = false; if (env.canWrite() && utsusu(KEY_MAE, raw)) { try { store.removeItem(KEY_MAE); maeOk = true; if (!yoketa.includes('A')) yoketa += 'A'; } catch (e) { /* 消せない時は、触らない */ } }
     }
     function load() {
-      try { const m = read(KEY_MAE); if (m && Array.isArray(m.halves)) mae = m.halves; else if (m) maeOk = false; } catch (e) { maeOk = false; }
+      maeYomu();
       try {
         archRaw = store.getItem(KEY_ARCH); liveRaw = store.getItem(KEY_LIVE);
         const a = hodoku(archRaw), l = hodoku(liveRaw);
@@ -89,7 +97,7 @@
       if (!mayWrite()) return false;
       try {
         const raw = store.getItem(KEY_ARCH);
-        const m = read(KEY_MAE); if (m && Array.isArray(m.halves)) { const aru = new Set(m.halves.map((x) => x && x.id)); mae = m.halves.concat(mae.filter((x) => x && !aru.has(x.id))); } else if (m) maeOk = false;
+        maeYomu();
         if (raw === archRaw || raw === null) return true;
         const a = JSON.parse(raw); if (!a || !Array.isArray(a.halves)) return false;
         const hs = wakeru(a.halves), dirty = Object.assign({}, a.dirty && typeof a.dirty === 'object' ? a.dirty : {}); hs.forEach((x) => { if (arch.dirty[x.id]) dirty[x.id] = arch.dirty[x.id]; });
@@ -119,7 +127,7 @@
       if (over > 0) arch.halves = arch.halves.filter((x) => !(over > 0 && x.o && !arch.dirty[x.id] && x.id !== half.id && over--));
       over = arch.halves.length - CAP_ALL;
       let mk = true;
-      if (over > 0) {
+      if (over > 0 && maeOk) {
         const kiru = arch.halves.filter((x) => x.id !== half.id).slice(0, over), iru = new Set(mae.map((x) => x && x.id));
         mae = mae.concat(kiru.filter((x) => x.st !== 'open' && !iru.has(x.id)).map(matome));
         mk = maeKaku();   // まとめを先に書く。途中で切れても、同じ半荘は二度数えない（zenbu）
@@ -164,6 +172,11 @@
       return ex.api_set_ndecs(h.decs.length) >= 0 && mem(ex.api_state(), 52)[51] === h.decs.length;
     }
     const leave = () => { env.ex.api_set_rule(0); };
+    // いまから打つ半荘を、この端末に残せないか。yomenai＝記録を読めず、取っておく事もできない、aki＝打ちかけと半荘1つ分の空きが無い、空の字＝残せる（ほかの画面が書き手の時も、ここでは止めない）
+    function nokoranai() {
+      if (!env.canWrite() || furui) return ''; if (!readOk) return 'yomenai'; const k = KEY_LIVE + '.tameshi';
+      try { store.setItem(k, 'x'.repeat(8000)); return ''; } catch (e) { return 'aki'; } finally { try { store.removeItem(k); } catch (e) { /* 次に試す時に消える */ } }
+    }
     function begin(o) {
       if (live || !Object.prototype.hasOwnProperty.call(RULES, o.rule)) return false;
       const half = { v: 1, id: env.now().replace(/[^0-9]/g, '').slice(0, 14) + '-' + (env.rand() >>> 0).toString(36), rule: o.rule, hs: o.hs, kiya: o.kiya, t: env.now(), st: 'open', pol: o.pol.slice(), mn: o.mn | 0, hands: [] };
@@ -295,7 +308,7 @@
       const all = (list || zenbu()).filter((r) => r.rule === rule), done = all.filter((r) => r.st === 'done'), sum = (f) => done.reduce((a, r) => a + f(r), 0);
       return { n: done.length, quit: all.filter((r) => r.st === 'void').length, ranks: [0, 1, 2].map((k) => sum((r) => (r.end.rank[r.hs] === k ? 1 : 0))), rank: done.length ? sum((r) => r.end.rank[r.hs] + 1) / done.length : null, score: sum((r) => r.end.score[r.hs]), chip: sum((r) => r.end.chip[r.hs]) };
     }
-    return { load, begin, haiRe, enter, leave, status, sync, decide, undo, askYame, next, abandon, verify, send, stats, live: () => live, halves: () => arch.halves, zenbu, unsent: () => Object.keys(arch.dirty).length, readOk: () => readOk, yoketa: () => yoketa, furui: () => furui };
+    return { load, begin, haiRe, enter, leave, status, sync, decide, undo, askYame, next, abandon, verify, send, stats, live: () => live, halves: () => arch.halves, zenbu, unsent: () => Object.keys(arch.dirty).length, readOk: () => readOk, nokoranai, yoketa: () => yoketa, furui: () => furui };
   }
   const api = { create, isHalf, newer, RULES, COLL, KEY_LIVE, KEY_ARCH, KEY_MAE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HALVES = api;

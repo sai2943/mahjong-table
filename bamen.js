@@ -34,7 +34,8 @@ window.BAMEN = (() => {
     const e = (f, na) => me(typeof f === 'string' && EF.test(f), `${na}の絵の名前「${f}」（小文字と数字、webp・png・svg、同じフォルダの中だけ）`);
     const ji = (t, n, na) => me(typeof t === 'string' && t.length > 0 && t.length <= n, `${na}は1〜${n}字`);
     if (!me(obj(d), '表になっていない')) return w;
-    kagi(d, ['han', 'id', 'na', 'itsu', 'yusen', 'nagasa', 'haikei', 'mono', 'kotoba'], '場面');
+    kagi(d, ['han', 'id', 'na', 'itsu', 'yusen', 'nagasa', 'haikei', 'mono', 'kotoba', 'iru'], '場面');
+    if (d.iru !== undefined) me(Array.isArray(d.iru) && d.iru.every((x) => typeof x === 'string' && x.length > 0), 'iru（絵の中にいる人）は ["ツバメ"] の形');
     me(d.han === 1, 'han は 1'); me(/^[a-z0-9-]{1,24}$/.test(d.id || '') && (!id || d.id === id), 'id はフォルダの名前と同じ（小文字・数字・-）'); ji(d.na, 30, 'na（場面の名前）');
     if (d.yusen !== undefined) me(kazu(d.yusen, 0, 9), 'yusen は 0〜9');
     me(d.haikei || d.mono, 'haikei か mono のどちらかが要る');
@@ -109,14 +110,14 @@ window.BAMEN = (() => {
 
   // 受付に来た。t＝お茶の回（hajime＝その日の最初、modori＝打ち終えて戻った時、空＝出ない回）、hai＝お茶を出す
   //   nokoru＝待ち席。景色は、離れるまで引かない（押しても、時間が過ぎても替わらない）
-  async function kita(t, hai, nokoru) {
+  async function kita(t, hai, nokoru, yokeru) {   // yokeru＝今夜は絵に出さない人か（レイがその人の話をする夜）
     owaru(); noko = !!nokoru; const b = ++ban; let t0 = performance.now(), deta = false;
     if (t !== 'modori') { deta = true; hai(); }   // お茶の代わりに出す事があるのは、打ち終えて戻った時だけ。ほかの回は待たせない
     try {
       if (t !== 'modori') { await uke(); t0 = performance.now(); } await hima();
       const L = getComputedStyle(document.documentElement).getPropertyValue('--bamen').trim() !== '1' ? [] : await Promise.race([zenbu(), mi((t === 'modori' ? KAWARI : MATSU) - (performance.now() - t0)).then(() => [])]), now = IMA();
       if (b === ban) {
-        const kono = L.filter((d) => au(d, now) && (!d.haikei || (t === 'modori' ? d.itsu.haizen === 'kawari' : !t && !d.itsu.haizen))).sort((x, y) => (y.yusen || 0) - (x.yusen || 0) || ((yomu()[x.id] || {}).hi || '').localeCompare((yomu()[y.id] || {}).hi || ''));
+        const kono = L.filter((d) => au(d, now) && !(yokeru && (d.iru || []).some((n) => yokeru(n))) && (!d.haikei || (t === 'modori' ? d.itsu.haizen === 'kawari' : !t && !d.itsu.haizen))).sort((x, y) => (y.yusen || 0) - (x.yusen || 0) || ((yomu()[x.id] || {}).hi || '').localeCompare((yomu()[y.id] || {}).hi || ''));
         const k = kono.filter((d) => d.haikei).filter(kaisu)[0], m = kono.filter((d) => !d.haikei).find(kaisu);
         const nokori = (ms) => mi(Math.max(0, ms - (performance.now() - t0))).then(() => { throw new Error('間に合わない'); });
         if (m) Promise.race([ehon(m), nokori(MATSU)]).then(uke).then(() => { if (b === ban && mieru()) { mono = m; mita = false; noseru(true); } }).catch(() => {});
@@ -217,5 +218,5 @@ window.BAMEN = (() => {
   // 手元で見る時だけ（127.0.0.1・localhost）：?bamen=名前 で条件に関わらず出し、?toki=2026-12-30T07:00 でその時刻のつもりにする
   if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) { const q = new URLSearchParams(location.search), t = q.get('toki'), n = q.get('bamen'); if (t) IMA = () => new Date(t); if (n) kita = async (x, hai, nokoru) => { owaru(); noko = !!nokoru; const b = ++ban, d = (await zenbu()).find((y) => y.id === n); if (!d) { console.warn('その名前の場面が無いか、書き方が違います：' + n); hai(); return; } await ehon(d); await uke(); if (b !== ban) return; if (d.haikei) kei = d; else { mono = d; mita = false; } noseru(true); if (d.haikei && !kei) { hai(); return; } if (!noko && d.haikei && d.nagasa !== 0 && !shizuka()) { await mi(d.nagasa || 7000); if (b === ban) keiHiku(true); } }; }
   setTimeout(() => hima().then(zenbu), 4000);   // 表だけ先に読む（絵は、出すと決まってから）
-  return { kita: (t, hai, n) => { kita(t, hai, n).catch(hiku); }, noseru: () => noseru(false), shiraberu, daiMiru, eTachi, au, IKU, UGOKI, toki: (f) => { IMA = f; }, get ima() { return { kei: kei && kei.id, mono: mono && mono.id }; } };
+  return { kita: (t, hai, n, y) => { kita(t, hai, n, y).catch(hiku); }, iru: () => (kei && kei.iru) || [], noseru: () => noseru(false), shiraberu, daiMiru, eTachi, au, IKU, UGOKI, toki: (f) => { IMA = f; }, get ima() { return { kei: kei && kei.id, mono: mono && mono.id }; } };
 })();

@@ -403,3 +403,6 @@
 }
 @media (orientation: landscape) and (max-height: 372px) { .robi.uke { --hy: 76%; } .uke .tknu { padding: 25% 0 4%; } .uke .tknu small { margin-top: 0; padding-top: 2px; min-height: 21px; } .ukashi { height: 48px; } #lobby[data-kazari] .uke .rbkaz { top: 1%; } #lobby[data-kazari="oomisoka"] .uke .rbkaz { height: 15vh; } }
 @media (orientation: landscape) and (max-width: 610px) { #lobby .uke .rbkoto { max-width: 21%; } }
+@media (orientation: landscape) and (max-width: 600px) { .robi .tknu span.yomenu { font-size: 12px; letter-spacing: -.07em; } }   /* 「読み込めません」が、小さい画面の暖簾の端で切れないように */
+/* 低い・狭い横の画面：レイが話しかけている間は、知らせの木札を休ませる（言葉と重なる。次に着いた時に出る） */
+@media (orientation: landscape) and (max-width: 825px), (orientation: landscape) and (max-height: 360px) { #lobby .machi:has(.yobu) .rbwarn, #lobby .robi.machi:has(.yobu) .rbwarn { visibility: hidden; } }

@@ -112,10 +112,11 @@ function zanBoot() {
   ZH = window.HALVES.create({ ex: new Proxy({}, { get: (_, k) => ex[k] }), store: localStorage, ver: ENGINE_VER, now: () => new Date().toISOString(), rand: () => crypto.getRandomValues(new Uint32Array(1))[0],
     canWrite: () => WRITER, db: () => null, owner: () => '', furui: zanFurui });
   LOADED = true; swIn = true;
-  if (ZH.load()) zanLoad(true); else if (window.KAOB && KAOB.kiku()) KAOB.erabu(zanBegin); else zanBegin();
+  const aru = ZH.load(), hajime = () => { if (window.KAOB && KAOB.kiku()) KAOB.erabu(zanBegin); else zanBegin(); };
+  if ((!aru || !ZH.readOk()) && zanTomeru(hajime)) { /* 打っても残らない：止めた */ } else if (aru) zanLoad(true); else hajime();
   zanMamori();
   const yk = ZH.yoketa(), yn = yk.includes('A') ? 'これまでの記録' : '打ちかけの半荘';
-  if (!ZH.readOk()) flash('この端末のザンの記録を読めませんでした。いまから打つ半荘は、記録に残りません', 8000);
+  if (!ZH.readOk() && !document.getElementById('zanfail')) flash('この端末のザンの記録を読めませんでした。いまから打つ半荘は、記録に残りません', 8000);
   else if (yk) flash(`ザンの${yn}を読めませんでした。いまから打つ半荘は、記録に残ります`, 8000);
   GAME_READY = true;
   const koe = (n) => { if (n && (playing || !S || document.getElementById('kubaru'))) setTimeout(koe, 300, n - 1); else if (window.EN) EN.yomu(); }; setTimeout(koe, 1200, 30);   // 掛け声の絵を先に読む（最初の一声から1枚の絵で出す）。卓の支度と配る動きの邪魔をしないように、最初の番が来てから。長くても約10秒まで
@@ -155,7 +156,15 @@ let zanPol = null;   // いまの卓（終わった後は、終わったばか�
 const zanKumi = (pol, hs) => (pol || []).filter((x, i) => i !== (hs | 0)).sort().join();   // 席が入れ替わっても、同じ二人
 const zanSei = (ima) => { const k = zanKumi(zanPol || ZAN_AITE); return ZH.stats('zan', ZH.zenbu().filter((r) => (zanKumi(r.pol, r.hs) === k) === ima)); };
 const zanMiru = (pol) => zanKumi(pol) === '152,153';   // 点差と残りの局を見て打つ二人か
+// 打っても残らない時は、黙って始めない。止めたら true。空きが少ないだけの時は、記録に残せる事もあるので、「このまま打つ」を押せば始める（1半荘ごとに聞く）。go＝その続き
+let zanSono = false;
+function zanTomeru(go) {
+  const r = ZH.nokoranai(); if (!r || (r === 'aki' && zanSono)) return false; closeSheet();
+  if (r === 'aki') zanDeguchi('この端末の空きが少なく、打った半荘が残らない事があります。', '空きが少なくなっています', () => { zanSono = true; go(); });
+  else zanDeguchi('この端末の記録を読めず、打った半荘を残せません。記録は消していません。', 'ザンは、いま始められません'); return true;
+}
 function zanBegin() {
+  if (zanTomeru(zanBegin)) return; zanSono = false;
   if (window.KAOB && KAOB.irekae(() => zanBegin())) return;   // 前の半荘で席を立った人がいれば、先に見せる
   zanEnd = null; if (window.HITO1) HITO1.suteru();
   const a = window.KAOB && KAOB.aite(), pol = a ? a.pol : zanAite();   // 選んだ二人（kaobure.js）
@@ -227,14 +236,15 @@ function zanFail() {
 // 打ちかけの半荘をやめる。前に終わった半荘をまだ記録に書けていない時は、やめない（false）。打ちかけの控えに、その半荘も入っているため
 const ZAN_YAMENAI = 'この端末の空きが足りず、前に終わった半荘を記録に書けていないので、やめられません。空きを作ってから、もう一度押してください';
 const zanYame = () => ZH.abandon() || !ZH.live() || ZH.furui();
-function zanDeguchi(why) {
+function zanDeguchi(why, tome, sono) {   // tome＝新しい半荘を始める前に止めた時の見出し（やめる半荘は無い）。sono＝「このまま打つ」の続き
   if (document.getElementById('zanfail')) return;
   const box = el('div', 'zanfail'), row = el('div', 'zfb'); box.id = 'zanfail'; box.setAttribute('role', 'alertdialog');
-  box.append(el('b', '', 'ザンの局を戻せませんでした'), el('p', '', why + '五等の記録には関係ありません。'), row);
+  box.append(el('b', '', tome || 'ザンの局を戻せませんでした'), el('p', '', why + (tome ? '' : '五等の記録には関係ありません。')), row);
   const add = (t, go) => { const b = el('button', '', t); b.type = 'button'; b.addEventListener('click', () => go(b)); row.appendChild(b); };
   add('待ち席へ', () => zanGo(false));
   add('もう一度ためす', () => { try { sessionStorage.removeItem('tsuki.zan.fail'); } catch (e) {   } location.reload(); });
-  add('この半荘をやめて始め直す', (b) => { if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.osita = performance.now(); setText(b, 'もう一度押すと、やめます'); return; }
+  if (sono) { let at = performance.now(); const b = el('button', '', 'このまま打つ'); b.type = 'button'; b.addEventListener('click', (e) => { const n = performance.now(), m = at; at = n; if (n - m < 700) return; renStart(e); box.remove(); sono(); }); row.appendChild(b); }   // 続けて押している指では、始めない（前の押しから0.7秒空くまで）
+  if (!tome) add('この半荘をやめて始め直す', (b) => { if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.osita = performance.now(); setText(b, 'もう一度押すと、やめます'); return; }
     const n = performance.now(), m = b.osita; b.osita = n; if (n - m < 700) return;
     if (ZH && ZH.live() && !zanYame()) { setText(box.querySelector('p'), ZAN_YAMENAI); b.dataset.armed = ''; setText(b, 'この半荘をやめて始め直す'); return; }
     if (ZH && ZH.furui()) { zanGo(false); return; }

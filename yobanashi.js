@@ -325,7 +325,7 @@ window.YOBA = (() => {
   const tsuzuki = (h) => { let dan = h.bun.length; return deta(h).map((a) => { const r = { kara: a.kara, koe: a.koe, dan }; dan += a.bun.length; return r; }); };
   const danImoto = () => { const y = P.querySelector('.yb'), t = y.getBoundingClientRect().top + 8; return Math.max(0, [...P.querySelectorAll(DAN)].findIndex((p) => p.getBoundingClientRect().bottom > t)); };
   const oboeru = () => { if (ima2 && ima2.kaku) ima2.kaku(ima2.h, danImoto(), ima2.owari); };
-  function hiraku(h, kara, kaku, doko) {
+  function hiraku(h, kara, kaku, doko, taku) {
     if (ima2) oboeru();
     if (!P) {
       P = mk('div', 'panel'); P.id = 'yoba'; P.setAttribute('role', 'dialog');
@@ -350,10 +350,11 @@ window.YOBA = (() => {
     });
     // 前に出た話も、終わりから読める
     const hoka = yomeru().filter((x) => x !== h).reverse();
-    if (hoka.length) { const n = mk('nav', 'ybhoka'); n.append(mk('small', '', 'ほかの夜話'), ...hoka.map((o) => { const b = mk('button', '', o.dai); b.type = 'button'; b.addEventListener('click', () => hiraku(o, doko ? doko(o) : 0, kaku, doko)); return b; })); bun.append(n); }
+    if (hoka.length) { const n = mk('nav', 'ybhoka'); n.append(mk('small', '', 'ほかの夜話'), ...hoka.map((o) => { const b = mk('button', '', o.dai); b.type = 'button'; b.addEventListener('click', () => hiraku(o, doko ? doko(o) : 0, kaku, doko, taku)); return b; })); bun.append(n); }
     yomu.tabIndex = 0; yomu.appendChild(bun);
     x.type = 'button'; x.addEventListener('click', toji);
     P.replaceChildren(e, yomu, x);
+    if (taku) { const t = mk('button', 'ybx ybtaku', taku.ji); t.type = 'button'; t.addEventListener('click', (e) => { toji(); taku.iku(e); }); P.append(t); }
     at = performance.now() + 350;
     P.classList.add('on');
     document.getElementById('lobby').inert = true; ura = [...P.parentNode.children].filter((e) => e !== P && !e.inert); ura.forEach((e) => { e.inert = true; });
@@ -391,7 +392,7 @@ window.YOBA = (() => {
 @media (max-width: 700px) and (orientation: landscape) { #yoba.mi .ybbun { width: 73%; padding-top: 5px; } #yoba.mi h2 { margin-bottom: 5px; } #yoba.mi .ybbun p { margin-bottom: 5px; } #yoba.mi .ybe { width: 40%; background-position: 22% 62%; background-size: auto 120%; } }
 #yoba .ybhoka { margin-top: 34px; padding-top: 10px; border-top: 1px solid #7d7a6c66; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 18px; } #yoba .ybhoka button { min-width: 44px; min-height: 44px; padding: 0 4px; border: 0; background: none; color: #f0d3a4; font: inherit; } #yoba.mi .ybhoka { margin-top: 2px; padding-top: 0; }   /* 短い話は、1画面めの下に「ほかの夜話」の頭が見えるように */
 #yoba hr { width: 56px; margin: 30px 0; border: 0; border-top: 1px solid #7d7a6c; }
-#yoba .ybx { position: absolute; right: calc(16px + var(--sar)); top: calc(12px + var(--sat)); min-height: 44px; padding: 0 16px; border: 1px solid #5d6f7c; border-radius: 10px; background: #1a2b38; color: inherit; font: inherit; font-size: 15px; }
+#yoba .ybx { position: absolute; right: calc(16px + var(--sar)); top: calc(12px + var(--sat)); min-height: 44px; padding: 0 16px; border: 1px solid #5d6f7c; border-radius: 10px; background: #1a2b38; color: inherit; font: inherit; font-size: 15px; } #yoba .ybtaku { right: auto; left: calc(16px + var(--sal)); }
 @media (max-width: 559px) { #yoba .ybe { width: 100%; bottom: auto; height: calc(160px + var(--sat)); background-position: 45% 6%; background-size: auto 420px; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); } #yoba .yb { top: calc(160px + var(--sat)); } #yoba.mi .ybe { width: 100%; background-position: 30% 66%; background-size: auto 330px; } #yoba .ybbun, #yoba.mi .ybbun { width: auto; padding-top: 6px; padding-left: calc(20px + var(--sal)); } }
 `;
   document.head.appendChild(css);

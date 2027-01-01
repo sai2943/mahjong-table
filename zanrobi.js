@@ -1,10 +1,26 @@
 
 'use strict';
 const ZAN_OSU_KEY = 'tsuki.zan.osu';
+// 打ちかけの半荘を、なし・続けられる・読めない に分ける。ato＝その印（受付に出した後で替わったかを見る）。読めるかどうかの見方は、zan/half.js と duo/half.js の load と同じにする
+function robiUti(key, rules) {
+  const ints = (a, n) => Array.isArray(a) && (n === undefined || a.length === n) && a.every(Number.isInteger), nai = { fumei: false, ato: 'nai', l: null }, dame = { fumei: true, ato: 'fumei', l: null };
+  const te = (h) => !!h && ints(h.pts, 3) && ints(h.seed, 2) && ints(h.pol, 3) && ints(h.decs) && ints(h.delta, 3) && ints(h.chip, 3) && [h.ky, h.d, h.h, h.k, h.ky2].every(Number.isInteger);
+  let l; try { const s = localStorage.getItem(key); l = s ? JSON.parse(s) : null; } catch (e) { return dame; }
+  if (l === null) return nai;
+  const r = l.half, c = l.cur;
+  if (!r || r.v !== 1 || typeof r.id !== 'string' || !r.id || !rules.includes(r.rule) || !ints([r.hs, r.kiya]) || !['open', 'done', 'void'].includes(r.st) || !Array.isArray(r.hands) || !r.hands.every(te) || !c || !ints(c.decs) || !ints(c.seed, 2) || !ints(c.pol, 3)) return dame;
+  return r.st === 'open' ? { fumei: false, ato: `${r.id} ${r.hands.length}`, l } : nai;
+}
+// 読めない打ちかけを、元の字のまま別の名前へ写す（名前と順は half.js の yokeru と同じ）。写せたと読み戻して確かめた時だけ true
+function robiYokeru(id) {
+  const key = id === 'duo' ? 'tsuki.duo.half.live.v1' : 'tsuki.half.live.v1';
+  try { const raw = localStorage.getItem(key); if (!raw) return false; for (let i = 1; i < 10; i++) { const k = `${key}.yomenai.${i}`; if (localStorage.getItem(k) === null) localStorage.setItem(k, raw); if (localStorage.getItem(k) === raw) return true; } } catch (e) { /* 空きが無い */ }
+  return false;
+}
 function zanRobi() {
   const r = { live: '', n: 0, kei: 0, sue: '' }, get = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
-  const l = get('tsuki.half.live.v1'), a = get('tsuki.halves.v1');
-  try { if (l && l.half.rule === 'zan' && l.half.st !== 'done' && l.half.st !== 'void') { const h = l.half.hands, x = h.length ? h[h.length - 1].next : null, ky = x ? x.ky : 0; r.live = ['東1局', '東2局', '東3局', '南1局', '南2局', '南3局'][ky] || ''; } } catch (e) {   }
+  const u = robiUti('tsuki.half.live.v1', ['duo', 'duo-bbbg', 'zan']), l = u.l, a = get('tsuki.halves.v1'); r.fumei = u.fumei; r.ato = u.ato;
+  try { if (l && l.half.rule === 'zan') { const h = l.half.hands, x = h.length ? h[h.length - 1].next : null, ky = x ? x.ky : 0; r.live = ['東1局', '東2局', '東3局', '南1局', '南2局', '南3局'][ky] || ''; } } catch (e) {   }
   try { const m = (get('tsuki.halves.mae.v1') || {}).halves, nk = new Set(a.halves.map((x) => x.id)), d = (Array.isArray(m) ? m.filter((x) => x && typeof x.id === 'string' && x.id && !nk.has(x.id) && x.end && [x.end.pts, x.end.rank, x.end.score, x.end.chip, x.k].every((v) => Array.isArray(v) && v.length === 3 && v.every(Number.isInteger)) && [0, 1, 2].includes(x.hs)) : []).concat(a.halves).filter((x) => x.rule === 'zan' && x.st === 'done'); if (d.length) { r.kei = d.reduce((s, x) => s + x.end.score[x.hs] + x.end.chip[x.hs], 0); r.n = d.length; r.sue = d.map((x) => x.id).sort().pop() || ''; } } catch (e) { r.n = 0; r.kei = 0; r.sue = ''; }
   return r;
 }
@@ -21,9 +37,9 @@ function zanIku(e, url) { zanOsu(e); location.href = url || 'zan/'; }
 // DUO の卓（duo/）：打ちかけの局と、これまでの収支（どの日も足す。1,000点を1、祝儀1枚を2と数える）。記録の名前は duo/half.js と同じ
 function duoRobi() {
   const r = { live: '', n: 0, kei: 0, sue: '' }, get = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
-  const l = get('tsuki.duo.half.live.v1'), a = get('tsuki.duo.halves.v1');
-  try { if (l && l.half.st === 'open') { const h = l.half.hands, x = h.length ? h[h.length - 1].next : null; r.live = ['東1局', '東2局', '東3局', '南1局', '南2局', '南3局'][x ? x.ky : 0] || ''; } } catch (e) { /* 読めない時は、新しく打つ */ }
-  try { const d = a.halves.filter((x) => x.st === 'done'); if (d.length) { r.kei = d.reduce((s, x) => s + x.end.score[x.hs] + 2 * x.end.chip[x.hs], 0); r.n = d.length; r.sue = d.map((x) => x.id).sort().pop() || ''; } } catch (e) { r.n = 0; r.kei = 0; r.sue = ''; }
+  const u = robiUti('tsuki.duo.half.live.v1', ['duo', 'duo-bbbg', 'zan', 'duo-g', 'duo-25']), l = u.l, a = get('tsuki.duo.halves.v1'); r.fumei = u.fumei; r.ato = u.ato;
+  try { if (l) { const h = l.half.hands, x = h.length ? h[h.length - 1].next : null; r.live = ['東1局', '東2局', '東3局', '南1局', '南2局', '南3局'][x ? x.ky : 0] || ''; } } catch (e) { /* 読めない時は、新しく打つ */ }
+  try { const m = (get('tsuki.duo.halves.mae.v1') || {}).halves, nk = new Set(a.halves.map((x) => x.id)), d = (Array.isArray(m) ? m.filter((x) => x && typeof x.id === 'string' && x.id && !nk.has(x.id) && x.end && [x.end.pts, x.end.rank, x.end.score, x.end.chip, x.k].every((v) => Array.isArray(v) && v.length === 3 && v.every(Number.isInteger)) && [0, 1, 2].includes(x.hs)) : []).concat(a.halves).filter((x) => x.st === 'done'); if (d.length) { r.kei = d.reduce((s, x) => s + x.end.score[x.hs] + 2 * x.end.chip[x.hs], 0); r.n = d.length; r.sue = d.map((x) => x.id).sort().pop() || ''; } } catch (e) { r.n = 0; r.kei = 0; r.sue = ''; }
   return r;
 }
 function duoIku(e) { try { if (e && (e.clientX || e.clientY)) sessionStorage.setItem('tsuki.duo.osu', JSON.stringify([e.clientX, e.clientY, Date.now()])); else sessionStorage.removeItem('tsuki.duo.osu'); } catch (x) { /* 覚えられなくても開ける */ } location.href = 'duo/'; }

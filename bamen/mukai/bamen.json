@@ -3,6 +3,7 @@
   "id": "mukai",
   "na": "向かいの席（席を待つツバメ）",
   "yusen": 4,
+  "iru": ["ツバメ"],
   "itsu": { "haizen": "kawari", "nankai": 6 },
   "nagasa": 7000,
   "haikei": {

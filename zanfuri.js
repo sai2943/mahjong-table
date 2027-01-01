@@ -10,7 +10,7 @@ const ZFU = (() => {
   const DUO_HI = [['duo-bbbg', '通常'], ['duo-g', '緑ぽっち'], ['duo', '虹'], ['duo-25', 'お正月']];
   const TA = {
     zan: { na: 'ザン', key: 'tsuki.halves.v1', mae: 'tsuki.halves.mae.v1', rule: ['zan'], mai: (r) => r.end.score[r.hs] + r.end.chip[r.hs], tan: '枚', chip: 1, miru: true },
-    duo: { na: 'DUO', key: 'tsuki.duo.halves.v1', mae: '', rule: DUO_HI.map((x) => x[0]), mai: (r) => r.end.score[r.hs] + 2 * r.end.chip[r.hs], tan: '', chip: 2, miru: false } };
+    duo: { na: 'DUO', key: 'tsuki.duo.halves.v1', mae: 'tsuki.duo.halves.mae.v1', rule: DUO_HI.map((x) => x[0]), mai: (r) => r.end.score[r.hs] + 2 * r.end.chip[r.hs], tan: '', chip: 2, miru: false } };
   let CHO = TA.zan;   // いま開いている帳面
   // 終わった半荘だけ、新しい順。mada＝記録はあるのに読めない。kake＝前の半荘のまとめが読めない（合計が残っている半荘だけになる）
   function yomuMae(t) { if (!t.mae) return []; try { const m = JSON.parse(localStorage.getItem(t.mae) || '{"halves":[]}'); return Array.isArray(m.halves) ? m.halves : null; } catch (e) { return null; } }
