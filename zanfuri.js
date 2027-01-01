@@ -16,9 +16,9 @@ const ZFU = (() => {
   function yomuMae(t) { if (!t.mae) return []; try { const m = JSON.parse(localStorage.getItem(t.mae) || '{"halves":[]}'); return Array.isArray(m.halves) ? m.halves : null; } catch (e) { return null; } }
   function yomu(id) {
     const t = TA[id || 'zan'], ok = (r) => okR(r, t); let a = null; try { a = JSON.parse(localStorage.getItem(t.key) || 'null'); } catch (e) { return { L: [], yame: 0, kei: 0, mada: true }; }
-    if (!a) return { L: [], yame: 0, kei: 0, mada: false };
+    const m = yomuMae(t); if (!a) { if (!m) return { L: [], yame: 0, kei: 0, mada: true }; a = { halves: [] }; }   // 半荘の記録が無くても、まとめだけがある端末では、まとめを数える
     if (!Array.isArray(a.halves)) return { L: [], yame: 0, kei: 0, mada: true };
-    const m = yomuMae(t), aru = new Set(a.halves.map((r) => r && r.id)), Z = (m || []).filter((r) => r && typeof r.id === 'string' && r.id && !aru.has(r.id)).concat(a.halves);
+    const aru = new Set(a.halves.map((r) => r && r.id)), Z = (m || []).filter((r) => r && typeof r.id === 'string' && r.id && !aru.has(r.id)).concat(a.halves);
     return { L: Z.filter(ok).sort((x, y) => (Date.parse(y.t) || 0) - (Date.parse(x.t) || 0)), yame: Z.filter((r) => r && t.rule.includes(r.rule) && r.st === 'void').length, Z, kei: a.halves.length, kake: !m, mada: false };
   }
   const mai = (r) => CHO.mai(r);
@@ -187,7 +187,7 @@ const ZFU = (() => {
   function seiseki(box) {
     const D = yomu(rId()), zan = CHO.miru, ima = zan ? imaKumi(D.L) : '', wake = !!ima && D.L.some((r) => kumi(r) !== ima), A = zan ? [] : DUO_HI.filter(([k]) => D.L.some((r) => r.rule === k)); if (!A.some((x) => x[0] === hi)) hi = '';
     const L = zan ? (wake && pol ? D.L.filter((r) => kumi(r) === ima) : D.L) : hi ? D.L.filter((r) => r.rule === hi) : D.L, s = matome(L), id = rId(), R = rate(), en = R.mai > 0;
-    const hd = E('div', 'zfh'), h = E('h2', '', 'これまで'); h.append(E('small', '', `${CHO.na}${s.n ? `・${!zan && D.kei >= NOKORU ? '新しい' : ''}${s.n}半荘` : ''}`)); hd.append(h);
+    const hd = E('div', 'zfh'), h = E('h2', '', 'これまで'); h.append(E('small', '', `${CHO.na}${s.n ? `・${s.n}半荘` : ''}`)); hd.append(h);
     if (!s.n) { box.append(hd, kara(D)); return; }
     if (wake) hd.append(erabi('どの相手との成績か', [[false, '全部'], [true, 'いまの二人']], pol, (v) => { pol = v; }));
     if (A.length > 1) hd.append(erabi('どの日の成績か', [['', '全部'], ...A], hi, (v) => { hi = v; }));
@@ -211,7 +211,7 @@ const ZFU = (() => {
     hanList(l, L);
     if (D.yame) l.append(E('p', 'zfy', `途中でやめた${D.yame}半荘は、入れていません。`));
     if (D.kake) l.append(E('p', 'zfy', 'この端末に残っている半荘だけの成績です。'));
-    if (zan) kagiri(l, D); else if (D.kei >= NOKORU) l.append(E('p', 'zfy', `新しい${NOKORU}半荘だけの成績です。それより前の記録は残っていません。`));
+    if (zan) kagiri(l, D);   // DUO は、古い半荘もまとめで全部数えているので、断りは要らない
     box.append(l);
   }
   function kara(D) { const p = E('div', 'zf0'); p.append(E('b', '', D.mada ? '記録を読めませんでした' : 'まだありません'), E('span', '', D.mada ? `この端末の${CHO.na}の記録が、開けない形になっています。消してはいません。` : `${CHO.na}を1半荘打ち終えると、ここに残ります。`)); return p; }

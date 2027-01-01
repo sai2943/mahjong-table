@@ -126,12 +126,12 @@ function zanBoot() {
   zanMamori();
   const yk = ZH.yoketa(), yn = yk.includes('A') ? 'これまでの記録' : '打ちかけの半荘';
   if (!ZH.readOk() && !document.getElementById('zanfail')) flash('この端末の DUO の記録を読めませんでした。いまから打つ半荘は、記録に残りません', 8000);
-  else if (yk) flash(`DUOの${yn}を読めませんでした。いまから打つ半荘は、記録に残ります`, 8000);
+  else if (yk && !document.getElementById('zanfail')) flash(`DUOの${yn}を読めませんでした。いまから打つ半荘は、記録に${ZH.nokoranai() ? '残らない事があります' : '残ります'}`, 8000);
   GAME_READY = true;
   const koe = (n) => { if (n && (playing || !S || document.getElementById('kubaru'))) setTimeout(koe, 300, n - 1); else if (window.EN) EN.yomu(); }; setTimeout(koe, 1200, 30);   // 掛け声の絵を先に読む（最初の一声から1枚の絵で出す）。卓の支度と配る動きの邪魔をしないように、最初の番が来てから。長くても約10秒まで
 }
 // この卓を開いている間に、ほかの画面で、同じ半荘が先まで進んでいた：この卓からは何も書かず、待ち席へ戻る
-function zanFurui() { flash('この半荘は、ほかの画面で先に進んでいました。進んだ方の記録を残して、待ち席へ戻ります', 6000); setTimeout(() => zanGo(false), 3000); }
+function zanFurui() { flash('ほかの画面で記録が替わりました。いまの記録はそのまま残して、待ち席へ戻ります', 6000); setTimeout(() => zanGo(false), 3000); }
 if (ZANMODE) window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });   // 「戻る」で前の画面のまま出た時は、記録を読み直す
 function zanMamori() {
   let o = null;
@@ -197,8 +197,9 @@ function duoErabu() {
 // 打っても残らない時は、黙って始めない。止めたら true。空きが少ないだけの時は、記録に残せる事もあるので、「このまま打つ」を押せば始める（1半荘ごとに聞く）。go＝その続き
 let zanSono = false;
 function zanTomeru(go) {
-  const r = ZH.nokoranai(); if (!r || (r === 'aki' && zanSono)) return false; closeSheet();
+  const r = ZH.nokoranai(); if (!r || (r !== 'yomenai' && zanSono)) return false; closeSheet();
   if (r === 'aki') zanDeguchi('この端末の空きが少なく、打った半荘が残らない事があります。', '空きが少なくなっています', () => { zanSono = true; go(); });
+  else if (r === 'kakenai') zanDeguchi('このまま打つと、この端末に対局の記録が残らないことがあります。', '記録を残せない場合があります', () => { zanSono = true; go(); });
   else zanDeguchi('この端末の記録を読めず、打った半荘を残せません。記録は消していません。', 'DUO は、いま始められません'); return true;
 }
 function zanBegin() {
