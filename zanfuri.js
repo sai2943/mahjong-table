@@ -219,7 +219,7 @@ const ZFU = (() => {
   let ima = '';
   function botan(cls, t, go) { const b = E('button', cls, t); b.type = 'button'; b.addEventListener('click', go); return b; }
   // 戻る釦の字。戻る先は modosu と同じ。mita・machi・han・ichi を替えたら、必ず呼ぶ
-  function modoJi() { $('zf').querySelector('.zfb').textContent = '‹ ' + (ichi ? '見直し一覧' : !mita ? '戻る' : machi ? '待ち席' : ((han && han.g) || 'past') === 'past' ? '見直し一覧' : '成績'); }
+  function modoJi() { $('zf').querySelector('.zfb').textContent = '‹ ' + (ichi ? '見直す半荘' : !mita ? '戻る' : machi ? '待ち席' : ((han && han.g) || 'past') === 'past' ? '見直す半荘' : '成績'); }
   function kaku(nokosu) {
     const m = $('zf'), i = m.querySelector('.zfk'), y = i.scrollTop; i.replaceChildren(); GAMEN[ima][1](i); shirushi2(); i.scrollTop = nokosu ? y : 0;
     modoJi();

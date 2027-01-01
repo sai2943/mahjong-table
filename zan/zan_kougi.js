@@ -85,7 +85,7 @@ function kouList() {
 }
 function kouDan() { const t = el('table', 'koudan'); t.setAttribute('aria-label', '段の表。下の行ほど危ない牌'); Kou.D.dan.forEach(([a, b]) => { const r = el('tr'); r.append(el('th', '', a), el('td', '', b)); t.append(r); }); return t; }
 
-// ミオの声（OTO.mio。文は koe/mk_hyou.json に全部そろっている時だけ読む）：始めのひとこと・答え・見比べの決まり。場面が替わるまで読み、場を見ても続ける。
+// ミオの声（OTO.mio。文は koe/mk_hyou.json に全部そろっている時だけ読む）：始めのひとこと・確かめの問い・外した時の説明と見る所・答え・見比べの決まり。場面が替わるまで読み、場を見ても続ける。
 // 渡した順に試し、初めに読める文を読む（前に付く確かめの答えに声が無ければ、答えだけを読む）。どれも読めない時は、前の声を止めるだけ
 const kouKoe = (...L) => { if (!window.OTO_ON || !OTO.mio || !OTO.mioTome) return; const p = Mon.page, n = JSON.stringify(Kou.v.now); if (!L.some((t) => t && OTO.mio(t, document.body, () => Mon.page === p && JSON.stringify(Kou.v.now) === n))) OTO.mioTome(); };
 
@@ -209,14 +209,14 @@ function kouWhy() {
   const q = Kou.q, n = Kou.v.now, T = kouTas(q, n.a), a = kouFuda('koutoi kouwhy'), t = el('div', 'mona2'), bs = el('div', 'monbs'), w = el('div', 'kouri'); if (!T) { kouSusumu(n.a, -1); return; }
   t.append(el('p', 'kouk', `${kouKiruJi(q, n.a)}、ですね。`), el('p', 'mont', T.toi)); if (T.chu) t.append(el('p', 'kouchu', kouWakiKa() ? T.chu.replace(/（.*/, '') : T.chu));
   T.op.forEach((x, i) => { const b = monBtn(T.hai ? '' : x, 'sub', () => { if (Mon.page === 'kwhy') kouSusumu(n.a, i); }); if (T.hai) { b.classList.add('kouhai'); b.append(tileEl(x * 4 + 1, 'yp'), el('span', '', kouNK(x))); } b.dataset.i = i; w.append(b); });
-  bs.append(w); const s = el('div', 'kous'); if (T.dan) s.append(kouDanB(t)); s.append(kouBa(a)); (T.dan && kouWakiKa() ? t : bs).append(s); a.append(t, bs); kouOku(a);
+  bs.append(w); const s = el('div', 'kous'); if (T.dan) s.append(kouDanB(t)); s.append(kouBa(a)); (T.dan && kouWakiKa() ? t : bs).append(s); a.append(t, bs); kouOku(a); kouKoe(T.toi);
 }
 // 違った時：確かめの答えと、選んだ牌のどこが悪いか、見る所を1つ。そのまま切り直せる
 function kouMi() {
   const q = Kou.q, n = Kou.v.now, T = kouTas(q, n.a), [w, m] = kouWarui(q, n.a), a = kouFuda('koutoi koumi'), t = el('div', 'mona2'), bs = el('div', 'monbs'), ko = T && !kouTasOk(T, n.w) ? kouTasKo(q, n.a, T) : '', hai = T && !ko && T.sou;
   t.append(el('p', 'kouk', kuNow() && kuNow().iri ? (hai ? `${T.sou}は合っています。` : '') : hai ? `${T.sou}は合っています。${kouUsui(q, n.a) ? `${kouNK(kouKind(n.a))}でも差は小さいですけど、迷った時に切る牌を探しましょう。` : q.b === 'E' || (q.b === 'K' && kouNaku(n.a) !== !!q.yobu) ? 'でも、この手では逆です。' : 'でも、切る牌は別にあります。'}` : kouUsui(q, n.a) ? `${kouNK(kouKind(n.a))}でも差は小さいですけど、迷った時に切る牌を探しましょう。` : q.b === 'E' ? `「${KOU_SEN[n.a]}」ではないんです。` : q.b === 'K' && kouNaku(n.a) !== !!q.yobu ? `「${KOU_NAK[kouNaku(n.a) ? 1 : 2]}」ではないんです。` : `${kouNK(kouKind(n.a))}ではないんです。`), el('p', '', kuNow() ? ((kuNow().toi === 'te' && w.includes('残り')) || (kuNow().toi === 'ni' && kuNow().nc[n.i][kouKind(n.a)]) || (ko && w.includes(ko.replace(/です。$/, '').split('、').pop().replace(/^良くなる牌は/, '')) && kuNow().ty) || kuNow().sus ? w : ko + w) : !ko || q.b === 'A' || (q.b[0] === 'G' && w.includes('残り')) ? w : 'BC'.includes(q.b) || q.b[0] === 'N' ? ko : ko + (q.b[0] === 'D' ? w.replace(/で、一番危なくない牌より.*$/, 'です。') : w))); const g = el('p', 'gonm', m); g.prepend(el('i', '', '見る所')); const waki = kouWakiKa(), ima = el('p', 'kouima' + ((q.b === 'E' || (q.b === 'K' && !n.nk)) && waki ? ' kouhi' : ''), q.b === 'E' || (q.b === 'K' && !n.nk) ? 'どうする？' : '何を切る？'); (waki ? bs : t).append(g, ima);
   const s = el('div', 'kous'); if (q.dan) s.append(kouDanB(t)); (waki ? t : bs).append(s);
-  if (!waki) s.prepend(monBtn('切り直す', 'main', () => { a.remove(); monMatsu(); kouInfo(); })); a.append(t, bs); kouOku(a); if (q.b === 'E' || q.b === 'K') { Mon.lock = performance.now() + 900; a.classList.add('koumatsu'); setTimeout(() => a.classList.remove('koumatsu'), 900); }
+  if (!waki) s.prepend(monBtn('切り直す', 'main', () => { a.remove(); monMatsu(); kouInfo(); })); a.append(t, bs); kouOku(a); kouKoe(t.children[1].textContent + m, t.children[1].textContent, m); if (q.b === 'E' || q.b === 'K') { Mon.lock = performance.now() + 900; a.classList.add('koumatsu'); setTimeout(() => a.classList.remove('koumatsu'), 900); }
 }
 // 答え合わせの枚数。選んだ牌と答えの牌を比べる
 function kouKurabe(q, k) {

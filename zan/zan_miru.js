@@ -7,8 +7,14 @@ const MIRU_KEY = 'tsuki.furi.modori';   // 受付へ戻った時に、見てい�
 const miruOnaji = (e) => e === ENGINE_VER || e === 'c14r';   // c14u は、打ち方も打ち比べの値も c14r と同じ（計算が途中で止まる所だけを直した）
 const MIRU_FURU = '月待が新しくなる前の局です。ごくまれに、途中の捨て牌が実際と違う事があります。';
 if (MIRU) { window.PSET_ONLY = true; document.documentElement.classList.add('miru'); zanBoot = miruBoot; zanMenu = miruModoru; }
+// 店へ戻った時に着く画面の見出し（web/zanfuri.js の modori と同じ分け方）。「印だけ」の一覧から開いた時と、半荘の記録が無い時は、半荘の一覧に着く
+function miruTsuku() {
+  if (MIRU.ichi) return ICHIDA.zenbu().length ? '‹ 一打の控え' : '‹ 見直す半荘';
+  let d = false; try { d = sessionStorage.getItem('tsuki.furi.shirushi') === '1'; } catch (e) { /* 覚えられない時は、半荘の局の一覧へ戻る */ }
+  return MIRU.kuse || d || !MIRU.half ? '‹ 見直す半荘' : '‹ 見直す局';
+}
 // 右上と結果の画面の、戻る釦の字。miruModoru の行き先と同じ
-const miruJi = () => '‹ ' + (MIRU.ichi ? '一打の控え' : MIRU.kuse ? '自分の癖' : MIRU.mio ? 'ミオの見直し' : '見直し一覧'), miruOwa = () => /[?&]owa=[12](&|$)/.test(location.search);
+const miruJi = () => (MIRU.ichi ? miruTsuku() : MIRU.kuse ? '‹ 自分の癖' : MIRU.mio ? '‹ ミオの見直し' : miruTsuku()), miruOwa = () => /[?&]owa=[12](&|$)/.test(location.search);
 function miruModoru() { $('flash').classList.remove('on'); if (window.HITO1 && HITO1.modoru()) return; if (MIRU.mio && MIRU.kotae && document.body.classList.contains('review')) { naoKami(); return; } if (MIRU.kz && document.body.classList.contains('review')) { kzKami(); return; } miruKaeru(); }
 function miruKaeru() { naoTomeru();
   const o = /[?&]owa=([12])(&|$)/.exec(location.search);   // 半荘が終わった画面から来た時は、そこへ戻る
@@ -26,7 +32,7 @@ function miruHalf() {
 }
 // 開けない時：理由と、戻る釦だけ
 function miruDame(why) {
-  const b = el('div', 'zanfail'), row = el('div', 'zfb'), go = el('button', '', MIRU.ichi || MIRU.kuse ? miruJi() : '‹ 見直し一覧'); b.id = 'zanfail'; b.setAttribute('role', 'alertdialog'); go.type = 'button'; go.addEventListener('click', miruKaeru); row.append(go);
+  const b = el('div', 'zanfail'), row = el('div', 'zfb'), go = el('button', '', miruTsuku()); b.id = 'zanfail'; b.setAttribute('role', 'alertdialog'); go.type = 'button'; go.addEventListener('click', miruKaeru); row.append(go);
   b.append(el('b', '', MIRU.ichi || (window.HITO1 && HITO1.chigai()) ? 'この局面は開けません' : 'この局は開けませんでした'), el('p', '', why), row); document.body.appendChild(b);
 }
 function miruBoot() {
@@ -162,7 +168,7 @@ function naoWorker() {
 const nel = (tag, cls, t) => { const e = document.createElement(tag); if (cls) e.className = cls; if (t !== undefined) e.textContent = t; return e; };   // el() は文を折り返しの札に分けるので、帳面では使わない
 function naoWaku() {
   let z = $('zf'); if (z && !z.dataset.saki) return z; if (z) z.remove();   // data-saki＝部品がそろう前に index.html が出した帳面
-  z = nel('div', ''); z.id = 'zf'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', 'ミオの見直し'); const o = nel('div', 'zfo'), b = nel('button', 'zfb', miruOwa() ? '‹ 結果' : '‹ 見直し一覧'), t = nel('b', 'zfmi', 'ミオの見直し'); b.type = 'button'; b.addEventListener('click', miruKaeru); o.append(b, t); z.append(o, nel('div', 'zfk'));
+  z = nel('div', ''); z.id = 'zf'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', 'ミオの見直し'); const o = nel('div', 'zfo'), b = nel('button', 'zfb', miruOwa() ? '‹ 結果' : miruTsuku()), t = nel('b', 'zfmi', 'ミオの見直し'); b.type = 'button'; b.addEventListener('click', miruKaeru); o.append(b, t); z.append(o, nel('div', 'zfk'));
   document.body.appendChild(z); return z;
 }
 // 半荘の中身の印。同じ名前で中身の違う半荘（端末を移した後など）に、前の答えを当てないため。印の無い前の答えも、見直し直す

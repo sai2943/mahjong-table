@@ -72,7 +72,7 @@ function kzKoto(x) {
   const n = x.L.findIndex((v) => v.hit); return n > 1 ? `いちばん新しい${n}局は、続けて${x.achi}ほうです。` : `次にこの番が来たら、「${x.kou}」を試してみてください。`;
 }
 function kzKami() {
-  rv = null; document.body.classList.remove('review'); closeSheet(); const z = naoWaku(), k = z.querySelector('.zfk'), D = MIRU.kz; z.querySelector('.zfb').textContent = D.mi ? '‹ 自分の癖' : '‹ 見直し一覧'; z.classList.add('on'); k.scrollTop = 0; miruMatsu(350);
+  rv = null; document.body.classList.remove('review'); closeSheet(); const z = naoWaku(), k = z.querySelector('.zfk'), D = MIRU.kz; z.querySelector('.zfb').textContent = D.mi ? '‹ 自分の癖' : miruTsuku(); z.classList.add('on'); k.scrollTop = 0; miruMatsu(350);
   const x = D.M.find((v) => v.id === D.mi); if (x) { kzBamen(k, x); jpMark(z); kzModotta(k); return; }
   const hd = nel('div', 'zfh'), h2 = nel('h2', '', 'よく出ている順'), l = nel('div', 'zfl'); h2.append(nel('small', '', `ザン・${D.H.length}半荘から${D.kake ? `（読めない${D.kake}局は飛ばしました）` : ''}`)); hd.append(h2); k.replaceChildren(hd, l);
   const R = D.M.filter((v) => v.m && KZ_FUDA[v.to]).sort((p, q) => KZ_JUN.indexOf(p.to) - KZ_JUN.indexOf(q.to) || q.m / q.n - p.m / p.n).slice(0, 3);   // 4つの癖の値段はほぼ同じなので、割合の高い順

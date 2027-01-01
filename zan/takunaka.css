@@ -1,0 +1,20 @@
+/* 卓の中央（ザンだけ）：月を囲む四角い縁、三方の棒受け、親の灯、起家の札、本場の灯。形はブラウンの v1.4.1（灯の A）のまま。置くのは takunaka.js
+   全部の決まりが html.tnk の下にある。takunaka.js が「エンジンの値と合う・入る」と確かめた時だけ付くので、付いていない時は前の形 */
+html.tnk #center .ban { background: none !important; isolation: isolate; }
+html.tnk #center .ban::before { display: none !important; }
+html.tnk #center .ban > :is(.utuwa, .wa, .oya) { visibility: hidden !important; }
+html.tnk #center .ban > .cmid > :is(b:first-child, .csticks) { visibility: hidden !important; }
+html.tnk #tenobi .tk { display: none !important; }
+/* 棒は受けに入るので、席のそばの棒の絵は出さない（字は残す） */
+html.tnk.land.pai.zan .tenrule .center .ficon .frc:not(:empty)::before { visibility: hidden !important; }
+html.tnk.land.pai.zan .tenrule #handrow.jri::before, html.tnk.land.pai.zan .tenrule #handrow.jri > #hand::before { background-image: none !important; }
+.tnk-naka { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+html.tnk #center .ban .tnk-naka > svg { inset: 0; left: 0; width: 100%; height: 100%; transform: none; opacity: 1; overflow: hidden; }
+.tnk-bou { position: absolute; display: block; z-index: 1; transform: translate(-50%, -50%); box-sizing: border-box; pointer-events: none; border-radius: 2px; box-shadow: 0 .65px 1.15px #000b, inset 0 1px 0 #fff9, inset 0 -1px 0 #a38e6855; }
+.tnk-kiya { position: absolute; z-index: 4; transform: translate(-50%, -50%); pointer-events: none; } html.tnk #center .ban .tnk-kiya svg { transform: none; filter: drop-shadow(0 1px 0 #030c13); }
+.tnk-ji { position: absolute; z-index: 3; top: 14.6%; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap; text-align: center; color: #ffebbf; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.tnk-ji b { color: #ffe09c; }
+#tnkmochi { position: absolute; z-index: 5; top: 0; width: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; pointer-events: none; white-space: nowrap; line-height: 1; font-variant-numeric: tabular-nums; }
+#tnkmochi > span { font-size: 11px; color: #c7d8d6; letter-spacing: .05em; } #tnkmochi > strong { font-size: 15px; font-weight: 800; color: #fff2cc; }
+/* 自分の河を押して「ロンはできない」を出す間（kawa.js が盤の中を隠す）も、縁は残す */
+html.tnk #center .ban > .tnk-naka { visibility: visible !important; }
