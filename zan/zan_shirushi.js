@@ -37,8 +37,9 @@ const SRT = (() => {
   }
   // ---- 結果の紙の札 ----（i＝-1 は半荘全体）
   const kyokuNa = (x) => ZAN_KYOKU[x.ky] + (x.h ? ` ${x.h}本場` : '');
+  // on は読むたびに今の印を見る。結果の紙は2枚に分かれる事があり、1枚目で付け外しした後に2枚目を作る
   // 紙の釦は、1つ押すとほかも止まる（data-osu）ので、メモを閉じた時に戻す
-  const act = (h, i, na) => ({ id: 'shirushi', text: '印・メモ', on: !!SRS.toru(h, i), go: () => SRS.kami(h, i, na, () => { const z = document.querySelector('.zg'), b = z && z.querySelector('[data-id="shirushi"]'); if (z) delete z.dataset.osu; if (b) b.classList.toggle('on', !!SRS.toru(h, i)); if (MIRU) miru(); }) });
+  const act = (h, i, na) => ({ id: 'shirushi', text: '印・メモ', get on() { return !!SRS.toru(h, i); }, go: () => SRS.kami(h, i, na, () => { const z = document.querySelector('.zg'), b = z && z.querySelector('[data-id="shirushi"]'); if (z) delete z.dataset.osu; if (b) b.classList.toggle('on', !!SRS.toru(h, i)); if (MIRU) miru(); }) });
   // ---- 見直しの卓 ----
   function miru() {
     miruNaosu(); let m = $('srm'); const K = rv && rv.list[rv.pos], h = MIRU.id, i = MIRU.i; const yr = SRS.toru(h, i); if (!rv || rv.rec !== MIRU.r || (yr && yr.y && !rv.rec.mada)) { if (m) m.hidden = true; return; }

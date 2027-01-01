@@ -155,7 +155,13 @@
     if (k === 9) { T.sel.clear(); box.querySelectorAll('.kpal button').forEach((x) => osu(x, false)); } oseru();
   }
   function mati(k, b) { if (T.done || T.cut === 9) return; const on = !T.sel.has(k); if (on) T.sel.add(k); else T.sel.delete(k); osu(b, on); oseru(); }
-  function kimeru() { if (ima() < oshi) return; matsu(); if (!T.done) kotae(); else if (T.p < 2) { T.p++; toi(); } else if (T.i + 1 < MON.length) { oshi = 0; hajime(T.i + 1); } else top(); }
+  // 2つめの場面だけ、外れた時は答えの前に1回、足りないか余分があるかだけを言う。牌は言わず、選んだ牌は残す。3つめでは、切る牌が合っているかまで分かってしまうので言わない
+  function hinto() {
+    if (T.p !== 1 || T.hin) return false; const U = ukeC(T.z), nuke = U.some((k) => !T.sel.has(k)), yobun = [...T.sel].some((k) => !U.includes(k)); if (!nuke && !yobun) return false;
+    T.hin = true; oshi = ima() + 700; const d = box.querySelector('.kdai'); d.setAttribute('role', 'status'); d.textContent = nuke && yobun ? '足りない牌も、余分な牌もあります' : nuke ? '聴牌になる牌が、まだあります' : '聴牌しない牌が、混ざっています';
+    box.querySelector('.kkin').textContent = '答えへ'; iu('もう一度だけ、見直せます。'); return true;
+  }
+  function kimeru() { if (ima() < oshi) return; matsu(); if (!T.done) { if (!hinto()) kotae(); } else if (T.p < 2) { T.p++; toi(); } else if (T.i + 1 < MON.length) { oshi = 0; hajime(T.i + 1); } else top(); }
 
   // ---- 答え。選んだ牌と一番多い牌を、同じ表の中で見比べる
   const gyo = (r, ichi, ato) => { const d = E('div', 'kgyo' + (r.k === T.cut ? ' mine' : '') + (ichi ? ' ichi' : '')), a = E('span', 'kf', [ichi ? '一番多い' : '', r.k === T.cut ? '選んだ牌' : ''].filter(Boolean).join('・')); d.append(te([r.k]), E('b', '', `${r.n}枚`), te(r.w), a); if (ato) d.append(E('small', '', ato)); return d; };
@@ -184,7 +190,7 @@
       se = ok ? (T.cut === 9 ? (kz.n >= R[0].n ? '受けが減らず、嶺上の牌もすぐ引けます。カンも良い形です。' : '嶺上の牌をすぐ引けるので、カンでも速さはほとんど同じです。') : 'はい、それが一番広い形です。') : T.cut === 9 ? 'カンすると受けが減ります。' : `${R.slice(0, nT).map((r) => na(r.k)).join('か')}を切ると、受けが一番広いです。`;
       men('', ...L.map((r, j) => gyo(r, j < nT)), ...(kz ? [kanGyo(kz, y ? (kz.n >= R[0].n ? '受けは同じで、嶺上の1枚をすぐ引ける分だけ速い。どちらも正解' : '嶺上の1枚をすぐ引ける。聴牌までの速さはほぼ同じなので、どちらも正解') : kz.n ? '嶺上の1枚をすぐ引けるが、受けが大きく減る' : '一向聴から遠のく')] : []), P('ksaki', `${nT > 1 ? '枚数が並んだ切り方は、どれも正解です。' : ''}この先は、${na(T.D)}を切った形で続けます。`), P('kchu', '枚数だけの比べです。七対子の聴牌は数えません。'));
     } else if (T.p === 1) {
-      const U = ukeC(z), nuke = U.filter((k) => !T.sel.has(k)), yobun = [...T.sel].filter((k) => !U.includes(k)), nai = NARABI.filter((k) => z[k] === 4); ok = !nuke.length && !yobun.length; T.r[1] = +ok;
+      const U = ukeC(z), nuke = U.filter((k) => !T.sel.has(k)), yobun = [...T.sel].filter((k) => !U.includes(k)), nai = NARABI.filter((k) => z[k] === 4); ok = !nuke.length && !yobun.length; T.r[1] = !ok ? 0 : T.hin ? 2 : 1;   // 2＝見直してから合った。目次では「見直す」のまま
       se = ok ? '全部そろっています。' : nuke.length ? (nuke.length < U.length ? 'ほかに、この牌でも聴牌です。' : '') : '入っても聴牌しない牌がありました。';
       const g = E('div', 'kkura'), dan = (t, L) => { if (L.length) g.append(E('span', 'kf', t), te(L)); }; if (nuke.length < U.length) { dan('聴牌になる牌', U); dan('ほかに聴牌する牌', nuke); } else dan('聴牌する牌', U); dan('聴牌しない牌', yobun);
       men('答え', g, P('ksaki', `${U.length}種、${maiC(z, U)}枚。${nai.length ? `${nai.map(na).join('、')}は自分で4枚持っているので、もう来ません。` : ''}`), P('ksaki', '次の牌が来る前に、切る牌を1枚、仮に決めておきます。2枚ある牌から探して、それを抜いた12枚に入る牌を足して読みます。'));

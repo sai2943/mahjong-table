@@ -1,5 +1,5 @@
 
-window.SITE_VER = '1.06.961-202701020737';
+window.SITE_VER = '1.06.969-202701020834';
 window.MJ_BACKEND = null;   // ザンのページ：保存先には送らない
 (function () {
   const T = 'docs';

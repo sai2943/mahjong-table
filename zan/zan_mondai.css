@@ -16,7 +16,7 @@
 #monans .mona1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
 #monans strong { font-size: 18px; color: #ffd98f; }
 #monans .monr { font-size: 14px; } #monans.ok .monr { color: #8fdcae; } #monans.ng .monr { color: #ffb3a4; }
-#monans .monsa { font-size: 13px; color: #c5ced0; }
+#monans .monsa { font-size: 13px; color: #c5ced0; } #monans .koutg { font-size: 14px; font-weight: 700; line-height: 1.35; color: #ffd98f; } #monans.kouwaki.koukom .mona1:has(.koutg) { gap: 0 6px; } #monans.kouwaki.koukom .mona1:has(.koutg) > * { font-size: 12.5px; line-height: 1.25; } #monans.kouwaki.koukom.koutume .mona1:has(.koutg), #monans.kouwaki.koukom.koutume .mona1:has(.koutg) > * { display: inline; margin: 0; } #monans.kouwaki.koukom.koutume .koutg { padding-right: 4px; } #monans.kouwaki.koukom.koutume > .mona2:has(.koutg), #monans.kouwaki.koukom.koutume > .mona2:has(.koutg) * { font-size: 12px; line-height: 1.22; word-break: normal; text-wrap: wrap; } #monans.kouwaki.koukom.koutume > .mona2:has(.koutg) { padding: 4px 7px; }
 #monans p { margin: 3px 0 0; font-size: 14px; line-height: 1.5; }
 .mondai .tilebtn.monok { position: relative; z-index: 3; transform: translateY(-7px); outline: 3px solid #ff9d3c; outline-offset: -1px; border-radius: 6px; }
 .mondai .tilebtn:disabled { opacity: 1; }
@@ -97,7 +97,7 @@ html.land.pai body:not(.review) #bandR #actr#actr:has(> .gonb) { flex-wrap: nowr
 .koudan { border-collapse: collapse; font-size: 13px; line-height: 1.5; margin-top: 5px; } .koudan th { text-align: left; padding: 0 12px 0 0; white-space: nowrap; color: #e2b46a; } .koudan td { padding: 0; } #mio .koudan th { color: inherit; }
 #monans.kouwhy { flex-direction: column; align-items: stretch; gap: 8px; } #monans.kouwhy .mont { margin: 0; font-size: 15px; font-weight: 700; } #monans .kouri { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } #monans .kouri .monbtn { white-space: normal; padding: 6px 10px; font-size: 14px; line-height: 1.35; min-height: 52px; }
 #monans.koumi .gonm { font-size: 16px; } #monans .kouy { display: flex; gap: 6px; } #monans.tatamu .kouy { display: none; }
-@media (max-height: 340px), (max-width: 340px) { #mio .koudai { margin-bottom: 8px; } #mio .kou { min-height: 48px; padding: 4px 14px; } #mio .kou > span { display: none; } #mio .kou > i { grid-row: 1; padding: 5px 12px; } }
+@media (max-height: 340px), (max-width: 340px) { #mio .koudai { margin-bottom: 8px; } #mio .kou { min-height: 48px; padding: 4px 14px; } #mio .kou:not(.koukawa) > span { display: none; } #mio .kou.koukawa > span { font-size: 12px; line-height: 1.25; grid-column: 1 / -1; } #mio .kou.koukawa > i { grid-row: 1; } #mio .kou > i { grid-row: 1; padding: 5px 12px; } }
 @media (max-height: 340px), (max-width: 340px) { #monans.koua { gap: 10px; padding: 7px 10px 7px 12px; } #monans.koua .monbs .monbtn { padding: 0 9px; font-size: 14px; } #monans.koua .mona2 p { font-size: 13px; line-height: 1.25; margin-top: 2px; } }
 #mio .kouoku, #mio .kout .monbtn { border: 1px solid rgba(110, 60, 30, .55); border-radius: 8px; background: rgba(255, 250, 235, .6); color: #5a2c1a; padding: 0 14px; min-height: 44px; }
 @media (max-height: 340px), (max-width: 340px) { #mio .koudai { gap: 7px; } #mio .kou { gap: 1px 8px; padding: 4px 10px; } #mio .kou > b { font-size: 17px; white-space: nowrap; } #mio .kouoku { padding: 0 8px; font-size: 13px; } }
@@ -166,3 +166,5 @@ html.land.pai body:not(.review) #bandR #actr#actr:has(> .gonb) { flex-wrap: nowr
 #mio .kyohiki summary::before { content: ""; width: 7px; height: 7px; margin: 0 11px 0 3px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); } #mio .kyohiki[open] summary::before { transform: rotate(45deg); }
 #mio .nkami .mtbl.kyohiro :is(th, td) { min-width: 0; padding-inline: 5px; } #mio .nkami .mtbl.kyohiro :is(th, td):first-child { min-width: calc(4em + 10px); }
 #mio .kyohiki .mlist { margin: 0; padding-bottom: 4px; font-size: 15px; }
+/* 問題集の手牌：下の端が画面の外へ出ないように、余白が無い時だけ7px 上げる */
+@media (orientation: landscape) and (min-height: 380px) and (max-height: 430px) { .mondai main > #handrow { top: min(0px, calc(var(--sab) - 7px)); } }

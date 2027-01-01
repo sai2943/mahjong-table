@@ -11,6 +11,14 @@ const kouKind = (t) => (t % 1000) >> 2;
 const kouSen = (x) => x === 1 || x === 2, KOU_SEN = ['', '曲げる', '1巡待つ'];
 // 鳴くか見送るかの手（b が K）：答えは、見送る＝2、鳴いて切る＝10000＋牌。鳴いた後の場面は q.ato（now.nk が 1 の間はそちらを出す）
 const KOU_NAK = ['', '鳴く', '見送る'], kouNaku = (t) => t >= 10000, kouAto = (q, n) => (q.b === 'K' && n && n.nk ? Object.assign({}, q, q.ato, { pt: -1, pf: -1, ts: -1 }) : q);
+// 途中の控えに付ける印：解いている問の番号（組なら2手とも、qs）と、設問の版（手牌・答え・確かめの答えから作る、sv）。
+// 印が今の問と合わない控えや、印の無い前の版の控えは、どの手に答えた物か分からないので、答えを写さずに初めから出す（kawa＝その理由を言う）
+const kouIds = (n) => (n.k ? kuK(n.k).q : [n.id]), kouHanO = {}, kouHan = (n) => {
+  const i = n.k || n.id; if (kouHanO[i]) return kouHanO[i];
+  const k = n.k ? kuK(n.k) : {}, t = JSON.stringify([kouIds(n).map(kouQ), k.toi, k.su, k.sb, k.yo, k.ty, k.sa, k.sh, k.tc, k.sus, k.uk, k.uw, k.nc]); let h = 5381; for (let j = 0; j < t.length; j++) h = (h * 33 + t.charCodeAt(j)) >>> 0; return (kouHanO[i] = h.toString(36));
+};
+const kouShirushi = (n) => (n ? Object.assign(n, { qs: kouIds(n).slice(), sv: kouHan(n) }) : n), kouAu = (n) => Array.isArray(n.qs) && n.qs.join() === kouIds(n).join() && n.sv === kouHan(n);
+const KOU_KAWA = '前の答えがどの手の物か分からないので';
 function kouLoad() {
   let v = null; try { v = JSON.parse(localStorage.getItem(KOU_KEY) || 'null'); } catch (e) { /* 読めない時は始めから */ }
   if (!v || typeof v !== 'object' || !v.s || typeof v.s !== 'object') v = { s: {}, now: null };
@@ -19,13 +27,16 @@ function kouLoad() {
   const n = v.now, q = n && kouQ(n.id), te = (x) => x === undefined || (q && (q.b === 'E' ? kouSen(x) : q.b === 'K' ? x === 2 || q.ato.hd.includes(x - 10000) : q.hd.includes(x))); v.s = s;
   v.now = q && ['cut', 'why', 'cut2', 'ans'].includes(n.p) && te(n.a) && te(n.b) && (n.p === 'cut' || n.a !== undefined) && (n.p === 'cut' || n.p === 'why' || Number.isInteger(n.w)) ? { id: n.id, p: n.p, a: n.a, w: n.w, b: n.b, nk: q.b === 'K' && n.nk ? 1 : undefined, t: su(n.t) } : null;
   const ku = v.now && n.k ? kuK(n.k) : null; if (ku && [0, 1].includes(n.i) && ku.q[n.i] === n.id && (!n.i || n.hz || (n.r && [0, 1].includes(n.r.ii)))) Object.assign(v.now, n.hz ? { k: n.k, i: n.i, hz: 1 } : { k: n.k, i: n.i, r: n.i ? { a: n.r.a, ii: n.r.ii } : undefined }); else if (n && n.k) v.now = null;
+  // 答えを持つ控えは、印が合う時だけ続きから。合わなければ、同じ組（1題だけなら同じ問）を初めから
+  const mi = n && typeof n === 'object' && (n.p !== 'cut' || n.i === 1 && !n.hz || n.nk), kk0 = n && n.k ? kuK(n.k) : null, hj = (x) => { v.now = kouShirushi(Object.assign(x, { p: 'cut', t: su(n.t), kawa: 1 })); };
+  if (n && n.k && n.hz ? n.p !== 'cut' && !(v.now && kouAu(n)) : mi && !(v.now && kouAu(n))) { if (kk0) hj({ k: n.k, i: 0, id: kk0.q[0] }); else if (!n.k && q && n.p !== 'ans') hj({ id: n.id }); else v.now = null; } else if (v.now) { kouShirushi(v.now); if (n.kawa && n.p === 'cut') v.now.kawa = 1; }
   const kk = v.k && typeof v.k === 'object' ? v.k : {}; v.k = {}; Kou.D.kumi.forEach((x) => { const r = kk[x.id]; if (r && typeof r === 'object') v.k[x.id] = { n: su(r.n), d: su(r.d), t: su(r.t), m: r.m ? 1 : 0, h: su(r.h), f: su(r.f), g: Array.isArray(r.g) ? r.g.filter((x) => Array.isArray(x) && x.length === 4 && x.every(Number.isFinite)).slice(0, 12) : [] }; });
   v.saki = kouS(v.saki) ? v.saki : ''; v.hi = su(v.hi); v.kf = v.kf ? 1 : 0; v.kz = v.hi === gonHi() ? su(v.kz) : 0;
   return v;
 }
 function kouSave(v) { try { localStorage.setItem(KOU_KEY, JSON.stringify(v)); } catch (e) { /* 残せなくても解ける */ } }
 // 途中の控え。別のタブで進んだ系統の控えを消さないように、書く直前に読み直す
-function kouNow(now) { const v = kouLoad(); v.now = now; kouSave(v); Kou.v = v; }
+function kouNow(now) { const v = kouLoad(); v.now = kouShirushi(now); kouSave(v); Kou.v = v; }
 // 合っているか：答えの牌か、計算で差の見えない牌。数えて答えが決まる問（二・三）は、答えの牌だけ
 function kouOk(q, t) { if (q.b === 'E') return t === q.a ? 2 : 0; if (q.b === 'K' && kouNaku(t) !== !!q.yobu) return 0; if (t === 2 && q.b === 'K') return 2; const k = kouKind(t); return q.ok.includes(k) ? 2 : !q.kz && k !== q.z && kouChigai(q, t) === 0 ? 1 : 0; }
 // 切った牌と答えの牌の差：0＝見えない、null＝表に無い、ほかは枚数
@@ -50,13 +61,13 @@ function kouTsukeru(q, ii) {
   const r = v.s[q.s] || (v.s[q.s] = { n: 0, d: 0, u: [] });
   if (!ii) { r.n = 0; r.d = hi + 1; } else if (r.d <= hi) { r.d = hi + KOU_AIDA[Math.min(r.n, KOU_AIDA.length - 1)]; r.n = Math.min(r.n + 1, KOU_AIDA.length); }
   r.m = ii ? 0 : 1; r.t = Date.now(); r.u.push(q.id); if (r.u.length > 80) r.u.splice(0, r.u.length - 80);
-  v.kz = (v.hi === hi ? v.kz : 0) + 1; v.hi = hi; v.saki = !ii && v.saki !== q.s ? q.s : ''; v.now = Object.assign({}, me, { p: 'ans' }); kouSave(v); Kou.v = v;
+  v.kz = (v.hi === hi ? v.kz : 0) + 1; v.hi = hi; v.saki = !ii && v.saki !== q.s ? q.s : ''; v.now = kouShirushi(Object.assign({}, me, { p: 'ans' })); kouSave(v); Kou.v = v;
 }
 
 // ---- 入口 ----
 function kouCard() {
   const v = kouLoad(), tochu = v.now && v.now.p !== 'ans', sumi = v.hi === gonHi(), w = el('div', 'koudai'), b = monBtn('', 'kou', () => kouStart()), o = monBtn('講義の一覧', 'kouoku', kouList);
-  b.append(el('b', '', '今日の一題'), el('span', '', tochu ? '途中の一題が残っています' : kouZenbu(v) ? 'ひと通り解きました。ここからは復習です' : sumi ? '今日の分は解きました' : Kou.D.kumi.some((k) => v.k[k.id] && !v.k[k.id].m && v.k[k.id].d <= gonHi()) ? 'これまで習った事から、一題' : 'ミオと、切る牌を1つ考える'), el('i', '', tochu ? '続きから' : sumi ? 'もう一手' : 'はじめる'));
+  if (tochu && v.now.kawa) b.classList.add('koukawa'); b.append(el('b', '', '今日の一題'), el('span', '', tochu ? (v.now.kawa ? KOU_KAWA : '途中の一題が残っています') : kouZenbu(v) ? 'ひと通り解きました。ここからは復習です' : sumi ? '今日の分は解きました' : Kou.D.kumi.some((k) => v.k[k.id] && !v.k[k.id].m && v.k[k.id].d <= gonHi()) ? 'これまで習った事から、一題' : 'ミオと、切る牌を1つ考える'), el('i', '', tochu ? (v.now.kawa ? 'はじめから' : '続きから') : sumi ? 'もう一手' : 'はじめる'));
   w.append(b, o); const x = el('div'); x.append(w, monBtn('', 'koukot', kouKotoba)); x.lastChild.append(el('b', '', '講義の言葉'), el('span', '', '一向聴や無スジを、牌の絵で')); return x;
 }
 // 講義の言葉：初心者の卓では教えていない4つを、牌の絵で言い直す
@@ -168,6 +179,8 @@ function kouTas(q, t) {
   return null;
 }
 const kouTasOk = (T, i) => !!T && (T.hai ? T.op[i] === T.seikai : i === T.seikai);
+// 判断は合っていて、確かめ（枚数など）だけ違った時の見出し：2つを分けて言う
+const kouHandan = (s) => `${s === KOU_SEN[2] ? '待つ' : s}判断は正解です。`, kouTagai = (T, ko, nk) => { const t = ko.replace(/^まだ、/, 'まだ'), s = [`${nk}を切ると、`, `${nk}は、`].find((x) => t.startsWith(x)) || ''; return el('span', 'koutg', `でも、${T.op.every((x) => /\d[枚組]$/.test(x)) ? '' : '確かめは違います。'}${t.slice(s.length).replace(/^当たり牌は(..)で、残り/, '$1の残りは')}`); };   // nk＝切った牌。同じ牌の名前を2度言わない。数でない確かめは「でも」が答えの理由に掛かって逆に読めるので、1句はさむ
 // 確かめの答え
 function kouTasKo(q, t, T) {
   if (T.ko) return T.ko;
@@ -230,12 +243,11 @@ function kouAns() {
   if (kuNow()) { kuAns(); return; }
   const q = Kou.q, n = Kou.v.now, m = n.b !== undefined, t = m ? n.b : n.a, ok = kouOk(q, t), k = kouKind(t), T = m ? null : kouTas(q, t), tOk = !T || kouTasOk(T, n.w), a = kouFuda((ok ? 'ok' : 'ng') + ' koua'), tx = el('div', 'mona2'), top = el('div', 'mona1'), bs = el('div', 'monbs');
   const kotae = `${kouNK(ok === 2 ? k : q.a)}を切${q.rz ? 'って曲げる' : 'る'}`, sa = kouChigai(q, t);
-  top.append(el('b', 'monr', ok === 2 ? (m ? '見えました' : tOk ? 'はい' : '牌は合っています') : ok ? `${kouNK(k)}でも、差は見えません` : `選んだのは${kouNK(k)}`), el('strong', '', (ok === 1 ? '迷ったら、' : '') + kotae));
+  top.append(el('b', 'monr', ok === 2 ? (m ? '見えました' : tOk ? 'はい' : kouHandan(kotae)) : ok ? `${kouNK(k)}でも、差は見えません` : `選んだのは${kouNK(k)}`), ...(ok === 2 && !tOk ? [] : [el('strong', '', (ok === 1 ? '迷ったら、' : '') + kotae)]), ...(tOk ? [] : [kouTagai(T, kouTasKo(q, t, T), kouNK(k))]));
   if (!ok && sa) top.append(el('span', 'monsa', `自分の収支の差　1局に約${sa < .15 ? '0.1' : sa.toFixed(1)}枚`)); else if (!ok && sa === 0) top.append(el('span', 'monsa', kouUsui(q, t) ? '差は小さいですけど、迷ったらこちらにしましょう' : '差は見えませんけど、迷ったらこちらにしましょう'));
   const p = [], w = kouKurabe(q, ok === 2 ? (m && q.ks && q.ks[kouKind(n.a)] ? kouKind(n.a) : k) : k);
-  if (!tOk) { const ko = kouTasKo(q, t, T); if (!w.includes(ko.replace(/です。$/, '').slice(0, 14)) && !(q.b[0] === 'N' && q.yk)) p.push(ko); }
   if (ok !== 2 && q.wa && k !== q.z) p.push(kouWarui(q, t)[0]);
-  p.push(ok === 2 && m && q.ks && q.ks[kouKind(n.a)] && !q.ok.includes(kouKind(n.a)) ? kouKurabe(q, kouKind(n.a)) : w);
+  p.push(ok === 2 && m && q.ks && q.ks[kouKind(n.a)] && !q.ok.includes(kouKind(n.a)) ? kouKurabe(q, kouKind(n.a)) : tOk ? w : w.replace(kouTasKo(q, t, T), '').replace(/^でも、/, ''));   // 見出しで言った事は、下で繰り返さない
   tx.append(top, el('p', '', p.join('')));
   // 覚える事は、その系統の始めの1題と、外した時だけ。毎回同じ字を読ませない
   const r = Kou.v.s[q.s], hj = !r || Kou.D.q.filter((x) => x.hi === q.hi && r.u.includes(x.id)).length < 2; if (hj || !ok || m || !tOk) { const hi = el('p', 'gonm', q.hi); hi.prepend(el('i', '', '覚える事')); tx.append(hi); }
@@ -302,11 +314,12 @@ function kuWarui(q, t) {
 }
 function kuAns() {
   const q = Kou.q, n = Kou.v.now, k = kuNow(), m = n.b !== undefined, t = m ? n.b : n.a, ok = kouOk(q, t), c = kouKind(t), T = kouTas(q, n.a), tOk = kouTasOk(T, n.w), a = kouFuda((ok ? 'ok' : 'ng') + ' koua koutoi kouku'), tx = el('div', 'mona2'), top = el('div', 'mona1'), bs = el('div', 'monbs');
-  top.append(el('b', 'monr', ok === 2 ? (m ? '見えました' : tOk ? 'はい' : q.b === 'E' || q.b === 'K' ? '答えは合っています' : '牌は合っています') : ok ? `${kouNK(c)}でも、差は見えません` : `選んだのは${q.b === 'E' ? KOU_SEN[t] : q.b === 'K' && kouNaku(t) !== !!q.yobu ? KOU_NAK[kouNaku(t) ? 1 : 2] : kouNK(c)}`), el('strong', '', q.b === 'E' ? KOU_SEN[q.a] : q.b === 'K' ? kouKiruJi(q, q.yobu ? (ok === 2 ? t : 10000 + q.a * 4) : 2) : `${kouNK(ok === 2 ? c : q.a)}を切${q.rz ? 'って曲げる' : 'る'}`));
-  tx.append(top, el('p', '', `${!m && !tOk ? (['te', 'yaku', 'ni'].includes(k.toi) || k.sus === 3 ? '' : T.ko) : ''}${!ok && q.b !== 'E' && q.b !== 'K' && c !== q.z ? kuWarui(q, t)[0] : ''}${ok === 2 && kuB(k.wb, n.i, c) || k.wa[n.i]}`)); if (n.hz) (kouWakiKa() ? bs : tx).append(el('p', 'kouchu', `「${k.na}」の手でした。`));
+  const kotae = q.b === 'E' ? KOU_SEN[q.a] : q.b === 'K' ? kouKiruJi(q, q.yobu ? (ok === 2 ? t : 10000 + q.a * 4) : 2) : `${kouNK(ok === 2 ? c : q.a)}を切${q.rz ? 'って曲げる' : 'る'}`, chi = !m && !tOk;
+  top.append(el('b', 'monr', ok === 2 ? (m ? '見えました' : tOk ? 'はい' : kouHandan(kotae)) : ok ? `${kouNK(c)}でも、差は見えません` : `選んだのは${q.b === 'E' ? KOU_SEN[t] : q.b === 'K' && kouNaku(t) !== !!q.yobu ? KOU_NAK[kouNaku(t) ? 1 : 2] : kouNK(c)}`), ...(ok === 2 && chi ? [] : [el('strong', '', kotae)]), ...(chi ? [kouTagai(T, T.ko, kouNK(c))] : []));
+  tx.append(top, el('p', '', `${!ok && q.b !== 'E' && q.b !== 'K' && c !== q.z ? kuWarui(q, t)[0] : ''}${ok === 2 && kuB(k.wb, n.i, c) || k.wa[n.i]}`)); if (n.hz) (kouWakiKa() ? bs : tx).append(el('p', 'kouchu', `「${k.na}」の手でした。`));
   const y = el('div', 'kouy'), ii = !m && ok && tOk ? 1 : 0;
   y.append(monBtn('対局の卓へ', 'sub', () => { if (Mon.page === 'kans') location.href = location.pathname; }), monBtn(n.hz ? '次へ' : n.i ? '見比べる' : '2手めへ', 'main', () => { if (Mon.page !== 'kans') return; if (n.hz || n.i) { kuShimai(ii); return; } kouNow({ k: k.id, i: 1, id: k.q[1], p: 'cut', t: Date.now(), r: { a: t, ii } }); kouHyouji(); }));
-  bs.append(y); if (!kouWakiKa()) bs.append(kouBa(a)); a.append(tx, bs); kouOku(a); kouKoe(tx.children[1].textContent, ok === 2 && kuB(k.wb, n.i, c) || k.wa[n.i]);
+  bs.append(y); if (!kouWakiKa()) bs.append(kouBa(a)); a.append(tx, bs); kouOku(a); kouKoe((chi && !(['te', 'yaku', 'ni'].includes(k.toi) || k.sus === 3) ? T.ko : '') + tx.children[1].textContent, ok === 2 && kuB(k.wb, n.i, c) || k.wa[n.i]);
 }
 const kuB = (o, i, c) => (o && o[i] && o[i][c]) || null;   // もう1つの正解を選んだ時の言葉
 // 組の終わり：控えてから、2つの手を並べる

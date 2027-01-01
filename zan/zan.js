@@ -346,7 +346,7 @@ const zanTen = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toLocaleS
 function zanShowResult() {
   const v = zanKyoku(S, zanX(), zanCond, zanNames(), ZH.live().half.kiya), ask = ZH.askYame();
   const act = ask ? [{ id: 'yameru', text: v.wins.length || v.nagashi >= 0 ? '和了やめで終わる' : 'テンパイやめで終わる', go: () => zanNext(1) }, { id: 'tsuzuku', text: '続ける', go: () => zanNext(0) }] : [{ id: 'tsugi', text: '次へ', go: () => zanNext(0) }];
-  act.push({ id: 'last', text: 'ラストゲーム', on: zanLast, go: zanLastTap });
+  act.push({ id: 'last', text: 'ラストゲーム', get on() { return zanLast; }, go: zanLastTap });
   if (typeof SRT !== 'undefined' && SRT) { const l = ZH.live().half; act.push(SRT.act(l.id, l.hands.length, SRT.kyokuNa(zanCond))); }
   act.push({ id: 'taku', text: '卓を見る', go: () => { closeSheet(); draw(); } });
   const nd = zanKaiOk() ? zanDiff().length : 0; if (nd) act.push({ id: 'furikaeri', text: `振り返り ${nd}手`, go: () => zanFurikaeri() });

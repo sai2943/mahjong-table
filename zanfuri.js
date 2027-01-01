@@ -247,7 +247,7 @@ const ZFU = (() => {
     if (!id) return false; furiTaku = 'zan'; furiTo('noren');
     let d = false; try { d = sessionStorage.getItem(DAKE) === '1'; sessionStorage.removeItem(DAKE); } catch (e) { /* 覚えていない時は、半荘の局の一覧 */ }
     if (id === 'ichida') { const o = hiraku('past', ''); if (o && ichiL().length) { ichiHiraku(); if (g && g.k) modoru(g.k); } return o; }
-    const o = hiraku('past', d ? '' : id); if (o && g) { if (d && g.n > HITO) kazuMiru = g.n; if (!d && g.han && g.han.h === id) han = g.han; if (!d && g.machi) machi = true; if (!d && g.dake) dake = true; if (machi || (han && han.g !== 'past')) kaku(); }   // 来た所を思い出したら、左上の字と紙の中の釦も合わせる
+    const o = hiraku('past', d ? '' : id); if (o && g) { if (d && g.n > HITO) kazuMiru = g.n; if (!d && g.han && g.han.h === id) han = g.han; if (!d && g.machi) machi = true; if (!d && g.dake) dake = true; if (machi || dake || (han && han.g !== 'past')) kaku(); }   // 来た所を思い出したら、左上の字と紙の中の釦も合わせる。「印だけ」も、思い出した時に描き直す（最後の印を外した半荘は並ばず、半荘の一覧が出るので）
     if (o && d) { dake = true; kaku(); } if (o && g && g.k && g.k.h === id) modoru(g.k); return o;   // 「印だけ」の一覧から来た時は、その一覧へ戻る
   }
   return { modori, hiraku, tojiru, machiKara: () => { machi = true; kaku(); }, yomu, matome, kyoku, kikan, go5, TA };
