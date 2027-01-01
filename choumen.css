@@ -264,3 +264,27 @@ html.land body.drill.land #info .drillv { font-size: 12.5px; }
 #menu .mtab .sxr .g > b { word-break: keep-all; overflow-wrap: anywhere; }
 /* 見直しの一覧で、いま見て戻った局 */
 #menu .mtab .sxr.imamita { background: #e4e6d2; box-shadow: -4px 0 0 #e4e6d2, -8px 0 0 #14574c; } .imaji { margin-left: 10px; font: 600 12px/1.3 var(--font); letter-spacing: 0; color: #14574c; white-space: nowrap; }
+/* 五等の卓のメニュー（komado.css の .zmenu と同じ形。紋と布の色だけ五等） */
+#sheet:has(.zmenu) { --serif: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", "Noto Serif JP", serif; --yoko: max(var(--sal, 0px), var(--sar, 0px), 18px); --kin: #ffde9e; }
+#sheet:has(.zmenu) {
+  --paper: #f9f0da; --paper-ink: #252f36; --paper-line: #9c81594f; --sxs: #535a59; --sxg: #114c4c; --aka: #972f20; --kei: #846a4580;
+  --kami: repeating-linear-gradient(7deg, #71512704 0 1px, transparent 1.4px 5px), repeating-linear-gradient(94deg, #7b441304 0 .6px, transparent .8px 3px), linear-gradient(100deg, #fcf5e2, #f9f0da 62%, #f1e3c7);
+  background: linear-gradient(180deg, #071223b0, #0b1019a0 45%, #071019c0), #0c1722 url(mado_ame.webp) center 53% / cover no-repeat; color: var(--paper-ink);
+}
+#sheet:has(.zmenu) > .inner { box-sizing: border-box; border: 5px solid transparent; border-radius: 3px; background: var(--kami) border-box; box-shadow: inset 0 0 0 1px #af8d614f, 0 1px 0 #d7bb83, 0 3px 0 #a5834f, 0 9px 25px #060708a3; scrollbar-width: thin; scrollbar-color: #98744870 transparent; }
+#sheet:has(.zmenu) h2 { font-family: var(--serif); font-size: 19px; letter-spacing: .05em; }
+#sheet:has(.zmenu) > .foot :is(.act, .act.pass) { min-height: 44px; border: 0; border-radius: 2px; background: #1b2c39e6; box-shadow: inset 0 0 0 1px #6b7f8c; color: #f3ead8; font-weight: 600; letter-spacing: .04em; }
+#sheet:has(.zmenu) > .foot .act.primary { background: #45301bf2; box-shadow: inset 0 0 0 1px #daad6b; color: var(--kin); }
+#sheet:has(.zmenu) > .foot .act:disabled { opacity: .5; }
+#sheet:has(.zmenu) > .foot .act:active { background: #6b4a27; }
+#sheet:has(.zmenu) > .foot .act[data-armed="1"] { background: #5c231bf2; box-shadow: inset 0 0 0 1px #e08d77; color: #ffd9cd; }
+html.land #sheet:has(.zmenu) > .foot { min-height: 52px; background: linear-gradient(#091725, #0b1724); border-bottom: 1px solid #f6d49f61; padding-inline: var(--yoko); }
+html.land #sheet:has(.zmenu) > .inner { width: calc(100% - 2 * var(--yoko)); max-width: 860px; margin: 12px auto max(16px, var(--sab)); padding: 10px 18px 12px; }
+html:not(.land) #sheet:has(.zmenu) > .inner { width: calc(100% - 24px); margin: calc(14px + var(--sat)) auto calc(150px + var(--sab)); padding: 14px 14px 18px; }
+html:not(.land) #sheet:has(.zmenu) > .foot { background: linear-gradient(0deg, #07111d 70%, transparent); }
+html.land #sheet:has(.zmenu) > .inner { flex: 0 1 auto; max-width: 680px; max-height: calc(100% - 80px); margin-block: auto; padding: 16px 24px 18px; }
+.zmenu { display: flex; flex-direction: column; } .zmenu .zantb { display: none; }
+.zmenu h2 { position: relative; margin: 0 0 6px; padding: 0 0 10px 66px; line-height: 52px; border-bottom: 3px double var(--kei); font-size: 21px; }
+.zmenu h2::before { content: ""; position: absolute; left: 0; top: 0; width: 52px; height: 52px; border-radius: 2px; background: url(mon_go5.svg) center / 38px no-repeat, repeating-linear-gradient(93deg, transparent 0 2px, #f6e3c70c 2px 3px), #163c42; box-shadow: inset 0 0 0 1px #f0d6a53d, 0 2px 3px #45291240; }
+.zmenu p { padding: 8px 2px; border-bottom: 1px solid var(--paper-line); font-size: 14px; line-height: 1.65; } .zmenu p:last-of-type { border-bottom: 0; }
+@media (max-height: 400px), (max-width: 400px) { html.land .zmenu p { padding-block: 5px; line-height: 1.55; } html.land #sheet:has(.zmenu) > .inner { padding-block: 10px 10px; } html.land .zmenu h2 { padding-bottom: 7px; } }

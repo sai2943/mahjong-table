@@ -7,6 +7,8 @@ const MIRU_KEY = 'tsuki.furi.modori';   // 受付へ戻った時に、見てい�
 const miruOnaji = (e) => e === ENGINE_VER || e === 'c14r';   // c14u は、打ち方も打ち比べの値も c14r と同じ（計算が途中で止まる所だけを直した）
 const MIRU_FURU = '月待が新しくなる前の局です。ごくまれに、途中の捨て牌が実際と違う事があります。';
 if (MIRU) { window.PSET_ONLY = true; document.documentElement.classList.add('miru'); zanBoot = miruBoot; zanMenu = miruModoru; }
+// 右上と結果の画面の、戻る釦の字。miruModoru の行き先と同じ
+const miruJi = () => '‹ ' + (MIRU.ichi ? '一打の控え' : MIRU.kuse ? '自分の癖' : MIRU.mio ? 'ミオの見直し' : '見直し一覧'), miruOwa = () => /[?&]owa=[12](&|$)/.test(location.search);
 function miruModoru() { if (window.HITO1 && HITO1.modoru()) return; if (MIRU.mio && MIRU.kotae && document.body.classList.contains('review')) { naoKami(); return; } if (MIRU.kz && document.body.classList.contains('review')) { kzKami(); return; } miruKaeru(); }
 function miruKaeru() { naoTomeru();
   const o = /[?&]owa=([12])(&|$)/.exec(location.search);   // 半荘が終わった画面から来た時は、そこへ戻る
@@ -24,7 +26,7 @@ function miruHalf() {
 }
 // 開けない時：理由と、戻る釦だけ
 function miruDame(why) {
-  const b = el('div', 'zanfail'), row = el('div', 'zfb'), go = el('button', '', '一覧へ戻る'); b.id = 'zanfail'; b.setAttribute('role', 'alertdialog'); go.type = 'button'; go.addEventListener('click', miruKaeru); row.append(go);
+  const b = el('div', 'zanfail'), row = el('div', 'zfb'), go = el('button', '', '‹ 見直し一覧'); b.id = 'zanfail'; b.setAttribute('role', 'alertdialog'); go.type = 'button'; go.addEventListener('click', miruKaeru); row.append(go);
   b.append(el('b', '', MIRU.ichi ? 'この局面は開けません' : 'この局は開けませんでした'), el('p', '', why), row); document.body.appendChild(b);
 }
 function miruBoot() {
@@ -35,10 +37,10 @@ function miruBoot() {
   decide = () => {}; loadPast = miruLoad; restoreLive = () => {}; reviewClose = miruModoru; rvMeasures = () => false; evRun = () => {};
   const mae = drawReview; drawReview = () => { mae(); miruSoeru(); if (SRT) SRT.miru(); };
   if (h && window.KAOB) KAOB.suwaru(h);   // その半荘に座っていた二人の名前と顔
-  setText($('menubtn'), '一覧へ');
+  setText($('menubtn'), miruJi());
   if (!MIRU.kuse && (!h || !h.hands[MIRU.i])) { miruDame('この端末に、その半荘の記録がありません。'); return; }
   zanEnd = h;
-  const t0 = performance.now(), go = () => { if (typeof evKeep === 'function' && (window.HITO1 || document.readyState !== 'loading')) { if (window.HITO1 && HITO1.shitaku()) setText($('menubtn'), '結果へ'); if (MIRU.kuse) kzHajime(); else if (MIRU.mio) naoHajime(); else miruHiraku(MIRU.i, MIRU.te); } else if (performance.now() - t0 > 15000) miruDame('画面の部品を読めませんでした。通信を確かめて、もう一度開いてください。'); else setTimeout(go, 30); };
+  const t0 = performance.now(), go = () => { if (typeof evKeep === 'function' && (window.HITO1 || document.readyState !== 'loading')) { if (window.HITO1 && HITO1.shitaku()) setText($('menubtn'), '‹ 結果'); if (MIRU.kuse) kzHajime(); else if (MIRU.mio) naoHajime(); else miruHiraku(MIRU.i, MIRU.te); } else if (performance.now() - t0 > 15000) miruDame('画面の部品を読めませんでした。通信を確かめて、もう一度開いてください。'); else setTimeout(go, 30); };
   go();   // 見直しの部品（kaisetsu.js）は app.js の後に読まれる
 }
 // 持ち点と局を渡してから配る。渡さないと、相手が東1局のつもりで打って、記録と違う局になる
@@ -94,9 +96,9 @@ function miruKekka() {
   const h = MIRU.half, r = MIRU.r; if (MIRU.ma) return;
   putDecs(r.decs); ex.api_set_ndecs(r.decs.length); S = readState();
   const v = zanKyoku(S, zanX(), zanCond, zanNames(), h.kiya), act = [];
-  if (MIRU.i < h.hands.length - 1) act.push({ id: 'tsugi', text: '次の局', go: () => miruHiraku(MIRU.i + 1) }); else act.push({ id: 'owaru', text: '一覧へ', go: miruModoru });
+  if (MIRU.i < h.hands.length - 1) act.push({ id: 'tsugi', text: '次の局', go: () => miruHiraku(MIRU.i + 1) }); else act.push({ id: 'owaru', text: window.HITO1 && /[?&]hito=1(&|$)/.test(location.search) ? '‹ 結果' : miruJi(), go: miruModoru });
   if (rv) act.push({ id: 'taku', text: '最後の場面へ', go: () => { closeSheet(); miruMatsu(350); reviewShow(rv.list.length - 1); } });
-  if (act[0].id === 'tsugi') act.push({ id: 'lobby', text: '一覧へ', go: miruModoru });
+  if (act[0].id === 'tsugi') act.push({ id: 'lobby', text: window.HITO1 && /[?&]hito=1(&|$)/.test(location.search) ? '‹ 結果' : miruJi(), go: miruModoru });
   if (typeof SRT !== 'undefined' && SRT) act.push(SRT.act(h.id, MIRU.i, miruNa()));
   window.__zanKyoku = v; const box = zanSheet('zkyoku'); if (typeof window.zanResult === 'function') window.zanResult(box, v, act);
 }
@@ -113,7 +115,7 @@ function miruSoeru() {
   if (chigau) miruKyoFuda(K, a, b);
   if (z && ev && window.HANASHI && miruOnaji(rv.rec.e)) HANASHI.fuda(K);
   const all = [...document.querySelectorAll('#actl button, #actr button, #bandL .bl1 button')], na = (t) => all.find((x) => x.textContent === t), q = na('質問する') || na('質問済み'), o = na('おわる'), t = all.find((x) => /^(次 )?▶$/.test(x.textContent));
-  if (q) q.remove(); if (o) { if (isLand()) o.remove(); else setText(o, '一覧へ'); }   // 横の画面では、右上の「一覧へ」がいつも見えている
+  if (q) q.remove(); if (o) { if (isLand()) o.remove(); else setText(o, miruJi()); }   // 横の画面では、右上の「一覧へ」がいつも見えている
   if (t && rv.pos >= rv.list.length - 1 && !rv.rec.mada) { const k = btn('結果', 'call', miruKekka); k.classList.add('mirukekka'); if (t.classList.contains('rvarrow')) k.classList.add('rvarrow'); t.replaceWith(k); }
   const p = rv.list.findIndex((z, j) => j > rv.pos && rv.diff.has(z)); if (p > 0 && t) { const k = btn('違う手へ', 'call', () => reviewShow(p)); k.classList.add('mirutobi'); (t.parentNode || $('actl')).appendChild(k); }
 }
@@ -160,7 +162,7 @@ function naoWorker() {
 const nel = (tag, cls, t) => { const e = document.createElement(tag); if (cls) e.className = cls; if (t !== undefined) e.textContent = t; return e; };   // el() は文を折り返しの札に分けるので、帳面では使わない
 function naoWaku() {
   let z = $('zf'); if (z && !z.dataset.saki) return z; if (z) z.remove();   // data-saki＝部品がそろう前に index.html が出した帳面
-  z = nel('div', ''); z.id = 'zf'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', 'ミオの見直し'); const o = nel('div', 'zfo'), b = nel('button', 'zfb', '‹ 戻る'), t = nel('b', 'zfmi', 'ミオの見直し'); b.type = 'button'; b.addEventListener('click', miruKaeru); o.append(b, t); z.append(o, nel('div', 'zfk'));
+  z = nel('div', ''); z.id = 'zf'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', 'ミオの見直し'); const o = nel('div', 'zfo'), b = nel('button', 'zfb', miruOwa() ? '‹ 結果' : '‹ 見直し一覧'), t = nel('b', 'zfmi', 'ミオの見直し'); b.type = 'button'; b.addEventListener('click', miruKaeru); o.append(b, t); z.append(o, nel('div', 'zfk'));
   document.body.appendChild(z); return z;
 }
 // ミオの選択の記録が欠けた局の数。欠けた手は違う手に入らないので、比べる手が0でも「無かった」とは言えない（北を手に残した番の -1 と、手詰まりの番は、もともと比べない）
@@ -241,7 +243,7 @@ function miruKyoFuda(K, a, b) {
 // 教本の章を、見直しの上に開く。閉じると、同じ場面に戻る。「読んだ」の印は付けない
 function miruKyohon(g) {
   if (!$('monp')) { const d = nel('div'); d.id = 'monp'; document.body.insertBefore(d, $('sheet')); }   // 一覧の札（ここでは使わない）を、教本の部品が探すので置く
-  kyoOpen(g[0]); const m = $('mio'), o = m.querySelector('.nmodoru'), n = o.cloneNode(true), box = $('miobody'); n.textContent = '見直しへ戻る'; o.replaceWith(n);
+  kyoOpen(g[0]); const m = $('mio'), o = m.querySelector('.nmodoru'), n = o.cloneNode(true), box = $('miobody'); n.textContent = '‹ 見直し'; o.replaceWith(n);
   n.addEventListener('click', () => { m.classList.remove('on'); document.querySelector('.app').inert = false; miruMatsu(350); draw(); });
   const f = box.querySelector('.mnav'); if (f) f.remove(); const h = [...box.querySelectorAll('h3')].find((x) => x.textContent.replace(/\s/g, '') === g[1].replace(/\s/g, ''));
   if (h) requestAnimationFrame(() => { box.scrollTop += h.getBoundingClientRect().top - box.getBoundingClientRect().top - 8; h.classList.add('miruima'); });

@@ -377,7 +377,7 @@ const zanSu = (v) => (v.score + v.chip ? zanTen(v.score + v.chip) : '±0');
 const zanHei = (v) => { const x = (v.score + v.chip) / v.n, t = Math.abs(x).toFixed(1); return (+t === 0 ? '±' : x > 0 ? '+' : '−') + t; };
 function zanMenu() {
   const box = zanSheet('zmenu'), v = ZH.stats('zan');
-  const act = [{ id: 'tsugi', text: '卓に戻る', go: () => { closeSheet(); draw(); if (zanEnd) zanShowEnd(); } }, { id: 'lobby', text: '待ち席へ（続きは残る）', go: () => zanGo(false) }];
+  const act = [{ id: 'tsugi', text: '卓に戻る', go: () => { closeSheet(); draw(); if (zanEnd) zanShowEnd(); } }, { id: 'lobby', text: zanEnd ? '待ち席へ' : '中断する（続きは残る）', go: () => zanGo(false) }];
   const a = zanSei(true), b = zanSei(false), wake = b.n > 0, gyo = (t, x) => [t, `${x.n}`, x.n ? zanSu(x) + '枚' : '－', x.n ? zanHei(x) + '枚' : '－', ...x.ranks.map(String)];
   zanTable(box, 'ザン', [wake ? `途中でやめた半荘 ${v.quit}。成績は、ミオの席の「振り返る」で。` : v.n ? `終わった半荘 ${v.n}、収支 ${zanSu(v)}枚（1半荘あたり ${zanHei(v)}枚）、途中でやめた半荘 ${v.quit}` : 'まだ終わった半荘はありません', (zanMiru(zanPol || ZAN_AITE) ? `${seatName(1)}と${seatName(2)}は、点差と残りの局を見て打ちます。` : zanKumi(zanPol) === '150,150' ? '相手は、点差と着順を見ずに打ちます。' : '') + (wake ? '' : '成績は、ミオの席の「振り返る」で。')].filter(Boolean),
     wake ? ['', '半荘', '収支', '1半荘あたり', '1着', '2着', '3着'] : [], wake ? [gyo('いまの二人', a), gyo('ほかの半荘', b)] : [], act);

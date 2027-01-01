@@ -396,7 +396,7 @@
   .uke .tkrow:has(.mae) .tkno:not(.mae) { --nuno: .86; --dim: .13; }   /* 濃さはこの2つだけで決まる */
   .uke .tkno .tknu { background-color: #0000; } .uke .tkrow:has(.mae) .tkno:not(.mae) .tknu { box-shadow: inset 0 0 0 200px rgb(8 6 12 / var(--dim)); }
   .uke .tkno.mae > img { filter: brightness(1.2) drop-shadow(0 4px 3px #0906106b); } #lobby .uke .tkno.mae { filter: drop-shadow(0 8px 9px #02010777) drop-shadow(0 0 16px #ffb45a38); } .uke .tkno.mae .tknu { box-shadow: inset 46px 0 50px -26px #ffca7a55; } .uke .tkno.mae small { color: #ffe3a6; font-weight: 700; }
-  .ukashi:not(.mioseki *) { align-self: flex-end; width: max-content; max-width: 100%; border-top: 0; grid-template-columns: auto auto auto; }
+  .ukashi:not(.mioseki *) { z-index: 4; align-self: flex-end; width: max-content; max-width: 100%; border-top: 0; grid-template-columns: auto auto auto; }
   #lobby .uke .rbkoto { left: 26.5%; bottom: 2%; max-width: 31%; } .uke .rbkoto::before { inset: -14px -30px -20px; background: radial-gradient(closest-side, #0a0605b0, #0a060580 55%, transparent); }
   #lobby[data-kazari] .uke .rbkaz { left: var(--hx); top: 2.4%; width: auto; height: clamp(38px, 15vh, 76px); min-height: 0; margin: 0; translate: none; transform: translateX(-50%); background-size: contain; -webkit-mask-image: none; mask-image: none; }
   #lobby[data-kazari="oomisoka"] .uke .rbkaz { aspect-ratio: 2 / 3; height: clamp(44px, 19vh, 92px); background-image: url("kazari_kane.webp"); } #lobby[data-kazari="shogatsu"] .uke .rbkaz { aspect-ratio: 1; background-image: url("kazari_shime.webp"); }

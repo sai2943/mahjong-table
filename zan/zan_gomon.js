@@ -127,7 +127,7 @@ const gonSho = (x) => (typeof KYO === 'undefined' ? -1 : KYO.sho.findIndex((c) =
 function gonEnd() {
   Mon.page = 'gend'; const n = Gon.v.now, p = monPage('gone', '今日の五問の終わり'), h = el('div', 'monh'), g = el('div', 'gonl');
   const miss = n.q.filter((id, i) => !gonSei(gonBa(id), n.a[i])).length;
-  h.append(el('h2', '', miss ? '迷った境目' : '五つとも正解'), monBtn('一覧へ', 'main', monList));
+  h.append(el('h2', '', miss ? '迷った境目' : '五つとも正解'), monBtn('ザンの教本へ', 'main', monList));
   n.q.forEach((id, i) => {
     const b = gonBa(id), x = gonSakai(b.s), ok = gonSei(b, n.a[i]), r = el('div', 'gonr ' + (ok ? 'ok' : 'ng')), w = el('div'), s = gonSho(x);
     w.append(el('b', '', x.na), el('p', '', x.mi)); r.append(el('i', '', ok ? '正解' : '迷い'), w);

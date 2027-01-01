@@ -220,6 +220,7 @@ const ZFU = (() => {
   function botan(cls, t, go) { const b = E('button', cls, t); b.type = 'button'; b.addEventListener('click', go); return b; }
   function kaku(nokosu) {
     const m = $('zf'), i = m.querySelector('.zfk'), y = i.scrollTop; i.replaceChildren(); GAMEN[ima][1](i); shirushi2(); i.scrollTop = nokosu ? y : 0;
+    m.querySelector('.zfb').textContent = '‹ ' + (ichi ? '見直し一覧' : !mita ? '戻る' : machi ? '待ち席' : ((han && han.g) || 'past') === 'past' ? '見直し一覧' : '成績');   // 戻る先は modosu と同じ
     m.querySelectorAll('.zft button').forEach((b) => { const k = b.dataset.k; b.setAttribute('aria-current', k === ima ? 'page' : 'false'); b.disabled = !GAMEN[k] || (k !== 'st' && !CHO.miru); }); tsuzuki();
   }
   // 紙の下にまだ続きがある時だけ「続きは下へ」を出す（紙の下の余白 14px だけの時は出さない）。行の線でちょうど切れると、そこで終わりに見えるため
@@ -247,5 +248,5 @@ const ZFU = (() => {
     const o = hiraku('past', d ? '' : id); if (o && g) { if (d && g.n > HITO) kazuMiru = g.n; if (!d && g.han && g.han.h === id) han = g.han; if (!d && g.machi) machi = true; }
     if (o && d) { dake = true; kaku(); } if (o && g && g.k && g.k.h === id) modoru(g.k); return o;   // 「印だけ」の一覧から来た時は、その一覧へ戻る
   }
-  return { modori, hiraku, tojiru, machiKara: () => { machi = true; }, yomu, matome, kyoku, kikan, go5, TA };
+  return { modori, hiraku, tojiru, machiKara: () => { machi = true; kaku(); }, yomu, matome, kyoku, kikan, go5, TA };
 })();

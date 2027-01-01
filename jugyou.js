@@ -145,7 +145,7 @@ window.JUGYOU = (() => {
     kami.append(h, na);
     const i = zen.findIndex((x) => x.id === o.ima), tsu = i > 0 && !(i === zen.length - 1 && o.mita[o.ima]);
     const kin = bt('jkin', tsu ? `${zen[i].sho.no}の続きから` : '第一章から始める', () => iku(tsu ? i : 0)); kin.id = 'jhajime';
-    box.replaceChildren(bt('jshizu', '習うへ戻る', tojiru), kami, kin); if (window.KEIKO) { const k = bt('jkeiko', '待ちの稽古', () => KEIKO.hiraku('授業')); k.id = 'jkeiko'; box.append(k); }   // 台本でなく、手を動かす方（keiko.js）。決まった事の章とは分けて、下に並べる
+    box.replaceChildren(bt('jshizu', '‹ 五等の入口', tojiru), kami, kin); if (window.KEIKO) { const k = bt('jkeiko', '待ちの稽古', () => KEIKO.hiraku('ミオの授業')); k.id = 'jkeiko'; box.append(k); }   // 台本でなく、手を動かす方（keiko.js）。決まった事の章とは分けて、下に並べる
     box.firstChild.id = 'jmodoru';
     ba = -1; $j('jugyou').dataset.men = 'mokuji';
   }
@@ -163,7 +163,7 @@ window.JUGYOU = (() => {
     h.append(el('span', 'jno', x.sho.no), el('h1', '', x.sho.na), kz); const f = zu(x); kami.append(h); if (!x.zu.te) kami.append(f);   // 手の図は帳面の外へ出し、画面の横幅を使う
     if (x.no === 1 && i !== mae.i - 1 && !shizuka()) { const t = el('div', 'jtobira'); t.setAttribute('aria-hidden', 'true'); t.append(el('span', '', x.sho.no), el('b', '', x.sho.na)); kami.appendChild(t); }   // 章の頭は、題だけを短く見せる（戻って来た時は出さない）
     mae.i = i;
-    const na2 = el('nav', 'jbtn'), mo = bt('jshizu', '戻る', () => (i ? iku(i - 1) : (pageMa(), mokuji()))), mou = bt('jshizu', 'もう一度聞く', () => { if (window.OTO_ON) OTO.mio(x.koe, se); dandan(f, x); });
+    const na2 = el('nav', 'jbtn'), mo = bt('jshizu', i ? '前へ' : '目次へ', () => (i ? iku(i - 1) : (pageMa(), mokuji()))), mou = bt('jshizu', 'もう一度聞く', () => { if (window.OTO_ON) OTO.mio(x.koe, se); dandan(f, x); });
     const tsugi = zen[i + 1], r = TAKU.find((t) => t.id === ru) || {};
     const ts = bt('jkin', owari ? '卓で打つ' : x.kotae ? '答えを見る' : tsugi.sho !== x.sho ? `${tsugi.sho.no}へ` : '次へ', owari ? (r.play || toTable) : () => iku(i + 1));
     mo.id = 'jmae'; mou.id = 'jmou'; ts.id = 'jtsugi'; mou.hidden = true;

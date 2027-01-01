@@ -107,7 +107,7 @@
     h.append(E('h1', '', '条件戦の稽古'), E('small', '', `${KAZU}問`));
     DAN.forEach(([no, na, L], d) => { const n = L.filter((_, i) => s['abcd'[d] + i]).length, b = B('', undefined, () => hajime(erabu(d, 5))); b.append(E('i', '', no), E('b', '', na), E('small', '', `済 ${n}／${L.length}問`)); g.append(b); });
     k.append(h, g); const w = E('div', 'kshita'); w.append(B('kshizu', '数え方', kazoe), B('kkin', '混ぜて5問', () => hajime([...erabu(0, 2), ...erabu(1, 1), ...erabu(2, 1), ...erabu(3, 1)])));
-    waku('top', '何点あれば届くか。先に数えておくと、迷わずに打てます。', [B('kshizu kmodoru', '戻る', era), k, w]);
+    waku('top', '何点あれば届くか。先に数えておくと、迷わずに打てます。', [B('kshizu kmodoru', '‹ 稽古', era), k, w]);
   }
   // 稽古を選ぶ。待ちの稽古（keiko.js）と並べる
   function era() {
@@ -115,14 +115,14 @@
     h.append(E('h1', '', '稽古')); f('条件戦の稽古', `目指す形を知る　${KAZU}問`, top);
     if (window.KEIKO) f('待ちの稽古', `聴牌の前の支度　${KEIKO.kazu}問`, () => { kesu(); KEIKO.hiraku('稽古', hiraku); });
     if (window.HAJIMETE) f('はじめての卓', '麻雀が初めての人へ', () => { kesu(); HAJIMETE.hiraku('稽古', hiraku, '&keiko=1'); });
-    k.append(h, g); waku('top', window.HAJIMETE ? '今日は、どの稽古にしますか。' : '今日は、どちらの稽古にしますか。', [B('kshizu kmodoru', 'ザンの一覧へ戻る', tojiru), k]); box.dataset.era = 1;
+    k.append(h, g); waku('top', window.HAJIMETE ? '今日は、どの稽古にしますか。' : '今日は、どちらの稽古にしますか。', [B('kshizu kmodoru', '‹ ザンの教本', tojiru), k]); box.dataset.era = 1;
   }
   function kazoe() {
     const k = E('div', 'kami'), h = E('header'), n = E('div', 'kyomi'), o = E('ol');
     ['直撃は、自分が増えた分だけ相手が減る。差は、和了の点の2倍縮む。', 'ツモは、自分の増えた分と、相手が払った分だけ縮む。親は子より多く払う。', 'もう1人からのロンは、自分の増えた分しか縮まない。', '1本場につき、ロンは1000点、ツモは2人から1000点ずつ増える。供託は和了した人の物。', '自分がリーチで出した1000点は、和了れば戻る。', '同点は、起家に近い人が上。南3局の南家が起家。', '通算は、自分が1着なら、相手の万の位が1つ下がると4枚、もう1人の万の位が1つ下がると2枚、差が縮む。相手が2着から3着に落ちると、さらに6枚縮む。'].forEach((t) => o.append(E('li', '', t)));
     h.append(E('h1', '', '数え方'));
     n.append(o, P('kchu', '一の問は、南3局の子。和了ればそこで半荘が終わります。'), P('kchu', '二の割合と枚数は、コンピュータどうしで南3局の始めから終わりまで打った時の値です。本場と供託は無し。人の卓では替わります。'), P('kchu', '三は、通算の枚数で並ぶ時の話です。終わりのチップだけで数え、対局中の祝儀は入れていません。'), P('kchu', '四は、1着との差が替わった時に、枚数と高さのどちらを取るか。自分はどの差でも50000点の2着で、3着は、1着との差と同じだけ下にいます。1着が子なら、12000点差は満貫のツモでは届かないので、高い待ちが良くなる手が増えます。'), P('kchu', '四の問は、答えがはっきり分かれる手だけを選んでいます。「1着が親なら、いつも枚数」ではありません。12000点差では、どちらが良いかは手ごとに分かれ、平均すると五分に近くなります。'));
-    k.append(h, n); const w = E('div', 'kshita'); w.append(E('span'), B('kkin', '戻る', top)); waku('jun', '縮まる分は、三つに分けて数えます。', [B('kshizu kmodoru', '戻る', top), k, w]); n.tabIndex = 0;
+    k.append(h, n); const w = E('div', 'kshita'); w.append(E('span'), B('kkin', '問を選ぶ', top)); waku('jun', '縮まる分は、三つに分けて数えます。', [B('kshizu kmodoru', '‹ 条件戦の稽古', top), k, w]); n.tabIndex = 0;
   }
 
   // ---- 1問

@@ -1,5 +1,5 @@
 'use strict';
-const APP_VER = '1.06.801';
+const APP_VER = '1.06.815';
 const APP_DEV = '';
 const ENGINE_VER = 'c14v';
 const RULE = 'rocket5';
@@ -4765,7 +4765,7 @@ function drawReview() {
   }
   const askedId = !!(rec0 && askOf(aid, rec0, K));
   (land ? left : right).appendChild(btn(askedId ? '質問済み' : '質問する', 'ghost', openAsk, askedId || !db));
-  exit(btn(rv.src === 'live' ? (land ? '戻る' : '結果に戻る') : 'おわる', 'pass', () => reviewClose(true)));
+  exit(btn(rv.src === 'live' ? '‹ 結果' : 'おわる', 'pass', () => reviewClose(true)));
 }
 const DRILL_KEY = 'rocket5_drill';
 function drillDone() { try { return JSON.parse(localStorage.getItem(DRILL_KEY) || '{}') || {}; } catch (e) { return {}; } }

@@ -171,7 +171,7 @@ function duoErabu() {
   const kami = el('header'), nagare = el('div', 'hi-flow'), row = el('section', 'hi-view'), op = (cls, t, go) => { const b = el('button', `dhl hi-op ${cls}`, t); b.type = 'button'; b.addEventListener('click', (e) => { if (e.detail && !ok) return; go(); }); return b; };
   kami.append(el('h1', 'dht', 'どの DUO で打ちますか'), el('i'));
   if (sbKazu()) kami.append(op('hi-review', `迷った場面 ${sbKazu()}`, () => sbIchiran()));
-  kami.append(op('hi-home', '待ち席へ', () => zanGo(false)));
+  kami.append(op('hi-home', '‹ 待ち席', () => zanGo(false)));
   Object.keys(DUO_HI).forEach((r, i) => {
     const d = DUO_HI[r], b = el('button', `dhb hi-day n${i}${r === duoMae ? ' mae saved' : ''}`), art = el('span', 'hi-art'), nu = el('span', 'hi-tknu'), u = el('span', 'dhu'), na = el('strong', 'hi-name'), info = el('span', 'hi-info'); b.type = 'button'; b.dataset.hi = r;
     b.setAttribute('aria-label', `${d.na}。${d.bun}${d.yomi || ''}`); b.setAttribute('aria-pressed', String(r === duoMae));
@@ -395,7 +395,7 @@ function zanTable(box, title, lines, head, rows, act) {
 }
 function zanMenu() {
   const box = zanSheet('zmenu duo'), v = ZH.stats(duoHi);
-  const act = [{ id: 'tsugi', text: '卓に戻る', go: () => { closeSheet(); draw(); if (zanEnd) zanShowEnd(); } }, { id: 'lobby', text: '待ち席へ（続きは残る）', go: () => zanGo(false) }];
+  const act = [{ id: 'tsugi', text: '卓に戻る', go: () => { closeSheet(); draw(); if (zanEnd) zanShowEnd(); } }, { id: 'lobby', text: zanEnd ? '待ち席へ' : '中断する（続きは残る）', go: () => zanGo(false) }];
   if (sbKazu()) act.push({ id: 'mayoi', text: `迷った場面 ${sbKazu()}`, go: () => sbIchiran() });
   zanTable(box, `DUO　${duoNow().na}`, [duoNow().bun, v.n ? `この日の終わった半荘 ${v.n}、収支 ${v.score + DUO_MAI * v.chip ? zanTen(v.score + DUO_MAI * v.chip) : '±0'}、途中でやめた半荘 ${v.quit}` : 'この日の終わった半荘は、まだありません', 'オープンリーチは、手牌を全部見せます。流し役満は和了と同じ扱いで、親なら連荘です。待ち牌を4枚とも自分で使っている形はノーテンです。', '相手は、点差と着順を見ずに打ちます。迷った時は「迷った」を押すと、局の後で2つの手を打ち比べられます。'], [], [], act);
   const q = btn('この半荘をやめる', 'pass big yameb', () => { if (q.dataset.armed !== '1') { q.dataset.armed = '1'; q.osita = performance.now(); setText(q, 'もう一度押すと、やめます'); return; } const n = performance.now(), m = q.osita; q.osita = n; if (n - m < 700) return; if (!zanYame()) { q.dataset.armed = ''; setText(q, 'この半荘をやめる'); flash(ZAN_YAMENAI, 8000); return; } zanGo(false); });

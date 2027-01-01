@@ -506,7 +506,7 @@ function kyoTsuzuki() { const b = $('miobody'); $('miotsu').classList.toggle('na
 function kyoKami() {
   const m = $('mio'), S = window.ZAN_SITE || ''; if ($('miohon')) return m;
   const img = (c, u, a) => { const e = el('img', c); e.alt = a || ''; e.draggable = false; if (u) e.src = S + u; return e; }, id = (e, n) => { e.id = n; return e; };
-  const obi = el('div', 'nobi'), taku = el('span', 'kyotaku'), modoru = el('button', 'nmodoru', 'ザンの一覧へ'); modoru.type = 'button'; modoru.addEventListener('click', () => (Mon.page === 'list' ? zanGo(false) : kyoTojiru()));
+  const obi = el('div', 'nobi'), taku = el('span', 'kyotaku'), modoru = el('button', 'nmodoru', '‹ ザンの教本'); modoru.type = 'button'; modoru.addEventListener('click', () => (Mon.page === 'list' ? zanGo(false) : kyoTojiru()));
   taku.append(img('', 'mon_zan.svg'), 'ザン'); obi.append(modoru);
   const hon = id(el('div', 'nhon'), 'miohon'), hd = el('header'), box = id(el('div', 'inner nkami'), 'miobody'), tsu = id(el('div', 'ntsuzuki nai', '続きは下へ'), 'miotsu');
   const na = el('small', 'kyona'); na.append(taku, id(el('span'), 'miono')); hd.append(id(el('h1'), 'miodai'), na); tsu.setAttribute('aria-hidden', 'true'); box.addEventListener('scroll', kyoTsuzuki, { passive: true }); window.addEventListener('resize', kyoTsuzuki);
@@ -515,7 +515,7 @@ function kyoKami() {
 }
 function kyoTojiru() { if (typeof monKami !== 'function') $('mio').classList.remove('on'); monList(); }   // 一覧の部品だけが前の版の時は、紙を閉じてから
 function kyoOpen(i) {
-  Mon.page = 'kyo'; const c = KYO.sho[i], p = kyoKami(), box = $('miobody'), last = i + 1 >= KYO.sho.length; let sec = null; p.dataset.zan = 'sho'; p.querySelector('.nmodoru').textContent = 'ザンの一覧へ'; $('mioshita').replaceChildren(); monMatsu();
+  Mon.page = 'kyo'; const c = KYO.sho[i], p = kyoKami(), box = $('miobody'), last = i + 1 >= KYO.sho.length; let sec = null; p.dataset.zan = 'sho'; p.querySelector('.nmodoru').textContent = '‹ ザンの教本'; $('mioshita').replaceChildren(); monMatsu();
   $('monp').classList.remove('on'); document.querySelector('.app').inert = true; p.classList.add('on'); p.setAttribute('aria-label', `教本 ${c.no}`); monMatsu();
   $('miodai').textContent = c.t; $('miono').textContent = c.no; box.replaceChildren(); box.scrollTop = 0; kyoKao('mio');
   const m = el('section', 'mpts'), u = el('ol'); c.pts.forEach((x) => u.appendChild(el('li', '', x))); m.append(el('b', '', '卓で使う線'), u);
@@ -523,7 +523,7 @@ function kyoOpen(i) {
   c.b.forEach((b) => { if (b[0] === 'h') { sec = el('section', 'mles'); sec.appendChild(el('h3', '', b[1])); box.appendChild(sec); } else sec.appendChild(mioBlock(b)); });
   const z = el('section', 'mquiz'); z.append(el('h3', '', '確かめ問題'), el('p', 'mbsub', 'ザンの卓で打つ時の答えを選んでください。')); c.quiz.forEach((q, k) => z.appendChild(kyoToi(i, k, q))); box.append(z, el('p', 'small', KYO.note));
   const f = el('div', 'mnav'), b = (t, k, go) => { const e = el('button', 'act ' + k, t); e.type = 'button'; e.addEventListener('click', go); f.appendChild(e); };
-  b('ザンの一覧へ', 'pass', kyoTojiru); b(last ? '読み終えた' : '読み終えた（次の章へ）', 'call', () => { kyoSave((v) => { v.yomi[i] = 1; }); if (last) kyoTojiru(); else kyoOpen(i + 1); }); box.appendChild(f);
+  b('‹ ザンの教本', 'pass', kyoTojiru); b(last ? '読み終えた' : '読み終えた（次の章へ）', 'call', () => { kyoSave((v) => { v.yomi[i] = 1; }); if (last) kyoTojiru(); else kyoOpen(i + 1); }); box.appendChild(f);
   box.querySelectorAll('td').forEach((x) => { if (/^([\d〜]+%|[子親]　)/.test(x.textContent)) x.style.whiteSpace = 'nowrap'; });
   box.querySelectorAll('.mtrow').forEach((r) => { const g = r.querySelectorAll('.mgap').length; r.style.setProperty('--ma', g); r.style.setProperty('--mai', r.children.length - g); });   // 牌の大きさは、並ぶ枚数で決まる
   kanaNw(box); setTimeout(kyoTsuzuki, 0);

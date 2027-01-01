@@ -146,7 +146,7 @@
     DAN.forEach((d, i) => { if (w2 && (i > 5 ? 1 : 0) !== mai) return; const r = s[d.id], j = r === 1 ? '済' : r ? 'もう一度' : 'まだ', b = B(r === 1 ? 'sumi' : r ? 'mina' : 'mada', undefined, () => { if (!mada()) hajime(i); }); b.append(E('b', '', kan(i)), E('span', '', d.na.length > 6 ? kugiri(d.na) : d.na), E('small', '', j)); b.setAttribute('aria-label', `${kan(i)}、${d.na}、${j}`); g.append(b); });
     k.append(h, g, ...(!SAKI.length ? [] : [P('hsaki', E('b', '', 'この先は支度中'), SAKI.length > 3 ? `${SAKI[0]}　${SAKI[1]}　など` : SAKI.join('　'))]));
     const w = E('div', 'kshita'); w.append(E('span'), B('kkin', n < 0 ? 'はじめから' : n ? `${kan(n)}から続ける` : 'はじめる', () => { if (!mada()) hajime(Math.max(0, n)); }));
-    waku('top', n < 0 ? '忘れたら、どこからでも開いてください。' : n ? 'おかえりなさい。続き、やりましょうか。' : 'いらっしゃい。まずは牌を一枚ずつ、一緒に見ていきましょう。', [B('kshizu kmodoru', kara + 'へ戻る', tojiru), k, w]);
+    waku('top', n < 0 ? '忘れたら、どこからでも開いてください。' : n ? 'おかえりなさい。続き、やりましょうか。' : 'いらっしゃい。まずは牌を一枚ずつ、一緒に見ていきましょう。', [B('kshizu kmodoru', '‹ ' + kara, tojiru), k, w]);
   }
 
   // ---- 段を進める。場面の代わりに関数があれば「ひとりで」：毎回その場で作る、初めて見る問。続けて2問、迷わずに答えたら次へ。4問やっても続かなければ、目次に「もう一度」と残す
@@ -585,7 +585,7 @@
   }
   const kagi = (e) => { if (e.key !== 'Escape' || e.repeat) return; e.preventDefault(); e.stopPropagation(); if (T.fn) return; if (box.dataset.men === 'top') tojiru(); else top(); };
   // k＝来た所の名、fn＝閉じた後に呼ぶ物、q＝七・十四の卓へ行く時に添える印（戻った時に、来た所が分かるように）
-  function hiraku(k, fn, q) { if (box) return; kara = k || '習う'; tojita = fn; tsuke = q || ''; T = {}; tateru(); top(); }
+  function hiraku(k, fn, q) { if (box) return; kara = k || '五等の入口'; tojita = fn; tsuke = q || ''; T = {}; tateru(); top(); }
   function tateru() {
      moto = document.activeElement; new Image().src = NE + 'mio_good.webp';
     box = E('div', 'keiko hajimete'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'はじめての卓');

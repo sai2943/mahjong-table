@@ -113,7 +113,7 @@
     MON.forEach((_, i) => { const r = kiroku(i, s), j = r ? (sumi(r) ? '済' : '見直す') : 'まだ', b = B(r ? (sumi(r) ? 'sumi' : 'mina') : '', undefined, () => hajime(i)); b.append(E('b', '', `${i + 1}`), E('small', '', j)); b.setAttribute('aria-label', `${i + 1}問め、${j}`); g.append(b); });
     k.append(h, ta, ...(MON.length > 8 ? [] : [P('kset', '清一色の一向聴に、考えていない牌が重なる。1問は3つの場面です。')]), g);
     const w = E('div', 'kshita'); w.append(B('kshizu', '支度の順番', junban), B('kkin', f < 0 && n >= 0 ? `${n + 1}問めを見直す` : n < 1 ? '1問めから' : `${n + 1}問めから続ける`, () => hajime(Math.max(0, n))));
-    waku('top', KUMI[ku].se, [B('kshizu kmodoru', kara + 'へ戻る', tojiru), k, w]);
+    waku('top', KUMI[ku].se, [B('kshizu kmodoru', '‹ ' + kara, tojiru), k, w]);
   }
   // 支度の順番
   function junban() {
@@ -122,7 +122,7 @@
     h.append(E('h1', '', '支度の順番'));
     n.append(o, P('kchu', '聴牌になる牌が6種以上ある清一色の一向聴を、全部数えました（七対子の聴牌は数えません）。切る牌をうまく1枚選べば入る牌の62%で、2枚なら90%で、一番枚数の多い待ちになります。この順番で実戦が楽になるかは、まだ測っていません。'),
       P('kchu', '自分で4枚使った牌は待ちに数えず、待ちが全部それならノーテンです。リーチの後は、待ちが替わらない時だけカンできます。'));
-    k.append(h, n); const w = E('div', 'kshita'); w.append(E('span'), B('kkin', '稽古へ', top)); waku('jun', SE.jun, [B('kshizu kmodoru', '戻る', top), k, w]); n.tabIndex = 0;
+    k.append(h, n); const w = E('div', 'kshita'); w.append(E('span'), B('kkin', '問を選ぶ', top)); waku('jun', SE.jun, [B('kshizu kmodoru', '‹ 待ちの稽古', top), k, w]); n.tabIndex = 0;
   }
 
   // ---- 1問。2回めからは、裏返しと色の入れ替えで、同じ手を覚えてしまわないようにする
@@ -215,7 +215,7 @@
   const kagi = (e) => { if (e.key !== 'Escape' || e.repeat) return; e.preventDefault(); e.stopPropagation(); if (box.dataset.men === 'top') tojiru(); else top(); };   // 後ろの画面には渡さない
   // k＝来た所の名（授業・ザンの一覧）。戻る釦の字に使う。fn＝閉じた後にする事
   function hiraku(k, fn) {
-    if (box) return; kara = k || '習う'; tojita = fn; try { kumi(JSON.parse(localStorage.getItem(KEY) || '{}').k); } catch (e) { kumi(0); } moto = document.activeElement;
+    if (box) return; kara = k || '五等の入口'; tojita = fn; try { kumi(JSON.parse(localStorage.getItem(KEY) || '{}').k); } catch (e) { kumi(0); } moto = document.activeElement;
     box = E('div', 'keiko'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', '待ちの稽古');
     const h = E('img', 'kheya'); h.src = NE + 'mado_ame.webp'; h.alt = ''; h.draggable = false; box.append(h, E('div', 'kkage'), E('div', 'knaka')); ura = [...document.body.children].filter((e) => !e.inert); ura.forEach((e) => { e.inert = true; }); document.body.append(box); addEventListener('keydown', kagi, true); top();
   }
