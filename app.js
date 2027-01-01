@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.739';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.747';      // アプリの版。直して公開するたびに 0.01 上げる
 // 公開の直後、端末に前の版の入口（index.html）が残っていると、アガった後の帯と「習う」が開かず、設定の「決まり」に釦が出ない。1つの版につき1度だけ、入口を取り直して開き直す
 if (!window.OBI || !document.getElementById('miohon') || !document.getElementById('miofuda') || !document.getElementById('pol1sg')) {
   const IRINAOSHI = 'tsuki.irinaoshi';
@@ -960,17 +960,21 @@ async function settle(prevE, from, keepSkip) {   // keepSkip：早送りの途�
   if (G.speed > 0 && lastE > prevE) {
     nextDrawn = S.status === 1 && !S.pafter ? S.pdrawn : -1;   // この後の自分の番のツモ牌（局の初めは前の場面が無く、どれがツモ牌か分からないので、先に見ておく）
     playing = true; skip = !!keepSkip;
+    const toi = S.status > 0 && swAuto() === null;   // この後、自分が決める番で止まる：最後の出来事の後は待たせない（自分の番が来れば、河はいくらでも見られる）
     let was = from || BLANK;
     try {   // 1.05：途中で何かが失敗しても playing を残さない（残ると、手牌を押しても何も起きなくなる）
       for (let e = prevE + 1; e <= lastE && !skip; e++) {
+        const t0 = performance.now();
         if (ex.api_view(e) !== 9) break;
         S = readState();
         trackDrawn(was, S);
         const hk = window.HAKOBU ? HAKOBU.mae(was, S) : null, big = announce(was, S), fast = was.players[G.human].riichi;   // 自分のリーチの後は、自動で早送り（河に並ぶのは見える速さ。卓を押すと、すぐ次の問いか局の終わりまで）
+        const made = window.AIDA && !fast && !(toi && e === lastE) ? t0 + AIDA.made(was, S, G.human, G.speed) : 0;   // 次を見せ始める時刻（aida.js）
         was = S;
         draw();
         if (hk) HAKOBU.ugoku(hk, fast ? Math.min(G.speed, 130) : G.speed);
         await sleep(fast ? Math.min(G.speed, 130) + (big ? 350 : 0) : G.speed + (big ? 700 : 0));
+        for (let n; !skip && seq === mise && (n = made - performance.now()) > 0;) await sleep(Math.min(40, n));   // ここは、卓を押せばすぐ抜ける
         if (seq !== mise) return;
       }
     } catch (err) { console.error('settle', err); }
@@ -5943,6 +5947,19 @@ function mioBlock(b) {
     if (c) d.appendChild(rich('p', 'mcap', c));
     return d;
   }
+  // 枚数の図：a＝[{ t 言葉, te 手の牌, m [[牌, 枚数]…], k 右の字 }…]、c＝丸の読み方
+  if (kind === 'zu') {
+    const d = el('div', 'mzu');
+    a.forEach((r) => {
+      const g = el('div', 'mzg'), h = el('div', 'mzh'), n = el('div', 'mzn'); h.appendChild(rich('span', '', r.t)); h.appendChild(el('b', '', r.k));
+      const pai = (s) => { const x = el('span', 'mzp'); mioTiles(s).forEach((t) => { if (t >= 0) x.append(tileEl(t, 'mt')); }); return x; };
+      if (r.te) { n.append(pai(r.te)); n.append(el('i', 'mzy', '→')); }
+      r.m.forEach(([p, k]) => { const q = el('span', 'mzm'), o = el('span', 'mzo'); if (p) q.append(pai(p)); for (let i = 0; i < k; i++) o.append(el('i')); o.setAttribute('role', 'img'); o.setAttribute('aria-label', k + '枚'); q.append(o); n.append(q); });
+      g.append(h, n); d.appendChild(g);
+    });
+    if (c) d.appendChild(el('p', 'mcap', c));
+    return d;
+  }
   return el('p', 'mp', String(a || ''));
 }
 // 「習う」：入口に2冊の本（ミオの授業＝別の画面。jugyou.js、打ち方の本＝章ごとの教本）と「思い出す」（5問・要点・オープンの基準）。形は narau.css
@@ -5982,7 +5999,7 @@ function iriEl(B, rd) {
   if (window.NOTE && NOTE.kazu) {   // ミオが自分で調べている事を書いた帳面（note.js）。「思い出す」と横に並べる
     const n2 = mioBtn('nomo nchou', undefined, () => NOTE.hiraku()), u = el('span'), w = el('div', 'nfuta'); u.append(el('i', '', '調べて、書き直した事'), ...kire(`全${NOTE.kazu}ページ　${NOTE.hi}まで`)); n2.append(el('b', '', 'ミオのノート'), u); w.append(o, n2); f.appendChild(w);
   } else f.appendChild(o);
-  mioIu('この卓の|ルールを、|打つ前に|おさらい|できるよ。');
+  mioIu('');
   return f;
 }
 function omoiEl(r) {

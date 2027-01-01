@@ -1,5 +1,5 @@
 'use strict';
-const APP_VER = '1.06.739';
+const APP_VER = '1.06.747';
 const APP_DEV = '';
 const ENGINE_VER = 'c14v';
 const RULE = 'rocket5';
@@ -1564,17 +1564,21 @@ async function settle(prevE, from, keepSkip) {
   if (G.speed > 0 && lastE > prevE) {
     nextDrawn = S.status === 1 && !S.pafter ? S.pdrawn : -1;
     playing = true; skip = !!keepSkip;
+    const toi = S.status > 0 && swAuto() === null;
     let was = from || BLANK;
     try {
       for (let e = prevE + 1; e <= lastE && !skip && !engDown; e++) {
+        const t0 = performance.now();
         if (ex.api_view(e) !== 9) break;
         S = readState();
         trackDrawn(was, S);
         const hk = window.HAKOBU ? HAKOBU.mae(was, S) : null, big = announce(was, S), fast = was.players[G.human].riichi;
+        const made = window.AIDA && !fast && !(toi && e === lastE) ? t0 + AIDA.made(was, S, G.human, G.speed) : 0;
         was = S;
         draw();
         if (hk) HAKOBU.ugoku(hk, fast ? Math.min(G.speed, 130) : G.speed);
         await sleep(fast ? Math.min(G.speed, 130) + (big ? 350 : 0) : G.speed + (big ? 700 : 0));
+        for (let n; !skip && seq === mise && (n = made - performance.now()) > 0;) await sleep(Math.min(40, n));
         if (seq !== mise) return;
       }
     } catch (err) { console.error('settle', err); }

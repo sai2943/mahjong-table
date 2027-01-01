@@ -20,7 +20,7 @@ html.zan.land.pai:not([data-app].rot):not(:has(body.review)) {
 
   /* 河の外側の帯 */
   .center .ficon:is(.left, .right) { width: var(--zw); } .center .ficon.left { left: calc(var(--rw) * 3 - var(--SW) / 2 + var(--zx)); top: 122px; bottom: auto; } .center .ficon.right { right: calc(var(--rw) * 3 - var(--SW) / 2 + var(--zx)); top: 46px; }
-  #pullL { left: calc(var(--zx) + 2px); bottom: 8px; } #pullR { right: calc(var(--zx) + 2px); top: 0; } #pullR .hnum { right: auto; left: calc(100% + 3px); } :is(#mypull, #pullL) .hnum { right: auto; top: auto; left: 50%; bottom: calc(100% + 1px); transform: translateX(-50%); } .table > #mypull { right: calc(var(--zx) + 6px); bottom: 7px; }
+  #pullL { left: calc(var(--zx) + 2px); bottom: 8px; } #pullR { right: calc(var(--zx) + 2px); top: 0; } &[data-app] #pullR { right: calc(var(--zx) - 5px); } #pullR .hnum { right: auto; left: calc(100% + 3px); } :is(#mypull, #pullL) .hnum { right: auto; top: auto; left: 50%; bottom: calc(100% + 1px); transform: translateX(-50%); } .table > #mypull { right: calc(var(--zx) + 6px); bottom: 7px; }
   #center .cwait { --ww: var(--zw); --wx: calc(var(--rw) * 3 - var(--SW) / 2 + var(--zx)); --wt: 18px; } #center .cwait.left { top: 50px; bottom: auto; } #center .cwait.right, #center .cwait.right:is(.n5, .kawa4) { top: 134px; } #center .cwait:is(.n5, .w9, .kawa4) .t, #center .cwait.right.n5 .t { --w: min(18px, calc((var(--zw) - 3px) / 3)); } #center .cwait.right.kawa4 { --ww: calc(var(--zw) - 4px); }
 
   /* 下の帯 */

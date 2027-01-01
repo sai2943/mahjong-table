@@ -197,3 +197,9 @@ html.rot #mio .nhon > .inner { overflow: auto; }   /* 縦に持って横に回�
 /* 表：いちばん左の短い言葉を、1字ずつ縦に折らない */
 #mio .nkami .mtbl :is(th, td) { min-width: calc(3em + 16px); } #mio .nkami .mtbl :is(th, td):first-child { min-width: calc(4em + 16px); }
 #mio[data-men=iri] .kire { display: inline-block; }
+/* 教本の「枚数の図」：左に言葉、右に枚数の字、下に牌と丸 */
+#mio .nkami .mzu { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; border-radius: 2px; background: linear-gradient(100deg, #173d47, #12323d); box-shadow: inset 0 0 0 1px #d4b17455; color: #f7ecd6; }
+#mio .nkami .mzg + .mzg { padding-top: 10px; border-top: 1px solid #d4b17440; }
+#mio .nkami .mzh { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 14px; line-height: 1.6; } #mio .nkami .mzh b { flex: none; color: #f6d77a; font-size: 15px; font-variant-numeric: tabular-nums; }
+#mio .nkami .mzn { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 5px; } #mio .nkami .mzp { display: inline-flex; gap: 1px; } #mio .nkami .mzn .t.mt { --w: 26px; }
+#mio .nkami .mzm { display: inline-flex; align-items: center; gap: 7px; } #mio .nkami .mzo { display: inline-flex; gap: 4px; } #mio .nkami .mzo i { width: 11px; height: 11px; border-radius: 50%; background: #f6d77a; } #mio .nkami .mzy { font-style: normal; }

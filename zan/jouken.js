@@ -207,7 +207,7 @@
     h.append(E('b', 'khan' + (ok ? ' ok' : ''), ok ? '正解' : 'ここを見直す')); if (p) h.append(p); n.tabIndex = 0; n.setAttribute('role', 'group'); n.setAttribute('aria-label', '答え');
     const tsu = () => ita.classList.toggle('tsu', n.scrollHeight - n.clientHeight - n.scrollTop > 6); n.addEventListener('scroll', tsu, { passive: true }); ita.replaceChildren(h, n, E('i', 'ktsu', '続きは下へ')); tsu();
     const k = box.querySelector('.kkin'); k.textContent = T.n + 1 < kumi.length ? '次の問へ' : '目次へ'; if (T.n + 1 < kumi.length) k.before(B('kshizu', 'ここまで', top));
-    box.querySelector('.kse p').textContent = [ok ? 'はい、三つとも合っています。足し算も見ておきましょう。' : '違っていた所だけ、足し算を見直してみましょう。', ok ? 'はい。狙いが決まると、目指す形も決まります。' : '狙いに合うのは、もう一つの形です。見比べてみましょう。', ok ? 'はい。着順だけでなく、相手の点まで見られましたね。' : '着順だけでは決まりません。枚数を足してみましょう。', ok ? 'はい。和了と1着の割合を並べて、差ごとに選べましたね。' : '違っていた差だけ、和了と1着の割合を見比べてみましょう。'][T.d];
+    box.querySelector('.kse p').textContent = [ok ? 'はい、三つとも合っています。' : '', ok ? 'はい。狙いが決まると、目指す形も決まります。' : '狙いに合うのは、もう一つの形です。', ok ? 'はい。' : '着順だけでは決まりません。', ok ? 'はい。' : ''][T.d]; const kse = box.querySelector('.kse'); kse.style.visibility = kse.lastChild.textContent ? '' : 'hidden';   // 話す事が無い時は、名前も出さない
   }
 
   // ---- 開く・閉じる。閉じた直後の 0.6 秒は、後ろの画面が押されないように、見えない覆いで受ける

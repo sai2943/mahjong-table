@@ -47,13 +47,14 @@ window.HITO1 = (() => {
     if (!st || st.id !== h.id) { const m = yomu(); if (m && m.id === h.id) st = m; else { suteru(); st = { id: h.id, e: ENGINE_VER, kei: MNAO.KEI, Q: [] }; } } half = h;
     if (!st.Q.some((q) => q.i === i)) list.filter((K) => G.decs[K] < 9998).forEach((K) => st.Q.push({ i, K, kd: G.kinds[K], jun: G.turns[K], a: zero(), c: zero() })); nokosu();
   }
-  // 声の文。場面と牌だけを言う。枚数は、開いた先で初めて出す
+  // ミオの文。どこの何の番かだけを言い、答えは言わない（開いた先で話す）
   function koe(q) {
-    const x = half.hands[q.i], a = x.decs[q.K], b = x.sugs[q.K], fa = Math.floor(a / 1000), fb = Math.floor(b / 1000), hai = (c) => tileLabel(c % 1000).replace(/（.*/, ''), ba = `${ZAN_KYOKU[x.ky]}${x.h ? `${x.h}本場` : ''}・${q.jun}巡目の`;
-    if (q.kd === 1 && a < 3000 && b < 3000) return [ba, fb && !fa ? (fb === 2 ? '聴牌、開けて曲げてみませんか。' : '聴牌、曲げてみませんか。') : fb > fa ? 'リーチ、開けてみませんか。' : tileLabel(a % 1000) === tileLabel(b % 1000) ? (fb ? 'リーチ、開けずに曲げてみませんか。' : '聴牌、ダマにしてみませんか。') : `${hai(a)}、残してみませんか。`];
-    if (q.kd === 1 && b >= 7000) return [ba, `${tileLabel(b - 7000)}、抜いてみませんか。`];
-    if (q.kd === 2 && a !== b) return [ba, b === 0 ? `${a === 2 ? 'カン' : 'ポン'}、見送ってみませんか。` : `${b === 2 ? 'カン' : 'ポン'}、してみませんか。`];
-    return [ba, '場面、もう一度見てみませんか。'];
+    const x = half.hands[q.i], a = x.decs[q.K], b = x.sugs[q.K], fa = Math.floor(a / 1000), fb = Math.floor(b / 1000), hai = (c) => tileLabel(c % 1000).replace(/（.*/, ''), ba = `${ZAN_KYOKU[x.ky]}${x.h ? `${x.h}本場` : ''}、`, nuku = [b, a].find((c) => c >= 7000 && c < 9000);
+    if (q.kd === 1 && a < 3000 && b < 3000) return fb > fa || (fa && tileLabel(a % 1000) === tileLabel(b % 1000)) ? [ba, '聴牌した時の', 'リーチの判断が', '気になりました。'] : [ba, `${q.jun}巡目の`, `${hai(a)}が`, '気になりました。'];
+    if (q.kd === 1 && nuku !== undefined) return [ba, `${hai(nuku)}を抜くかどうかの`, '場面が', '気になりました。'];
+    if (q.kd === 4 || (q.kd === 1 && [a, b].some((c) => c >= 5000 && c < 7000))) return [ba, 'カンの判断が', '気になりました。'];
+    if (q.kd === 2 && a !== b) return a === 2 || b === 2 ? [ba, 'カンの判断が', '気になりました。'] : [ba, 'ポンできた場面が', '気になりました。'];
+    return [ba, `${q.jun}巡目の場面が`, '気になりました。'];
   }
   // 半荘の結果の画面の、釦の列の左。場所は先に空けてあり、後から出ても、ほかの釦は動かない
   function dasu(z, h) {
