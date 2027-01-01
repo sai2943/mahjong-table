@@ -145,21 +145,41 @@ window.HANASHI = (() => {
     const modo = y.shanten > x.shanten ? `${te(b)}を切れば聴牌、${te(a)}切りだと${KAN[y.shanten]}に戻ります。` : '';
     if (b >= 1000) { const f = zairyo(b % 1000); if (!f || sen(f, 1)) return null; const oy = f.oya ? 1.5 : 1, saitei = f.saitei,   // どの待ちで出アガっても届く役の大きさだけを言う
        kyu = [[32000, '役満'], [24000, '三倍満'], [16000, '倍満'], [12000, '跳満'], [8000, '満貫']].filter((q) => saitei >= q[0] * oy).map((q) => `${q[1]}以上`)[0] || '', watasi = -z.m - 2 * z.se >= 3 && !ri && f.mai >= 6 ? '当たり牌がこれだけ残っているので、私なら曲げます。' : '',   // 差が大きく、計算と同じ向きの時だけ
-      kata = `ダマだと、${f.mu.map(na).join('・')}では出アガリできません。曲げれば、どの待ちでもアガれます。`, mati = `${kyu ? `曲げて出アガリなら、${kyu}の手です。` : onaji ? '' : f.yaku ? (f.mu.length ? kata : '曲げれば打点が上がります。') : '曲げれば、出た牌でもアガれます。'}${ri ? `相手のリーチには、残り${f.mai}枚の${nara(f.machi)}待ちで向かいます。` : `待つのは${nara(f.machi)}、残り${f.mai}枚です。`}`, go = ri ? '追いかけましょう' : '即リーです'; const A = T.slice(); A[kb]--; const na3 = [...A.keys()].find((q) => A[q] >= 3 && yakuhai(q)), tan = [...A.keys()].filter((q) => A[q]).concat(f.machi, me.melds.map((v) => tileKind(v.tiles[0]))).every((q) => q < 18 && q % 9 > 0 && q % 9 < 8);   // ダマの役の名前。タンヤオと役牌だけ、名前で言う
-      return onaji ? kae(`${te(b)}を切って、${go}。`, [f.yaku ? (!f.mu.length ? `${tan ? 'タンヤオがありますが' : na3 !== undefined ? `${na(na3)}の役がありますが` : '役はありますが'}、曲げれば打点が上がります。` : kata) : 'ダマだと役が無く、出アガリできません。曲げれば、出た牌でもアガれます。', mati + watasi], null, '', ri ? '追いかけリーチ' : '即リーです。') : kae(`${te(b)}を切って、${go}。`, [modo || (x.uke >= 1.2 * y.uke && !y.shanten ? `${te(b)}切りなら当たり牌は${x.uke}枚、${te(a)}切りだと${y.uke}枚です。` : ''), mati + watasi], null, '', `${te(b)}切りリーチ`); }
+      kata = kataBun(f), mati = `${kyu ? `曲げて出アガリなら、${kyu}の手です。` : onaji ? '' : f.yaku ? (f.mu.length ? kata : '曲げれば打点が上がります。') : '曲げれば、出た牌でもアガれます。'}${ri ? `相手のリーチには、残り${f.mai}枚の${nara(f.machi)}待ちで向かいます。` : `待つのは${nara(f.machi)}、残り${f.mai}枚です。`}`, go = ri ? '追いかけましょう' : '即リーです'; const A = T.slice(); A[kb]--;
+      return onaji ? kae(`${te(b)}を切って、${go}。`, [damaWake(f, A, me), mati + watasi], null, '', ri ? '追いかけリーチ' : '即リーです。') : kae(`${te(b)}を切って、${go}。`, [modo || (x.uke >= 1.2 * y.uke && !y.shanten ? `${te(b)}切りなら当たり牌は${x.uke}枚、${te(a)}切りだと${y.uke}枚です。` : ''), mati + watasi], null, '', `${te(b)}切りリーチ`); }
     return null;
+  }
+
+  // ミオは曲げ、教本の線でも曲げる番で、同じ牌を切ってダマにしたか。測った形だけ（門前・誰もリーチしていない・当たり牌が残り1〜4枚）。S と MIRU.r はその場面の物
+  function mageru(K) {
+    const r = MIRU.r, a = r.decs[K], b = r.sugs[K], me = S.players[S.human]; if (r.kd[K] !== 1 || !(a >= 0 && a < 1000) || !(b >= 1000 && b < 2000) || tileKind(a) !== tileKind(b % 1000) || !menzen(me) || me.riichi || riiSha().length) return false;
+    const f = zairyo(b % 1000); if (!f || f.furi || f.mai < 1 || f.mai > 4) return false; const j = junme(K); return !!j && !sen(f, j) && !sen({ ...f, yoin: f.yoif }, j);
+  }
+
+  // 同じ牌を切って、ダマより曲げる訳。A＝切った後の13枚。ダマの役の名前は、タンヤオと役牌だけ、名前で言う
+  const kataBun = (f) => `ダマだと、${f.mu.map(na).join('・')}では出アガリできません。曲げれば、どの待ちでもアガれます。`;
+  function damaWake(f, A, me) {
+    if (!f.yaku) return 'ダマだと役が無く、出アガリできません。曲げれば、出た牌でもアガれます。'; if (f.mu.length) return kataBun(f);
+    const na3 = [...A.keys()].find((q) => A[q] >= 3 && yakuhai(q)), tan = [...A.keys()].filter((q) => A[q]).concat(f.machi, me.melds.map((v) => tileKind(v.tiles[0]))).every((q) => q < 18 && q % 9 > 0 && q % 9 < 8); return `${tan ? 'タンヤオがありますが' : na3 !== undefined ? `${na(na3)}の役がありますが` : '役はありますが'}、曲げれば打点が上がります。`;
+  }
+  // 見直しが損と言い切らず、はっきりダマとも出なかった番（答えの kyo）で、教本ではリーチの時の話。待ち・役・枚数と、第一章の「ダマにする時」の線に届かない所だけを言う。枚数の差は言わない
+  function kyohon(K) {
+    if (!MIRU.mio || !MIRU.kotae || !miruOnaji(MIRU.half.hands[MIRU.i].e) || !(MIRU.kotae.kyo || []).some((q) => q.i === MIRU.i && q.K === K) || !mageru(K)) return null;
+    const r = MIRU.r, b = r.sugs[K] % 1000, f = zairyo(b), me = S.players[S.human], A = tei(me), gu = !f.ryan && f.yaku, j = junme(K), sen1 = gu ? 12 : 20; A[tileKind(b)]--;
+    const naze = f.mai > 3 ? '教本でダマにするのは、残り3枚以下の時だけです。' : gu && f.mai === 1 ? '残り1枚の手を待つのは、1巡だけです。' : f.yoif >= sen1 ? '待つのは、長くても2巡です。' : `教本で${gu ? '役のある愚形を' : ''}ダマにするのは、良くなる牌が${sen1}枚以上ある時です。${f.yoif ? `この手は${f.yoif}枚です。` : 'この手にはありません。'}`;
+    return { mi: '私ならリーチ。損とは言い切れません。', P: [`待つのは${nara(f.machi)}、残り${f.mai}枚です。${naze}`, damaWake(f, A, me)], Q: [], s: '', n: 0, anata: `あなたは${tileLabel(b).replace(/（.*/, '').replace('赤', '')}切りのダマ`, naki: -1 };
   }
 
   // 押した先の紙。上に手牌、下にミオの話、比べ方は畳んでおく
   function hiraku(K) {
-    const h = hanasu(K); if (!h) return; const z = naoWaku(), k = z.querySelector('.zfk'), b = z.querySelector('.zfb'), me = S.players[S.human], bun = nel('div', 'zhb'), te = nel('div', 'zht'), f = nel('i', 'zhf'), d = document.createElement('details');
+    const h = hanasu(K) || kyohon(K); if (!h) return; const z = naoWaku(), k = z.querySelector('.zfk'), b = z.querySelector('.zfb'), me = S.players[S.human], bun = nel('div', 'zhb'), te = nel('div', 'zht'), f = nel('i', 'zhf'), d = document.createElement('details');
     f.innerHTML = charaSvgOf(GUIDE, true).replace('href="mio', 'href="../mio'); const hd = nel('div', 'zfh'); hd.append(f, nel('h2', '', h.mi.split('。')[0] + '。'), nel('small', '', `${h.anata}。${h.mi.split('。').slice(1).join('。')}`));
     me.hand.slice().sort((p, q) => p - q).forEach((t) => { const e = tileEl(t); if (t === MIRU.r.sugs[K] % 1000) e.classList.add('zhk'); te.append(e); }); if (h.naki >= 0) { const e = tileEl(h.naki); e.classList.add('zhn'); te.append(e); } h.P.forEach((x) => bun.append(nel('p', '', x)));
-    d.append(nel('summary', '', 'くわしく'), ...h.Q.map((x) => nel('p', '', x)), nel('p', '', `あなたの手とミオの手を、半荘の終わりまで${h.n.toLocaleString()}回ずつ打って、枚数（着順の点と祝儀を込み）を比べました。この後のあなたの番は、ミオの打ち方です。この局の結果とは別の話です。`)); k.replaceChildren(hd, te, bun, d); k.scrollTop = 0; z.classList.add('on', 'zh'); b.replaceWith(b.cloneNode(true)); z.querySelector('.zfb').addEventListener('click', () => z.classList.remove('on', 'zh'));
+    d.append(nel('summary', '', 'くわしく'), ...h.Q.map((x) => nel('p', '', x)), nel('p', '', `あなたの手とミオの手を、半荘の終わりまで${h.n.toLocaleString()}回ずつ打って、枚数（着順の点と祝儀を込み）を比べました。この後のあなたの番は、ミオの打ち方です。この局の結果とは別の話です。`)); k.replaceChildren(...[hd, te, bun].concat(h.n ? d : [])); z.classList.add('on', 'zh'); k.scrollTop = 0; b.replaceWith(b.cloneNode(true)); z.querySelector('.zfb').addEventListener('click', () => z.classList.remove('on', 'zh'));
   }
   // 場面の札。札の全部が押せる
   function fuda(K) {
-    const h = hanasu(K), i = $('info'); if (!h || !i) return; const b = nel('button', 'zhfu'), [p, q] = [h.fu || h.mi.split('。')[0] + '。', h.mi.split('。').slice(1).join('。').replace('半荘の終わりまでで、', '').replace(/(今すぐ曲げる|オープンする)より/, '').replace(/違います|です$/, '')]; b.type = 'button'; b.append(nel('b', '', p), nel('span', '', q), nel('small', '', '話を聞く ›')); b.addEventListener('click', () => hiraku(K)); i.replaceChildren(b);
+    const h = hanasu(K) || kyohon(K), i = $('info'); if (!h || !i) return; const b = nel('button', 'zhfu'), [p, q] = [h.fu || h.mi.split('。')[0] + '。', h.mi.split('。').slice(1).join('。').replace('半荘の終わりまでで、', '').replace(/(今すぐ曲げる|オープンする)より/, '').replace(/違います|です$|。$/, '')]; b.type = 'button'; b.append(nel('b', '', p), nel('span', '', q), nel('small', '', '話を聞く ›')); b.addEventListener('click', () => hiraku(K)); i.replaceChildren(b);
   }
-  return { shan, katachi, tei, nokori, hanasu, zairyo, sen, dama, boot, hiraku, fuda };
+  return { shan, katachi, tei, nokori, hanasu, zairyo, sen, mageru, kyohon, dama, boot, hiraku, fuda };
 })();

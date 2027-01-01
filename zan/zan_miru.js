@@ -113,7 +113,7 @@ function miruSoeru() {
   if (ev && a === undefined) ev.replaceChildren(rvWords('ここで、半荘をやめました。まだ選んでいない場面です'));
   if (ev && !miruOnaji(rv.rec.e)) $('info').append(el('p', 'mirufuru', MIRU_FURU));
   if (chigau) miruKyoFuda(K, a, b);
-  if (z && ev && window.HANASHI && miruOnaji(rv.rec.e)) HANASHI.fuda(K);
+  if ((z || (MIRU.mio && a !== undefined)) && ev && window.HANASHI && miruOnaji(rv.rec.e)) HANASHI.fuda(K);
   const all = [...document.querySelectorAll('#actl button, #actr button, #bandL .bl1 button')], na = (t) => all.find((x) => x.textContent === t), q = na('質問する') || na('質問済み'), o = na('おわる'), t = all.find((x) => /^(次 )?▶$/.test(x.textContent));
   if (q) q.remove(); if (o) { if (isLand()) o.remove(); else setText(o, miruJi()); }   // 横の画面では、右上の「一覧へ」がいつも見えている
   if (t && rv.pos >= rv.list.length - 1 && !rv.rec.mada) { const k = btn('結果', 'call', miruKekka); k.classList.add('mirukekka'); if (t.classList.contains('rvarrow')) k.classList.add('rvarrow'); t.replaceWith(k); }
@@ -169,6 +169,19 @@ function naoWaku() {
 const naoShirushi = (h) => ICHIDA.yubi(JSON.stringify([h.hs, h.hands.map((x) => [x.pol, x.mn | 0, x.ky, x.d, x.h, x.k, x.pts, x.seed, x.decs, x.sugs])]));
 // ミオの選択の記録が欠けた局の数。欠けた手は違う手に入らないので、比べる手が0でも「無かった」とは言えない（北を手に残した番の -1 と、手詰まりの番は、もともと比べない）
 const naoKake = (h) => h.hands.filter((x) => x.decs.some((c, K) => !tezCode(c) && !Number.isInteger((x.sugs || [])[K]))).length;
+// 教本では曲げる番だった所の候補。1局に1つ、初めの番だけ。同じ局で、曲げなかった損をもう言っている時は入れない。見直しの時に仕上げと同じ回数で比べ、はっきりダマの方が良いと出た番を外した残りだけを、答え（kyo）に残す（枚数は言わない）
+// kyo の無い前の答えは、比べていないので何も出さない
+const naoDama = (x, K) => x.decs[K] >= 0 && x.decs[K] < 1000 && x.sugs[K] >= 1000 && x.sugs[K] < 2000 && tileKind(x.decs[K]) === tileKind(x.sugs[K] % 1000);
+function naoKyo(h, T) {
+  const r0 = MIRU.r, L = []; if (!window.HANASHI) return L;
+  h.hands.forEach((x, i) => {
+    if (!kzYoi(x) || !miruOnaji(x.e) || !x.decs.some((c, K) => naoDama(x, K)) || T.L.some((q) => q.i === i && naoDama(x, q.K))) return;
+    const y = Object.assign({}, x, { hs: h.hs }); if (!miruYomu(y)) return; MIRU.r = y;
+    try { for (let K = 0; K < y.decs.length; K++) { if (!naoDama(y, K)) continue; ex.api_set_ndecs(K); S = readState(); if (HANASHI.mageru(K)) { L.push({ i, K, kd: 1, jun: S.players[h.hs].river.length + 1 }); break; } } } catch (e) { /* 足す行なので、読めない時は出さないだけ */ }
+  });
+  MIRU.r = r0; return L;
+}
+const naoDamaYoi = (r) => r.m >= .2 && r.m > 2 * r.se;   // はっきりダマの方が良い＝0.2枚以上で、揺れの2倍より大きい。この番では「私ならリーチ」と言わない
 async function naoHajime() {
   const h = MIRU.half, z = naoWaku(), k = z.querySelector('.zfk'), mae = naoYomu().find((x) => x && x.id === h.id && miruOnaji(x.e) && Array.isArray(x.L) && x.ka === naoShirushi(h)), furui = !!mae && mae.kei !== MNAO.KEI; z.classList.add('on');
   if (mae && !furui) { MIRU.kotae = mae; naoKami(); return; }
@@ -179,14 +192,15 @@ async function naoHajime() {
     h.hands.forEach((x, i) => { const y = Object.assign({}, x, { hs: h.hs }); if (!miruYomu(y)) { awa++; return; } diffIdx(y.decs, y.sugs, y.kd).filter((K) => !y.tv.includes(K) && y.decs[K] < 9998 && Number.isInteger(y.sugs[K])).forEach((K) => { ex.api_set_ndecs(K); Q.push({ i, K, x: y, kd: y.kd[K], jun: readState().players[h.hs].river.length + 1, a: naoZero(), b: naoZero() }); }); });
     if (awa === h.hands.length) { miruDame('月待が新しくなったので、この半荘は打ち直せなくなりました。成績は、そのまま残っています。'); return; }
     if (typeof Worker !== 'function') throw new Error('worker'); const n = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1)), W = await Promise.all(Array.from({ length: n }, async () => { const w = naoWorker(); await w.tanomu({ t: 'boot', bytes: engBytes, goal: zanGoalB, nedan: zanNdBytes }); return w; }));
-    const kei = Q.length * MNAO.N[0] + Math.min(MNAO.NOKOSU, Q.length) * MNAO.N[1] + 3 * MNAO.HON; let zumi = 0; if (Q.length) { const t = `いま、${Q.length}手を打ち比べています`; if (furui) bun.textContent = t; else { p.firstChild.textContent = t; bun.textContent = 'あなたの手と私の手で、半荘の終わりまで打ってみます。'; } jpMark(z); }
+    const KO = naoKyo(h, { L: [] }).map((k) => ({ k, q: Q.find((q) => q.i === k.i && q.K === k.K) })).filter((o) => o.q), kei = Q.length * MNAO.N[0] + Math.min(MNAO.NOKOSU, Q.length) * MNAO.N[1] + (3 + KO.length) * MNAO.HON; let zumi = 0; if (Q.length) { const t = `いま、${Q.length}手を打ち比べています`; if (furui) bun.textContent = t; else { p.firstChild.textContent = t; bun.textContent = 'あなたの手と私の手で、半荘の終わりまで打ってみます。'; } jpMark(z); }
     const mawasu = async (L, kai, key, ne) => { const S0 = []; for (let c = 0; c < kai / MNAO.KIRI; c++) L.forEach((q) => S0.push([q, c])); let at = 0; await Promise.all(W.map(async (w) => { while (iki() && at < S0.length) { const [q, c] = S0[at++], no = Q.indexOf(q); naoTasu(q[key], await naoTanomu(w, h.id, naoMon(q, no, c, ne))); zumi += MNAO.KIRI; naka.style.width = `${Math.min(99, 100 * zumi / kei)}%`; } })); };
     const mm = (q) => (q.a.n ? q.a.sd / q.a.n : 0), mukiari = (q) => q.a.n > 1 && q.a.sc && !q.a.sc[0];
     await mawasu(Q, MNAO.N[0], 'a', 1e6); if (!iki()) return; const N = Q.filter(mukiari).sort((p, q) => mm(p) - mm(q)).slice(0, MNAO.NOKOSU);
     await mawasu(N, MNAO.N[1], 'a', 2e6); if (!iki()) return; const C = N.filter((q) => mm(q) <= -MNAO.KUCHI).sort((p, q) => mm(p) - mm(q)).slice(0, 3);
-    await mawasu(C, MNAO.HON, 'b', 3e6); if (!iki()) return;
+    await mawasu(C, MNAO.HON, 'b', 3e6); if (!iki()) return; await mawasu(KO.map((o) => o.q).filter((q) => !C.includes(q)), MNAO.HON, 'b', 3e6); if (!iki()) return;
     const L = C.map((q) => ({ i: q.i, K: q.K, kd: q.kd, jun: q.jun, r: naoLine(q.b), n: q.b.n, j: q.b.jun, D: naoD(q.b) })).filter((q) => q.r && q.r.say && q.r.m < 0).map(({ r, ...q }) => ({ ...q, m: r.m, se: r.se })).sort((p, q) => p.m - q.m);
-    MIRU.kotae = { id: h.id, e: ENGINE_VER, kei: MNAO.KEI, ka: naoShirushi(h), n: Q.length, nuki: Q.filter((q) => q.a.sc && q.a.sc[0]).length, awa, L }; naoTomeru(); naoNokosu(MIRU.kotae); naoKami();
+    const kyo = KO.filter(({ k, q }) => { const r = naoLine(q.b); return r && !naoDamaYoi(r) && !L.some((l) => l.i === k.i && naoDama(h.hands[l.i], l.K)); }).map((o) => o.k);
+    MIRU.kotae = { id: h.id, e: ENGINE_VER, kei: MNAO.KEI, ka: naoShirushi(h), n: Q.length, nuki: Q.filter((q) => q.a.sc && q.a.sc[0]).length, awa, L, kyo }; naoTomeru(); naoNokosu(MIRU.kotae); naoKami();
   } catch (e) { if (!iki()) return; naoTomeru(); p.replaceChildren(nel('b', '', '見直しを続けられませんでした'), nel('span', '', 'もう一度開くと、うまくいく事があります。記録はそのままです。')); jpMark(z); }
 }
 // この局が終わった時の順位（南2局と南3局だけ）。手 a・b の6つは、半荘がこの局で終わった時の1〜3着と、続く時の1〜3番手
@@ -197,16 +211,20 @@ function naoJuni(z, ky) {
 function naoKami() {
   const h = MIRU.half, T = MIRU.kotae, z = naoWaku(), k = z.querySelector('.zfk'); rv = null; document.body.classList.remove('review'); closeSheet(); z.classList.add('on');
   const hd = nel('div', 'zfh'), kake = naoKake(h), zenOri = T.n > 0 && T.nuki === T.n;
-  const h2 = nel('h2', T.L.length ? '' : 'zforu', T.L.length ? `見直したい所　${T.L.length}つ` : T.n === 0 ? (kake ? '私の選択の記録が足りなくて、比べられませんでした' : '見直せた局では、比べる手はありませんでした') : zenOri ? `押すか降りるかの${T.n}手は、どちらが得か、まだ判断できませんでした` : `比べた${T.n > 0 && !T.nuki && !kake ? `${T.n}手` : '範囲'}では、私の案が有利とは言い切れません`); hd.append(h2); const l = nel('div', 'zfl'); k.replaceChildren(hd, l); k.scrollTop = 0;
-  T.L.forEach((q) => {
+  const h2 = nel('h2', T.L.length ? '' : 'zforu', T.L.length ? `比べて差が出た手　${T.L.length}つ` : T.n === 0 ? (kake ? '私の選択の記録が足りなくて、比べられませんでした' : '見直せた局では、比べる手はありませんでした') : zenOri ? `押すか降りるかの${T.n}手は、どちらが得か、まだ判断できませんでした` : `比べた${T.n > 0 && !T.nuki && !kake ? `${T.n}手` : '範囲'}では、私の案が有利とは言い切れません`); hd.append(h2); const l = nel('div', 'zfl'); k.replaceChildren(hd, l); k.scrollTop = 0;
+  const KY = Array.isArray(T.kyo) ? T.kyo.filter((q) => q && h.hands[q.i] && naoDama(h.hands[q.i], q.K)) : [], setsu = (p, t) => { const e = nel('p', 'zfy zfse', t); p.append(e); return e; }; if (T.L.length) setsu(l, 'ミオの案が有利だった手を、差の大きい順に。');
+  const gyo = (q) => {
     const x = h.hands[q.i], b = nel('button', 'zfr zfmr'), n = nel('span', 'zfd', ZAN_KYOKU[x.ky]), te = nel('span', 'zfte'), s = nel('span', 'zfp'); b.type = 'button'; n.append(nel('small', '', `${x.h ? `${x.h}本場・` : ''}${q.jun}巡目`));
     [['あなた', x.decs[q.K]], ['ミオ', x.sugs[q.K]]].forEach(([who, c]) => { const g = nel('span', 'zfhito'); g.append(nel('small', '', who)); if (q.kd === 1 && c < 3000) g.append(tileEl(c % 1000)); g.append(nel('b', '', describe(c, q.kd).replace('を切ってオープンリーチ', '切りオープン').replace('を切ってリーチ', '切りリーチ'))); te.append(g); });
-    s.append(nel('b', '', `${naoMai(q)}の損`)); const j = naoJuni(q, x.ky); if (j) s.append(nel('small', '', j)); b.append(n, te, s); b.addEventListener('click', () => { if (MIRU.ma) return; z.classList.remove('on'); miruHiraku(q.i, q.K); }); l.append(b);
-  });
-  const bun = T.L.length ? [`ミオと違った${T.n}手を打ち比べて、差がはっきりした物を、損の大きい順に並べました。`, '損は、半荘の終わりまでの枚数（着順の点と祝儀を込み）です。この後は、あなたの番をミオの打ち方、相手の2人をミオの速い打ち方で打つとして比べました。']
+    s.append(nel('b', q.kyo ? 'sumi' : '', q.kyo ? '教本ではリーチ' : `${naoMai(q)}の損`)); const j = q.kyo ? '損とは言い切れない' : naoJuni(q, x.ky); if (j) s.append(nel('small', '', j)); b.append(n, te, s); b.addEventListener('click', () => { if (MIRU.ma) return; z.classList.remove('on'); miruHiraku(q.i, q.K); }); l.append(b);
+  };
+  T.L.forEach(gyo);
+  const bun = T.L.length ? ['損は、半荘の終わりまでの枚数（着順の点と祝儀を込み）です。この後は、あなたの番をミオの打ち方、相手の2人をミオの速い打ち方で打つとして比べました。私が続きを打った場合の差です。打ち方が変われば、差も変わります。']
     : T.n === 0 || zenOri ? [] : ['半荘の終わりの枚数（着順の点と祝儀込み）を、あなたの番はミオ、相手の2人はミオの速い打ち方で比べました。'];
   if (T.L.some((q) => q.kd === 2)) bun.push('鳴くかどうかの損は、相手の打ち方で大きさが変わりやすいので、0.5枚きざみで書いています。');
-  if (T.nuki && !zenOri) bun.push(`押すか降りるかの${T.nuki}手は、差を言い切れないので入れていません。`); if (T.awa) bun.push(`${T.awa}局は打ち直せなかったので、比較から外しました。`); bun.forEach((t) => l.append(nel('p', 'zfy', t))); jpMark(z); miruMatsu(350);   // 帳面の文は、対局の画面の折り返しの手入れを通さない（字の間が空く）
+  if (T.nuki && !zenOri) bun.push(`押すか降りるかの${T.nuki}手は、差を言い切れないので入れていません。`); if (T.awa) bun.push(`${T.awa}局は打ち直せなかったので、比較から外しました。`); bun.forEach((t) => l.append(nel('p', 'zfy', t)));
+  if (KY.length) { const g = nel('div', 'zfh zfh2'); g.append(nel('h2', '', `教本の考え方　${KY.length}つ`)); l.append(g); setsu(l, '教本と照らして見直す手。損とは言い切れません。'); KY.forEach((q) => gyo({ ...q, kyo: 1 })); }   // 損の表とは分ける
+  jpMark(z); miruMatsu(350);   // 帳面の文は、対局の画面の折り返しの手入れを通さない（字の間が空く）
 }
 if (MIRU) ['../zanfuri.css', 'zan_mondai.css'].forEach((f) => { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = f + '?' + (document.currentScript.src.split('?')[1] || ''); document.head.appendChild(c); });
 
