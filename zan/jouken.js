@@ -83,7 +83,7 @@
   const E = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
   const B = (c, x, fn) => { const b = E('button', c, x); b.type = 'button'; b.addEventListener('click', fn); return b; };
   const P = (c, ...x) => { const p = E('p', c); p.append(...x); return p; };
-  const ten = (n) => (n * 1000).toLocaleString('en-US'), fu = (n) => (n < 0 ? '−' : n > 0 ? '＋' : '±') + Math.abs(n), SEKI = ['南家', '西家', '親'], OYA = ['親', '南家', '西家'];
+  const ten = (n) => (n * 1000).toLocaleString('en-US').replace(/^(-?\d\d?),(\d{3})$/, '$1$2'), fu = (n) => (n < 0 ? '−' : n > 0 ? '＋' : '±') + Math.abs(n), SEKI = ['南家', '西家', '親'], OYA = ['親', '南家', '西家'];
   const IRO = 'イロハ', NERAI = ['ふだんの日', '1着が要る日', '3着は避けたい日'];
   const yomu = () => { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}').s; return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } };
   const kaku = (id, r) => { try { const s = yomu(); s[id] = r; localStorage.setItem(KEY, JSON.stringify({ s })); } catch (e) { /* 残せなくても解ける */ } };
@@ -119,9 +119,9 @@
   }
   function kazoe() {
     const k = E('div', 'kami'), h = E('header'), n = E('div', 'kyomi'), o = E('ol');
-    ['直撃は、自分が増えた分だけ相手が減る。差は、和了の点の2倍縮む。', 'ツモは、自分の増えた分と、相手が払った分だけ縮む。親は子より多く払う。', 'もう1人からのロンは、自分の増えた分しか縮まない。', '1本場につき、ロンは1,000点、ツモは2人から1,000点ずつ増える。供託は和了した人の物。', '自分がリーチで出した1,000点は、和了れば戻る。', '同点は、起家に近い人が上。南3局の南家が起家。', '通算は、自分が1着なら、相手の万の位が1つ下がると4枚、もう1人の万の位が1つ下がると2枚、差が縮む。相手が2着から3着に落ちると、さらに6枚縮む。'].forEach((t) => o.append(E('li', '', t)));
+    ['直撃は、自分が増えた分だけ相手が減る。差は、和了の点の2倍縮む。', 'ツモは、自分の増えた分と、相手が払った分だけ縮む。親は子より多く払う。', 'もう1人からのロンは、自分の増えた分しか縮まない。', '1本場につき、ロンは1000点、ツモは2人から1000点ずつ増える。供託は和了した人の物。', '自分がリーチで出した1000点は、和了れば戻る。', '同点は、起家に近い人が上。南3局の南家が起家。', '通算は、自分が1着なら、相手の万の位が1つ下がると4枚、もう1人の万の位が1つ下がると2枚、差が縮む。相手が2着から3着に落ちると、さらに6枚縮む。'].forEach((t) => o.append(E('li', '', t)));
     h.append(E('h1', '', '数え方'));
-    n.append(o, P('kchu', '一の問は、南3局の子。和了ればそこで半荘が終わります。'), P('kchu', '二の割合と枚数は、コンピュータどうしで南3局の始めから終わりまで打った時の値です。本場と供託は無し。人の卓では替わります。'), P('kchu', '三は、通算の枚数で並ぶ時の話です。終わりのチップだけで数え、対局中の祝儀は入れていません。'), P('kchu', '四は、1着との差が替わった時に、枚数と高さのどちらを取るか。自分はどの差でも50,000点の2着で、3着は、1着との差と同じだけ下にいます。1着が子なら、12,000点差は満貫のツモでは届かないので、高い待ちが良くなる手が増えます。'), P('kchu', '四の問は、答えがはっきり分かれる手だけを選んでいます。「1着が親なら、いつも枚数」ではありません。12,000点差では、どちらが良いかは手ごとに分かれ、平均すると五分に近くなります。'));
+    n.append(o, P('kchu', '一の問は、南3局の子。和了ればそこで半荘が終わります。'), P('kchu', '二の割合と枚数は、コンピュータどうしで南3局の始めから終わりまで打った時の値です。本場と供託は無し。人の卓では替わります。'), P('kchu', '三は、通算の枚数で並ぶ時の話です。終わりのチップだけで数え、対局中の祝儀は入れていません。'), P('kchu', '四は、1着との差が替わった時に、枚数と高さのどちらを取るか。自分はどの差でも50000点の2着で、3着は、1着との差と同じだけ下にいます。1着が子なら、12000点差は満貫のツモでは届かないので、高い待ちが良くなる手が増えます。'), P('kchu', '四の問は、答えがはっきり分かれる手だけを選んでいます。「1着が親なら、いつも枚数」ではありません。12000点差では、どちらが良いかは手ごとに分かれ、平均すると五分に近くなります。'));
     k.append(h, n); const w = E('div', 'kshita'); w.append(E('span'), B('kkin', '戻る', top)); waku('jun', '縮まる分は、三つに分けて数えます。', [B('kshizu kmodoru', '戻る', top), k, w]); n.tabIndex = 0;
   }
 
@@ -161,7 +161,7 @@
   const kt = (t) => tileEl(t, 'kt'), narabe = (c, L) => { const s = E('span', c); s.append(...L.map(kt)); return s; };
   function toi4(ita) {
     const [te, dora, nuki, yama, X, Y, L] = T.q; T.j = Math.random() < .5 ? [0, 1] : [1, 0]; T.r = L.filter((r) => r[1] >= 0);
-    const h = P('kset', `南3局、${SEKI[T.q[8]]}で50,000点の2着。1着は親、3着は同じ差だけ下。だれも曲げていない。ドラ`); h.append(narabe('jdora', dora), `${nuki ? `抜き${nuki}枚　` : ''}残り${yama}枚`);
+    const h = P('kset', `南3局、${SEKI[T.q[8]]}で50000点の2着。1着は親、3着は同じ差だけ下。だれも曲げていない。ドラ`); h.append(narabe('jdora', dora), `${nuki ? `抜き${nuki}枚　` : ''}残り${yama}枚`);
     const k = E('div', 'jmati'); T.j.forEach((x, i) => { const [ki, n, w] = [X, Y][x], d = E('div'); d.append(E('b', 'jna', IRO[i]), narabe('', [ki]), E('small', '', '切り'), narabe('jw', w.map((z) => z * 4)), E('small', '', `待ち ${n}枚`)); k.append(d); });
     const g = E('div', 'jsa'); T.r.forEach(([sa], j) => { const d = E('div'), bs = [0, 1].map((i) => { const b = B('', IRO[i], () => eraberu(b, j, i, () => bs)); b.setAttribute('aria-label', `差${ten(sa)}点は${IRO[i]}`); b.setAttribute('aria-pressed', 'false'); return b; }); d.append(E('span', '', `差 ${ten(sa)}`), ...bs); g.append(d); });
     ita.append(h, narabe('jte', te), k, g);

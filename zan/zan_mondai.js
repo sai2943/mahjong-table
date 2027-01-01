@@ -160,7 +160,7 @@ function monFit() {
 // 2問で違った所を、選んで言わずに全部並べる：誰の持ち点か、着順と点差（1着は2着と、ほかは1つ上の人と）。どれが理由かは言わない
 function monChigai(k) {
   const [a, b] = k.toi.map((q) => MON_SEKI.map((s) => q.mochiten[s])), d = [2, 0, 1].filter((i) => a[i] !== b[i]);
-  const w = (v) => { const u = v.slice(1).filter((x) => x > v[0]), c = u.length + 1, x = c === 1 ? Math.max(v[1], v[2]) : Math.min(...u); return `${c}着で${c === 2 ? '1' : '2'}着と${Math.abs(v[0] - x).toLocaleString('ja-JP')}点差`; };
+  const w = (v) => { const u = v.slice(1).filter((x) => x > v[0]), c = u.length + 1, x = c === 1 ? Math.max(v[1], v[2]) : Math.min(...u); return `${c}着で${c === 2 ? '1' : '2'}着と${Math.abs(v[0] - x).toLocaleString('ja-JP').replace(/^(-?\d\d?),(\d{3})$/, '$1$2')}点差`; };
   return `この2局で違ったのは、${d.length === 3 ? '3人' : d.map((i) => MON_SEKI[i]).join('と')}の持ち点です。1問目は${w(a)}、2問目は${w(b)}です。`;
 }
 function monComp() {
@@ -169,7 +169,7 @@ function monComp() {
   const g = el('div', 'mon2');
   k.toi.forEach((q, j) => {
     const c = el('section', 'moncol'), pts = MON_SEKI.map((s) => q.mochiten[s]), pick = Mon.picks[j], ok = monOk(q, pick);
-    const t = el('div', 'monpt'); [2, 0, 1].forEach((i) => { const x = el('div', i ? '' : 'me'); x.append(el('span', '', i ? `${MON_SEKI[i]} ${CHARS[i].short}` : '自分'), el('b', '', pts[i].toLocaleString('ja-JP'))); t.appendChild(x); });
+    const t = el('div', 'monpt'); [2, 0, 1].forEach((i) => { const x = el('div', i ? '' : 'me'); x.append(el('span', '', i ? `${MON_SEKI[i]} ${CHARS[i].short}` : '自分'), el('b', '', pts[i].toLocaleString('ja-JP').replace(/^(-?\d\d?),(\d{3})$/, '$1$2'))); t.appendChild(x); });
     const r = el('div', 'monkot'), w = el('div', ''); r.append(monPic(q.mayottara), w);
     w.append(el('b', '', `${monYomi(q.mayottara)}を切る`), el('span', ok ? 'ok' : 'ng', ok ? (monNorm(pick) === q.mayottara ? '正解' : `正解（選んだのは${monYomi(pick)}）`) : `選んだのは${monYomi(pick)}、${monSa(q, pick)}`));
     const y = el('div', 'monhj'); y.append(el('h3', '', `${j + 1}問目`), monBtn('この卓を見る', 'sub montaku', () => monTaku(j))); c.append(y, t, r, el('p', '', q.riyu)); g.appendChild(c);

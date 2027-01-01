@@ -21,7 +21,7 @@ window.ZYAMA = (() => {
   const kaku = (e, x) => { e.firstChild.data = x; if (e.kaku) e.kaku(); };   // 字を絵に差し替えている時は、絵も書き直す
   function kazoe(e, a, b, ms) {   // a から b へ数え上げる。最後は元の字
     const moto = e.dataset.moto, plus = /^\+/.test(moto), t0 = performance.now(), me = ima;
-    const f = () => { if (ima !== me || !ima) return; const p = Math.min(1, (performance.now() - t0) / ms), n = p < 1 ? Math.round((a + (b - a) * (1 - (1 - p) ** 3)) / 100) * 100 : b; if (p >= 1) { kaku(e, moto); return; } kaku(e, (n < 0 ? '−' : plus ? '+' : '') + Math.abs(n).toLocaleString('en-US')); requestAnimationFrame(f); }; f();
+    const f = () => { if (ima !== me || !ima) return; const p = Math.min(1, (performance.now() - t0) / ms), n = p < 1 ? Math.round((a + (b - a) * (1 - (1 - p) ** 3)) / 100) * 100 : b; if (p >= 1) { kaku(e, moto); return; } kaku(e, (n < 0 ? '−' : plus ? '+' : '') + Math.abs(n).toLocaleString('en-US').replace(/^(-?\d\d?),(\d{3})$/, '$1$2')); requestAnimationFrame(f); }; f();
   }
   // 払う人からもらう人へ、点棒が動く。通り道は席の札の外（横は札の上の隙間、縦は左の余白）なので、字には重ならない
   function tenbou(z, S, d) {
@@ -57,7 +57,7 @@ window.ZYAMA = (() => {
   function osu(z) { if (!ima || ima.z !== z || !z.isConnected) return false; const sunda = ima.suji && performance.now() > ima.suji; tomeru(true); return !sunda; }   // suji＝点を数え終わる時刻。過ぎていれば、点棒が残っていても進む
 
   const oboe = (e) => { e.dataset.moto = e.firstChild.data; return e; };
-  const ji = (e, n) => { e.firstChild.data = (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('en-US'); };
+  const ji = (e, n) => { e.firstChild.data = (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('en-US').replace(/^(-?\d\d?),(\d{3})$/, '$1$2'); };
   // 点が動く前の着順（同じ点は、起家に近い方が上。zan_gamen.js の jun と同じ）
   const chaku = (v, t) => { const k = v.kiya === undefined ? 0 : v.kiya, L = [0, 1, 2].sort((a, b) => t[b] - t[a] || (a - k + 3) % 3 - (b - k + 3) % 3); return (i) => `${L.indexOf(i) + 1}着`; };
   // 局の終わり。w＝アガリ（流局は無し）、saigo＝この局の最後の頁か

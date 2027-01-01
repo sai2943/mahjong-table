@@ -35,7 +35,7 @@ if (ZANMODE) zanArt();
 const zanKind = (t) => (t < 108 ? t >> 2 : 27);
 // 並べる順。通常の日だけは「duo-bbbg」（half.js のルールの名前）。kaku＝暖簾の絵、kake＝暖簾に書く短い説明、yomi＝下の説明の頁に足す文
 const DUO_HI = {
-  'duo-bbbg': { na: '通常', usagi: ['black', 'black', 'black', 'gold'], midori: false, ym: 'ロン10枚・ツモ5枚ずつ', bun: '白ぽっち1枚、緑ぽっちと虹のウサギは無し。ウサギは黒3枚と金1枚。役満の祝儀はロン10枚、ツモ5枚ずつ。', kaku: 'n', kake: ['緑ぽっちなし', '黒ウサギ3枚', '金ウサギ1枚', '白ぽっち1枚'], yomi: '「迷った」の印と打ち比べは、この日はまだ使えません。' },
+  'duo-bbbg': { na: '通常', usagi: ['black', 'black', 'black', 'gold'], midori: false, ym: 'ロン10枚・ツモ5枚ずつ', bun: '白ぽっち1枚、緑ぽっちと虹のウサギは無し。ウサギは黒3枚と金1枚。役満の祝儀はロン10枚、ツモ5枚ずつ。', kaku: 'n', kake: ['緑ぽっちなし', '黒ウサギ3枚', '金ウサギ1枚', '白ぽっち1枚'] },
   'duo-g': { na: '緑ぽっちの日', usagi: ['black', 'black', 'black', 'gold'], midori: true, ym: 'ロン10枚・ツモ5枚ずつ', bun: '白ぽっち1枚と緑ぽっち1枚。ウサギは黒3枚と金1枚。役満の祝儀はロン10枚、ツモ5枚ずつ。', kaku: 'g', kake: ['緑ぽっち1枚', '祝儀2枚', 'リーチ後ツモは', 'オールマイティ'], yomi: '緑ぽっちは、普通の白として使っても祝儀2枚。リーチの後にツモれば、どの待ちでもアガれて、祝儀は同じ2枚です。' },
   duo: { na: '虹の日', usagi: ['black', 'black', 'gold', 'rainbow'], midori: false, ym: 'ロン10枚・ツモ5枚ずつ', bun: '白ぽっち1枚、緑ぽっちは無し。ウサギは黒2枚・金1枚・虹1枚。役満の祝儀はロン10枚、ツモ5枚ずつ。', kaku: 'r', kake: ['虹のウサギを', '抜くとドラ2', '祝儀3枚'], yomi: '虹のウサギは、抜くとドラ2で、祝儀3枚。' },
   'duo-25': { na: 'お正月', usagi: ['black', 'black', 'gold', 'rainbow'], midori: false, ym: 'ロン25枚・ツモ25枚ずつ', bun: '牌は虹の日と同じ。役満の祝儀だけ、ロンもツモも25枚ずつ。お正月（1月3日）の決まり。', kaku: 's', kake: ['虹の日が基本', '役満祝儀だけ', 'ロン25枚', 'ツモ25枚ずつ'] } };
@@ -183,7 +183,7 @@ function duoErabu() {
   shita.append(el('h2', '', 'それぞれの決まり'));
   Object.values(DUO_HI).forEach((d) => { const a = el('article'); a.append(el('h3', '', d.na), el('p', '', d.bun + (d.yomi || ''))); shita.append(a); });
   shita.append(el('h2', '', 'どの日も同じ決まり'),
-    el('p', '', '35,000点持ちの東南戦。1着から順に +20・0・−20 と、1着に +15。祝儀1枚は2,000点として足します。'),
+    el('p', '', '35000点持ちの東南戦。1着から順に +20・0・−20 と、1着に +15。祝儀1枚は2000点として足します。'),
     el('p', '', '虹の日とお正月の違いは、役満の祝儀だけ。'),
     el('p', '', '三元牌や風牌の最後の1つを鳴かせて大三元や大四喜にした人、4つめのカンをさせた人は、その役満の点と祝儀を払います。ほかの役満が重なっても、払うのは自分が決めさせた分だけです。ロンなら、放銃した人と半分ずつです。ほかの祝儀は、ふつうに払います。'),
     el('p', '', '半分にした祝儀の余りの1枚は、放銃した人が払います。お正月の25枚なら、放銃した人が13枚、責任者が12枚です。'),
@@ -352,7 +352,7 @@ function zanSheet(cls) {
   sheetMamoru();
   const box = el('div', cls); body.appendChild(box); return box;
 }
-const zanTen = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toLocaleString('ja-JP');
+const zanTen = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toLocaleString('ja-JP').replace(/^(-?\d\d?),(\d{3})$/, '$1$2');
 function zanShowResult() {
   const v = zanKyoku(S, zanX(), zanCond, zanNames(), ZH.live().half.kiya), ask = ZH.askYame();
   const act = ask ? [{ id: 'yameru', text: v.wins.length || v.nagashi >= 0 ? '和了やめで終わる' : 'テンパイやめで終わる', go: () => zanNext(1) }, { id: 'tsuzuku', text: '続ける', go: () => zanNext(0) }] : [{ id: 'tsugi', text: '次へ', go: () => zanNext(0) }];
@@ -362,8 +362,8 @@ function zanShowResult() {
   window.__zanKyoku = v;
   const box = zanSheet('zkyoku');
   if (typeof window.zanResult === 'function') { window.zanResult(box, v, act); return; }
-  zanMise(); zanTable(box, `${v.name}${v.honba ? ' ' + v.honba + '本場' : ''}　${v.shurui}`, v.wins.map((w) => `${v.seki[w.seki]}：${w.yakuman ? w.rank : w.han + '翻 ' + w.rank} ${w.ten.toLocaleString('ja-JP')}点　${w.yaku.map((y) => y.name + (y.han ? y.han : '')).join('・')}　ドラ${w.dora.kei}（表${w.dora.omote} 赤${w.dora.aka} 華${w.dora.hana} 裏${w.dora.ura}）`),
-    ['', '点', '持ち点', 'チップ'], [0, 1, 2].map((i) => [v.seki[i], zanTen(v.ugoki[i]), v.ato[i].toLocaleString('ja-JP'), zanTen(v.chip[i])]), act);
+  zanMise(); zanTable(box, `${v.name}${v.honba ? ' ' + v.honba + '本場' : ''}　${v.shurui}`, v.wins.map((w) => `${v.seki[w.seki]}：${w.yakuman ? w.rank : w.han + '翻 ' + w.rank} ${w.ten.toLocaleString('ja-JP').replace(/^(-?\d\d?),(\d{3})$/, '$1$2')}点　${w.yaku.map((y) => y.name + (y.han ? y.han : '')).join('・')}　ドラ${w.dora.kei}（表${w.dora.omote} 赤${w.dora.aka} 華${w.dora.hana} 裏${w.dora.ura}）`),
+    ['', '点', '持ち点', 'チップ'], [0, 1, 2].map((i) => [v.seki[i], zanTen(v.ugoki[i]), v.ato[i].toLocaleString('ja-JP').replace(/^(-?\d\d?),(\d{3})$/, '$1$2'), zanTen(v.chip[i])]), act);
 }
 function zanShowEnd() {
   const v = zanHan(zanEnd, zanNames()), act = [{ id: 'tsugi', text: '次の半荘', go: () => { closeSheet(); duoErabu(); } }, { id: 'lobby', text: '待ち席へ', go: () => zanGo(false) }];
@@ -372,7 +372,7 @@ function zanShowEnd() {
   window.__zanHan = v;
   const box = zanSheet('zowari');
   if (typeof window.zanOwari === 'function') { window.zanOwari(box, v, act); return; }
-  zanTable(box, `半荘の終わり（${v.riyu}）`, [], ['', '持ち点', '終わりの枚数', 'チップ', '合計'], v.juni.map((i) => [`${v.chakujun[i]}着 ${v.seki[i]}`, v.ten[i].toLocaleString('ja-JP'), zanTen(v.score[i]), zanTen(v.chip[i]), zanTen(v.shushi[i])]), act);
+  zanTable(box, `半荘の終わり（${v.riyu}）`, [], ['', '持ち点', '終わりの枚数', 'チップ', '合計'], v.juni.map((i) => [`${v.chakujun[i]}着 ${v.seki[i]}`, v.ten[i].toLocaleString('ja-JP').replace(/^(-?\d\d?),(\d{3})$/, '$1$2'), zanTen(v.score[i]), zanTen(v.chip[i]), zanTen(v.shushi[i])]), act);
 }
 function zanTable(box, title, lines, head, rows, act) {
   box.appendChild(el('h2', '', title)); lines.forEach((t) => box.appendChild(el('p', '', t)));

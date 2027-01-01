@@ -1,7 +1,7 @@
 
 const zanGamen = (() => {
   const E = (cls, text, tag) => { const e = document.createElement(tag || 'div'); if (cls) e.className = cls; if (text !== undefined && text !== null) e.textContent = String(text); return e; };
-  const ten = (n) => Math.abs(n).toLocaleString('en-US');
+  const ten = (n) => Math.abs(n).toLocaleString('en-US').replace(/^(-?\d\d?),(\d{3})$/, '$1$2');
   const sgn = (n) => (n > 0 ? '+' : n < 0 ? '−' : '±') + ten(n);
   const iro = (n) => (n > 0 ? 'pl' : n < 0 ? 'mi' : 'ze');
   const relOf = (v, i) => (i - v.jibun + 3) % 3;
@@ -124,7 +124,10 @@ const zanGamen = (() => {
     u.mou.forEach((x, i) => { if (i) A.append(S('sk2', '・')); A.append(S('sn', ten(x))); }); if (u.oru) A.append(S('sj', 'オール')); G.append(A); if (n) { C.append(S('sj', 'の'), S('sm', String(n)), S('sj', '枚')); G.append(C); } sin.append(G);
     sin.style.setProperty('--len', (haba(A) + haba(C) + .1).toFixed(2)); sin.style.setProperty('--len2', (haba(A) + .1).toFixed(2));
     if (u.hon) { const li = E('hb', undefined, 'li'); li.append(E('', `${v.honba}本場 +${ten(u.hon / (u.waru ? 2 : 1))}`, 'span')); ul.append(li); }
-    L.forEach((q) => { const li = E('', undefined, 'li'), e = E('', w.nagashi && q.name === '色の牌' ? '抜いた牌' : q.name, 'span'), iro = `${q.name === '色の牌' && w.iro.length && v.wins.length < 2 ? `（${w.iro.map((x) => x[0] + x[1]).join('・')}）` : ''}`; if (iro) e.append(E('', iro, 'small')); li.append(e, E('', q.n / (w.tsumo ? harau(v, w, (x) => x === (q.name === '華牌4枚' ? '役満' : q.name)).length || 1 : 1), 'b'), E('', '枚', 'i')); ul.append(li); });
+    // ツモの内訳は、いちばん多く払う人の枚数（上の1行と同じ人）。責任払いで2人の払いが違う時に、平均を書かない。華牌4枚の役満がある時は、払う側で役満に混ざるので割った数のまま
+    const oya = w.tsumo ? [0, 1, 2].filter((i) => i !== w.seki).map((i) => (x) => v.chipUchi[i].reduce((a, q) => a - (x(q.name) ? q.n : 0), 0)).sort((a, b) => b((x) => !tobi(x)) - a((x) => !tobi(x)))[0] : null, hana = L.some((q) => q.name === '華牌4枚');
+    const maisu = (q) => { if (!w.tsumo) return q.n; const h = harau(v, w, (x) => x === (q.name === '華牌4枚' ? '役満' : q.name)); return hana || !h.length ? q.n / (h.length || 1) : oya((x) => x === q.name) || Math.max(...h); };
+    L.forEach((q) => { const li = E('', undefined, 'li'), e = E('', w.nagashi && q.name === '色の牌' ? '抜いた牌' : q.name, 'span'), iro = `${q.name === '色の牌' && w.iro.length && v.wins.length < 2 ? `（${w.iro.map((x) => x[0] + x[1]).join('・')}）` : ''}`; if (iro) e.append(E('', iro, 'small')); li.append(e, E('', maisu(q), 'b'), E('', '枚', 'i')); ul.append(li); });
     const na = mei(w); G.querySelectorAll('.sn, .sj, .sm').forEach(jie); const ka = /^(ダブル|トリプル)(役満)$/.exec(na), me = E('mei' + (na.length > 3 ? ' naga' : ''), ka ? undefined : na); if (ka) me.append(E('kana', ka[1], 'span'), ka[2]); else jie(me); t.append(me, sin, ul); return t;
   }
   // 責任払いの文。役満が重なった時は、確定させた分だけと分かるように書く
@@ -138,7 +141,7 @@ const zanGamen = (() => {
   // 点とチップの動きの画面の、下の1行：受け取った合計と、その中身
   function uchiwake(v, w) {
     const d = E('ukw'), u = uke(v, w), nw = (x, c) => d.append(E(c || 'nw', x)), c = v.chip[w.seki], P = [0, 1, 2].filter((i) => i !== w.seki && v.chipUchi[i].some((x) => tobi(x.name) && x.n < 0)), q = v.chipUchi[w.seki].find((x) => tobi(x.name));
-    nw(`${v.wins.length > 1 ? v.seki[w.seki] + '　' : ''}受け取り ${sgn(u.kei)}点${c ? `　${sgn(c)}枚` : ''}`, 'nw uk'); if (u.hon || w.kyotaku) nw(`打点 ${u.ji}`); if (u.hon) nw(`${v.honba}本場 ${ten(u.hon)}`); if (w.kyotaku) nw(`供託 ${ten(w.kyotaku)}${w.riichi ? '（うち自分1,000）' : ''}`);
+    nw(`${v.wins.length > 1 ? v.seki[w.seki] + '　' : ''}受け取り ${sgn(u.kei)}点${c ? `　${sgn(c)}枚` : ''}`, 'nw uk'); if (u.hon || w.kyotaku) nw(`打点 ${u.ji}`); if (u.hon) nw(`${v.honba}本場 ${ten(u.hon)}`); if (w.kyotaku) nw(`供託 ${ten(w.kyotaku)}${w.riichi ? '（うち自分1000）' : ''}`);
     if (w.sekinin >= 0) nw(sekininBun(v, w)); if (q && q.n) nw(`飛び賞 ${P.length === 1 ? v.seki[P[0]] + 'から' : P.length ? '2人から' : ''}${P.length > 1 ? q.n / P.length : q.n}枚${P.length > 1 ? 'ずつ' : ''}`, 'nw tb');
     return d;
   }

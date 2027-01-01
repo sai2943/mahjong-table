@@ -28,7 +28,7 @@ const TENOBI = (() => {
     o.className = at[1]; o.style.left = at[0] + 'px'; o.style.setProperty('--bh', t.clientHeight + 'px'); o.setAttribute('aria-pressed', String(tenSa));
     const yomi = [], ten = S.ten, me = G.human;
     o.replaceChildren(...['left', 'bottom', 'right'].map((pos) => {
-      const i = [0, 1, 2].find((k) => ['bottom', 'right', 'left'][rel(k)] === pos), d = tenSa && i !== me, v = d ? ten.pts[i] - ten.pts[me] : ten.pts[i], x = (v < 0 ? '−' : d ? (v > 0 ? '+' : '±') : '') + Math.abs(v).toLocaleString('en-US'), kiya = i === (ten.kiya | 0);
+      const i = [0, 1, 2].find((k) => ['bottom', 'right', 'left'][rel(k)] === pos), d = tenSa && i !== me, v = d ? ten.pts[i] - ten.pts[me] : ten.pts[i], x = (v < 0 ? '−' : d ? (v > 0 ? '+' : '±') : '') + Math.abs(v).toLocaleString('en-US').replace(/^(-?\d\d?),(\d{3})$/, '$1$2'), kiya = i === (ten.kiya | 0);
       const e = el('span', 'to ' + { left: 'tl', bottom: 'tm', right: 'tr' }[pos] + (i === S.dealer ? ' oy' : '') + (v < 0 ? ' m' : d && v > 0 ? ' p' : '')), u = el('span', 'tu');
       u.append(el('i', '', windOf(i)), i === me ? el('span', 'tj', jun(i, kiya, at[1] === 'hiro')) : el('span', 'tn', seatName(i)));
       if (kiya) { const k = el('span', 'tk'), s = el('small'); s.append(el('span', '', '起'), el('span', '', '家')); k.append(s, el('span', '', ten.kyoku[0] === '南' ? '南' : '東')); u.append(k); }

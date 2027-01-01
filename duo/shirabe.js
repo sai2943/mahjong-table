@@ -1,7 +1,7 @@
 
 const SB_KEY = 'tsuki.duo.shirabe', SB_LOOK = [20000, 40000, 80000], SB_MAX = 40, SB_NO = { 'duo-bbbg': 2, 'duo-g': 4, 'duo-25': 5, duo: 1 };
-const SB_TOJI = ['duo-bbbg'];   // 打ち比べの答え合わせがまだ通っていない日。「迷った」の印と「調べる」を出さない（見返すのは今までどおり）。通ったら空にする
-const SB_AITE = 26, SB_JIBUN = 23;
+const SB_TOJI = [];   // 打ち比べの答え合わせがまだ通っていない日。「迷った」の印と「調べる」を出さない（見返すのは今までどおり）。通ったら空にする
+const SB_AITE = 26, SB_JIBUN = (hi) => (hi === 'duo-bbbg' ? 151 : 23);   // 続きの相手と、続きの自分。「通常」は、点差を見ない23番だと放銃が3ポイント多く出たので151番
 const SB = (() => { try { const o = JSON.parse(localStorage.getItem(SB_KEY) || 'null'); if (o && Array.isArray(o.L) && Array.isArray(o.M)) return o; } catch (e) {   } return { L: [], M: [] }; })();
 let sbRaw = null; try { sbRaw = localStorage.getItem(SB_KEY); } catch (e) { /* 読めない時は空から */ }   // 前に読んだ・書いた控え
 let sbRun = false, sbKakenai = false, sbOff = '', sbMite = null, sbKara = '', sbAt = -1e9;
@@ -165,7 +165,7 @@ async function sbWorker(r) {
   h.ask = (m, ms) => new Promise((res, rej) => { if (h.dead) { rej(new Error('closed')); return; } h.wait = { res, rej, tm: setTimeout(() => settle(false, new Error('timeout')), ms || 20000) }; w.postMessage(m); });
   h.close = () => { if (h.dead) return; h.dead = true; settle(false, new Error('closed')); w.terminate(); URL.revokeObjectURL(url); };
   const auto = r.decs.includes(9999);
-  try { await h.ask({ t: 'boot', bytes: engBytes, model: window.DUO_MODEL, nedan, st: { ...r, rule: no, pol: r.pol.map((x, i) => (i === r.hs && !auto ? SB_JIBUN : x)), ep: SB_AITE } }); } catch (e) { h.close(); throw e; }
+  try { await h.ask({ t: 'boot', bytes: engBytes, model: window.DUO_MODEL, nedan, st: { ...r, rule: no, pol: r.pol.map((x, i) => (i === r.hs && !auto ? SB_JIBUN(r.rule) : x)), ep: SB_AITE } }); } catch (e) { h.close(); throw e; }
   return h;
 }
 function sbTasu(j, q, ms) {
@@ -280,7 +280,7 @@ function sbModoru() {
 const sbKiri = (j) => (j.rk === undefined ? j.ri.length : j.rk) > 0;
 function sbTojiru() { sbMite = null; closeAsk(); if (rv) drawActions(); else sbList(); }
 function sbBamen(j, body) {
-  const moto = duoHi, d = el('div', 'sbb'), r = el('div', 'sbh'), m = el('p', 'small'), z = [0, 1, 2].map((i) => `${seatName(i)} ${j.pts[i].toLocaleString()}`).join('・');
+  const moto = duoHi, d = el('div', 'sbb'), r = el('div', 'sbh'), m = el('p', 'small'), z = [0, 1, 2].map((i) => `${seatName(i)} ${j.pts[i].toLocaleString().replace(/^(-?\d\d?),(\d{3})$/, '$1$2')}`).join('・');
   duoSet(j.rule);
   j.hai.forEach((t, i) => { const e = tileEl(t, 'sm'); if (j.tm && i === j.hai.length - 1) e.classList.add('sbt'); r.appendChild(e); });
   m.append('ドラ表示 ', ...j.dora.map((t) => tileEl(t, 'xs')));
@@ -290,7 +290,7 @@ function sbBamen(j, body) {
   d.append(r, m, el('p', 'small', `局の始めの持ち点：${z}`)); body.appendChild(d);
 }
 function sbKotowari(j, m) {
-  const ho = '放銃は、実際より3ポイントほど高めに出ます。';
+  const ho = j.rule === 'duo-bbbg' ? '放銃は、実際より2ポイントほど低めに出ます。' : '放銃は、実際より3ポイントほど高めに出ます。';
   if (j.kd === 2 && sbTashika(j, m)) return `ポンするかどうかの差は、実際の手牌で打ち切った差と、平均ではほぼ合っていました。${ho}`;
   if (!sbHaiKumi(j)) return 'この比べ方の差は、参考です。実際の手牌での確かめが足りません。';
   if (sbHaiOk(j)) return `牌選びを言い切るのは、リーチもオープンも入っていない場面（南3局を除く）で、差が2千点以上の時だけです。どちらが上かは、実際の手牌で打ち切っても、平均では同じでした。差の大きさは、大きめに出る事があります。${ho}`;

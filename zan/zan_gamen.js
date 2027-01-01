@@ -1,7 +1,7 @@
 
 const zanGamen = (() => {
   const E = (cls, text, tag) => { const e = document.createElement(tag || 'div'); if (cls) e.className = cls; if (text !== undefined && text !== null) e.textContent = String(text); return e; };
-  const ten = (n) => Math.abs(n).toLocaleString('en-US');
+  const ten = (n) => Math.abs(n).toLocaleString('en-US').replace(/^(-?\d\d?),(\d{3})$/, '$1$2');
   const sgn = (n) => (n > 0 ? '+' : n < 0 ? '−' : '±') + ten(n);
   const iro = (n) => (n > 0 ? 'pl' : n < 0 ? 'mi' : 'ze');
   const relOf = (v, i) => (i - v.jibun + 3) % 3;
@@ -130,7 +130,7 @@ const zanGamen = (() => {
   // 点とチップの動きの画面の、下の1行：受け取った合計と、その中身
   function uchiwake(v, w) {
     const d = E('ukw'), u = uke(v, w), nw = (x, c) => d.append(E(c || 'nw', x)), c = v.chip[w.seki], P = [0, 1, 2].filter((i) => i !== w.seki && v.chipUchi[i].some((x) => tobi(x.name) && x.n < 0)), q = v.chipUchi[w.seki].find((x) => tobi(x.name));
-    nw(`${v.wins.length > 1 ? v.seki[w.seki] + '　' : ''}受け取り ${sgn(u.kei)}点${c ? `　${sgn(c)}枚` : ''}`, 'nw uk'); if (u.hon || w.kyotaku) nw(`打点 ${u.ji}`); if (u.hon) nw(`${v.honba}本場 ${ten(u.hon)}`); if (w.kyotaku) nw(`供託 ${ten(w.kyotaku)}${w.riichi ? '（うち自分1,000）' : ''}`);
+    nw(`${v.wins.length > 1 ? v.seki[w.seki] + '　' : ''}受け取り ${sgn(u.kei)}点${c ? `　${sgn(c)}枚` : ''}`, 'nw uk'); if (u.hon || w.kyotaku) nw(`打点 ${u.ji}`); if (u.hon) nw(`${v.honba}本場 ${ten(u.hon)}`); if (w.kyotaku) nw(`供託 ${ten(w.kyotaku)}${w.riichi ? '（うち自分1000）' : ''}`);
     if (q && q.n) nw(`飛び賞 ${P.length === 1 ? v.seki[P[0]] + 'から' : P.length ? '2人から' : ''}${P.length > 1 ? q.n / P.length : q.n}枚${P.length > 1 ? 'ずつ' : ''}`, 'nw tb');
     return d;
   }

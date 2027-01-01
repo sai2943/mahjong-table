@@ -1,5 +1,5 @@
 'use strict';
-const APP_VER = '1.06.681';
+const APP_VER = '1.06.687';
 const APP_DEV = '';
 const ENGINE_VER = 'c14u';
 const RULE = 'rocket5';
@@ -2243,7 +2243,7 @@ function drawTen(c) {
   if (!b) return; b.querySelectorAll('.dp').forEach((e) => e.remove()); if (!t) { TOBI.kesu(); return; }
   if (TOBI.dasu(b)) return;   // 上の帯に出せた時は、盤の中には出さない
   for (let i = 0; i < 3; i++) {
-    const pos = ['bottom', 'right', 'left'][rel(i)], d = tenSa && i !== G.human, v = d ? t.pts[i] - t.pts[G.human] : t.pts[i], x = (v < 0 ? '−' : d && v > 0 ? '+' : '') + Math.abs(v).toLocaleString('en-US');
+    const pos = ['bottom', 'right', 'left'][rel(i)], d = tenSa && i !== G.human, v = d ? t.pts[i] - t.pts[G.human] : t.pts[i], x = (v < 0 ? '−' : d && v > 0 ? '+' : '') + Math.abs(v).toLocaleString('en-US').replace(/^(-?\d\d?),(\d{3})$/, '$1$2');
     const e = el('div', 'dp ' + pos + (i === S.dealer ? ' oy' : '') + (v < 0 ? ' m' : d && v > 0 ? ' p' : '') + (x.length > 6 && pos !== 'bottom' ? ' naga' : '')); e.append(el('i', '', windOf(i)), el('b', '', x)); b.appendChild(e);
   }
 }
@@ -2322,7 +2322,7 @@ function drawCenter() {
     const pos = ['bottom', 'right', 'left'][rel(i)];
     const g = el('div', 'cside ' + pos);
     g.appendChild(el('span', 'wind' + (i === S.dealer ? ' dealer' : ''), windOf(i)));
-    if (!(rv && rv.set)) g.appendChild(el('span', 'cscore', S.ten ? S.ten.pts[i].toLocaleString('ja-JP') : signed(rv ? S.delta[i] : G.totals[i] + (S.status !== 0 ? S.delta[i] : 0))));
+    if (!(rv && rv.set)) g.appendChild(el('span', 'cscore', S.ten ? S.ten.pts[i].toLocaleString('ja-JP').replace(/^(-?\d\d?),(\d{3})$/, '$1$2') : signed(rv ? S.delta[i] : G.totals[i] + (S.status !== 0 ? S.delta[i] : 0))));
     if (i === G.human) {
       const me = S.players[i];
       if (me.riichi) g.appendChild(el('span', 'chip hot', me.open ? 'オープン' : 'リーチ'));

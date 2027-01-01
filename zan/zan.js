@@ -321,7 +321,7 @@ function zanSheet(cls) {
   sheetMamoru();
   const box = el('div', cls); body.appendChild(box); return box;
 }
-const zanTen = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toLocaleString('ja-JP');
+const zanTen = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toLocaleString('ja-JP').replace(/^(-?\d\d?),(\d{3})$/, '$1$2');
 function zanShowResult() {
   const v = zanKyoku(S, zanX(), zanCond, zanNames(), ZH.live().half.kiya), ask = ZH.askYame();
   const act = ask ? [{ id: 'yameru', text: v.wins.length || v.nagashi >= 0 ? '和了やめで終わる' : 'テンパイやめで終わる', go: () => zanNext(1) }, { id: 'tsuzuku', text: '続ける', go: () => zanNext(0) }] : [{ id: 'tsugi', text: '次へ', go: () => zanNext(0) }];
@@ -332,8 +332,8 @@ function zanShowResult() {
   window.__zanKyoku = v;
   const box = zanSheet('zkyoku');
   if (typeof window.zanResult === 'function') { window.zanResult(box, v, act); return; }
-  zanMise(); zanTable(box, `${v.name}${v.honba ? ' ' + v.honba + '本場' : ''}　${v.shurui}`, v.wins.map((w) => `${v.seki[w.seki]}：${w.yakuman ? w.rank : w.han + '翻 ' + w.rank} ${w.ten.toLocaleString('ja-JP')}点　${w.yaku.map((y) => y.name + (y.han ? y.han : '')).join('・')}　ドラ${w.dora.kei}（表${w.dora.omote} 赤${w.dora.aka} 華${w.dora.hana} 裏${w.dora.ura}）`),
-    ['', '点', '持ち点', 'チップ'], [0, 1, 2].map((i) => [v.seki[i], zanTen(v.ugoki[i]), v.ato[i].toLocaleString('ja-JP'), zanTen(v.chip[i])]), act);
+  zanMise(); zanTable(box, `${v.name}${v.honba ? ' ' + v.honba + '本場' : ''}　${v.shurui}`, v.wins.map((w) => `${v.seki[w.seki]}：${w.yakuman ? w.rank : w.han + '翻 ' + w.rank} ${w.ten.toLocaleString('ja-JP').replace(/^(-?\d\d?),(\d{3})$/, '$1$2')}点　${w.yaku.map((y) => y.name + (y.han ? y.han : '')).join('・')}　ドラ${w.dora.kei}（表${w.dora.omote} 赤${w.dora.aka} 華${w.dora.hana} 裏${w.dora.ura}）`),
+    ['', '点', '持ち点', 'チップ'], [0, 1, 2].map((i) => [v.seki[i], zanTen(v.ugoki[i]), v.ato[i].toLocaleString('ja-JP').replace(/^(-?\d\d?),(\d{3})$/, '$1$2'), zanTen(v.chip[i])]), act);
 }
 function zanShowEnd() {
   if (window.KAOB) KAOB.awase();   // ここで、次の半荘の二人が決まる
@@ -345,7 +345,7 @@ function zanShowEnd() {
   window.__zanHan = v;
   const box = zanSheet('zowari');
   if (typeof window.zanOwari === 'function') { const z = window.zanOwari(box, v, act); if (window.HITO1) HITO1.dasu(z, zanEnd); return; }
-  zanTable(box, `半荘の終わり（${v.riyu}）`, [], ['', '持ち点', '終わりの枚数', 'チップ', '合計'], v.juni.map((i) => [`${v.chakujun[i]}着 ${v.seki[i]}`, v.ten[i].toLocaleString('ja-JP'), zanTen(v.score[i]), zanTen(v.chip[i]), zanTen(v.shushi[i])]), act);
+  zanTable(box, `半荘の終わり（${v.riyu}）`, [], ['', '持ち点', '終わりの枚数', 'チップ', '合計'], v.juni.map((i) => [`${v.chakujun[i]}着 ${v.seki[i]}`, v.ten[i].toLocaleString('ja-JP').replace(/^(-?\d\d?),(\d{3})$/, '$1$2'), zanTen(v.score[i]), zanTen(v.chip[i]), zanTen(v.shushi[i])]), act);
 }
 function zanTable(box, title, lines, head, rows, act) {
   box.appendChild(el('h2', '', title)); lines.forEach((t) => box.appendChild(el('p', '', t)));

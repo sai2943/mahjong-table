@@ -208,6 +208,7 @@ window.HIKAE = (() => {
   }
   async function hitotsu(c, r) {
     const u = yomuZ().me, coll = 'hikae.' + c, N = window.HALVES.newer; if (!yoi(r, c)) return; await tok(u);
+    const t = retsu(LS.getItem(HAN[c][0]), 'halves').find((x) => x.id === r.id); if (t && !N(t, r)) return;   // 別のタブの受付が、別々に進んだ半荘を分けた後：この名前は、もうほかの端末の続き
     const e = yomuZ()[c][r.id], j = jirushi(r), oboe = (v) => { const z = yomuZ(); z[c][r.id] = [v, j]; kakuZ(z); };
     if (e && e[1] !== j && !susumi(e[1], j)) return;   // 待つ間に、受付が先まで進んだ物を合わせた：古い中身は送らない
     if (!e || e[1] !== j) {
