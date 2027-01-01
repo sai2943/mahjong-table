@@ -81,8 +81,17 @@ window.ZYAMA = (() => {
     hajime(z, key, L, w ? 0 : 720); if (ima && saigo) maeni(); if (ima && !w) ima.suji = performance.now() + t + 580;
   }
   // 半荘の終わり。3着から順に、最後に1着
+  // 半荘の終わりの表で、着順を決めた点（大きい字）の下に添える、精算した後の点。着順を決めた後に、飛んだ人の点を0点にし、その分をトップから引く。残った供託はトップへ（sim/src/rule.h の finish）
+  //  文を替えるのはここだけ（ザンと DUO で共通）。1つずつ短い札にして、間は見た目で空ける。正負は符号で。最後が終わりの点
+  const SEISAN = { fusoku: (f) => `不足−${f}`, kyotaku: (k) => `供託+${k}`, owari: (t) => `${t}点`, tobi: (t) => `精算では${t}点` };
+  function seisan(v, i, ten) {
+    const a = v.tenMae, b = v.ten; if (!a || a[i] === b[i]) return [];
+    if (i !== v.juni[0]) return [SEISAN.tobi(ten(b[i]))];
+    const f = [0, 1, 2].reduce((n, s) => n + (a[s] < 0 && b[s] === 0 ? -a[s] : 0), 0), k = b[i] - a[i] + f;
+    return [f ? SEISAN.fusoku(ten(f)) : '', k ? SEISAN.kyotaku(ten(k)) : '', SEISAN.owari(ten(b[i]))].filter(Boolean);
+  }
   function han(z, v) {
     const R = [...z.querySelectorAll('.jr')]; hajime(z, ['h', v.kyoku.length, v.ten.join(), v.chip.join()].join('/'), R.map((e, i) => [150 + (2 - i) * 480 + (i ? 0 : 160), null, [e]]));
   }
-  return { tsukuru, tsukuruHan, kyoku, han, osu, tomeru };
+  return { tsukuru, tsukuruHan, seisan, kyoku, han, osu, tomeru };
 })();

@@ -29,4 +29,4 @@ html:not(.land) #srm { position: static; width: max-content; margin: 8px auto 0;
 /* ---- 局の結果：低い画面で「振り返り」も出る時は、上の釦4つを詰めて並べる ---- */
 @media (orientation: landscape) and (max-width: 760px) { .zg:not(.tate) .ztop:has([data-id="shirushi"]):has([data-id="furikaeri"]) { gap: 6px; } .zg:not(.tate) .ztop:has([data-id="furikaeri"]) [data-id="shirushi"], .zg:not(.tate) .ztop:has([data-id="shirushi"]) .zbtn.ko { padding: 0 7px; } }
 /* ---- iPhone のアプリの中だけの配置（zan/apuri.css）：「戻す」の札は上の帯の左で、隣はドラ表示なので、印はその下に置く ---- */
-@media (min-width: 850px) and (min-height: 400px) and (orientation: landscape) { html[data-app].zan.land.pai:not(.rot):not(:has(body.review)) #tsw:not(.open) .tss { position: absolute; left: calc(var(--zx) + 2px); top: 46px; } }
+@media (min-width: 850px) and (min-height: 400px) and (max-height: 480px) and (orientation: landscape), (min-height: 850px) and (min-width: 400px) and (max-width: 480px) and (orientation: portrait) { html.zan.land.pai:not([data-app].rot):not(:has(body.review)) #tsw:not(.open) .tss { position: absolute; left: calc(var(--zx) + 2px); top: 46px; } }

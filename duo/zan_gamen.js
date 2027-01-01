@@ -180,8 +180,8 @@ const zanGamen = (() => {
     const z = E('zg han'), t = E('ztop'), J = E('jun'), bs = E('zbtns btn');
     t.append(E('shu', '半荘終了'), E('sub', (v.hi ? v.hi + '　' : '') + ({ 飛び: '飛びで終わり', やめ: '親が和了・聴牌でやめ' }[v.riyu] || v.riyu + 'まで')), E('ba', `全${v.kyoku.length}局`));
     v.juni.forEach((i, r) => {
-      const e = E(`jr i${r + 1}` + (relOf(v, i) ? '' : ' me')), c = E('c', r + 1), p = E('pt', ten(v.ten[i])), u = E('ut'), s = E('su ' + iro(v.shushi[i]), sgn(v.shushi[i]));
-      c.append(E('', '着', 'small')); p.append(E('', '点', 'small')); if (v.tenMae && v.tenMae[i] !== v.ten[i]) p.append(E('mae', `精算前 ${v.tenMae[i] < 0 ? '−' : ''}${ten(v.tenMae[i])}`)); 
+      const e = E(`jr i${r + 1}` + (relOf(v, i) ? '' : ' me')), c = E('c', r + 1), t0 = (v.tenMae || v.ten)[i], p = E('pt', (t0 < 0 ? '−' : '') + ten(t0)), sb = window.ZYAMA ? ZYAMA.seisan(v, i, ten) : [], u = E('ut'), s = E('su ' + iro(v.shushi[i]), sgn(v.shushi[i]));
+      c.append(E('', '着', 'small')); p.append(E('', '点', 'small')); if (sb.length) { const m = E('mae'); sb.forEach((x) => m.append(E('', x, 'span'))); p.append(m); } 
       u.append(E('', '点と着順', 'span'), E(iro(v.score[i]), sgn(v.score[i]), 'b'), E('', `祝儀 ${sgn(v.chip[i])}枚`, 'span'), E(iro(v.chip[i]), sgn(v.chip[i] * v.mai), 'b'));
       e.append(c, kao(v, i, r === 0 ? 'good' : r === 2 ? 'sad' : undefined), E('na', v.seki[i]), p, u, s); J.append(e);
     });

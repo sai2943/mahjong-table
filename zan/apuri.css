@@ -1,8 +1,8 @@
-/* ザンの対局を iPhone のアプリの中で開いた時だけの配置（河を大きく）。印（html[data-app]）はアプリが付けるので、Safari では1つも当たらない。
-   見直しの画面と、横850×縦400より小さい画面は、前の配置のまま
+/* ザンの対局の、河を大きくする配置。iPhone のアプリの中と、ホーム画面のアイコンから開いて縦に余りがある時。大きさの決まりは、下の @media。大きい画面（iPad、パソコン）には当てない。
+   見直しの画面と、縦の低い画面（Safari の帯がある時など）は、前の配置のまま
    考え方：盤を横長にして縦を空け、左右の河は盤の下の端より下まで伸ばす。河の外側の帯（--zw）に、顔・抜いた華牌・オープンの待ちを縦に並べる。下の帯は、左が説明、右が釦 */
-@media (min-width: 850px) and (min-height: 400px) and (orientation: landscape) {
-html[data-app].zan.land.pai:not(.rot):not(:has(body.review)) {
+@media (min-width: 850px) and (min-height: 400px) and (max-height: 480px) and (orientation: landscape), (min-height: 850px) and (min-width: 400px) and (max-width: 480px) and (orientation: portrait) {
+html.zan.land.pai:not([data-app].rot):not(:has(body.review)) {
   --rw: calc(var(--SH) * .0878); --rh: calc(var(--rw) * 4 / 3); --TB: 40px; --LW: min(calc((var(--SW) - var(--LN) * 2 - 2px) / 14.4), 50px);
   --tk: calc(var(--SH) - 46px - var(--LW) * 1.55); --Hc: calc(var(--tk) - var(--rw) * 3.57 - 11px);
   --zw: calc(var(--SW) / 2 - var(--rw) * 3 - var(--rh) * 5 - 3px); --zx: calc(var(--rh) + 1px); --obi: calc(var(--rw) * 5.97 + 7px);
@@ -21,7 +21,7 @@ html[data-app].zan.land.pai:not(.rot):not(:has(body.review)) {
   /* 河の外側の帯 */
   .center .ficon:is(.left, .right) { width: var(--zw); } .center .ficon.left { left: calc(var(--rw) * 3 - var(--SW) / 2 + var(--zx)); top: 122px; bottom: auto; } .center .ficon.right { right: calc(var(--rw) * 3 - var(--SW) / 2 + var(--zx)); top: 46px; }
   #pullL { left: calc(var(--zx) + 2px); bottom: 8px; } #pullR { right: calc(var(--zx) + 2px); top: 0; } #pullR .hnum { right: auto; left: calc(100% + 3px); } :is(#mypull, #pullL) .hnum { right: auto; top: auto; left: 50%; bottom: calc(100% + 1px); transform: translateX(-50%); } .table > #mypull { right: calc(var(--zx) + 6px); bottom: 7px; }
-  #center .cwait { --ww: var(--zw); --wx: calc(var(--rw) * 3 - var(--SW) / 2 + var(--zx)); --wt: 18px; } #center .cwait.left { top: 6px; bottom: auto; } #center .cwait.right, #center .cwait.right:is(.n5, .kawa4) { top: 134px; } #center .cwait:is(.n5, .w9, .kawa4) .t, #center .cwait.right.n5 .t { --w: min(18px, calc((var(--zw) - 3px) / 3)); } #center .cwait.right.kawa4 { --ww: calc(var(--zw) - 3px); }
+  #center .cwait { --ww: var(--zw); --wx: calc(var(--rw) * 3 - var(--SW) / 2 + var(--zx)); --wt: 18px; } #center .cwait.left { top: 50px; bottom: auto; } #center .cwait.right, #center .cwait.right:is(.n5, .kawa4) { top: 134px; } #center .cwait:is(.n5, .w9, .kawa4) .t, #center .cwait.right.n5 .t { --w: min(18px, calc((var(--zw) - 3px) / 3)); } #center .cwait.right.kawa4 { --ww: calc(var(--zw) - 3px); }
 
   /* 下の帯 */
   #table > #bandL { left: calc(var(--zx) + var(--rh) + 10px); right: calc(50% + var(--rw) * 3 + 6px); top: var(--obi); bottom: 5px; } #table > #bandR, #table.r3ex > #bandR { left: calc(50% + var(--rw) * 3 + 6px); right: calc(var(--zx) + var(--rw) + 11px); top: var(--obi); bottom: 7px; }
@@ -45,4 +45,12 @@ html[data-app].zan.land.pai:not(.rot):not(:has(body.review)) {
   /* 切り替えの札は、上の帯の左へ */
   #tsw:not(.open) { position: fixed; left: calc(var(--sal) + 1px); top: -2px; }
 }
+
+/* ---- ブラウザと、ホーム画面のアイコンから開いた時（アプリの外）。河の幅は、縦と横の小さい方で決める。手牌は前の配置と同じ大きさ（画面の縦の .1155 倍） ---- */
+html:not([data-app]).zan.land.pai:not([data-app].rot):not(:has(body.review)) {
+  --rw: min(calc(var(--SH) * .0878), calc((var(--SW) / 2 - 61px) / 9.667)); --LW: min(calc((var(--SW) - var(--LN) * 2 - 2px) / 14.4), calc((var(--SH) - 20.5px) * .1218)); --tk: calc(var(--SH) - 44px - var(--LW) * 1.56);
+  --bf: min(14px, calc((var(--SW) / 2 - var(--rw) * 4 - var(--zx) - 27px) / 12.6)); #table#table > #bandR > #actr#actr > .act:not(.kan) { font-size: var(--bf); }
+}
+/* 縦に持ったまま画面だけ横にする時は、手牌の下に10pxの空きが要る */
+html.rot:not([data-app]).zan.land.pai:not([data-app].rot):not(:has(body.review)) { --tk: calc(var(--SH) - 54px - var(--LW) * 1.56); }
 }
