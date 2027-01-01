@@ -169,7 +169,7 @@ const ART = {
 const ART_IMG = {
   rei: { src: 'rei.webp', w: 683, h: 1024, face: [189, 60, 350], cut: true, edge: 'B' },
   rei_riichi: { src: 'rei_riichi.webp', w: 683, h: 1024, face: [165, 53, 350], cut: true, edge: 'B' },
-  rei_good: { src: 'rei_good.webp', w: 683, h: 1024, face: [177, 60, 350], cut: true, edge: 'B' },
+  rei_good: { src: 'rei_tebura.webp', w: 1024, h: 1536, face: [250, 65, 560], cut: true, edge: 'B' },   // レイは勝っても大きく笑わない。口を閉じた笑み（手に牌を持たない絵なので、アガリ牌とも紛れない）
   rei_sad: { src: 'rei_make.webp', w: 683, h: 1024, face: [189, 60, 350], cut: true, edge: 'B' },
   rei_think: { src: 'rei_think.webp', w: 683, h: 1024, face: [167, 60, 350], cut: true, edge: 'TB' },
   koko: { src: 'koko_akarui.webp', w: 683, h: 1024, face: [155, 93, 350], cut: true, edge: 'B' },

@@ -107,14 +107,14 @@ const zanGamen = (() => {
     };
     e.kaku(); return e;
   }
-  // レイの絵は、手に「中」を持っていてアガった牌に見えるので、牌の無い絵に替える。筆の字とこの絵は、最初のアガリより前に読んでおく
-  const TEBURA = '../rei_warau.webp';
+  // レイの絵は、牌を持たない控えめな笑み（chara.js の rei_good）。筆の字とこの絵は、最初のアガリより前に読んでおく
+  const TEBURA = '../rei_tebura.webp';
   addEventListener('load', () => setTimeout(() => { if (document.fonts) document.fonts.load('66px "Tsuki Fude"', '満貫').catch(() => {}); new Image().src = TEBURA; }, 1500));
   // アガった人の姿。相手は立ち絵、自分は手の高さの月。字の後ろに沈める
   const DAN = { 満貫: 1, 跳満: 2, 倍満: 3, 三倍満: 4 };
   function sugata(v, w) {
     const r = relOf(v, w.seki), e = E('sgt' + (r ? '' : ' tk')); e.setAttribute('aria-hidden', 'true');
-    if (r) { e.innerHTML = charaSvg(r, false, 'good'); const g = e.querySelector('image'), h = g && g.getAttribute('href'); if (h && /(^|\/)rei_good\.webp/.test(h)) { g.addEventListener('error', () => g.setAttribute('href', h), { once: true }); g.setAttribute('href', TEBURA); } } else if (window.YAMA && YAMA.tsuki) e.append(YAMA.tsuki(YAMA.MICHI[w.yakuman || w.han >= 13 ? 5 : DAN[w.rank] || 0]));
+    if (r) { e.innerHTML = charaSvg(r, false, 'good'); } else if (window.YAMA && YAMA.tsuki) e.append(YAMA.tsuki(YAMA.MICHI[w.yakuman || w.han >= 13 ? 5 : DAN[w.rank] || 0]));
     return e;
   }
   function tensu(v, w) {
