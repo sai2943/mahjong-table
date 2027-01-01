@@ -104,7 +104,7 @@ window.HIKAE = (() => {
     const [ka, , km] = HAN[c], v = yo(o[ka]); if (!v || !Array.isArray(v.halves) || v.halves.length <= n) return;
     if (km && o[km] && o[km] !== 'null' && !Array.isArray((yo(o[km]) || {}).halves)) return;   // まとめが読めない時は、上から書かない。古い半荘も外さない（卓がよけた後に外す）
     let amari = v.halves.length - n; const kiru = v.halves.filter((r) => amari > 0 && ari(c, r) && amari--), S = new Set(kiru); if (!kiru.length) return;
-    if (km) { const m = retsu(o[km], 'halves'), aru = new Set(m.map((r) => r.id)); o[km] = JSON.stringify({ v: 1, halves: m.concat(kiru.filter((r) => r.st !== 'open' && !aru.has(r.id)).map(matome)) }); }
+    if (km) { const owari = new Set(kiru.filter((r) => r.st === 'done').map((r) => r.id)), m = retsu(o[km], 'halves').filter((r) => !(r.st === 'void' && owari.has(r.id))), aru = new Set(m.map((r) => r.id)); o[km] = JSON.stringify({ v: 1, halves: m.concat(kiru.filter((r) => r.st !== 'open' && !aru.has(r.id)).map(matome)) }); }
     o[ka] = JSON.stringify({ halves: v.halves.filter((r) => !S.has(r)), dirty: {} });
   }
   const ariZ = (z) => (c, r) => { const e = z[c][r.id]; return !!e && e[1] === jirushi(r); };

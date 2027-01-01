@@ -80,6 +80,7 @@
         if (live) live.cur = freshHand(live.half);
         saveLive();
       }
+      if (live && yoketa.includes('A')) kaketa = saishin() && put(KEY_ARCH, arch);   // 続きから打つ時も、よけた後の記録をここで作って確かめる
       return live;
     }
     const mayWrite = () => readOk && !furui && env.canWrite();
@@ -182,12 +183,17 @@
       return ex.api_set_ndecs(h.decs.length) >= 0 && mem(ex.api_state(), 52)[51] === h.decs.length;
     }
     const leave = () => { env.ex.api_set_rule(0); };
-    // 本当に使う名前へ、今の中身のまま書けるか（無い時は、空の印を書いてすぐ消す）
-    function kakeru(key) { try { const s = store.getItem(key); store.setItem(key, s === null ? 'null' : s); const ok = store.getItem(key) === (s === null ? 'null' : s); if (s === null) store.removeItem(key); return ok; } catch (e) { return false; } }
+    // 本当に使う名前へ、半荘1つ分ほど長くして書けるか（空白を足すだけなので、途中で閉じても同じ中身として読める）。試した後は元の字に戻す
+    function kakeru(key) {
+      let s = null; try { s = store.getItem(key); } catch (e) { return false; }
+      const t = (s === null ? 'null' : s) + ' '.repeat(8000); let ok = false; try { store.setItem(key, t); ok = store.getItem(key) === t; } catch (e) { /* 書けない */ }
+      try { if (s === null) { if (store.getItem(key) === t) store.removeItem(key); } else if (store.getItem(key) === t) store.setItem(key, s); } catch (e) { ok = false; } return ok;
+    }
+    let kaketa = true;   // 始めたばかりの半荘を、本当に保存できたか
     // いまから打つ半荘を、この端末に残せないか。yomenai＝記録を読めず、取っておく事もできない、aki＝打ちかけと半荘1つ分の空きが無い、kakenai＝空きはあるのに、記録と打ちかけの置き場へ書けない、空の字＝残せる（ほかの画面が書き手の時も、ここでは止めない）
     function nokoranai() {
       if (!env.canWrite() || furui) return ''; if (!readOk) return 'yomenai'; const k = KEY_LIVE + '.tameshi';
-      try { store.setItem(k, 'x'.repeat(8000)); return [KEY_ARCH, KEY_LIVE].every(kakeru) ? '' : 'kakenai'; } catch (e) { return 'aki'; } finally { try { store.removeItem(k); } catch (e) { /* 次に試す時に消える */ } }
+      try { store.setItem(k, 'x'.repeat(8000)); } catch (e) { return 'aki'; } finally { try { store.removeItem(k); } catch (e) { /* 次に試す時に消える */ } } return [KEY_ARCH, KEY_LIVE].every(kakeru) ? '' : 'kakenai';
     }
     function begin(o) {
       if (live || !Object.prototype.hasOwnProperty.call(RULES, o.rule)) return false;
@@ -195,7 +201,7 @@
       if (Array.isArray(o.hito)) half.hito = o.hito.slice();   // だれと打ったか（席の番号の順）。打ち方の番号は、後で替わる事がある
       if (env.owner()) half.o = env.owner();
       live = { half, cur: freshHand(half) };
-      saveLive();
+      kaketa = !env.canWrite() || (saveLive() && (!yoketa.includes('A') || (saishin() && put(KEY_ARCH, arch))));   // 読めない記録をよけた後は、新しい記録もここで作って確かめる
       return enter();
     }
     const status = () => mem(env.ex.api_state(), 1)[0];
@@ -326,7 +332,7 @@
       const all = (list || zenbu()).filter((r) => r.rule === rule), done = all.filter((r) => r.st === 'done'), sum = (f) => done.reduce((a, r) => a + f(r), 0);
       return { n: done.length, quit: all.filter((r) => r.st === 'void').length, ranks: [0, 1, 2].map((k) => sum((r) => (r.end.rank[r.hs] === k ? 1 : 0))), rank: done.length ? sum((r) => r.end.rank[r.hs] + 1) / done.length : null, score: sum((r) => r.end.score[r.hs]), chip: sum((r) => r.end.chip[r.hs]) };
     }
-    return { load, begin, haiRe, enter, leave, status, sync, decide, undo, askYame, next, abandon, verify, send, stats, live: () => live, halves: () => arch.halves, zenbu, unsent: () => Object.keys(arch.dirty).length, readOk: () => readOk, nokoranai, yoketa: () => yoketa, furui: () => furui };
+    return { load, begin, haiRe, enter, leave, status, sync, decide, undo, askYame, next, abandon, verify, send, stats, live: () => live, halves: () => arch.halves, zenbu, unsent: () => Object.keys(arch.dirty).length, readOk: () => readOk, nokoranai, kaketa: () => kaketa, yoketa: () => yoketa, furui: () => furui };
   }
   const api = { create, isHalf, newer, RULES, COLL, KEY_LIVE, KEY_ARCH, KEY_MAE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HALVES = api;

@@ -218,9 +218,11 @@ const ZFU = (() => {
   const GAMEN = { st: ['成績', seiseki], past: ['見直し', minaoshi] };
   let ima = '';
   function botan(cls, t, go) { const b = E('button', cls, t); b.type = 'button'; b.addEventListener('click', go); return b; }
+  // 戻る釦の字。戻る先は modosu と同じ。mita・machi・han・ichi を替えたら、必ず呼ぶ
+  function modoJi() { $('zf').querySelector('.zfb').textContent = '‹ ' + (ichi ? '見直し一覧' : !mita ? '戻る' : machi ? '待ち席' : ((han && han.g) || 'past') === 'past' ? '見直し一覧' : '成績'); }
   function kaku(nokosu) {
     const m = $('zf'), i = m.querySelector('.zfk'), y = i.scrollTop; i.replaceChildren(); GAMEN[ima][1](i); shirushi2(); i.scrollTop = nokosu ? y : 0;
-    m.querySelector('.zfb').textContent = '‹ ' + (ichi ? '見直し一覧' : !mita ? '戻る' : machi ? '待ち席' : ((han && han.g) || 'past') === 'past' ? '見直し一覧' : '成績');   // 戻る先は modosu と同じ
+    modoJi();
     m.querySelectorAll('.zft button').forEach((b) => { const k = b.dataset.k; b.setAttribute('aria-current', k === ima ? 'page' : 'false'); b.disabled = !GAMEN[k] || (k !== 'st' && !CHO.miru); }); tsuzuki();
   }
   // 紙の下にまだ続きがある時だけ「続きは下へ」を出す（紙の下の余白 14px だけの時は出さない）。行の線でちょうど切れると、そこで終わりに見えるため
@@ -245,7 +247,7 @@ const ZFU = (() => {
     if (!id) return false; furiTaku = 'zan'; furiTo('noren');
     let d = false; try { d = sessionStorage.getItem(DAKE) === '1'; sessionStorage.removeItem(DAKE); } catch (e) { /* 覚えていない時は、半荘の局の一覧 */ }
     if (id === 'ichida') { const o = hiraku('past', ''); if (o && ichiL().length) { ichiHiraku(); if (g && g.k) modoru(g.k); } return o; }
-    const o = hiraku('past', d ? '' : id); if (o && g) { if (d && g.n > HITO) kazuMiru = g.n; if (!d && g.han && g.han.h === id) han = g.han; if (!d && g.machi) machi = true; }
+    const o = hiraku('past', d ? '' : id); if (o && g) { if (d && g.n > HITO) kazuMiru = g.n; if (!d && g.han && g.han.h === id) han = g.han; if (!d && g.machi) machi = true; modoJi(); }   // 来た所を思い出した後に、釦の字も合わせる
     if (o && d) { dake = true; kaku(); } if (o && g && g.k && g.k.h === id) modoru(g.k); return o;   // 「印だけ」の一覧から来た時は、その一覧へ戻る
   }
   return { modori, hiraku, tojiru, machiKara: () => { machi = true; kaku(); }, yomu, matome, kyoku, kikan, go5, TA };

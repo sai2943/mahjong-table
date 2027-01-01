@@ -116,9 +116,8 @@ function zanBoot() {
   if (!aru && zanOwa(false) && ZAN_HOME) { location.replace(ZAN_HOME); return; }   // 空きの話より先に見る（待ち席へ戻る人には、聞かない）
   if ((!aru || !ZH.readOk()) && zanTomeru(hajime)) { /* 打っても残らない：止めた */ } else if (aru) zanLoad(true); else hajime();
   zanMamori();
-  const yk = ZH.yoketa(), yn = yk.includes('A') ? 'これまでの記録' : '打ちかけの半荘';
   if (!ZH.readOk() && !document.getElementById('zanfail')) flash('この端末のザンの記録を読めませんでした。いまから打つ半荘は、記録に残りません', 8000);
-  else if (yk && !document.getElementById('zanfail')) flash(`ザンの${yn}を読めませんでした。いまから打つ半荘は、記録に${ZH.nokoranai() ? '残らない事があります' : '残ります'}`, 8000);
+  else if (ZH.live() && !document.getElementById('zanfail')) zanYoketa(!ZH.nokoranai() && ZH.kaketa());   // これから始める時は、始めて保存できたかを見てから（zanBegin）
   GAME_READY = true;
   const koe = (n) => { if (n && (playing || !S || document.getElementById('kubaru'))) setTimeout(koe, 300, n - 1); else if (window.EN) EN.yomu(); }; setTimeout(koe, 1200, 30);   // 掛け声の絵を先に読む（最初の一声から1枚の絵で出す）。卓の支度と配る動きの邪魔をしないように、最初の番が来てから。長くても約10秒まで
 }
@@ -158,23 +157,30 @@ const zanKumi = (pol, hs) => (pol || []).filter((x, i) => i !== (hs | 0)).sort()
 const zanSei = (ima) => { const k = zanKumi(zanPol || ZAN_AITE); return ZH.stats('zan', ZH.zenbu().filter((r) => (zanKumi(r.pol, r.hs) === k) === ima)); };
 const zanMiru = (pol) => zanKumi(pol) === '152,153';   // 点差と残りの局を見て打つ二人か
 // 打っても残らない時は、黙って始めない。止めたら true。空きが少ないだけの時は、記録に残せる事もあるので、「このまま打つ」を押せば始める（1半荘ごとに聞く）。go＝その続き
-let zanSono = false;
+let zanSono = false, zanYkSumi = false;
+// 読めない記録をよけた知らせ。1回だけ。ok＝いまの半荘を本当に保存できた
+function zanYoketa(ok) {
+  const yk = ZH.yoketa(); if (!yk || zanYkSumi) return false; zanYkSumi = true;
+  flash(`ザンの${yk.includes('A') ? 'これまでの記録' : '打ちかけの半荘'}を読めませんでした。いまから打つ半荘は、記録に${ok ? '残ります' : '残らない事があります'}`, 8000); return true;
+}
+const zanKakenai = (go) => zanDeguchi('このまま打つと、この端末に対局の記録が残らないことがあります。', '記録を残せない場合があります', go);
 function zanTomeru(go) {
   const r = ZH.nokoranai(); if (!r || (r !== 'yomenai' && zanSono)) return false; closeSheet();
   if (r === 'aki') zanDeguchi('この端末の空きが少なく、打った半荘が残らない事があります。', '空きが少なくなっています', () => { zanSono = true; go(); });
-  else if (r === 'kakenai') zanDeguchi('このまま打つと、この端末に対局の記録が残らないことがあります。', '記録を残せない場合があります', () => { zanSono = true; go(); });
+  else if (r === 'kakenai') zanKakenai(() => { zanSono = true; go(); });
   else zanDeguchi('この端末の記録を読めず、打った半荘を残せません。記録は消していません。', 'ザンは、いま始められません'); return true;
 }
 function zanBegin() {
-  if (zanTomeru(zanBegin)) return; zanSono = false;
-  if (window.KAOB && KAOB.irekae(() => zanBegin())) return;   // 前の半荘で席を立った人がいれば、先に見せる
+  if (zanTomeru(zanBegin)) return; const sono = zanSono; zanSono = false;
+  if (window.KAOB && KAOB.irekae(() => { zanSono = sono; zanBegin(); })) return;   // 前の半荘で席を立った人がいれば、先に見せる
   zanEnd = null; if (window.HITO1) HITO1.suteru();
   const a = window.KAOB && KAOB.aite(), pol = a ? a.pol : zanAite();   // 選んだ二人（kaobure.js）
   const hatsu = zanMiru(pol) && ZH.zenbu().some((r) => zanKumi(r.pol, r.hs) === '150,150') && !ZH.zenbu().some((r) => zanMiru(r.pol));   // 点差を見る二人と打つ、初めの半荘
   ZH.begin({ rule: 'zan', hs: 0, kiya: crypto.getRandomValues(new Uint32Array(1))[0] % 3, pol, mn: 2, hito: a ? a.hito : undefined });
   if (ZH.furui()) return;
-  zanLoad(false);
-  if (hatsu) flash(`今夜から、${seatName(1)}と${seatName(2)}は点差を見て打ちます。前より手強い卓です`, 5000);
+  const go = () => { zanLoad(false); return zanYoketa(ZH.kaketa() && !sono); };
+  if (!ZH.kaketa() && !sono) { zanKakenai(go); return; }   // 試し書きは通ったのに、本当の保存ができなかった：打つ前に知らせる
+  if (!go() && hatsu) flash(`今夜から、${seatName(1)}と${seatName(2)}は点差を見て打ちます。前より手強い卓です`, 5000);
 }
 // 配牌の場面（haipai.js）に渡す物。卓・親の席・ドラ表示牌を、いまの局から出す（席の側：手前＝自分、右＝下家、奥＝空いた席、左＝上家）
 //   山の分け方・表示牌と取る牌の場所は、haipai.js の KATACHI

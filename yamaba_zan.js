@@ -60,6 +60,11 @@ window.ZYAMA = (() => {
   const ji = (e, n) => { e.firstChild.data = (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('en-US').replace(/^(-?\d\d?),(\d{3})$/, '$1$2'); };
   // 点が動く前の着順（同じ点は、起家に近い方が上。zan_gamen.js の jun と同じ）
   const chaku = (v, t) => { const k = v.kiya === undefined ? 0 : v.kiya, L = [0, 1, 2].sort((a, b) => t[b] - t[a] || (a - k + 3) % 3 - (b - k + 3) % 3); return (i) => `${L.indexOf(i) + 1}着`; };
+  // 声に渡す申告：画面に出ている字から読む。mai＝枚数（1人ぶん）、hon＝何本場か（小さい「1本場 +1000」）、ten＝本場を足す前の点（大きい点から、小さい字の「+」の分を引く。'6000o'＝6000オール、'3000_5000'、'12000'）
+  function shinkoku(Q) {
+    const su = (x) => Number(String(x).replace(/[^0-9]/g, '')), h = /^(\d+)本場 \+([\d,]+)/.exec((Q('.tn .hb')[0] || {}).textContent || ''), ten = Q('.tn .sn').map((e) => su(e.dataset.moto || e.firstChild.data) - (h ? su(h[2]) : 0));
+    return { mai: su((Q('.tn .sm')[0] || { firstChild: { data: 0 } }).firstChild.data), hon: h ? Number(h[1]) : 0, ten: ten.join('_') + (Q('.tn .si .sj').some((e) => e.firstChild.data === 'オール') ? 'o' : '') };
+  }
   // 局の終わり。w＝アガリ（流局は無し）、saigo＝この局の最後の頁か
   function kyoku(z, v, w, page, saigo) {
     const key = ['k', v.name, v.honba, page, v.ato.join(), v.kiya].join('/'), Q = (s) => [...z.querySelectorAll(s)], L = [], S = Q('.sk .s'), seki = [0, 1, 2].map((d) => (v.jibun + d) % 3), P = Q('.sk .s .p'), M = Q('.sk .s .m');
@@ -69,7 +74,7 @@ window.ZYAMA = (() => {
     if (w) {
       const k = rank(w), li = Q('.yk li'), d = Math.min(k ? 110 : 70, 900 / Math.max(1, li.length)), num = Q('.tn .sn').map(oboe), naga = k >= 4 ? 900 : k ? 520 : 260;   // 申告の1行の点（子のツモは2つ）
       li.forEach((e, i) => L.push([t + i * d, null, [e]])); t += li.length * d + 120;
-      L.push([t, () => { if (mieru(z) && window.AKOE) AKOE.na({ me: w.seki === v.jibun, seki: w.seki, na: v.seki[w.seki], dan: k, kazoe: !w.yakuman && w.han >= 13, bai: w.yakuman | 0, tsumo: !!w.tsumo, oya: v.oya === w.seki, mai: Number((Q('.tn .sm')[0] || { firstChild: { data: 0 } }).firstChild.data) }); }, Q('.ztop .hr, .tn .mei')]); t += k ? 160 : 80;   // 声の口：名前（跳満など）が出た瞬間。dan＝0 満貫未満、1 満貫、2 跳満、3 倍満、4 三倍満、5 役満から。mai＝画面の申告に出ている枚数そのもの（1人ぶん。無ければ0）。止めるのは zan_gamen.js（AKOE.tome）
+      L.push([t, () => { if (mieru(z) && window.AKOE) AKOE.na({ me: w.seki === v.jibun, seki: w.seki, na: v.seki[w.seki], dan: k, kazoe: !w.yakuman && w.han >= 13, bai: w.yakuman | 0, tsumo: !!w.tsumo, oya: v.oya === w.seki, ...shinkoku(Q) }); }, Q('.ztop .hr, .tn .mei')]); t += k ? 160 : 80;   // 声の口：名前（跳満など）が出た瞬間。dan＝0 満貫未満、1 満貫、2 跳満、3 倍満、4 三倍満、5 役満から。mai・hon・ten＝画面の申告（shinkoku）。止めるのは zan_gamen.js（AKOE.tome）
       L.push([t, () => num.forEach((e) => { e.style.minWidth = `${(e.offsetWidth / parseFloat(getComputedStyle(e).fontSize)).toFixed(3)}em`; kazoe(e, 0, Number(e.dataset.moto.replace(/[^0-9]/g, '')), naga); }), Q('.tn .sin')]); t += naga + 60;
       const me = w.seki === v.jibun; if (me ? k : k >= 3) L.push([t - 50, () => { if (mieru(z)) oto('goukei', me); }]);   // 点が出そろった時の音。鳴らすアガリは五等と同じ：自分は満貫から、相手は倍満から
       L.push([t, () => Q('.tn .sin').forEach((e) => e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.045)', filter: 'brightness(1.25)', offset: .35 }, { transform: 'scale(1)' }], { duration: 340, easing: 'ease-out' })), Q('.tn .sg')]);   // 言い切った所で、申告の1行が1度だけ光る
