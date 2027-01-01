@@ -41,7 +41,7 @@ const SRT = (() => {
   const act = (h, i, na) => ({ id: 'shirushi', text: '印・メモ', on: !!SRS.toru(h, i), go: () => SRS.kami(h, i, na, () => { const z = document.querySelector('.zg'), b = z && z.querySelector('[data-id="shirushi"]'); if (z) delete z.dataset.osu; if (b) b.classList.toggle('on', !!SRS.toru(h, i)); if (MIRU) miru(); }) });
   // ---- 見直しの卓 ----
   function miru() {
-    let m = $('srm'); const K = rv && rv.list[rv.pos], h = MIRU.id, i = MIRU.i; const yr = SRS.toru(h, i); if (!rv || rv.rec !== MIRU.r || (yr && yr.y && !rv.rec.mada)) { if (m) m.hidden = true; return; }
+    miruNaosu(); let m = $('srm'); const K = rv && rv.list[rv.pos], h = MIRU.id, i = MIRU.i; const yr = SRS.toru(h, i); if (!rv || rv.rec !== MIRU.r || (yr && yr.y && !rv.rec.mada)) { if (m) m.hidden = true; return; }
     if (!m) { m = document.createElement('div'); m.id = 'srm'; }
     const host = isLand() ? $('table') : document.querySelector('.app > main'); if (m.parentNode !== host) host.appendChild(m);
     const r = SRS.toru(h, i), a = mk('', '印', () => { if (performance.now() - at < 350) return; at = performance.now(); if (!SRS.oku(h, i, K)) flash(SRS.DAME, 6000); miru(); }), b = mk('srmj', r && r.s ? 'メモ有' : 'メモ', () => SRS.kami(h, i, miruNa(), miru)), p = r ? rv.list.findIndex((q, j) => j > rv.pos && r.k.includes(q)) : -1;

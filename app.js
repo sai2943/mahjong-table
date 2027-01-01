@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.907';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.923';      // アプリの版。直して公開するたびに 0.01 上げる
 // 公開の直後、端末に前の版の入口（index.html）が残っていると、アガった後の帯と「習う」が開かず、設定の「決まり」に釦が出ない。1つの版につき1度だけ、入口を取り直して開き直す
 if (!window.OBI || !document.getElementById('miohon') || !document.getElementById('miofuda') || !document.getElementById('pol1sg')) {
   const IRINAOSHI = 'tsuki.irinaoshi';
@@ -2292,6 +2292,7 @@ function openRulesEl() {
 }
 // 五等の卓のメニュー。形はザンと DUO のメニューと同じ（choumen.css の .zmenu）
 function goMenu() {
+  haiMita(true);
   const sh = $('sheet'), box = el('div', 'zmenu'), j = goJo(), row = el('div', 'rbtns'), at = performance.now(), b = (t, c, go) => btn(t, c, (e) => { if (performance.now() - at > 350 || !(e.clientX || e.clientY)) go(); });
   box.append(el('h2', '', 'ロケット五等'), el('p', '', j.sub), el('p', '', '成績は、ミオの席の「振り返る」で。')); $('sheetbody').replaceChildren(box);
   row.append(b('卓に戻る', 'primary big', () => { closeSheet(); draw(); }), b(S.status > 0 ? '中断する（続きは残る）' : '待ち席へ', 'pass big', () => { closeSheet(); robiHe('machi'); })); $('sheetfoot').replaceChildren(row);
@@ -5624,7 +5625,7 @@ function takuHe(r, e) { if (!r.play) { toTable(e); return; } if (takuTomaru(r, e
 function takuJi(kara) { const r = takuIma(); if (r.jo && !r.soon && takuDasu(r, r.jo()).fumei) return '受付へ'; return kara && r.id !== furiTaku ? `${r.name}の卓へ` : (r.jo ? r.jo() : goJo()).mid || (!r.play && rv) ? '卓に戻る' : 'この卓で打つ'; }
 // 五等の卓の今の様子：mid＝つづきから、half＝途中の局がある、sub＝打つの下の一言
 function goJo() {
-  const mid = S && (G.handNo > 1 || G.decs.length > 0), half = handHalf();
+  const mid = S && (G.handNo > 1 || G.decs.length > 0 || haiMita()), half = handHalf();
   return { mid, half, sub: mid ? (S.status > 0 ? `${G.handNo}局目の途中` : `${G.handNo}局目まで終了`) : '1局ずつ精算' };
 }
 // 画面が替わった直後の 0.35 秒は押しても効かない（二度押しの2打めが、次の画面の同じ場所に当たらないように）。キーボード（場所が 0,0）は受ける
@@ -5647,6 +5648,8 @@ function pageTo(open) { shioriHanasu(); ['lobby', 'mio', 'menu', 'jugyou'].forEa
 function haipaiO(na, taku) { const oya = [0, 1, 3][(S.dealer - G.human + 3) % 3]; return { na, taku, oya, te: 12, dora: S.dora.slice(0, 2), zu: () => (PAI.img ? PAI.img[0] : null), masu: (t) => SPRITE.pos[tileName(t)] }; }
 // 五等：1局目は受付の後ろで始まっているので、卓に着いた時に配る。同じ局では、読み直しても、受付と行き来しても、もう配らない
 const HAIPAI_KEY = 'mj-haipai';
+// この局の配牌を、卓でもう見たか。見ていれば、まだ1枚も切っていなくても「つづきから」（同じ手に戻るので）。oku＝見た印を残す
+function haiMita(oku) { const k = [G.sid, G.seed].join(':'); try { if (oku && S && G.handNo === 1) localStorage.setItem(HAIPAI_KEY, k); return localStorage.getItem(HAIPAI_KEY) === k; } catch (e) { return false; } }
 function haipaiGo5() {
   if (!window.KUBARU || !(G.speed > 0) || !S || S.status <= 0 || S.status === 9 || playing || G.handNo !== 1 || G.decs.length) return false;
   const k = [G.sid, G.seed].join(':');
@@ -5663,7 +5666,7 @@ function toTable(e) {
   robiTatsu('go5'); if (flashUra === 'go5') $('flash').style.zIndex = '';   // 五等の記録の知らせは、卓へも持っていく
   renStart(e);
   noren();
-  pageTo(() => { if (rv) { rv.moto = null; reviewClose(false); } else if (S) { draw(); const kubaru = haipaiGo5(); if (!kubaru) { nukiSumasu(); if (window.EN) EN.hajime(900); } hairiSig = handSig; }
+  pageTo(() => { if (rv) { rv.moto = null; reviewClose(false); } else if (S) { draw(); const kubaru = haipaiGo5(); haiMita(true); if (!kubaru) { nukiSumasu(); if (window.EN) EN.hajime(900); } hairiSig = handSig; }
     if (takuShirase) { const k = takuShirase; takuShirase = null; flash(...k); } });
 }
 // 成績・解析・見直しと設定を、決めた項目から開く。kara＝どこから（furi＝「振り返る」。戻る先が暖簾になり、項目から設定を外す）

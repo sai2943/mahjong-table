@@ -100,7 +100,7 @@ window.JUGYOU = (() => {
   // 答えを選ぶ釦。「次へ」の代わりに並べる。どれを選んでも、数え方の図へ進む
   function toi(L) {
     const d = el('div', 'jtoi');
-    L.forEach(([t, k]) => d.appendChild(bt('jkin', t, () => iku(ba + 1, k))));
+    L.forEach(([t, k, ok]) => d.appendChild(bt('jkin', t, () => iku(ba + 1, k, ok ? 2 : 3))));
     return d;
   }
 
@@ -130,9 +130,19 @@ window.JUGYOU = (() => {
     if (owari) { f.classList.add('tochu'); ato(owari + 50, () => f.classList.remove('tochu')); }
   }
 
+  // ミオの顔：答えを選ぶ間（1）、合った時（2）、違った時（3）だけ替える。ほかの場面と、絵が読めない時は、いつもの顔（0）
+  const KAO = ['mio.webp', 'mio_issho.webp', 'mio_kizuki.webp', 'mio_miru.webp'], kaoE = []; let kaoBan = 0;
+  const kaoYomu = (n) => { if (!kaoE[n]) { const i = kaoE[n] = new Image(); i.onerror = () => { kaoE[n] = null; }; i.src = KAO[n]; } return kaoE[n]; };
+  function kao(n) {
+    const e = document.querySelector('#jugyou .jmio'), b = ++kaoBan, oku = (m) => { if (e.getAttribute('src') !== KAO[m]) e.src = KAO[m]; }; if (!e) return;
+    if (!n) { oku(0); return; }
+    const i = kaoYomu(n); if (!i.complete) oku(0);   // まだ読めていない間に、前の顔を残さない
+    i.decode().then(() => { if (b === kaoBan) oku(n); }, () => { if (b === kaoBan) oku(0); });
+  }
+
   // 目次：4つの章と、続きから
   function mokuji() {
-    tomeru(); mae.kotae = '';
+    tomeru(); mae.kotae = ''; kao(0);
     const B = DAIHON[ru], o = yomu(), box = $j('jugyounaka'), kami = el('div', 'jkami'), na = el('nav', 'jsho'), h = el('header');
     h.append(mon(), el('h1', '', 'ミオの授業')); na.setAttribute('aria-label', '目次');
     let n = 0;
@@ -149,12 +159,12 @@ window.JUGYOU = (() => {
     box.firstChild.id = 'jmodoru';
     ba = -1; $j('jugyou').dataset.men = 'mokuji';
   }
-  // 1場面。kotae＝前の場面で選んだ答えへの一言
-  function iku(i, kotae) {
+  // 1場面。kotae＝前の場面で選んだ答えへの一言、ka＝その時のミオの顔
+  function iku(i, kotae, ka) {
     tomeru(); mae.kotae = kotae || '';
     const x = zen[i], owari = i === zen.length - 1, box = $j('jugyounaka'), o = yomu();
     pageAt = performance.now() + 350; pageEnd = performance.now() + 1200;   // 続けて押した指で、台詞を飛ばさない
-    ba = i; o.ima = x.id; o.mita[x.id] = 1; kaku(o);
+    ba = i; o.ima = x.id; o.mita[x.id] = 1; kaku(o); kao(x.toi ? 1 : ka || 0); if (x.toi || (zen[i + 1] && zen[i + 1].toi)) [1, 2, 3].forEach(kaoYomu);
     const ue = el('div', 'jue'), koe = el('div', 'jkoe'), na = el('div', 'jnafuda', 'ミオ'), se = el('p', 'jse');
     ue.append(mon(), bt('jshizu', 'やめる', () => { pageMa(); mokuji(); }));
     se.appendChild(phr(x.say)); koe.append(na, se); koe.setAttribute('aria-live', 'polite');
@@ -183,7 +193,7 @@ window.JUGYOU = (() => {
     ru = id; zen = []; DAIHON[ru].forEach((c) => c.ba.forEach((x, k) => zen.push({ ...x, koe: x.say.replace(/\|/g, ''), sho: c, no: k + 1 })));
     pageMa(); mokuji(); $j('jugyou').classList.add('on'); if (!ura.length) { ura = [...$j('jugyou').parentNode.children].filter((e) => e !== $j('jugyou') && !e.inert); ura.forEach((e) => { e.inert = true; }); }
   }
-  function tojiru() { tomeru(); pageMa(); $j('jugyounaka').replaceChildren(); $j('jugyou').classList.remove('on'); ba = -1; ura.forEach((e) => { e.inert = false; }); ura = []; }
+  function tojiru() { tomeru(); kao(0); pageMa(); $j('jugyounaka').replaceChildren(); $j('jugyou').classList.remove('on'); ba = -1; ura.forEach((e) => { e.inert = false; }); ura = []; }
   // 背景は、「習う」を開いた時に先に読む
   let yonda = null;
   function yobu() { if (!yonda && aru('go5')) { yonda = new Image(); yonda.src = 'mado_ame.webp'; } }

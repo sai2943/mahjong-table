@@ -3,7 +3,7 @@
 html.tnk #center .ban { background: none !important; isolation: isolate; }
 html.tnk #center .ban::before { display: none !important; }
 html.tnk #center .ban > :is(.utuwa, .wa, .oya) { visibility: hidden !important; }
-html.tnk #center .ban > .cmid > :is(b:first-child, .csticks) { visibility: hidden !important; }
+html.tnk #center .ban > .cmid > :is(b:first-child, .csticks, .clast) { visibility: hidden !important; }
 html.tnk #tenobi .tk { display: none !important; }
 /* 棒は受けに入るので、席のそばの棒の絵は出さない（字は残す） */
 html.tnk.land.pai.zan .tenrule .center .ficon .frc:not(:empty)::before { visibility: hidden !important; }

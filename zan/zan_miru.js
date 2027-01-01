@@ -11,8 +11,15 @@ if (MIRU) { window.PSET_ONLY = true; document.documentElement.classList.add('mir
 function miruTsuku() {
   if (MIRU.ichi) return ICHIDA.zenbu().length ? '‹ 一打の控え' : '‹ 見直す半荘';
   let d = false; try { d = sessionStorage.getItem('tsuki.furi.shirushi') === '1'; } catch (e) { /* 覚えられない時は、半荘の局の一覧へ戻る */ }
-  return MIRU.kuse || d || !MIRU.half ? '‹ 見直す半荘' : '‹ 見直す局';
+  return MIRU.kuse || d || !miruNokoru() ? '‹ 見直す半荘' : '‹ 見直す局';
 }
+// 店の一覧に、この半荘が残るか。途中でやめた半荘は、印がある間だけ並ぶ（web/zanfuri.js の minaoshi）ので、ここで印を外すと残らない
+function miruNokoru() {
+  if (!MIRU.half || MIRU.half.st === 'done') return !!MIRU.half;
+  const h = miruHalf(); return !!h && !!window.SRS && SRS.hon(h.id).some((q) => q.i <= h.hands.length || q.y);
+}
+// 印を付け外しした後に、右上と結果の紙の戻る釦の字を合わせる（「結果」「自分の癖」などは、そのまま）
+function miruNaosu() { [$('menubtn'), ...document.querySelectorAll('.zg [data-id="owaru"], .zg [data-id="lobby"]')].forEach((e) => { const t = e ? e.textContent.replace(/\u200b/g, '') : ''; if (/^‹ 見直す(局|半荘)$/.test(t) && t !== miruTsuku()) setText(e, miruTsuku()); }); }
 // 右上と結果の画面の、戻る釦の字。miruModoru の行き先と同じ
 const miruJi = () => (MIRU.ichi ? miruTsuku() : MIRU.kuse ? '‹ 自分の癖' : MIRU.mio ? '‹ ミオの見直し' : miruTsuku()), miruOwa = () => /[?&]owa=[12](&|$)/.test(location.search);
 function miruModoru() { $('flash').classList.remove('on'); if (window.HITO1 && HITO1.modoru()) return; if (MIRU.mio && MIRU.kotae && document.body.classList.contains('review')) { naoKami(); return; } if (MIRU.kz && document.body.classList.contains('review')) { kzKami(); return; } miruKaeru(); }
