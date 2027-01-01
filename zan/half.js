@@ -134,21 +134,23 @@
       let over = arch.halves.length - CAP;
       if (over > 0) arch.halves = arch.halves.filter((x) => !(over > 0 && x.o && !arch.dirty[x.id] && x.id !== half.id && over--));
       over = arch.halves.length - CAP_ALL;
-      let uchi = null;
+      let uchi = null, hiki = () => {};
       if (yometa && over > 0 && maeOk) {
-        const kiru = arch.halves.filter((x) => x.id !== half.id && x.st !== 'open').slice(0, over), iru = new Set(mae.map((x) => x && x.id)), moto = mae;   // 途中の半荘は、まとめに出来ないので外さない
-        mae = mae.concat(kiru.filter((x) => !iru.has(x.id)).map(matome));
+        const maeMoto = store.getItem(KEY_MAE), archMoto = archRaw, kiru = arch.halves.filter((x) => x.id !== half.id && x.st !== 'open').slice(0, over), iru = new Set(mae.filter((x) => x && !(x.st === 'void' && kiru.some((y) => y.id === x.id && y.st === 'done'))).map((x) => x.id)), moto = mae;   // 途中の半荘は、まとめに出来ないので外さない
+        mae = mae.filter((x) => !x || iru.has(x.id) || !kiru.some((y) => y.id === x.id)).concat(kiru.filter((x) => !iru.has(x.id)).map(matome));   // 中断と書いたまとめがあっても、終わった形の記録が後から来ていれば、そちらに替える
         // まとめを先に書き、残った事を確かめてから、古い半荘を外す（途中で切れても、同じ半荘は二度数えない＝zenbu）。書けない時は、打ちかけの控えを少しの間だけ外して、もう一度。それでもだめなら外さない（300を超えたまま残し、次の局でまた試す）
-        let mk = maeKaku(); if (!mk && (uchi = hazusu()) !== null) { mk = maeKaku(); if (!mk) uchi = modosu(uchi); }
+        let mk = maeKaku(); if (!mk && (uchi = hazusu()) !== null) { mk = maeKaku(); if (!mk) { modosu(uchi); uchi = null; } }
+        // 打ちかけが元の所へ入らなかった時：記録、まとめ、打ちかけの順に、外す前の字へ戻す（前の記録と新しいまとめは、さっき一緒に入っていた。途中で閉じても、古い半荘はどちらかにある）。この局は書けなかった事にする。控えの打ちかけには、この局の手が全部ある
+        hiki = () => { try { if (archMoto === null) store.removeItem(KEY_ARCH); else store.setItem(KEY_ARCH, archMoto); archRaw = archMoto; if (maeMoto === null) store.removeItem(KEY_MAE); else store.setItem(KEY_MAE, maeMoto); } catch (e) { /* 前に入っていた字なので、入る */ } mae = moto; arch.halves = kiru.concat(arch.halves); modosu(uchi); };
         if (mk) { arch.halves = arch.halves.filter((x) => !kiru.includes(x)); kiru.forEach((x) => { delete arch.dirty[x.id]; }); } else mae = moto;
       }
-      const ok = yometa && put(KEY_ARCH, arch); if (uchi !== null) modosu(uchi);
+      let ok = yometa && put(KEY_ARCH, arch); if (uchi !== null && !(ok && modosu(uchi))) { ok = false; hiki(); }
       if (ok) nokori = []; else if (half.st !== 'open') nokori = nokori.filter((x) => x.id !== half.id).concat(r);
       return ok;
     }
     // 打ちかけの控えを外して、空きを作る。外した字を返す。この卓が書いた物でない時と、元の字を書き戻せない時は、外さずに null
     function hazusu() { try { const raw = store.getItem(KEY_LIVE); if (raw === null || raw !== liveRaw) return null; store.setItem(KEY_LIVE, raw); return put(KEY_LIVE, null) ? raw : null; } catch (e) { return null; } }
-    function modosu(raw) { try { store.setItem(KEY_LIVE, raw); liveRaw = raw; } catch (e) { /* いま空けた所なので、入る */ } return null; }
+    function modosu(raw) { try { store.setItem(KEY_LIVE, raw); liveRaw = raw; return true; } catch (e) { return false; } }   // 空けた所へほかの物を書いた後は、入らない事がある
     // 記録に書けない時：打ちかけの控え（同じ半荘が入っている）を外して空きを作り、もう一度書く。だめなら控えを戻す
     function akete() {
       if (!saishin()) return false;

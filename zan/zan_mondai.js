@@ -180,3 +180,4 @@ function monComp() {
   h.appendChild(f); p.append(h, el('p', 'monchi', monChigai(k)), el('p', 'monm', k.matome), g);
 }
 // 見た目の版 1.06.321
+// zan_mondai.css 2fb7a3a6c4
