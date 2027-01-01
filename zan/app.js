@@ -1,7 +1,7 @@
 'use strict';
-const APP_VER = '1.06.953';
+const APP_VER = '1.06.961';
 const APP_DEV = '';
-const ENGINE_VER = 'c14u';
+const ENGINE_VER = 'c14w';
 const RULE = 'rocket5';
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
   SUG_TILE: 24, SUG_FLAGS: 25, SUG_KAN: 26, SUG_PON: 27, NDECS: 28, NKANS: 29, RTYPE: 30, NWIN: 31, WINNER: 32, LOSER: 34, NEXT_DEALER: 35, NEXT_HONBA: 36,
@@ -958,7 +958,7 @@ function evWinOf(win, c, k) {
   const at = (p) => { let s = 0; for (let v = 0; v < 160; v++) { s += q[4 + v]; if (s >= p * n) return v; } return 159; };
   return { n, avg: q[1] / n, mid: at(0.5), lo: at(0.25), hi: at(0.75), dice: q[2] / n, over: q[3] };
 }
-const AE_OLD = ['c12f3', 'c12f4', 'c12f5', 'c12h', 'c12i', 'c12j', 'c12k', 'c12l', 'c12n', 'c12p', 'c12q'];
+const AE_OLD = ['c12f3', 'c12f4', 'c12f5', 'c12h', 'c12i', 'c12j', 'c12k', 'c12l', 'c12n', 'c12p', 'c12q', 'c14i', 'c14l', 'c14n', 'c14p', 'c14r', 'c14u'];
 const aeEng = (e) => typeof e === 'string' && e !== '' && !AE_OLD.includes(e);
 const aeOk = (a) => Array.isArray(a) && a[3] > 0 && aeEng(a[4]);
 const aeRows = (rec) => (rec && Array.isArray(rec.ae) ? rec.ae.filter(aeOk) : []);

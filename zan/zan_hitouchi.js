@@ -15,6 +15,7 @@ window.HITO1 = (() => {
   const nokori = (f) => (ICHIDA.zenbu().some(f) ? '控えは残してあります。' : '');
   const nokosu = () => { if (futa) return; try { sessionStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* 覚えられない時は、開き直すと、残りの局だけから選ぶ */ } };
   const mm = (q) => q.a.sd / q.a.n, muki = (q) => q.a.n > 1 && q.a.sc && !q.a.sc[0];   // 押すか降りるかの手は、見直しと同じく言い切らない
+  const oi = (q) => naoOi(q.kd, ((half.hands[q.i] || {}).decs || [])[q.K]);   // 追いかけリーチを損と言う側は、言い切る幅が広い
   function tomeru() { ban++; W.forEach((w) => { w.terminate(); MNAO.W = MNAO.W.filter((x) => x !== w); }); W = []; hashi = false; NKURA.nokosu(); }
   function suteru() { tomeru(); st = half = dekita = null; NKURA.suteru(); try { sessionStorage.removeItem(KEY); } catch (e) { /* 残っても、次の半荘では印が違うので使わない */ } }
   // 次に比べる物［手の並び, 何回まで, 入れる所, 種のずれ］。無ければ null
@@ -23,14 +24,14 @@ window.HITO1 = (() => {
     let N = st.Q;
     for (const [kai, ue] of DAN) { N = kai === DAN[0][0] ? N : N.filter(muki).sort((p, q) => mm(p) - mm(q)).slice(0, ue); const M = N.filter((q) => q.a.n0 < kai); if (M.length) return [M, kai, 'a', 1e6]; }
     for (const q of N.filter((z) => muki(z) && mm(z) <= -MNAO.KUCHI).sort((p, r) => mm(p) - mm(r)).slice(0, 2)) {
-      const r = naoLine(q.c); if (q.c.n0 >= 300 && r && r.m < 0 && naoLine(q.c, KIBISHI).say) { kimaru(q); return null; }
+      const r = naoLine(q.c); if (q.c.n0 >= 300 && r && r.m < 0 && naoLine(q.c, KIBISHI, oi(q)).say) { kimaru(q); return null; }
       if (q.c.n0 < TOJI && !(q.c.n0 >= 300 && r && r.m > -MNAO.KUCHI)) return [[q], q.c.n0 + 150, 'c', 3e6];
     }
     kimaru(null); return null;
   }
   function kimaru(q) { st.kotae = q ? { i: q.i, K: q.K, kd: q.kd, jun: q.jun, q: st.Q.indexOf(q) } : null; st.sunda = 1; nokosu(); tomeru(); if (dekita) dekita(); }
   // 場面を開いた後：見直しと同じ回数まで数え切って、枚数を出す
-  function kakutei(q) { const r = naoLine(q.c), k = { m: r.m, se: r.se, n: q.c.n, j: q.c.jun, D: naoD(q.c) }, dame = r.say && r.m < 0 ? 0 : 1; Object.assign(st.kotae, k, { dame }); if (q.ka === kagi(half, q)) ICHIDA.kekka(st.id, q.i, q.K, { j: dame + 1, e: han2(), k, ka: q.ka }, q.ka); nokosu(); tomeru(); dasuMai(); if (rv) drawActions(); }
+  function kakutei(q) { const r = naoLine(q.c, 1, oi(q)), k = { m: r.m, se: r.se, n: q.c.n, j: q.c.jun, D: naoD(q.c) }, dame = r.say && r.m < 0 ? 0 : 1; Object.assign(st.kotae, k, { dame }); if (q.ka === kagi(half, q)) ICHIDA.kekka(st.id, q.i, q.K, { j: dame + 1, e: han2(), k, ka: q.ka }, q.ka); nokosu(); tomeru(); dasuMai(); if (rv) drawActions(); }
   const dasuMai = () => { if (st.kotae.n && !st.kotae.dame) MIRU.kotae = { L: [st.kotae] }; };
   async function hashiru() {
     if (hashi || !st || (st.sunda && !saki) || typeof Worker !== 'function') return; hashi = true; const b = ban, iki = () => b === ban;
