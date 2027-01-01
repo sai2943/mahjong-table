@@ -156,7 +156,8 @@ html.kon .zg.kyo > .zbtns.zbtns { position: absolute; z-index: 2; right: calc(va
   .zg.ryu:not(.ugo):not(.tate) .zbtns.erabu { flex-direction: column; align-items: stretch; gap: 14px; padding: 0 0 58px; }
 }
 /* ==== 半荘の結果：ミオからの一打（zan_hitouchi.js）。釦の列の左の空きに置き、ほかの釦は動かさない ==== */
-.zg .hito1 { display: flex; align-items: center; gap: 10px; flex: 1 1 0; min-width: 0; max-width: 430px; min-height: 44px; margin: 0 auto 0 0; padding: 0 12px 0 0; border: 0; border-radius: 22px; background: none; color: #f6ecd2; font: inherit; font-size: calc(15px * var(--k)); font-weight: 600; line-height: 1.35; text-align: left; cursor: pointer; animation: hito1 .5s both; }
+.zg .hito1 { display: flex; align-items: center; gap: 10px; flex: 1 1 0; min-width: 0; max-width: 430px; min-height: 44px; margin: 0 auto 0 0; padding: 0 12px 0 0; border: 0; border-radius: 22px; background: none; color: #f6ecd2; font: inherit; font-size: calc(15px * var(--k)); font-weight: 600; line-height: 1.35; text-align: left; cursor: pointer; animation: hito1 .2s both; }
+body.miruma #zf :is(button.zfr, .kzmo), body.miruma .mirukekka { opacity: .35; } .zg .hito1:disabled { opacity: .35; cursor: default; } .zg .hito1:disabled > span::after { visibility: hidden; } #zf .zfh h2.zforu { white-space: normal; text-wrap: balance; } @media (max-width: 599px) { #zf .zfh h2.zforu { font-size: 16px; letter-spacing: .03em; } }
 .zg .hito1 .fc { flex: none; width: 40px; height: 40px; border-color: #2ba89a; }
 .zg .hito1 > span { min-width: 0; } .zg .hito1 > span > span { display: inline-block; } .zg .hito1 > span::after { content: '場面を見る ›'; display: inline-block; margin-left: 8px; color: #f4d08f; font-size: .87em; white-space: nowrap; }
 .zg .hito1:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }

@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.757';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.765';      // アプリの版。直して公開するたびに 0.01 上げる
 // 公開の直後、端末に前の版の入口（index.html）が残っていると、アガった後の帯と「習う」が開かず、設定の「決まり」に釦が出ない。1つの版につき1度だけ、入口を取り直して開き直す
 if (!window.OBI || !document.getElementById('miohon') || !document.getElementById('miofuda') || !document.getElementById('pol1sg')) {
   const IRINAOSHI = 'tsuki.irinaoshi';
@@ -976,7 +976,7 @@ async function settle(prevE, from, keepSkip) {   // keepSkip：早送りの途�
         S = readState();
         trackDrawn(was, S);
         const hk = window.HAKOBU ? HAKOBU.mae(was, S) : null, big = announce(was, S), fast = was.players[G.human].riichi;   // 自分のリーチの後は、自動で早送り（河に並ぶのは見える速さ。卓を押すと、すぐ次の問いか局の終わりまで）
-        const made = window.AIDA && !fast && !(toi && e === lastE) ? t0 + AIDA.made(was, S, G.human, G.speed) : 0;   // 次を見せ始める時刻（aida.js）
+        const ma = window.AIDA ? AIDA.made(was, S, G.human, G.speed) : 0, made = ma && !fast && !(toi && e === lastE) ? t0 + ma : 0;   // 次を見せ始める時刻（aida.js）
         was = S;
         draw();
         if (hk) HAKOBU.ugoku(hk, fast ? Math.min(G.speed, 130) : G.speed);

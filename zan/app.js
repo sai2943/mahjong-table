@@ -1,5 +1,5 @@
 'use strict';
-const APP_VER = '1.06.757';
+const APP_VER = '1.06.765';
 const APP_DEV = '';
 const ENGINE_VER = 'c14u';
 const RULE = 'rocket5';
@@ -1572,7 +1572,7 @@ async function settle(prevE, from, keepSkip) {
         S = readState();
         trackDrawn(was, S);
         const hk = window.HAKOBU ? HAKOBU.mae(was, S) : null, big = announce(was, S), fast = was.players[G.human].riichi;
-        const made = window.AIDA && !fast && !(toi && e === lastE) ? t0 + AIDA.made(was, S, G.human, G.speed) : 0;
+        const ma = window.AIDA ? AIDA.made(was, S, G.human, G.speed) : 0, made = ma && !fast && !(toi && e === lastE) ? t0 + ma : 0;
         was = S;
         draw();
         if (hk) HAKOBU.ugoku(hk, fast ? Math.min(G.speed, 130) : G.speed);

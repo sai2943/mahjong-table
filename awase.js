@@ -5,7 +5,7 @@
 //   それ以外（設定、習うや問題の続き、打ちかけ）は1つしか持てない。1回めは荷物、2回めからはアプリの今の物を使う。同じ半荘の打ちかけは、進んでいる方
 const AWASE = (() => {
   const SHIRUSHI = 'tsuki.app.v1', ZUMI = 'tsuki.hikkoshi.v1', GO = 'rocket5.table.archive.v1', NUSHI = 'tsuki.nushi.v1', GL = 'rocket5.table.v1';
-  const HAN = [['tsuki.halves.v1', 'tsuki.half.live.v1', 'tsuki.halves.mae.v1'], ['tsuki.duo.halves.v1', 'tsuki.duo.half.live.v1', null]], SHIRABE = ['tsuki.shirabe', 'tsuki.duo.shirabe'], MEMO = ['tsuki.shirushi.v1', null];
+  const HAN = [['tsuki.halves.v1', 'tsuki.half.live.v1', 'tsuki.halves.mae.v1'], ['tsuki.duo.halves.v1', 'tsuki.duo.half.live.v1', null]], SHIRABE = ['tsuki.shirabe', 'tsuki.duo.shirabe'], MEMO = ['tsuki.shirushi.v1', null], ICHI = ['tsuki.ichida.v1', null];
   const nozoku = (k) => k.startsWith('mj_auth');
   const yo = (s) => { try { const v = JSON.parse(s); return v && typeof v === 'object' ? v : null; } catch (e) { return null; } };
   const retsu = (v, na) => (v && Array.isArray(v[na]) ? v[na].filter((x) => x && typeof x === 'object') : []);
@@ -36,6 +36,14 @@ const AWASE = (() => {
       if (!w || (r.i >= 0 && r.i < w.j)) oku(y);   // 分かれる前の局は、両方の半荘にある
     });
     return Object.assign({ v: 1 }, q, p, { m: [...m.values()] });
+  }
+  // 一打の控え（ichida.js）{h:半荘, i:何局目, K:何手目, t:半荘の日付, u:直した時刻, j:数えたか, x:外した}。1半荘に1行。u の新しい方、同じ時刻ならアプリ。分かれた半荘の行は、新しい名前へ。同じ一手で、片方だけが数えてあれば、その結果を残す
+  function ichida(p, q, wakare) {
+    const m = new Map(), ok = (r) => typeof r.h === 'string' && Number.isInteger(r.i) && Number.isInteger(r.K) && typeof r.t === 'string';
+    const oku = (r) => { const x = m.get(r.h); if (!x) { m.set(r.h, r); return; } const shin = (+r.u || 0) > (+x.u || 0) ? r : x, mae = shin === r ? x : r; m.set(r.h, !shin.x && !shin.j && mae.j && shin.i === mae.i && shin.K === mae.K ? Object.assign({}, shin, { j: mae.j, e: mae.e, k: mae.k }) : shin); };
+    retsu(p, 'm').filter(ok).forEach(oku); retsu(q, 'm').filter(ok).forEach((r) => { const w = wakare.get(r.h); oku(w ? Object.assign({}, r, { h: w.id }) : r); });
+    const L = [...m.values()].sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0)), S = new Set(L.filter((r) => !r.x).slice(-30).concat(L.filter((r) => r.x).slice(-300)));   // 30・300＝ichida.js の KAZU・HAZU
+    return Object.assign({ v: 1 }, q, p, (p && p.s) || (q && q.s) ? { s: 1 } : {}, { m: L.filter((r) => S.has(r)) });
   }
   const uchiChu = (v) => !!v && v.inHand !== false && Array.isArray(v.decs) && v.decs.length > 0;
   // 五等の局：記録と、打ちかけに添えてある局（書けなかった分 nk、いまの束 chunk）
@@ -112,6 +120,7 @@ const AWASE = (() => {
         };
         o[kd] = JSON.stringify(memo(pa, pb, wakare, iki(a, la), iki(b, lb), (r) => { const h = m.get(r.h); return !!h && r.i >= 0 && r.i < (h.hands || []).length; }));
       }
+      const ki = ICHI[i], ia = ki && yo(ima[ki]), ib = ki && yo(ni[ki]); if (ia || ib) o[ki] = JSON.stringify(ichida(ia, ib, wakare));
       if (mata) uchikake.push(['ザン', 'DUO'][i]);
     });
     SHIRABE.forEach((k) => {   // 見分け方は shirabe.js の sbAwase と同じ。同じ物はアプリの方。ただし、荷物だけが答えを持っていれば荷物

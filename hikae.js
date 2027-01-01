@@ -9,7 +9,7 @@ window.HIKAE = (() => {
   const KEY = 'tsuki.hikae.v1', SHIRASE = 'tsuki.hikae.shirase', URL0 = 'https://amcgciobmvhnmggpnuqw.supabase.co', KAGI = 'sb_publishable_lEW-BXXu7nwZ8J3COFFJJA_AdUmSFUK';
   const HAN = { zan: ['tsuki.halves.v1', 'tsuki.half.live.v1', 'tsuki.halves.mae.v1'], duo: ['tsuki.duo.halves.v1', 'tsuki.duo.half.live.v1', null] }, NOKOSU = 300;   // NOKOSU＝half.js の CAP_ALL
   const GO = 'rocket5.table.archive.v1', GL = 'rocket5.table.v1', KIROKU = [HAN.zan[0], HAN.zan[2], HAN.duo[0]], LIVE = [HAN.zan[1], HAN.duo[1]];
-  const SHIRUSHI = ['tsuki.shirushi.v1', 'tsuki.shirabe', 'tsuki.duo.shirabe'];   // 1件ずつ足し合わせる物
+  const SHIRUSHI = ['tsuki.shirushi.v1', 'tsuki.ichida.v1', 'tsuki.shirabe', 'tsuki.duo.shirabe'];   // 1件ずつ足し合わせる物
   const MANABU = ['tsuki.shiori.v1', 'tsuki.mondai.zan.v1', 'tsuki.kyohon.zan.v1', 'tsuki.keiko.v1', 'tsuki.jugyou.v1', 'tsuki.jouken.v1', 'tsuki.gomon.zan.v1', 'tsuki.hajimete.v1', 'tsuki.hajimete.sotsu.v1', 'tsuki.bamen', 'tsuki.robi.oboe', 'rocket5_mio_read', 'rocket5_mio_quiz', 'rocket5_drill'];   // 習うの続き：解いた所・読んだ所は、両方の分を残す
   // 控えない物：ログインの印、自分の覚え、ほかの所で送る物（五等の局と持ち主）、端末ごとの印、作り直せる計算の控え、別のログインの人の打ちかけ
   const NAI = new Set([KEY, GO, ...KIROKU, 'tsuki.nushi.v1', 'tsuki.app.v1', 'tsuki.hikkoshi.v1', 'tsuki.naoshi.v1', 'tsuki.duo.naoshi.v1', 'tsuki.kuse.zan.v1', 'tsuki.minaosi.zan.v1', 'tsuki.oto.keshi', 'rocket5_kai', 'rocket5_evw', 'rocket5_engfail', 'rocket5_bg', 'tsuki.zan.fail', 'tsuki.duo.fail', 'tsuki.zan.yoru.v1']);
