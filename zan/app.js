@@ -1,5 +1,5 @@
 'use strict';
-const APP_VER = '1.06.853';
+const APP_VER = '1.06.859';
 const APP_DEV = '';
 const ENGINE_VER = 'c14u';
 const RULE = 'rocket5';
@@ -1779,6 +1779,12 @@ function flashYoke(f) {
 }
 // 知らせを押した指は、後ろの釦（ポンなど）に渡さない。押すと知らせが消え、続けて押した分は0.4秒まで受ける
 { let t = 0; const f = typeof document !== 'undefined' && document.getElementById('flash'); if (f) f.addEventListener('click', (e) => { e.stopPropagation(); f.classList.remove('on'); f.classList.add('uke'); clearTimeout(t); t = setTimeout(() => f.classList.remove('uke'), 400); }); }
+// 知らせが出ている間に画面の大きさが替わったら、前の大きさで決めた場所を捨てて、置き直す
+let flashOki = 0;
+window.addEventListener('resize', () => { clearTimeout(flashOki); flashOki = setTimeout(() => {
+  const f = $('flash'), z = f.style.zIndex, aki = f.classList.contains('aki'); if (!f.classList.contains('on')) return;
+  f.removeAttribute('style'); f.classList.remove('aki'); f.style.zIndex = z; if (aki && $('tsw')) { flashAki(f); f.style.zIndex = z; } flashDame = ''; flashYoke(f);
+}, 120); });
 // 知らせを、牌・ボタン・説明の枠・盤・顔のどれにも重ならない空きに置く。無ければ、いつもの場所のまま
 function flashAki(f) {
   const app = document.querySelector('.app'), cs = getComputedStyle(app), a = vRect(app), hard = [], soft = [];
@@ -2699,24 +2705,29 @@ function btn(label, cls, fn, disabled) {
 // ---- 連打の守り：続けて押している指は、押し始めた時に見えていた問い（自分の番・鳴き・和了・リーチの牌選びなど）にだけ効く ----
 //   直前の押下から TAP_MA より短く、近く（48px）をもう一度押したら連打の続き。その間に問いが替わったら、手が止まるまで（TAP_MA あくまで）次の問いには答えない。
 //   押し続ける限り延びる（上限は無い。進まないだけで、間違って決まる事は無い）。同じ問いの中の2度押し（牌を選んで、もう一度）は、そのまま効く。待ち時間は足さない
-//   ボタンは、問いが出て TOI_MA の間も受けない（見てから押したのではない指）。キーボードは守らない
+//   ボタンは、問いが出て TOI_MA の間も受けない（見てから押したのではない指）。その間に押し始めた連打も、手が止まるまで受けない（tapHaya）。キーボードは守らない
 const TAP_MA = 300, TOI_MA = 250;
-let toiK = '', toiAt = 0, tapD = false, tapNg = false, tapT = -1e9, tapO = 0, tapT0 = 0, tapX = 0, tapY = 0, tapK = '', tapIma = '';
+let toiK = '', toiAt = 0, tapD = false, tapNg = false, tapHaya = false, tapR = null, tapT = -1e9, tapO = 0, tapT0 = 0, tapX = 0, tapY = 0, tapK = '', tapIma = '';
 const toiKey = () => (!S || playing || ending ? '-' : [G.sid, G.handNo, G.decs.length, S.status].join(':'));
 const tapKey = () => toiKey() + '|' + (mode || '');
 function toiMita() { const k = toiKey(); if (k !== toiK) { toiK = k; toiAt = performance.now(); } }
 function tapMiru(e) {   // 押し始め（押せないボタンの上でも数える）
   const now = performance.now(), ren = now - tapT < TAP_MA && Math.hypot(e.clientX - tapX, e.clientY - tapY) <= 48;
   tapIma = tapKey();
-  if (!ren) { tapK = tapIma; tapT0 = now; }
-  tapD = true; tapO = itsu(e); tapNg = tapIma !== tapK || tapO < toiAt; tapT = now; tapX = e.clientX; tapY = e.clientY;
+  tapO = itsu(e); tapX = e.clientX; tapY = e.clientY;
+  if (!ren) { tapK = tapIma; tapT0 = now; tapHaya = tapO - toiAt < TOI_MA; }
+  tapR = [...document.querySelectorAll('#actr button')].filter((b) => naka(b.getBoundingClientRect()));
+  tapD = true; tapNg = tapIma !== tapK || tapO < toiAt; tapT = now;
 }
+// 端末は、釦のすぐ外（すき間・華・空き）を押した指を、近い釦へ寄せる。押し始めの点が釦の四角の中に無ければ、その釦には決めない
+const naka = (r) => tapX >= r.left && tapX <= r.right && tapY >= r.top && tapY <= r.bottom;
 function tapTome(e) {   // 止めるなら true
   if (!tapD || !e.detail) return false;
   tapD = false;
   const b = e.target.closest ? e.target.closest('#hand button, #actr button') : null;
   if (!b || !S || rv || window.PSET_ONLY) return false;
-  const hayai = S.status > 0 && !!b.closest('#actr') && tapO - toiAt < TOI_MA;
+  if (S.status > 0 && b.closest('#actr') && !tapR.includes(b) && !naka(b.getBoundingClientRect())) { tapT = performance.now(); return true; }
+  const hayai = S.status > 0 && !!b.closest('#actr') && (tapHaya || tapO - toiAt < TOI_MA);
   tapT = performance.now();
   if (!tapNg && !hayai && tapKey() === tapIma) return false;
   if (tapT - tapT0 > 2500) { tapT0 = tapT; flash('連打の間は決まりません。ひと息おいて押してください', 2500); }

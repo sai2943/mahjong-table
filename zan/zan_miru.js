@@ -9,7 +9,7 @@ const MIRU_FURU = '月待が新しくなる前の局です。ごくまれに、�
 if (MIRU) { window.PSET_ONLY = true; document.documentElement.classList.add('miru'); zanBoot = miruBoot; zanMenu = miruModoru; }
 // 右上と結果の画面の、戻る釦の字。miruModoru の行き先と同じ
 const miruJi = () => '‹ ' + (MIRU.ichi ? '一打の控え' : MIRU.kuse ? '自分の癖' : MIRU.mio ? 'ミオの見直し' : '見直し一覧'), miruOwa = () => /[?&]owa=[12](&|$)/.test(location.search);
-function miruModoru() { if (window.HITO1 && HITO1.modoru()) return; if (MIRU.mio && MIRU.kotae && document.body.classList.contains('review')) { naoKami(); return; } if (MIRU.kz && document.body.classList.contains('review')) { kzKami(); return; } miruKaeru(); }
+function miruModoru() { $('flash').classList.remove('on'); if (window.HITO1 && HITO1.modoru()) return; if (MIRU.mio && MIRU.kotae && document.body.classList.contains('review')) { naoKami(); return; } if (MIRU.kz && document.body.classList.contains('review')) { kzKami(); return; } miruKaeru(); }
 function miruKaeru() { naoTomeru();
   const o = /[?&]owa=([12])(&|$)/.exec(location.search);   // 半荘が終わった画面から来た時は、そこへ戻る
   if (o && zanEnd && !document.getElementById('zanfail')) { zanLast = o[1] === '2'; zanBegin = () => { location.href = location.pathname; }; rv = null; document.body.classList.remove('review'); if ($('zf')) $('zf').classList.remove('on'); zanShowEnd(); const z = document.querySelector('.zg.han'); if (z && window.ZYAMA) ZYAMA.osu(z); return; }   // 動きは見た後なので、初めから出し切る

@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.853';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.859';      // アプリの版。直して公開するたびに 0.01 上げる
 // 公開の直後、端末に前の版の入口（index.html）が残っていると、アガった後の帯と「習う」が開かず、設定の「決まり」に釦が出ない。1つの版につき1度だけ、入口を取り直して開き直す
 if (!window.OBI || !document.getElementById('miohon') || !document.getElementById('miofuda') || !document.getElementById('pol1sg')) {
   const IRINAOSHI = 'tsuki.irinaoshi';
@@ -1119,13 +1119,13 @@ function announce(a, b) {
   if (window.EN) EN.dekigoto(xs, a.players[G.human].riichi);
   return big;
 }
-let flashTimer = 0;
+let flashTimer = 0, flashIma = false, flashUra = false;   // flashIma＝いま出したばかり、flashUra＝受付や待ち席の裏で出した（卓へ着いてから読む知らせ）
 function flash(text, ms, aki) {   // aki＝卓の空きを探して置く（河・問い・ボタンを隠さない）
   const f = $('flash');
   f.textContent = text;
   f.removeAttribute('style'); f.classList.remove('aki');
   if (aki) flashAki(f);
-  f.classList.add('on');
+  f.classList.add('on'); flashIma = true; setTimeout(() => { flashIma = false; }, 0); flashUra = $('lobby').classList.contains('on');
   clearTimeout(flashTimer);
   flashTimer = setTimeout(() => f.classList.remove('on'), ms || 1800);
   clearTimeout(flashBan); flashDame = ''; flashBan = setTimeout(flashYoke, 0, f);
@@ -1168,6 +1168,14 @@ function flashYoke(f) {
 }
 // 知らせを押した指は、後ろの釦（ポンなど）に渡さない。押すと知らせが消え、続けて押した分は0.4秒まで受ける
 { let t = 0; const f = typeof document !== 'undefined' && document.getElementById('flash'); if (f) f.addEventListener('click', (e) => { e.stopPropagation(); f.classList.remove('on'); f.classList.add('uke'); clearTimeout(t); t = setTimeout(() => f.classList.remove('uke'), 400); }); }
+// 画面を移る時に、前の画面の知らせを終わらせる（待ち席で、レイの話を覆わないように）。残すのは2つ：移るのと同じ時に出した知らせと、受付の裏で出した卓の知らせ
+function flashOwari() { const f = $('flash'); if (!flashIma && !(flashUra && !f.style.zIndex)) f.classList.remove('on'); }
+// 知らせが出ている間に画面の大きさが替わったら、前の大きさで決めた場所を捨てて、置き直す
+let flashOki = 0;
+window.addEventListener('resize', () => { clearTimeout(flashOki); flashOki = setTimeout(() => {
+  const f = $('flash'), z = f.style.zIndex, aki = f.classList.contains('aki'); if (!f.classList.contains('on')) return;
+  f.removeAttribute('style'); f.classList.remove('aki'); f.style.zIndex = z; if (aki && $('tsw')) { flashAki(f); f.style.zIndex = z; } flashDame = ''; flashYoke(f);
+}, 120); });
 // 知らせを、牌・ボタン・説明の枠・盤・顔のどれにも重ならない空きに置く。無ければ、いつもの場所のまま
 function flashAki(f) {
   const app = document.querySelector('.app'), cs = getComputedStyle(app), a = vRect(app), hard = [], soft = [];
@@ -1999,26 +2007,31 @@ function btn(label, cls, fn, disabled) {
 // ---- 連打の守り：続けて押している指は、押し始めた時に見えていた問い（自分の番・鳴き・和了・リーチの牌選びなど）にだけ効く ----
 //   直前の押下から TAP_MA より短く、近く（48px）をもう一度押したら連打の続き。その間に問いが替わったら、手が止まるまで（TAP_MA あくまで）次の問いには答えない。
 //   押し続ける限り延びる（上限は無い。進まないだけで、間違って決まる事は無い）。同じ問いの中の2度押し（牌を選んで、もう一度）は、そのまま効く。待ち時間は足さない
-//   ボタンは、問いが出て TOI_MA の間も受けない（見てから押したのではない指）。キーボードは守らない
+//   ボタンは、問いが出て TOI_MA の間も受けない（見てから押したのではない指）。その間に押し始めた連打も、手が止まるまで受けない（tapHaya）。キーボードは守らない
 const TAP_MA = 300, TOI_MA = 250;
 let rvAt = -1e9;   // 見直しを開いた時
-let toiK = '', toiAt = 0, tapD = false, tapNg = false, tapT = -1e9, tapO = 0, tapT0 = 0, tapX = 0, tapY = 0, tapK = '', tapIma = '';
+let toiK = '', toiAt = 0, tapD = false, tapNg = false, tapHaya = false, tapR = null, tapT = -1e9, tapO = 0, tapT0 = 0, tapX = 0, tapY = 0, tapK = '', tapIma = '';
 const toiKey = () => (rv && rv.quiz ? ['何切る', rv.quiz.id, rv.quiz.ans === null ? 0 : 1].join(':') : !S || playing || ending ? '-' : [G.sid, G.handNo, G.decs.length, S.status].join(':'));
 const tapKey = () => toiKey() + '|' + (mode || '');
 function toiMita() { const k = toiKey(); if (k !== toiK) { toiK = k; toiAt = performance.now(); } }
 function tapMiru(e) {   // 押し始め（押せないボタンの上でも数える）
   const now = performance.now(), ren = now - tapT < TAP_MA && Math.hypot(e.clientX - tapX, e.clientY - tapY) <= 48;
   tapIma = tapKey();
-  if (!ren) { tapK = tapIma; tapT0 = now; }
-  tapD = true; tapO = itsu(e); tapNg = tapIma !== tapK || tapO < toiAt; tapT = now; tapX = e.clientX; tapY = e.clientY;
+  tapO = itsu(e); tapX = e.clientX; tapY = e.clientY;
+  if (!ren) { tapK = tapIma; tapT0 = now; tapHaya = tapO - toiAt < TOI_MA; }
+  tapR = [...document.querySelectorAll('#actr button')].filter((b) => naka(b.getBoundingClientRect()));
+  tapD = true; tapNg = tapIma !== tapK || tapO < toiAt; tapT = now;
 }
+// 端末は、釦のすぐ外（すき間・華・空き）を押した指を、近い釦へ寄せる。押し始めの点が釦の四角の中に無ければ、その釦には決めない
+const naka = (r) => tapX >= r.left && tapX <= r.right && tapY >= r.top && tapY <= r.bottom;
 function tapTome(e) {   // 止めるなら true
   if (!tapD || !e.detail) return false;
   tapD = false;
   if (rv && !rv.quiz && (tapT0 <= rvAt || tapT - rvAt < TOI_MA) && e.target.closest && e.target.closest('#actl button, #actr button')) { tapT = performance.now(); return true; }   // 見直しが開く前から続けて押している指は、開いた画面の釦に当てない
   const b = e.target.closest ? e.target.closest('#hand button, #actr button') : null;
   if (!b || !S || (rv && !rv.quiz)) return false;   // 見直しの「前」「次」は、続けて押せる
-  const hayai = S.status > 0 && !!b.closest('#actr') && tapO - toiAt < TOI_MA;
+  if (S.status > 0 && b.closest('#actr') && !tapR.includes(b) && !naka(b.getBoundingClientRect())) { tapT = performance.now(); return true; }
+  const hayai = S.status > 0 && !!b.closest('#actr') && (tapHaya || tapO - toiAt < TOI_MA);
   tapT = performance.now();
   if (!tapNg && !hayai && tapKey() === tapIma) return false;
   if (tapT - tapT0 > 2500) { tapT0 = tapT; flash('連打の間は決まりません。ひと息おいて押してください', 2500); }
@@ -5623,7 +5636,7 @@ function pageGuard(e) {
   if (n < pageAt) pageAt = Math.max(pageAt, Math.min(n + 400, pageEnd)); if (onaji) onajiAt = Math.max(onajiAt, Math.min(n + 500, pageEnd));
   e.stopPropagation(); e.preventDefault();
 }
-function pageMa() { const n = performance.now(); pageAt = n + 350; onajiAt = n + 700; kaeX = oshiX; kaeY = oshiY; pageEnd = pageAt + SHEET_MAX; }
+function pageMa() { flashOwari(); const n = performance.now(); pageAt = n + 350; onajiAt = n + 700; kaeX = oshiX; kaeY = oshiY; pageEnd = pageAt + SHEET_MAX; }
 function pageTo(open) { shioriHanasu(); ['lobby', 'mio', 'menu', 'jugyou'].forEach((id) => { if ($(id)) $(id).classList.remove('on'); }); pageMa(); open(); }
 // 卓へ。「打つ」を押した場所に手牌が来るので、次の局へと同じ守り（renda）を掛ける
 // 配牌の場面（haipai.js）に渡す物。卓・親の席・ドラ表示牌を、いまの局から出す（席の側：手前＝自分、右＝下家、奥＝空いた席、左＝上家）
@@ -5644,7 +5657,7 @@ function nukiSumasu() {
   const sp = G.speed; G.speed = 0; try { swStep(); } finally { G.speed = sp; }
 }
 function toTable(e) {
-  robiTatsu('go5');
+  robiTatsu('go5'); if (flashUra === 'go5') $('flash').style.zIndex = '';   // 五等の記録の知らせは、卓へも持っていく
   renStart(e);
   noren();
   pageTo(() => { if (rv) { rv.moto = null; reviewClose(false); } else if (S) { draw(); const kubaru = haipaiGo5(); if (!kubaru) { nukiSumasu(); if (window.EN) EN.hajime(900); } hairiSig = handSig; } });
@@ -6260,7 +6273,7 @@ async function main() {
   {
     const a = yomenai5.has(LS_ARCH), b = yomenai5.has(LS_KEY), t = a && b ? 'この端末のロケット五等の記録を読めませんでした。いまから打つ局は、この端末に残りません' : b ? 'ロケット五等の打ちかけの局を読めませんでした。途中で閉じた局は、続きから打てません'
       : a || yoketa5.length ? `ロケット五等の${a || yoketa5.includes(LS_ARCH) ? 'これまでの記録' : '打ちかけの局'}を読めませんでした。いまから打つ局は、記録に残ります` : '';
-    if (t) { flash(t, 8000); $('flash').style.zIndex = 31; }   // 受付の上に出す
+    if (t) { flash(t, 8000); $('flash').style.zIndex = 31; flashUra = 'go5'; }   // 受付の上に出す
   }
   haiModori(); try { const b = sessionStorage.getItem(BA_KEY); if (BA[b]) ba = b; } catch (e) { /* 覚えていない時は受付から */ }
   openLobby(); if ((typeof ZFU !== 'undefined' && ZFU.modori()) || ba !== 'uke') { IRI.owari(); document.documentElement.classList.remove('irikara'); $('lobbybody').classList.remove('iri', 'mada'); }   // ほかの頁から戻った時は、店に入る動きを飛ばして、出し終えた形にする
