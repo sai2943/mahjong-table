@@ -41,8 +41,11 @@
     let yoso = [], yoketa = '';
     const wakeru = (hs) => { yoso = hs.filter((x) => !isHalf(x)); return hs.filter(isHalf); };
     const hodoku = (s) => { try { return s ? JSON.parse(s) : null; } catch (e) { return undefined; } };
+    // 試し書き（kakeru）の空白。戻せずに残る事があるので、この塊だけを外して見る。元からあった空白には触らない
+    const KUHAKU = ' '.repeat(8000), hagu = (s) => { while (s.endsWith(KUHAKU)) s = s.slice(0, -KUHAKU.length); return s; };
     function utsusu(key, raw) {
-      try { for (let i = 1; i < 10; i++) { const k = `${key}.yomenai.${i}`, a = store.getItem(k); if (a == null) store.setItem(k, raw); if (store.getItem(k) === raw) return true; } } catch (e) { /* 空きが無い */ }
+      const h = hagu(raw);
+      try { for (let i = 1; i < 10; i++) { const k = `${key}.yomenai.${i}`, a = store.getItem(k); if (a == null) store.setItem(k, h); if (hagu(store.getItem(k)) === h) return true; } } catch (e) { /* 空きが無い */ }
       return false;
     }
     function yokeru(key, raw) {
@@ -186,8 +189,9 @@
     // 本当に使う名前へ、半荘1つ分ほど長くして書けるか（空白を足すだけなので、途中で閉じても同じ中身として読める）。試した後は元の字に戻す
     function kakeru(key) {
       let s = null; try { s = store.getItem(key); } catch (e) { return false; }
-      const t = (s === null ? 'null' : s) + ' '.repeat(8000); let ok = false; try { store.setItem(key, t); ok = store.getItem(key) === t; } catch (e) { /* 書けない */ }
-      try { if (s === null) { if (store.getItem(key) === t) store.removeItem(key); } else if (store.getItem(key) === t) store.setItem(key, s); } catch (e) { ok = false; } return ok;
+      const t = (s === null ? 'null' : hagu(s)) + KUHAKU; let ok = false; try { store.setItem(key, t); ok = store.getItem(key) === t; } catch (e) { /* 書けない */ }
+      try { if (s === null) { if (store.getItem(key) === t) store.removeItem(key); } else if (store.getItem(key) === t) store.setItem(key, s); } catch (e) { ok = false; }
+      try { if (store.getItem(key) === t) { if (key === KEY_ARCH && archRaw === s) archRaw = t; if (key === KEY_LIVE && liveRaw === s) liveRaw = t; } } catch (e) { /* 読めない */ } return ok;   // 戻せずに残った物は、この卓が書いた物と覚える（ほかの画面が書いた物と間違えない）
     }
     let kaketa = true;   // 始めたばかりの半荘を、本当に保存できたか
     // いまから打つ半荘を、この端末に残せないか。yomenai＝記録を読めず、取っておく事もできない、aki＝打ちかけと半荘1つ分の空きが無い、kakenai＝空きはあるのに、記録と打ちかけの置き場へ書けない、空の字＝残せる（ほかの画面が書き手の時も、ここでは止めない）
