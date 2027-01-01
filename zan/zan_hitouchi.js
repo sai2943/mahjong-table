@@ -27,7 +27,7 @@ window.HITO1 = (() => {
   }
   function kimaru(q) { st.kotae = q ? { i: q.i, K: q.K, kd: q.kd, jun: q.jun, q: st.Q.indexOf(q) } : null; st.sunda = 1; nokosu(); tomeru(); if (dekita) dekita(); }
   // 場面を開いた後：見直しと同じ回数まで数え切って、枚数を出す
-  function kakutei(q) { const r = naoLine(q.c); Object.assign(st.kotae, { m: r.m, se: r.se, n: q.c.n, j: q.c.jun, dame: r.say && r.m < 0 ? 0 : 1 }); nokosu(); tomeru(); dasuMai(); if (rv) drawActions(); }
+  function kakutei(q) { const r = naoLine(q.c); Object.assign(st.kotae, { m: r.m, se: r.se, n: q.c.n, j: q.c.jun, D: naoD(q.c), dame: r.say && r.m < 0 ? 0 : 1 }); nokosu(); tomeru(); dasuMai(); if (rv) drawActions(); }
   const dasuMai = () => { if (st.kotae.n && !st.kotae.dame) MIRU.kotae = { L: [st.kotae] }; };
   async function hashiru() {
     if (hashi || !st || (st.sunda && !saki) || typeof Worker !== 'function') return; hashi = true; const b = ban, iki = () => b === ban;

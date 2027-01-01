@@ -44,6 +44,20 @@
 #jugyou .jsh small { margin-left: auto; color: #8a361e; font: 600 clamp(13px, 4cqw, 19px) var(--jmin); }
 #jugyou .jsh:active { background: #ad5a2022; filter: none; }
 #jugyou #jhajime { position: absolute; left: var(--hashi); right: var(--r); bottom: var(--b); height: 54px; }
+/* 目次の紙幅が足りない時、既読の数は章の番号の下へ */
+@container (width < 15lh) or ((width > 320px) and (width < 18lh)) {
+  #jugyou[data-men=mokuji] .jkami header { height: auto; min-height: min-content; flex-basis: clamp(36px, 100cqh - 180px, 16%); gap: 4px; margin-inline: 7% 2.8%; }
+  #jugyou[data-men=mokuji] .jkami .jmon { padding: 2px 3px; gap: 3px; letter-spacing: 0; font-feature-settings: "palt"; }
+  #jugyou[data-men=mokuji] .jkami h1 { white-space: normal; text-wrap: balance; line-height: 1.1; letter-spacing: 0; font-feature-settings: "palt"; }
+  #jugyou[data-men=mokuji] .jsho { grid-template-rows: repeat(4, minmax(min-content, 1fr)); padding-bottom: 3px; overflow-y: auto; scrollbar-width: thin; }
+  #jugyou[data-men=mokuji] .jsh { overflow: clip; display: grid; grid-template-columns: auto 1fr; grid-template-rows: 1fr 1fr; gap: 0 6px; letter-spacing: 0; text-align: left; }
+  #jugyou[data-men=mokuji] .jsh :is(.jno, small) { letter-spacing: 0; line-height: 1.07; }
+  #jugyou[data-men=mokuji] .jsh :is(.jno, .jdai) { grid-row: 1 / 3; }
+  #jugyou[data-men=mokuji] .jsh:has(small) .jno { grid-row: 1; align-self: end; }
+  #jugyou[data-men=mokuji] .jsh small { grid-area: 2 / 1; margin: 0; place-self: start center; }
+  #jugyou[data-men=mokuji] .jsh .jdai { grid-column: 2; white-space: normal; text-wrap: balance; word-break: auto-phrase; line-height: clamp(1.07em, 2em - 18.5px, 1.2em); }
+}
+@media (orientation: landscape) and (max-width: 800px), (max-width: 380px) { #jugyou[data-men=mokuji] :is(#jhajime, #jkeiko) { white-space: normal; text-wrap: balance; line-height: max(25px, 1.05em); } }
 
 /* 授業 */
 #jugyou[data-men=ba] { --hashi: calc(var(--l) + min(27vw, 57vh)); }
@@ -268,3 +282,28 @@
   #jugyou .jnaga { font-size: 11.8px; } #jugyou .jnaga .jkoma * { line-height: 1.26; } #jugyou .jnaga .jya { height: 9px; } #jugyou .jno { white-space: nowrap; }
 }
 @media (orientation: portrait) and (max-width: 340px) { #jugyou .jnara small { max-width: 5em; white-space: normal; text-align: center; text-wrap: balance; line-height: 1.2; } #jugyou .jkami h1 { font-size: 15px; } #jugyou .jno { font-size: 12px; } }
+
+/* 横の手牌の問：牌は動かさず、台詞と条件が長い時だけ紙の中で送る（条件の文が牌に重なっていた） */
+@media (orientation: landscape) {
+  #jugyou[data-men=ba][data-zu=te] .jkoe { overflow: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: #865831 transparent; }
+  /* 下に続く間だけ、送れる向きを示す */
+  @supports (container-type: scroll-state) {
+    #jugyou[data-men=ba][data-zu=te] .jkoe { container: te-paper / scroll-state; right: calc(var(--r) + 1%); padding-right: 2.5%; }
+    @container te-paper scroll-state(scrollable: bottom) {
+      #jugyou[data-men=ba][data-zu=te] .jkoe::after { content: ""; display: block; position: sticky; bottom: 6px; width: 0; margin: -5px 0 0 auto; border: solid transparent; border-width: 5px 5px 0; border-top-color: #865831; transform: translateX(12px); }
+    }
+  }
+  #jugyou[data-men=ba][data-zu=te] .jue { container: te-top / inline-size; }
+  @container te-top (width < 8lh) {
+    #jugyou[data-men=ba][data-zu=te] .jue .jmon { max-width: 5.45em; margin-left: -5px; gap: 2px; letter-spacing: -.04em; line-height: 1.16; white-space: normal; }
+    #jugyou[data-men=ba][data-zu=te] .jue .jshizu { flex: none; margin-right: -5px; padding-inline: 0; letter-spacing: 0; }
+  }
+  #jugyou[data-men=ba][data-zu=te] .jbtn { left: min(var(--hashi), max(var(--l), 100% - var(--r) - 23em)); }
+  @container (width < 19lh) {
+    #jugyou[data-men=ba][data-zu=te] .jkami header { display: grid; grid-template-columns: auto 1fr; grid-template-rows: 1fr 1fr; gap: 0 5px; min-height: 2.2em; margin-inline: 6% 2%; }
+    #jugyou[data-men=ba][data-zu=te] .jkami header :is(.jno, small) { letter-spacing: 0; line-height: 1.06; white-space: nowrap; }
+    #jugyou[data-men=ba][data-zu=te] .jkami header h1 { grid-area: 1 / 2 / 3 / 3; letter-spacing: -.04em; line-height: 1.06; }
+    #jugyou[data-men=ba][data-zu=te] .jkami header small { margin-inline: auto; }
+  }
+  @media (max-height: 359px) { #jugyou[data-men=ba][data-zu=te] .jkoe { top: calc(var(--t) + max(38px, 2.2em)); } }
+}

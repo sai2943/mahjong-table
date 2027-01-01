@@ -99,6 +99,8 @@ function gonInfo() {
   // 狙いのある問は、何問目かの所に、その日の狙いを出す
   box.append(b.go ? el('p', 'monq gonnerai', GON_GO[b.go]) : el('p', 'monq', `${KAN[Gon.v.now.a.length + 1]}問目`), el('p', 'mont', x.toi.replace('◯', tileLabel(b.pt >= 0 ? b.pt : b.cut)).replace('△', b.pf === 1 ? '下家' : '上家')));
   x.k.forEach((k, i) => R.append(btn(k === 'T' ? '取る' : GON_IU[k], (i ? 'pass' : 'call') + ' gonb', () => gonKotae(k))));
+  // 文字を大きくしている時は「1巡」と「待つ」の間で折る。釦が2段になって河に重ならないように
+  R.querySelectorAll('.gonb').forEach((n) => { if (n.textContent === GON_IU.W) n.replaceChildren(el('span', '', '1巡'), el('span', '', '待つ')); });
 }
 // 手牌は押せない。問の間は、聴牌に取る時に切る牌を枠で示す。答えの後は、実際に切る牌
 function gonHand() {

@@ -105,6 +105,7 @@ function miruSoeru() {
   if (ev && a === undefined) ev.replaceChildren(rvWords('ここで、半荘をやめました。まだ選んでいない場面です'));
   if (ev && !miruOnaji(rv.rec.e)) $('info').append(el('p', 'mirufuru', MIRU_FURU));
   if (chigau) miruKyoFuda(K, a, b);
+  if (z && ev && window.HANASHI && miruOnaji(rv.rec.e)) HANASHI.fuda(K);
   const all = [...document.querySelectorAll('#actl button, #actr button, #bandL .bl1 button')], na = (t) => all.find((x) => x.textContent === t), q = na('質問する') || na('質問済み'), o = na('おわる'), t = all.find((x) => /^(次 )?▶$/.test(x.textContent));
   if (q) q.remove(); if (o) { if (isLand()) o.remove(); else setText(o, '一覧へ'); }   // 横の画面では、右上の「一覧へ」がいつも見えている
   if (t && rv.pos >= rv.list.length - 1 && !rv.rec.mada) { const k = btn('結果', 'call', miruKekka); if (t.classList.contains('rvarrow')) k.classList.add('rvarrow'); t.replaceWith(k); }
@@ -119,7 +120,7 @@ if(m.t==='boot'){ex=(await WebAssembly.instantiate(await WebAssembly.compile(m.b
 new Uint8Array(ex.memory.buffer,ex.api_gp_buf(),m.goal.length).set(m.goal);if(ex.api_gp_open(m.goal.length)!==1)throw new Error('goal');new Uint8Array(ex.memory.buffer,ex.api_nedan_buf(),m.nedan.length).set(m.nedan);if(ex.api_nedan_open(m.nedan.length)!==1)throw new Error('nedan');postMessage({ok:1});}
 else{const x=m.x;for(let i=0;i<3;i++)if(!ex.api_set_policy(i,x.pol[i]))throw new Error('pol');ex.api_set_open3_compat(0);ex.api_set_manual_north(x.mn);if(!ex.api_set_table(x.pts[0],x.pts[1],x.pts[2],x.ky))throw new Error('table');
 ex.api_hand_start(x.seed[0],x.seed[1],x.d,x.h,x.k,x.hs);new Int32Array(ex.memory.buffer,ex.api_decs(),x.decs.length).set(x.decs);if(ex.api_set_ndecs(x.decs.length)<0)throw new Error('decs');ex.api_set_evpol(26);if(!ex.api_set_policy(x.hs,m.p))throw new Error('pol');
-const o=I(ex.api_evcmp(m.K,x.decs[m.K],x.sugs[m.K],m.n,m.seed),6),d=I(ex.api_evdet(),52);postMessage({ok:1,n:o[0],sd:o[3]/50,sq:o[4]/2500,dr:d[26]-d[50],jun:I(ex.api_evjun(),12),sc:I(ex.api_evscene(),7)});}
+const o=I(ex.api_evcmp(m.K,x.decs[m.K],x.sugs[m.K],m.n,m.seed),6),d=I(ex.api_evdet(),52);postMessage({ok:1,n:o[0],sd:o[3]/50,sq:o[4]/2500,dr:d[26]-d[50],jun:I(ex.api_evjun(),12),sc:I(ex.api_evscene(),7),det:[...d.slice(4,14),...d.slice(28,38)]});}
 }catch(err){postMessage({ok:0,err:String(err&&err.message||err)});}};`;
 // 済んだ組の控え：途中で戻っても、数え終えた50回ずつを、もう一度数えない。使い回すのは、版・計算の印・局・手・二つの選択・打たせる番号・回数・種が全部同じ組だけ（種は段ごとに違うので、絞る段の物が仕上げに混じる事は無い）
 // 足す順番と、差を見る時点は替えない。覚えているのは1つの半荘ぶん、この窓の間だけ
@@ -129,13 +130,14 @@ const NKURA_KEY = 'tsuki.minaosi.kumi', NKURA = { o: null, kae: false,
   suteru() { this.o = null; this.kae = false; try { sessionStorage.removeItem(NKURA_KEY); } catch (err) { /* 次の半荘では印が違うので使わない */ } } };
 async function naoTanomu(w, id, m) {
   const R = NKURA.hon(id), x = m.x, k = [x.seed, x.decs.length, m.K, x.decs[m.K], x.sugs[m.K], m.p, m.n, m.seed].join('.'); if (R[k]) return R[k];
-  const { n, sd, sq, dr, jun, sc } = await w.tanomu(m); R[k] = { n, sd, sq, dr, jun: Array.from(jun), sc: Array.from(sc) }; NKURA.kae = true; return R[k];
+  const { n, sd, sq, dr, jun, sc, det } = await w.tanomu(m); R[k] = { n, sd, sq, dr, jun: Array.from(jun), sc: Array.from(sc), det }; NKURA.kae = true; return R[k];
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) NKURA.nokosu(); }); addEventListener('pagehide', () => NKURA.nokosu());
 function naoTomeru() { MNAO.ban++; MNAO.W.forEach((w) => w.terminate()); MNAO.W = []; NKURA.nokosu(); }
 function naoYomu() { try { const a = JSON.parse(localStorage.getItem(MNAO_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 function naoNokosu(k) { try { localStorage.setItem(MNAO_KEY, JSON.stringify([k].concat(naoYomu().filter((x) => x && x.id !== k.id)).slice(0, 30))); } catch (e) { /* 残せなくても、今は見られる */ } }
-const naoTasu = (a, o) => { a.n += o.n; a.sd += o.sd; a.sq += o.sq; a.dr += o.dr; a.c++; a.sc = o.sc; o.jun.forEach((v, i) => { a.jun[i] += v; }); return a; };
+const naoTasu = (a, o) => { a.n += o.n; a.sd += o.sd; a.sq += o.sq; a.dr += o.dr; a.c++; a.sc = o.sc; o.jun.forEach((v, i) => { a.jun[i] += v; }); if (o.det) { a.D = a.D || new Array(20).fill(0); a.Dn = (a.Dn || 0) + o.n; o.det.forEach((v, i) => { a.D[i] += v; }); } return a; };
+const naoD = (a) => (a.D && a.Dn === a.n ? a.D : null);   // アガリと放銃の割合の内わけ。前の版の控えが混じって足りない時は、出さない
 const naoZero = () => ({ n: 0, sd: 0, sq: 0, dr: 0, c: 0, jun: new Array(12).fill(0), sc: null });
 // 言い切る線：運の揺れの3.5倍を引いても、0.05枚＋親が続く割合の差の分＋値打ちの表のずれの分（南3局 0.2、ほか 0.15）より大きい
 function naoLine(a, bai = 1) { if (a.n < 2) return null; const m = a.sd / a.n, se = Math.sqrt(Math.max(0, a.sq / a.n - m * m) / (a.n - 1)); return { m, se, say: Math.abs(m) - se * bai * evT(EV_Z, a.c) >= .05 + .2 * Math.abs(a.dr / a.n) + (a.sc[1] === 5 ? .15 : .1) }; }
@@ -171,7 +173,7 @@ async function naoHajime() {
     await mawasu(Q, MNAO.N[0], 'a', 1e6); if (!iki()) return; const N = Q.filter(mukiari).sort((p, q) => mm(p) - mm(q)).slice(0, MNAO.NOKOSU);
     await mawasu(N, MNAO.N[1], 'a', 2e6); if (!iki()) return; const C = N.filter((q) => mm(q) <= -MNAO.KUCHI).sort((p, q) => mm(p) - mm(q)).slice(0, 3);
     await mawasu(C, MNAO.HON, 'b', 3e6); if (!iki()) return;
-    const L = C.map((q) => ({ i: q.i, K: q.K, kd: q.kd, jun: q.jun, r: naoLine(q.b), n: q.b.n, j: q.b.jun })).filter((q) => q.r && q.r.say && q.r.m < 0).map(({ r, ...q }) => ({ ...q, m: r.m, se: r.se })).sort((p, q) => p.m - q.m);
+    const L = C.map((q) => ({ i: q.i, K: q.K, kd: q.kd, jun: q.jun, r: naoLine(q.b), n: q.b.n, j: q.b.jun, D: naoD(q.b) })).filter((q) => q.r && q.r.say && q.r.m < 0).map(({ r, ...q }) => ({ ...q, m: r.m, se: r.se })).sort((p, q) => p.m - q.m);
     MIRU.kotae = { id: h.id, e: ENGINE_VER, kei: MNAO.KEI, n: Q.length, nuki: Q.filter((q) => q.a.sc && q.a.sc[0]).length, awa, L }; naoTomeru(); naoNokosu(MIRU.kotae); naoKami();
   } catch (e) { if (!iki()) return; naoTomeru(); p.replaceChildren(nel('b', '', '見直しを続けられませんでした'), nel('span', '', 'もう一度開くと、うまくいく事があります。記録はそのままです。')); jpMark(z); }
 }

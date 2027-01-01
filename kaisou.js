@@ -54,10 +54,10 @@ window.KAISOU = (() => {
   ] } };
   // 絵：[場所, 幅, 高さ, { ue, tate }]。一枚絵の置き方＝ue は横画面で上を切る割合（書かなければ .5）、tate は縦画面で幅に収める所（左の端, 右の端）
   const E = { oomisoka: ['robi_oomisoka.webp', 1380, 920], ukeru: ['robi_uketsuke.webp', 1380, 920], soto: ['robi_iriguchi.webp', 1536, 1024], kane: ['kazari_kane.webp', 312, 468], tebura: ['rei_tebura.webp', 1024, 1536], warau: ['rei_warau.webp', 1024, 1536], nozoki: ['kai_noren.webp', 1536, 1024, { ue: .3 }], ojigi: ['kai_ojigi.webp', 1536, 1024, { tate: [.14, .95] }], futsu: ['zan/tsubame.webp', 683, 1024], good: ['zan/tsubame_good.webp', 683, 1024], riichi: ['zan/tsubame_riichi.webp', 683, 1024], sad: ['zan/tsubame_sad.webp', 683, 1024] };
-  const KIRANU = /そんなに|待ち席の|入れたら|通りかかった|かぶってない|ときだった。|笑った。|構えた。|見える。|もの。|思いついた。|していた。|人差し指|山から二つ|人の頭|差し入れる|右の肘|丸い灯り|空いたグラス|小さな真鍮|持ち上げ|握り直す|もう一手|久我さん|決めました|狭いし|進めるには|しかないので|だけですよ|行きたいです|ところかね|空いてます|帰りたくない|やって来た|宗一郎|読みかけ|落とした|七階ぶん|よいお年を|初日の出|エレベーター|気をつけて|[一二三四五六七八九十]\u2060?階/g;   // 行の終わりで分けない言葉
+  const KIRANU = /隣の席|あの話の|さっき透が|もう一度|にゅっと出て|腹の底|そんなに|待ち席の|入れたら|通りかかった|かぶってない|ときだった。|笑った。|構えた。|見える。|もの。|思いついた。|していた。|人差し指|山から二つ|人の頭|差し入れる|右の肘|丸い灯り|空いたグラス|小さな真鍮|持ち上げ|握り直す|もう一手|久我さん|決めました|狭いし|進めるには|しかないので|だけですよ|行きたいです|ところかね|空いてます|帰りたくない|やって来た|宗一郎|読みかけ|落とした|七階ぶん|よいお年を|初日の出|エレベーター|気をつけて|[一二三四五六七八九十]\u2060?階/g;   // 行の終わりで分けない言葉
   const KIRANU_J = new RegExp(KIRANU.source.split('|').map((k) => k[0] === '[' ? k : [...k].join('\\u2060?')).join('|'), 'g');
   // 行を替えて良い所だけを残す。句読点の後と、ひらがなの後に漢字・片仮名・かぎ括弧が来る所（iPhone は word-break: auto-phrase を知らないので、字の側で決める）
-  const WAKE = ['ゆっくり|して', 'では|あたし', 'を|かぶる', 'ける|たび', '』|って'];   // ひらがなが続いて長い所の、分けて良い所
+  const WAKE = ['今度は|お返事', 'ゆっくり|して', 'では|あたし', 'を|かぶる', 'ける|たび', '』|って'];   // ひらがなが続いて長い所の、分けて良い所
   const kugiru = (t) => WAKE.reduce((s, w) => { const [a, b] = w.split('|').map((k) => [...k].join('\u2060')); return s.replaceAll(a + '\u2060' + b, a + b); }, [...t].map((c, i, a) => i && !(/[、。！？…』」\u200b\u2060]/.test(a[i - 1]) && !(/[』」]/.test(a[i - 1]) && /[ぁ-ん]/.test(c))) && !(/[ぁ-ん]/.test(a[i - 1]) && !/[おご]/.test(a[i - 1]) && /[一-龥ァ-ヴ「『]/.test(c)) ? '\u2060' + c : c).join('').replace(/\u2060{2,}/g, '\u2060').replace(KIRANU_J, (m) => [...m.replace(/\u2060/g, '')].join('\u2060')));
   const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; };
   const shizuka = () => matchMedia('(prefers-reduced-motion: reduce)').matches, sec = (s) => new Promise((f) => setTimeout(f, s * 1000));
@@ -76,7 +76,7 @@ window.KAISOU = (() => {
   function tasu(dai, w) { for (const n in w.e) if (!E[n]) E[n] = w.e[n]; WARI[dai] = { gawa: {}, ba: {}, ...w, e: Object.keys(w.e || {}) }; }
 
   // 行の文：[誰か, 文]。短い話の行は [名前, セリフ]。bu があれば、句点で分けた何文めか
-  const wakeru = (t) => t.match(/[^。]+。?/g) || [], gyou = (t, bu) => { const a = Array.isArray(t), s = a ? t[1] : t; return [a ? t[0] : '', bu >= 0 ? wakeru(s)[bu] : s]; };
+  const wakeru = (t) => /^「.*」$/.test(t) ? wakeru(t.slice(1, -1)).map((x) => `「${x}」`) : t.match(/[^。]+。?/g) || [], gyou = (t, bu) => { const a = Array.isArray(t), s = a ? t[1] : t; return [a ? t[0] : '', bu >= 0 ? wakeru(s)[bu] : s]; };
   // 割りが、今の本文と合うか（どの行も、文も、1度ずつ順に出る）
   function au(h) { const W = h && WARI[h.dai]; if (!W) return false; const m = []; h.bun.forEach((t, n) => { const c = W.L.filter((x) => x.n === n); if (c.length && c[0].bu >= 0) wakeru(gyou(t)[1]).forEach((_, b) => m.push(n + '.' + b)); else m.push(n + '.'); }); return m.join() === W.L.map((x) => x.n + '.' + (x.bu ?? '')).join() && tsuzuki(h).every((z) => { const A = atoN((W.ato || {})[z.kara] || []); return z.bun.every((t, n) => { const c = A.filter((x) => x.n === n); return c.length === (c.length && c[0].bu >= 0 ? wakeru(gyou(t)[1]).length : 1) && c.every((x, i) => c[0].bu >= 0 ? x.bu === i : x.bu === undefined); }) && A.every((x) => x.n < z.bun.length); }); }
   // 続きの割りに、行の番号を付ける（bu が1以上なら、前と同じ行）
@@ -186,6 +186,9 @@ window.KAISOU = (() => {
       removeEventListener('resize', naosu); document.removeEventListener('visibilitychange', kakure); P = null; if (ba && ba.owari) ba.owari(); document.getElementById('lobby').inert = false; ura.forEach((e) => { e.inert = false; }); ura = []; modoru(); p.classList.add('kieru'); setTimeout(() => p.remove(), 420);
     }
     const naosu = () => { if (ba && ba.oku && L[n]) ba.oku(L[n].ba === 'uke' || !ba.ima ? L[n] : ba.ima(), true); };
+    let haraiX = 0, haraiY = 0, yubi = 0; P.style.touchAction = 'none';   // 上へ払うと「読み返す」（釦の補助）
+    P.addEventListener('touchstart', (e) => { yubi = e.touches.length; haraiX = e.touches[0].clientX; haraiY = e.touches[0].clientY; }, { passive: true });
+    P.addEventListener('touchend', (e) => { const c = e.changedTouches[0], y = haraiY - c.clientY; if (yubi === 1 && !naga && !owatta && n >= 0 && ugoku() && y > 56 && y > 2 * Math.abs(c.clientX - haraiX)) { yomikaesu(); if (e.cancelable) e.preventDefault(); } });
     P.addEventListener('click', osu); P.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); if (naga) tojiru(); else owaru(false); } else if (!naga && e.target === P && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight')) { e.preventDefault(); if (!e.repeat) osu(); } });
     addEventListener('resize', naosu); document.addEventListener('visibilitychange', kakure);
     // 待ち席が暗くなる間に、絵をそろえる。4秒でそろわない時は、今までの読む頁へ

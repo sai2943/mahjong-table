@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.665';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.671';      // アプリの版。直して公開するたびに 0.01 上げる
 // 公開の直後、端末に前の版の入口（index.html）が残っていると、アガった後の帯と「習う」が開かず、設定の「決まり」に釦が出ない。1つの版につき1度だけ、入口を取り直して開き直す
 if (!window.OBI || !document.getElementById('miohon') || !document.getElementById('miofuda') || !document.getElementById('pol1sg')) {
   const IRINAOSHI = 'tsuki.irinaoshi';
@@ -3434,12 +3434,19 @@ let resetAt = 0;
 function resetOff() { const b = $('reset'); b.dataset.armed = ''; b.textContent = '新しい対局を始める（通算を0に戻す）'; }
 function menuClose() { $('menu').classList.remove('on'); }
 // 選んだ物に色を付ける。値は、奥の選び（#speed・#pol1・#pol2）と同じ物を使う
+const polBun = (o) => (!o ? '' : o.value === '147' ? '標準の打ち方です' : o.textContent.replace(/^.*?（(.*)）$/, '$1'));   // 1人ずつの打ち方の説明
+// 説明の長さが替わっても札を動かさない：選べる説明を全部、同じマスに見えない形で重ね、いちばん長い物の高さを取っておく。動くと、続けて押した時に下の人の札へ入る
+function polTaka(id) {
+  const st = $(id + 'st'), sm = st && st.parentNode; if (!sm || sm.classList.contains('polma')) return;
+  const mi = el('span'); mi.append(...sm.childNodes); sm.append(mi); sm.classList.add('polma');
+  for (const o of $(id).options) { const k = el('span', 'polk'); k.setAttribute('aria-hidden', 'true'); k.append(mi.firstElementChild.cloneNode(true), el('span', '', polBun(o))); sm.append(k); }
+}
 function menuMarks() {
   const on = (b, v) => { b.classList.toggle('on', v); b.setAttribute('aria-pressed', String(v)); };
   document.querySelectorAll('#speedsg button').forEach((b) => on(b, b.dataset.v === $('speed').value));
   const a = $('pol1').value, c = $('pol2').value, same = a === c && ['147', '126'].includes(a);
   document.querySelectorAll('#polsg button').forEach((b) => on(b, same && b.dataset.v === a));
-  ['pol1', 'pol2'].forEach((id) => { const s = $(id), o = s.options[s.selectedIndex]; document.querySelectorAll(`#${id}sg button`).forEach((b) => on(b, b.dataset.v === s.value)); const z = $(id + 'st'); if (z) z.textContent = !o ? '' : o.value === '147' ? '標準の打ち方です' : o.textContent.replace(/^.*?（(.*)）$/, '$1'); });
+  ['pol1', 'pol2'].forEach((id) => { const s = $(id), o = s.options[s.selectedIndex]; document.querySelectorAll(`#${id}sg button`).forEach((b) => on(b, b.dataset.v === s.value)); const z = $(id + 'st'); if (z) z.textContent = polBun(o); });
   $('polst').textContent = same ? '2人いっしょに替わります' : '「決まり」で1人ずつ選んだ打ち方です';
   if ($('mnst')) $('mnst').textContent = G.swk ? 'いまの「北」も替わります' : '次の局から';
 }
@@ -3451,7 +3458,7 @@ function menuSetup() {
   const put = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('change')); };
   sg('speedsg', [...$('speed').options].map((o) => [o.value, o.textContent]), (v) => put('speed', v));
   sg('polsg', [['147', 'いちばん強い'], ['126', '人に近い']], (v) => { put('pol1', v); $('pol2').value = v; put('pol2', v); });
-  ['pol1', 'pol2'].forEach((id) => { sg(id + 'sg', [['147', 'いちばん強い'], ['126', '人に近い'], ['8', '鳴きを警戒'], ['0', '押すだけ']], (v) => put(id, v)); $(id).addEventListener('change', menuMarks); });
+  ['pol1', 'pol2'].forEach((id) => { sg(id + 'sg', [['147', 'いちばん強い'], ['126', '人に近い'], ['8', '鳴きを警戒'], ['0', '押すだけ']], (v) => put(id, v)); $(id).addEventListener('change', menuMarks); polTaka(id); });
 }
 function openMenu() {
   $('menu').classList.add('on');
@@ -5649,7 +5656,7 @@ function yasumu() {
     setTimeout(() => { if (yobu !== h) return; const m = $('lobbybody').querySelector('.machi .rboki, .rboki'); if (!m || ba !== 'machi') return; $('lobbybody').querySelectorAll('.rbkoto').forEach((x) => x.remove()); const n = yobuKoto(h); n.classList.add('kie'); m.append(n); void n.offsetWidth; n.classList.remove('kie'); }, 450);
   }, YASUMU);
 }
-function yobuKoto(h) { const b = robiMk('button', 'rbkoto rei yobu', () => hanasu(h, T && T.dan)), T = yobuT && yobuT.h === h ? yobuT : null; b.append(el('b', '', 'レイ'), el('span', '', T ? T.z.koe : h.koe), el('em', '', `「${h.dai}」の${T || (robiOboe().yomi || {})[h.dai] ? '続き' : '話'}を聞く`)); return b; }
+function yobuKoto(h) { const b = robiMk('button', 'rbkoto rei yobu', () => hanasu(h, T && T.dan)), T = yobuT && yobuT.h === h ? yobuT : null; b.append(el('b', '', 'レイ'), el('span', '', T ? T.z.koe : h.koe), el('em', '', `「${h.dai.replace('「', '『').replace('」', '』')}」の${T || (robiOboe().yomi || {})[h.dai] ? '続き' : '話'}を聞く`)); return b; }
 // 夜話を開く。読みかけなら続きから。終わりの行まで見えたら、読んだ事にする（読んだ話は、レイを押した時の一覧からいつでも読める）
 function hanasu(h, tsu) {   // tsu＝話の続きの、最初の段（続きの一言から開く時）
   yobu = null; yobuSumi = true;
@@ -5759,7 +5766,7 @@ function drawUke(box) {
   });
   const m = futae('machihe', '待ち席へ', '', () => robiHe('machi')), se = mk('button', 'set', () => openMenuAt('set')); m.lastChild.id = 'machishi'; se.textContent = '設定';
   ashi.append(m, futae('miohe', 'ミオの席へ', mioYou(TAKU.find((x) => x.id === mae) || TAKU[0]), () => robiHe('mio')), se);
-  men.append(kami, row, ashi); oki.append(rei, men, kotoba('レイ', tochu ? '卓はそのままに\u200bしてあるわ。' : 'いつもの\u200b卓でいい？')); box.append(art, oki);
+  men.append(kami, row, ashi); oki.append(rei, men, kotoba('レイ', tochu ? '卓はそのままに\u200bしてあるわ。' : mae ? 'いつもの\u200b卓でいい？' : 'のれんを\u200b押してね。')); box.append(art, oki);
   if (typeof ugNoseru === 'function') ugNoseru(rei);
   if (window.YOBA && YOBA.oku) YOBA.oku();   // 話に出た小さな物を、受付の卓に置く日（まだ無い。後の版の夜話が使う）
 }

@@ -88,3 +88,5 @@ html.mondai:not(.land) .river.yon { --rw4: calc(var(--rw) * .74); --cw: var(--rw
 html.mondai:not(.land) .river.yon .rcol { width: var(--ch); }
 #monp .monhj { display: flex; align-items: center; justify-content: space-between; gap: 10px; } #monp .monhj .monbtn { min-height: 44px; } #monp .monchi { font-size: 14.5px; line-height: 1.45; color: #c5ced0; }
 @media (max-height: 400px) { #monp.monc .monhj { margin: -2px -6px -2px 0; } #monp.monc .monchi { font-size: 13px; line-height: 1.35; margin: 0; } #monp.monc .monm { margin: 0; } }
+/* 五問の2つの釦は、文字を大きくしても横に並べる（2段になると、右の河の牌に重なる） */
+html.land.pai body:not(.review) #bandR #actr#actr:has(> .gonb) { flex-wrap: nowrap; } html.land.pai body:not(.review) #bandR #actr#actr > .act.gonb { min-width: 0; white-space: normal; word-break: keep-all; } .gonb > span { display: inline-block; white-space: nowrap; color: inherit; font-size: inherit; }

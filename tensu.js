@@ -49,24 +49,25 @@ const TENOBI = (() => {
   function oku(b, pos) {
     const R = vRect, mig = pos === 'right', t = R($('table')), cr = R($('center')), app = document.querySelector('.app'), a = R(app), cs = getComputedStyle(app), fi = document.querySelector('#center .ficon.' + pos), hr = R($('handrow')), tb = R(top());
     b.hidden = !fi; if (!fi) return;
-    const x0 = mig ? cr.right + 4 : a.left + (parseFloat(cs.paddingLeft) || 0) + 4, x1 = mig ? a.right - (parseFloat(cs.paddingRight) || 0) - 4 : cr.left - 4, y0 = tb.bottom + 5, y1 = Math.min(hr.top, vH()) - 3, hard = [];
+    const ed = [...document.querySelectorAll(mig ? '#edgeR > *' : '#edgeL > *')].filter((e) => e.offsetWidth).map(R), er = ed.length ? { left: Math.min(...ed.map((q) => q.left)), right: Math.max(...ed.map((q) => q.right)) } : null;   // 横の人の手牌の列。白い字なので、牌の上には出さない
+    const x0 = mig ? cr.right + 4 : Math.max(a.left + (parseFloat(cs.paddingLeft) || 0), er ? er.right : 0) + 4, x1 = mig ? Math.min(a.right - (parseFloat(cs.paddingRight) || 0), er ? er.left : Infinity) - 4 : cr.left - 4, y0 = tb.bottom + 5, y1 = Math.min(hr.top, vH()) - 3, hard = [];
     const add = (q, z) => { if (q.width && q.right > x0 - 4 && q.left < x1 + 4) hard.push(z ? { left: q.left - q.width * z, right: q.right + q.width * z, top: q.top - q.height * z, bottom: q.bottom + q.height * z } : q); };
     document.querySelectorAll('#table .t, #handrow .t, #table .hnum, #center .cwait > *, #center .ficon, #center .ficon .fc, #tsw button, :is(#bandL, #bandR) :is(button, .t, .lbl, .ibox, .rvstrip)').forEach((e) => { if (e.offsetWidth && getComputedStyle(e).visibility !== 'hidden') add(R(e)); });
     document.querySelectorAll('#table > .callout').forEach((e) => { if (!e.hidden) add(R(e), e.classList.contains('koe') ? 0 : .075); });
-    const f = R(fi.querySelector('.fc') || fi), fr = R(fi), e0 = document.querySelector('#table > .callout.' + pos), e1 = e0 && !e0.hidden && e0.offsetWidth ? R(e0) : null, full = b.dataset.say, short = sayShort(full); let g = null, bun = '';
+    const f = R(fi.querySelector('.fc') || fi), fr = R(fi), e0 = document.querySelector('#table > .callout.' + pos), e1 = e0 && !e0.hidden && e0.offsetWidth ? R(e0) : null, full = b.dataset.say, short = sayShort(full); let g = null, bun = ''; const pc = getComputedStyle(b), yo = parseFloat(pc.paddingLeft) + parseFloat(pc.paddingRight) + 1;
     if (!b.moto) b.moto = e1 || { left: Math.min(f.left, fr.left), right: Math.max(f.right, fr.right), bottom: fr.bottom }; const mt = b.moto;   // 掛け声の絵の下。絵が無い時は顔と名前の下。絵が消えても動かさない
     const ku = (s) => s.replace(/([、。！？!?…]+)(?=[^、。！？!?…）」』\s])/g, '$1\u200b');   // 折るのは句読点の所だけ。それで入らない時に、言葉の切れ目でも折る
     [ku(full), ku(short), sayText(full), sayText(short)].filter((s, i, L) => s && L.indexOf(s) === i).forEach((s) => {
       if (g) return; setText(b, s); b.style.width = ''; b.style.overflowWrap = 'normal'; bun = s;
       for (let mw = Math.min(220, Math.floor(x1 - x0)); mw >= 56;) {
-        b.style.maxWidth = mw + 'px'; const W = b.offsetWidth, h = b.offsetHeight; if (b.scrollWidth > b.clientWidth + 1) break;
+        b.style.width = ''; b.style.maxWidth = mw + 'px'; const rg = document.createRange(); rg.selectNodeContents(b); const bq = rg.getBoundingClientRect(), hb = Math.ceil(H.classList.contains('rot') ? bq.height : bq.width) + yo; b.style.width = hb + 'px'; const W = b.offsetWidth, h = b.offsetHeight; if (b.scrollWidth > b.clientWidth + 1) break;
         const p = spotFind(W, h, { x0, x1, y0, y1, hard, xP: Math.max(x0, Math.min(x1 - W, (mt.left + mt.right - W) / 2)), yP: mt.bottom + 4 });
-        if (p && p.sc < 130 && (!g || p.sc + h * .3 < g.sc)) g = { p: p.p, sc: p.sc + h * .3, mw };
+        if (p && p.sc < 130 && (!g || p.sc + h * .3 < g.sc)) g = { p: p.p, sc: p.sc + h * .3, mw, W };
         mw = Math.min(mw, W) - 10;
       }
     });
     if (!g) { b.hidden = true; return; }
-    setText(b, bun); b.style.maxWidth = g.mw + 'px'; spotPut(b, g.p, t);
+    setText(b, bun); b.style.maxWidth = g.mw + 'px'; b.style.width = g.W + 'px'; spotPut(b, g.p, t);
   }
   return { dasu, kesu, aru, iu, oku };
 })();
