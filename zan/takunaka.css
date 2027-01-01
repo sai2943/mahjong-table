@@ -18,3 +18,7 @@ html.tnk #center .ban .tnk-naka > svg { inset: 0; left: 0; width: 100%; height: 
 #tnkmochi > span { font-size: 11px; color: #c7d8d6; letter-spacing: .05em; } #tnkmochi > strong { font-size: 15px; font-weight: 800; color: #fff2cc; }
 /* 自分の河を押して「ロンはできない」を出す間（kawa.js が盤の中を隠す）も、縁は残す */
 html.tnk #center .ban > .tnk-naka { visibility: visible !important; }
+/* 置く所が無い小さい画面の前の形：起家の小札（点の帯の .tk と同じ青磁）を風の字の左へ。供託は、点差を出している間だけ内訳の字に替わる */
+.ban .dp i { position: relative; } .tnk-kf { position: absolute; right: calc(100% + 2px); top: 50%; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; width: 15px; height: 12px; border-radius: 2px; background: linear-gradient(90deg, #89e0cf 13%, #fff7de 13% 87%, #89e0cf 87%); box-shadow: inset 0 0 0 1px #258f87, 0 1px 1px #060f14; color: #0a3336; font: 700 10px/1 "Tsuki Kiya", var(--font); text-shadow: none; } .ban .dp:not(.bottom) .tnk-kf { top: calc(50% - 1.25px); height: 11px; }   /* 左右の席は、点の字のすぐ上 */
+html .csticks [data-uchi] > :not(.cten) { display: none; } html .csticks [data-uchi] > .cten { position: absolute; opacity: 0; }   /* 棒の絵は見えなくするだけ：リーチの棒が飛ぶ先に使う */
+.csticks [data-uchi]::after { content: attr(data-uchi); color: #fff4d8; font-weight: 700; white-space: nowrap; }

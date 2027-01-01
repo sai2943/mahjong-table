@@ -254,42 +254,47 @@ function naoKami() {
 if (MIRU) ['../zanfuri.css', 'zan_mondai.css'].forEach((f) => { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = f + '?' + (document.currentScript.src.split('?')[1] || ''); document.head.appendChild(c); });
 
 // ---- 教本へ ----
-// 場面から、同じ場面を書いた節を1つだけ引く。[章の番号, 節の見出し]。はっきり当てはまる節が無い時は、何も出さない
-const kyoAru = (g) => typeof KYO !== 'undefined' && !!KYO.sho[g[0]] && KYO.sho[g[0]].b.some((x) => x[0] === 'h' && x[1] === g[1]);   // その見出しが、いまの教本にあるか
+// 場面から、同じ場面を書いた節を1つだけ引く。答えは節の名前（'7-3' など。題や並びを替えても同じ）。はっきり当てはまる節が無い時は、何も出さない
+const kyoAru = (k) => typeof kyoDoko === 'function' && kyoDoko(k) >= 0;   // その節が、いまの教本にあるか
+// いまの着順（1〜3）。同点は、起家から近いほうが上
+function miruJuni() { const p = MIRU.r.pts, me = S.human, kiya = (S.dealer - MIRU.r.ky % 3 + 3) % 3, j = (i) => (i - kiya + 3) % 3; return 1 + [0, 1, 2].filter((i) => i !== me && (p[i] > p[me] || (p[i] === p[me] && j(i) < j(me)))).length; }
+// 教本の「止まる牌」か（リーチ1人）。現物・字牌・一萬九萬・1と9のスジ・2と8のスジ・4〜6の両スジは違う
+const miruTomaru = (k) => { const g = riGen(k), n = k % 9; return k < 18 && g !== '現物' && !(g === 'スジ' && n !== 2 && n !== 6); };
 function miruSetsu(K, a, b) {
   const me = S.players[S.human], ky = MIRU.r.ky, oya = S.dealer === S.human, ri = S.players.filter((p, i) => i !== S.human && p.riichi).length, kind = rv.kinds[K], mz = me.menzen;
-  if (ri > 1) return null;
-  if (kind === 2) return ri ? [7, '他家のリーチが1人いる時'] : me.melds.length === 1 ? [7, '1つ鳴いた後の、2つ目'] : null;
+  if (ri > 1 && kind !== 1) return null;
+  if (kind === 2) return ri ? (ky === 5 && !oya ? '9-8' : '6-6') : me.melds.length === 1 ? '3-8' : null;
   if (kind !== 1 || a >= 3000 || b >= 3000 || !S.opts) return null;
   const x = S.opts.tiles.find((v) => v.t === a % 1000), y = S.opts.tiles.find((v) => v.t === b % 1000), fa = Math.floor(a / 1000), fb = Math.floor(b / 1000); if (!x || !y) return null;
   const te = Math.min(...S.opts.tiles.filter((v) => v.can).map((v) => v.shanten));   // この番の手（0＝聴牌、1＝一向聴…）。どちらかが崩す手でも、節は手の形で決める
+  if (ri > 1) return te > 0 && mz ? '6-5' : null;
   if (te === 0) {
-    if (fa && fb) return fa !== fb && !ri ? [0, '曲げる時、普通に曲げるか、開けるか'] : fa === fb && !ri ? [5, '聴牌した時、どちらの待ちにするか'] : null;
-    if (fb) return !ri ? [0, '曲げるか、ダマか'] : [4, y.uke > 4 ? '両面で追いついた時（リーチ1人）' : '愚形で追いついた時（リーチ1人）'];
-    if (fa) return !ri ? [0, '曲げるか、ダマか'] : y.shanten ? [4, x.uke > 4 ? '両面で追いついた時（リーチ1人）' : '愚形で追いついた時（リーチ1人）'] : [4, '曲げずに、ダマにする時'];
-    return ri ? (mz ? [1, '聴牌した時'] : [4, '鳴いた手で聴牌した時（リーチ1人）']) : null;
+    const ju = miruJuni(), oi = (u) => (u > 4 ? '7-2' : ky >= 4 && !oya ? '9-7' : '7-3');   // 追いついた門前の手。当たり牌5枚以上は両面の節、ほかは愚形の節（南2・南3の子は、着順の表）
+    if (fa && fb) return fa !== fb ? (ri ? '7-5' : '1-3') : ri ? null : ky === 5 && !oya && ju > 1 ? '9-5' : '1-1';
+    if (fb) return ri ? oi(y.uke) : '1-2';
+    if (fa) return ri ? (y.shanten ? oi(x.uke) : '7-4') : ky === 5 && !oya && ju === 1 ? '9-4' : '1-2';
+    const u = Math.max(...[x, y].filter((v) => !v.shanten).map((v) => v.uke), 0); return !ri ? null : mz ? oi(u) : ky === 5 && !oya && u <= 2 ? '9-7' : '7-6';
   }
   if (!mz) return null;
   if (ri) {
-    if (kyoAru([1, '終盤の一向聴']) && te === 1 && S.left <= 19 && me.hand.filter((t) => { const k = tileKind(t); return riGen(k) === '現物' || (k >= 20 && k < 27 && 4 - new Int32Array(ex.memory.buffer, ex.api_remain(), 27)[k] >= 4); }).length >= 2) return [1, '終盤の一向聴'];   // 残り19枚以下で、安全な牌が2枚以上の番は、下の表より先
-    if (te === 1) return oya ? [1, '子の二向聴と、親の一向聴'] : ky === 5 ? [3, '南3の子の一向聴で、止まる牌を切る番（リーチ1人）'] : [1, '子の一向聴（東1局〜南2局、リーチ1人）'];
-    return te === 2 && !oya ? [1, '子の二向聴と、親の一向聴'] : null;
+    if (kyoAru('6-2') && !oya && te === 1 && S.left <= 19 && me.hand.filter((t) => { const k = tileKind(t); return riGen(k) === '現物' || (k >= 20 && k < 27 && 4 - new Int32Array(ex.memory.buffer, ex.api_remain(), 27)[k] >= 4); }).length >= 2) return '6-2';   // 残り19枚以下で、安全な牌が2枚以上の番は、下の表より先
+    if (te === 1) return oya ? '6-4' : ky === 5 && [a, b].some((t) => miruTomaru(tileKind(t % 1000))) ? '9-6' : '6-3';
+    return te === 2 ? '6-4' : null;
   }
   if (x.shanten !== te || y.shanten !== te) return null;   // 手を戻す選択の事は、教本の「手を作る」に書いていない
   const dora = (t) => { const n = tileName(t); return /5r$/.test(n) || S.dora.some((q) => doraNext(tileKind(q)) === tileKind(t)); }, da = dora(a % 1000), db = dora(b % 1000);
-  if (da !== db) return (da ? x.uke > y.uke : y.uke > x.uke) ? [5, 'ドラを残すか、受けを取るか'] : null;
-  if (te === 1) return [5, '一向聴は、良い待ちになる枚数で選ぶ'];
-  return y.uke > x.uke && !da ? [5, '二向聴までは、受けの枚数で選ぶ'] : null;
+  if (da !== db) return (da ? x.uke > y.uke : y.uke > x.uke) ? (te === 1 ? '2-1' : '3-5') : null;
+  if (te === 1) return '2-1';
+  return y.uke > x.uke && !da ? '3-1' : null;
 }
 function miruKyoFuda(K, a, b) {
-  const g = miruSetsu(K, a, b); if (!g || !kyoAru(g)) return;   // 教本の見出しが替わったら、釦を出さない
-  const k = btn('教本へ', 'ghost', () => miruKyohon(g)); k.classList.add('mirukyo'); k.setAttribute('aria-label', `教本 ${KYO.sho[g[0]].no}「${g[1]}」へ`); $('actl').appendChild(k);
+  const g = miruSetsu(K, a, b); if (!g || !kyoAru(g)) return;   // その節が無い教本（前の版）なら、釦を出さない
+  const k = btn('教本へ', 'ghost', () => miruKyohon(g)); k.classList.add('mirukyo'); k.setAttribute('aria-label', `教本「${kyoDai(g)}」へ`); $('actl').appendChild(k);
 }
 // 教本の章を、見直しの上に開く。閉じると、同じ場面に戻る。「読んだ」の印は付けない
 function miruKyohon(g) {
   if (!$('monp')) { const d = nel('div'); d.id = 'monp'; document.body.insertBefore(d, $('sheet')); }   // 一覧の札（ここでは使わない）を、教本の部品が探すので置く
-  kyoOpen(g[0]); const m = $('mio'), o = m.querySelector('.nmodoru'), n = o.cloneNode(true), box = $('miobody'); n.textContent = '‹ 見直し'; o.replaceWith(n);
+  kyoOpen(kyoDoko(g), g); const m = $('mio'), o = m.querySelector('.nmodoru'), n = o.cloneNode(true), box = $('miobody'); n.textContent = '‹ 見直し'; o.replaceWith(n);
   n.addEventListener('click', () => { m.classList.remove('on'); document.querySelector('.app').inert = false; miruMatsu(350); draw(); });
-  const f = box.querySelector('.mnav'); if (f) f.remove(); const h = [...box.querySelectorAll('h3')].find((x) => x.textContent.replace(/\s/g, '') === g[1].replace(/\s/g, ''));
-  if (h) requestAnimationFrame(() => { box.scrollTop += h.getBoundingClientRect().top - box.getBoundingClientRect().top - 8; h.classList.add('miruima'); });
+  const f = box.querySelector('.mnav'); if (f) f.remove();
 }

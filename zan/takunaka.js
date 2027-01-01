@@ -2,6 +2,7 @@
 // 卓の中央（ザンだけ。形は takunaka.css、絵はブラウンの v1.4.1 の関数をそのまま移した）
 //   棒受け＝この局で成立したリーチだけ。上の帯の「持越供託」＝局の始まりの供託。本場＝赤い菱が5、丸が1つずつ（0は消灯、10からは満灯と「10+」）。点差を出している間は、灯を消して局と本場を字で出す
 //   出すのは、エンジンの値が全部つじつまの合う時と、持ち越しの字を置く所がある時だけ。1つでも合わなければ、前の形のまま
+//   値は合うのに置く所が無い小さい画面（534×300 など）では、前の形に、起家の小札と、点差を出している間の「持越・今局」の内訳と、読み上げを足す（kyu）。大きさや場所は何も動かさない
 window.TAKUNAKA = (() => {
   const H = document.documentElement, zero = (n) => Number.isSafeInteger(n) && n >= 0;
   let ato = null;   // { k, naka, mochi, bou, hb }
@@ -78,12 +79,24 @@ window.TAKUNAKA = (() => {
     return { E, B, j, hi: N.querySelector('.tnk-hi'), x, m };
   }
   const JI = ['M142 598V213H346C263 134 144 63 29 23C56 -1 93 -48 112 -78C228 -28 345 53 435 149V-90H560V154C651 55 771 -30 889 -80C908 -48 946 0 975 24C858 64 735 134 651 213H867V598H560V655H946V767H560V849H435V767H58V655H435V598ZM259 364H435V303H259ZM560 364H744V303H560ZM259 508H435V448H259ZM560 508H744V448H560Z', 'M436 843V767H56V655H436V580H94V-87H214V470H406L314 443C333 411 354 368 364 337H276V244H440V178H255V82H440V-61H553V82H745V178H553V244H723V337H636C655 367 676 403 697 441L596 469C582 430 556 375 535 339L542 337H390L466 362C455 393 432 437 410 470H784V33C784 18 778 13 760 13C744 12 682 12 633 15C648 -13 667 -57 672 -87C753 -87 812 -86 853 -69C893 -53 907 -25 907 33V580H567V655H944V767H567V843Z'];
-  function kesu() { H.classList.remove('tnk'); const m = document.getElementById('tnkmochi'); if (m) m.remove(); if (ato) ato.E.forEach((e) => e.remove()); ato = null; }
+  function kesu() {
+    H.classList.remove('tnk'); const m = document.getElementById('tnkmochi'); if (m) m.remove(); if (ato) ato.E.forEach((e) => e.remove()); ato = null;
+    document.querySelectorAll('.tnk-kf').forEach((e) => e.remove()); document.querySelectorAll('.csticks [data-uchi]').forEach((e) => delete e.dataset.uchi);
+  }
+  const na = (i) => i === G.human ? 'あなた' : seatName(i);
+  // 読み上げ。d が無い時（値が合わない・問題の画面など）は、前の形の文に戻す
+  const yomu = (b, d) => b.setAttribute('aria-label', d ? `${d.kyoku}、${d.honba}本場、残り ${Math.max(0, S.left)}枚、親は${na(d.oya)}、起家は${na(d.kiya)}、持ち越しの供託${d.mochi}本、この局のリーチ棒${d.bou.length}本${d.bou.length ? '（' + d.bou.map(na).join('と') + '）' : ''}${zanLast && !rv ? '、ラストゲーム' : ''}` : `残り ${Math.max(0, S.left)}枚、親は${na(S.dealer)}`);
+  function kyu(b, d) {
+    const i = b.querySelector('.dp.' + ['bottom', 'right', 'left'][rel(d.kiya)] + ' > i'); if (i) { const k = el('span', 'tnk-kf', d.kyoku[0]); k.setAttribute('aria-hidden', 'true'); i.prepend(k); }   // 点の帯がある時は、帯に前からの小札が出る
+    const y = tenSa && d.mochi + d.bou.length && document.querySelector('.cmid .csticks > .sk:last-child'); if (y) y.dataset.uchi = `持越${d.mochi}・今局${d.bou.length}`;
+  }
   function kaku(c) {
     const b = c && c.querySelector('.ban'), o = document.getElementById('tenobi'), t = document.querySelector('.app > .top');
-    if (!b || !o || !t || !S || (rv && rv.set) || typeof zanCond === 'undefined' || !zanCond || b.querySelector('.fu')) return kesu();
-    const d = daichou(S, zanCond); if (!d || (!rv && (curStart.d !== zanCond.d || curStart.h !== zanCond.h || curStart.k !== zanCond.k))) return kesu();
-    const x = basho(t, o), w = b.offsetWidth, h = b.offsetHeight; if (x === null || Math.min(w, h) < 100) return kesu();
+    if (!b || !S || !S.players) return kesu();
+    let d = !t || (rv && rv.set) || typeof zanCond === 'undefined' || !zanCond || b.querySelector('.fu') ? null : daichou(S, zanCond); if (d && !rv && (curStart.d !== zanCond.d || curStart.h !== zanCond.h || curStart.k !== zanCond.k)) d = null;
+    const w = b.offsetWidth, h = b.offsetHeight, x = d && o && Math.min(w, h) >= 100 ? basho(t, o) : null;
+    if (x === null) { kesu(); yomu(b, d); if (d) kyu(b, d); return; }
+    document.querySelectorAll('.tnk-kf').forEach((e) => e.remove());
     const q = { bou: d.bou.map(rel), oya: rel(d.oya), kiya: rel(d.kiya), kyoku: d.kyoku[0], honba: d.honba }, k = JSON.stringify([w, h, q]);
     if (!ato || ato.k !== k) { if (ato) ato.E.forEach((e) => e.remove()); ato = Object.assign({ k }, egaku(w, h, q)); }
     if (ato.E[0].parentNode !== b) b.append(...ato.E);
@@ -91,8 +104,7 @@ window.TAKUNAKA = (() => {
     m.style.left = x + 'px'; m.style.height = t.clientHeight + 'px'; setText(m.lastChild, d.mochi + '本');
     ato.hi.style.visibility = tenSa ? 'hidden' : ''; setText(ato.j, tenSa ? `${d.kyoku}　${d.honba}本場` : d.honba >= 10 ? '10+' : ''); ato.j.style.left = (tenSa ? ato.x : ato.x + ato.m * .365) + 'px';
     H.classList.add('tnk');
-    const na = (i) => i === G.human ? 'あなた' : seatName(i);
-    b.setAttribute('aria-label', `${d.kyoku}、${d.honba}本場、残り ${Math.max(0, S.left)}枚、親は${na(d.oya)}、起家は${na(d.kiya)}、持ち越しの供託${d.mochi}本、この局のリーチ棒${d.bou.length}本${d.bou.length ? '（' + d.bou.map(na).join('と') + '）' : ''}${zanLast && !rv ? '、ラストゲーム' : ''}`);
+    yomu(b, d);
   }
   const moto = drawTen; drawTen = function (c) { moto(c); kaku(c); };
   return { kaku, kesu, daichou, bou: (r) => ato && ato.B[r] && ato.B[r].isConnected ? ato.B[r] : null, hi: () => ato && ato.hi.isConnected ? ato.hi : null, mochi: () => { const m = document.getElementById('tnkmochi'); return m && m.offsetWidth ? m : null; } };

@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.929';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.937';      // アプリの版。直して公開するたびに 0.01 上げる
 // 公開の直後、端末に前の版の入口（index.html）が残っていると、アガった後の帯と「習う」が開かず、設定の「決まり」に釦が出ない。1つの版につき1度だけ、入口を取り直して開き直す
 if (!window.OBI || !document.getElementById('miohon') || !document.getElementById('miofuda') || !document.getElementById('pol1sg')) {
   const IRINAOSHI = 'tsuki.irinaoshi';
@@ -474,7 +474,7 @@ const yoketa5 = [], yomenai5 = new Set();
 function yokeru(key) {
   const raw = localStorage.getItem(key); if (!raw) { yomenai5.delete(key); return; }
   try { const v = JSON.parse(raw); if (v === null || (key === LS_ARCH ? Array.isArray(v.hands) : v.sid)) { yomenai5.delete(key); return; } } catch (e) { /* 読めない */ }
-  try { for (let i = 1; i < 10; i++) { const k = `${key}.yomenai.${i}`; if (localStorage.getItem(k) === null) localStorage.setItem(k, raw); if (localStorage.getItem(k) === raw) { localStorage.removeItem(key); yomenai5.delete(key); yoketa5.push(key); return; } } } catch (e) { /* 空きが無い */ }
+  try { const ks = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => `${key}.yomenai.${i}`), aru = () => ks.some((k) => localStorage.getItem(k) === raw); if (!aru()) for (const k of ks) if (localStorage.getItem(k) === null) { localStorage.setItem(k, raw); if (localStorage.getItem(k) === raw) break; } if (aru()) { localStorage.removeItem(key); yomenai5.delete(key); yoketa5.push(key); return; } } catch (e) { /* 空きが無い */ }
   yomenai5.add(key);
 }
 function loadLocal() {

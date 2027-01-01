@@ -3,7 +3,7 @@
 // 場面は牌の番号のまま zan_gomon_data.js に入れてある。端末に書くのは GON_KEY の1つだけ。外へは送らない
 const GON_KEY = 'tsuki.gomon.zan.v1', GON_ASA = 5, GON_AIDA = [1, 3, 7, 21];
 const Gon = { D: window.ZAN_GOMON, v: null, ba: null };
-const GON_IU = { P: 'ポン', S: 'スルー', R: '曲げる', W: '1巡待つ', F: '崩す', T: '聴牌を取る', O: '押す', M: '守る' };
+const GON_IU = { P: 'ポン', S: 'スルー', R: 'リーチ', W: '1巡待つ', F: '崩す', T: '聴牌を取る', O: '押す', M: '守る' };
 const GON_GO = { 1: '1着が要る日', 3: '3着は避けたい日' };
 const KAN = ['', '一', '二', '三', '四', '五'];
 const gonSakai = (s) => Gon.D.sakai.find((x) => x.s === s);
@@ -54,7 +54,7 @@ function gonTsukeru(b, a) {
 // ---- 画面 ----
 function gonCard() {
   const v = gonLoad(), tochu = v.now && v.now.a.length < v.now.q.length, b = monBtn('', 'gon', gonStart);
-  b.append(el('b', '', '今日の五問'), el('span', 'gons', tochu ? `${KAN[v.now.a.length + 1]}問目から` : v.sumi === gonHi() ? '今日の分は済み。もう五つ解けます' : '鳴く、曲げる、追いかける。答えが替わる所だけ'), el('span', 'gong', tochu ? '続きから' : v.sumi === gonHi() ? 'もう五つ' : 'はじめる'));
+  b.append(el('b', '', '今日の五問'), el('span', 'gons', tochu ? `${KAN[v.now.a.length + 1]}問目から` : v.sumi === gonHi() ? '今日の分は済み。もう五つ解けます' : '鳴く、リーチ、追いかける。答えが替わる所だけ'), el('span', 'gong', tochu ? '続きから' : v.sumi === gonHi() ? 'もう五つ' : 'はじめる'));
   return b;
 }
 function gonStart() {
@@ -123,15 +123,15 @@ function gonKotae(k) {
   bs.append(monBtn(last ? '五つを見る' : '次へ', 'main', () => { if (Mon.page !== 'gans') return; if (last) gonEnd(); else gonAsk(); }), ba);
   a.append(tx, bs); $('table').appendChild(a); monFit();
 }
-const gonSho = (x) => (typeof KYO === 'undefined' ? -1 : KYO.sho.findIndex((c) => x.sho.includes(c.t)));
+const gonSho = (b) => (typeof kyoDoko === 'function' && b.se ? kyoDoko(b.se) : -1);   // 場面ごとの節の名前（'7-3' など）から、章の位置。無い時は釦を出さない
 function gonEnd() {
   Mon.page = 'gend'; const n = Gon.v.now, p = monPage('gone', '今日の五問の終わり'), h = el('div', 'monh'), g = el('div', 'gonl');
   const miss = n.q.filter((id, i) => !gonSei(gonBa(id), n.a[i])).length;
   h.append(el('h2', '', miss ? '迷った境目' : '五つとも正解'), monBtn('ザンの教本へ', 'main', monList));
   n.q.forEach((id, i) => {
-    const b = gonBa(id), x = gonSakai(b.s), ok = gonSei(b, n.a[i]), r = el('div', 'gonr ' + (ok ? 'ok' : 'ng')), w = el('div'), s = gonSho(x);
+    const b = gonBa(id), x = gonSakai(b.s), ok = gonSei(b, n.a[i]), r = el('div', 'gonr ' + (ok ? 'ok' : 'ng')), w = el('div'), s = gonSho(b);
     w.append(el('b', '', x.na), el('p', '', x.mi)); r.append(el('i', '', ok ? '正解' : '迷い'), w);
-    if (!ok && s >= 0) r.append(monBtn('この章を読む', 'sub', () => kyoOpen(s))); g.append(r);
+    if (!ok && s >= 0) r.append(monBtn('教本で読む', 'sub', () => kyoOpen(s, b.se))); g.append(r);
   });
   p.append(h, g, el('p', 'monnote', `${miss ? '迷った境目は、明日また別の場面で出ます。' : ''}${Gon.D.kotowari}`));
 }

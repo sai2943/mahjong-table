@@ -41,11 +41,12 @@
     let yoso = [], yoketa = '';
     const wakeru = (hs) => { yoso = hs.filter((x) => !isHalf(x)); return hs.filter(isHalf); };
     const hodoku = (s) => { try { return s ? JSON.parse(s) : null; } catch (e) { return undefined; } };
-    // 試し書き（kakeru）の空白。戻せずに残る事があるので、この塊だけを外して見る。元からあった空白には触らない
-    const KUHAKU = ' '.repeat(8000), hagu = (s) => { while (s.endsWith(KUHAKU)) s = s.slice(0, -KUHAKU.length); return s; };
+    // 元の字と1字も違わない物が残った時だけ true。先に9つとも見て、同じ物がもう有れば足さない（間の番号が空いていても、二重に取らない）
     function utsusu(key, raw) {
-      const h = hagu(raw);
-      try { for (let i = 1; i < 10; i++) { const k = `${key}.yomenai.${i}`, a = store.getItem(k); if (a == null) store.setItem(k, h); if (hagu(store.getItem(k)) === h) return true; } } catch (e) { /* 空きが無い */ }
+      try {
+        const ks = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => `${key}.yomenai.${i}`), a = ks.map((k) => store.getItem(k)); if (a.includes(raw)) return true;
+        for (let i = 0; i < 9; i++) if (a[i] == null) { store.setItem(ks[i], raw); if (store.getItem(ks[i]) === raw) return true; }
+      } catch (e) { /* 空きが無い */ }
       return false;
     }
     function yokeru(key, raw) {
@@ -104,7 +105,7 @@
         const raw = store.getItem(KEY_ARCH);
         maeYomu();
         if (raw === archRaw || raw === null) return true;
-        const a = JSON.parse(raw); if (!a || !Array.isArray(a.halves)) return false;
+        const a = JSON.parse(raw); if (a === null) return true; if (!Array.isArray(a.halves)) return false;   // null＝記録はまだ無い（ほかの画面の試し書きが残った物）
         const hs = wakeru(a.halves), dirty = Object.assign({}, a.dirty && typeof a.dirty === 'object' ? a.dirty : {}); hs.forEach((x) => { if (arch.dirty[x.id]) dirty[x.id] = arch.dirty[x.id]; });
         arch = { halves: hs, dirty }; archRaw = raw; nokori = nokori.filter((r) => ireru(r));
         return true;
@@ -186,18 +187,18 @@
       return ex.api_set_ndecs(h.decs.length) >= 0 && mem(ex.api_state(), 52)[51] === h.decs.length;
     }
     const leave = () => { env.ex.api_set_rule(0); };
-    // 本当に使う名前へ、半荘1つ分ほど長くして書けるか（空白を足すだけなので、途中で閉じても同じ中身として読める）。試した後は元の字に戻す
+    // 本当に使う名前へ書けるか。今ある字を、そのまま同じ字で書いてみる（途中で閉じても、戻せなくても、中身は1字も替わらない）。まだ何も無い所は、記録なしと読む null で試して消す。長い物が入るかは、試し書き専用の名前で見る（nokoranai）
     function kakeru(key) {
       let s = null; try { s = store.getItem(key); } catch (e) { return false; }
-      const t = (s === null ? 'null' : hagu(s)) + KUHAKU; let ok = false; try { store.setItem(key, t); ok = store.getItem(key) === t; } catch (e) { /* 書けない */ }
-      try { if (s === null) { if (store.getItem(key) === t) store.removeItem(key); } else if (store.getItem(key) === t) store.setItem(key, s); } catch (e) { ok = false; }
-      try { if (store.getItem(key) === t) { if (key === KEY_ARCH && archRaw === s) archRaw = t; if (key === KEY_LIVE && liveRaw === s) liveRaw = t; } } catch (e) { /* 読めない */ } return ok;   // 戻せずに残った物は、この卓が書いた物と覚える（ほかの画面が書いた物と間違えない）
+      const t = s === null ? 'null' : s; let ok = false; try { store.setItem(key, t); ok = store.getItem(key) === t; } catch (e) { /* 書けない */ }
+      if (s === null) try { if (store.getItem(key) === t) store.removeItem(key); } catch (e) { ok = false; }
+      return ok;
     }
     let kaketa = true;   // 始めたばかりの半荘を、本当に保存できたか
     // いまから打つ半荘を、この端末に残せないか。yomenai＝記録を読めず、取っておく事もできない、aki＝打ちかけと半荘1つ分の空きが無い、kakenai＝空きはあるのに、記録と打ちかけの置き場へ書けない、空の字＝残せる（ほかの画面が書き手の時も、ここでは止めない）
     function nokoranai() {
       if (!env.canWrite() || furui) return ''; if (!readOk) return 'yomenai'; const k = KEY_LIVE + '.tameshi';
-      try { store.setItem(k, 'x'.repeat(8000)); } catch (e) { return 'aki'; } finally { try { store.removeItem(k); } catch (e) { /* 次に試す時に消える */ } } return [KEY_ARCH, KEY_LIVE].every(kakeru) ? '' : 'kakenai';
+      try { const x = 'x'.repeat(8000); store.setItem(k, x); if (store.getItem(k) !== x) return 'kakenai'; } catch (e) { return 'aki'; } finally { try { store.removeItem(k); } catch (e) { /* 次に試す時に消える */ } } return [KEY_ARCH, KEY_LIVE].every(kakeru) ? '' : 'kakenai';
     }
     function begin(o) {
       if (live || !Object.prototype.hasOwnProperty.call(RULES, o.rule)) return false;

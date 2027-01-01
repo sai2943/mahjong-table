@@ -14,7 +14,7 @@ function robiUti(key, rules) {
 // 読めない打ちかけを、元の字のまま別の名前へ写す（名前と順は half.js の yokeru と同じ）。写せたと読み戻して確かめた時だけ true
 function robiYokeru(id) {
   const key = id === 'duo' ? 'tsuki.duo.half.live.v1' : 'tsuki.half.live.v1';
-  try { const raw = localStorage.getItem(key); if (!raw) return false; for (let i = 1; i < 10; i++) { const k = `${key}.yomenai.${i}`; if (localStorage.getItem(k) === null) localStorage.setItem(k, raw); if (localStorage.getItem(k) === raw) return true; } } catch (e) { /* 空きが無い */ }
+  try { const raw = localStorage.getItem(key); if (!raw) return false; const ks = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => `${key}.yomenai.${i}`); if (ks.some((k) => localStorage.getItem(k) === raw)) return true; for (const k of ks) if (localStorage.getItem(k) === null) { localStorage.setItem(k, raw); if (localStorage.getItem(k) === raw) return true; } } catch (e) { /* 空きが無い */ }
   return false;
 }
 function zanRobi() {
