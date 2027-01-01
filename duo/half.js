@@ -22,14 +22,26 @@
     const { store } = env;
     const mem = (p, n) => new Int32Array(env.ex.memory.buffer, p, n);
     const read = (key) => { const s = store.getItem(key); return s ? JSON.parse(s) : null; };
+    // 読めない記録があっても、これから打つ分は残す
+    //   読めない物は、そのままの字で別の名前（元の名前.yomenai.1〜9）へよけてから、新しく書く。前によけた物には上書きしない。よけられない時（空きが無い・9つとも埋まった）は、元の記録に触らず、何も書かない
+    //   形の分からない半荘（新しい版が書いた物）は、数えずにそのまま持ち（yoso）、書く時に一緒に書き戻す
+    let yoso = [], yoketa = '';
+    const wakeru = (hs) => { yoso = hs.filter((x) => !isHalf(x)); return hs.filter(isHalf); };
+    const hodoku = (s) => { try { return s ? JSON.parse(s) : null; } catch (e) { return undefined; } };
+    function yokeru(key, raw) {
+      if (env.canWrite()) try {
+        for (let i = 1; i < 10; i++) { const k = `${key}.yomenai.${i}`, a = store.getItem(k); if (a == null) store.setItem(k, raw); if (store.getItem(k) === raw) { yoketa += key === KEY_LIVE ? 'L' : 'A'; return; } }
+      } catch (e) { /* 空きが無い */ }
+      readOk = false;
+    }
     function load() {
       try {
         archRaw = store.getItem(KEY_ARCH); liveRaw = store.getItem(KEY_LIVE);
-        const a = read(KEY_ARCH), l = read(KEY_LIVE);
-        if (a && Array.isArray(a.halves) && a.halves.every(isHalf)) arch = { halves: a.halves, dirty: a.dirty && typeof a.dirty === 'object' ? a.dirty : {} };
-        else if (a) readOk = false;
-        if (l && isHalf(l.half) && l.cur && ints(l.cur.decs) && ints(l.cur.seed, 2) && ints(l.cur.pol, 3)) live = l;
-        else if (l) readOk = false;
+        const a = hodoku(archRaw), l = hodoku(liveRaw);
+        if (a && Array.isArray(a.halves)) arch = { halves: wakeru(a.halves), dirty: a.dirty && typeof a.dirty === 'object' ? a.dirty : {} };
+        else if (a !== null) yokeru(KEY_ARCH, archRaw);
+        if (l && isHalf(l.half) && l.cur && ints(l.cur.decs) && ints(l.cur.seed, 2) && ints(l.cur.pol, 3)) { live = l; const g = Array.isArray(l.cur.sugs) ? l.cur.sugs : []; l.cur.sugs = l.cur.decs.map((x, i) => (Number.isInteger(g[i]) ? g[i] : -1)); }   // おすすめの手の控えだけが欠けている時は、分からない（-1）として続ける。打った手は decs に全部ある
+        else if (l !== null) yokeru(KEY_LIVE, liveRaw);
       } catch (e) { readOk = false; }
       if (live && live.nk) {
         const nk = (Array.isArray(live.nk) ? live.nk : []).filter(isHalf);
@@ -50,7 +62,7 @@
     const mayWrite = () => readOk && !furui && env.canWrite();
     function put(key, v) {
       if (!mayWrite()) return false;
-      try { const s = v === null ? null : JSON.stringify(v); if (s === null) store.removeItem(key); else store.setItem(key, s); if (key === KEY_ARCH) archRaw = s; if (key === KEY_LIVE) liveRaw = s; return true; } catch (e) { return false; }
+      try { const s = v === null ? null : JSON.stringify(key === KEY_ARCH && yoso.length ? Object.assign({}, v, { halves: yoso.concat(v.halves) }) : v); if (s === null) store.removeItem(key); else store.setItem(key, s); if (key === KEY_ARCH) archRaw = s; if (key === KEY_LIVE) liveRaw = s; return true; } catch (e) { return false; }
     }
     // 記録に書けなかった半荘は、打ちかけの控えに添えておき、次に開いた時に記録へ戻す（空きが足りない時に、終わった半荘を失わない）
     let nokori = [];
@@ -61,9 +73,9 @@
       try {
         const raw = store.getItem(KEY_ARCH);
         if (raw === archRaw || raw === null) return true;
-        const a = JSON.parse(raw); if (!a || !Array.isArray(a.halves) || !a.halves.every(isHalf)) return false;
-        const dirty = Object.assign({}, a.dirty && typeof a.dirty === 'object' ? a.dirty : {}); a.halves.forEach((x) => { if (arch.dirty[x.id]) dirty[x.id] = arch.dirty[x.id]; });
-        arch = { halves: a.halves, dirty }; archRaw = raw; nokori = nokori.filter((r) => ireru(r));
+        const a = JSON.parse(raw); if (!a || !Array.isArray(a.halves)) return false;
+        const hs = wakeru(a.halves), dirty = Object.assign({}, a.dirty && typeof a.dirty === 'object' ? a.dirty : {}); hs.forEach((x) => { if (arch.dirty[x.id]) dirty[x.id] = arch.dirty[x.id]; });
+        arch = { halves: hs, dirty }; archRaw = raw; nokori = nokori.filter((r) => ireru(r));
         return true;
       } catch (e) { return false; }
     }
@@ -256,7 +268,7 @@
       const all = (list || arch.halves).filter((r) => r.rule === rule), done = all.filter((r) => r.st === 'done'), sum = (f) => done.reduce((a, r) => a + f(r), 0);
       return { n: done.length, quit: all.filter((r) => r.st === 'void').length, ranks: [0, 1, 2].map((k) => sum((r) => (r.end.rank[r.hs] === k ? 1 : 0))), rank: done.length ? sum((r) => r.end.rank[r.hs] + 1) / done.length : null, score: sum((r) => r.end.score[r.hs]), chip: sum((r) => r.end.chip[r.hs]) };
     }
-    return { load, begin, haiRe, enter, leave, status, sync, decide, undo, askYame, next, abandon, verify, send, stats, live: () => live, halves: () => arch.halves, unsent: () => Object.keys(arch.dirty).length, readOk: () => readOk, furui: () => furui };
+    return { load, begin, haiRe, enter, leave, status, sync, decide, undo, askYame, next, abandon, verify, send, stats, live: () => live, halves: () => arch.halves, unsent: () => Object.keys(arch.dirty).length, readOk: () => readOk, yoketa: () => yoketa, furui: () => furui };
   }
   const api = { create, isHalf, newer, RULES, COLL, KEY_LIVE, KEY_ARCH };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HALVES = api;

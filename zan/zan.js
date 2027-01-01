@@ -114,7 +114,9 @@ function zanBoot() {
   LOADED = true; swIn = true;
   if (ZH.load()) zanLoad(true); else if (window.KAOB && KAOB.kiku()) KAOB.erabu(zanBegin); else zanBegin();
   zanMamori();
-  if (!ZH.readOk()) flash('この端末のザンの記録を読めませんでした。このページでは、その記録を書き換えません', 8000);
+  const yk = ZH.yoketa(), yn = yk.includes('A') ? 'これまでの記録' : '打ちかけの半荘';
+  if (!ZH.readOk()) flash('この端末のザンの記録を読めませんでした。いまから打つ半荘は、記録に残りません', 8000);
+  else if (yk) flash(`ザンの${yn}を読めませんでした。いまから打つ半荘は、記録に残ります`, 8000);
   GAME_READY = true;
   const koe = (n) => { if (n && (playing || !S || document.getElementById('kubaru'))) setTimeout(koe, 300, n - 1); else if (window.EN) EN.yomu(); }; setTimeout(koe, 1200, 30);   // 掛け声の絵を先に読む（最初の一声から1枚の絵で出す）。卓の支度と配る動きの邪魔をしないように、最初の番が来てから。長くても約10秒まで
 }

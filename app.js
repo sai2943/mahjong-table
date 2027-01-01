@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.747';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.757';      // アプリの版。直して公開するたびに 0.01 上げる
 // 公開の直後、端末に前の版の入口（index.html）が残っていると、アガった後の帯と「習う」が開かず、設定の「決まり」に釦が出ない。1つの版につき1度だけ、入口を取り直して開き直す
 if (!window.OBI || !document.getElementById('miohon') || !document.getElementById('miofuda') || !document.getElementById('pol1sg')) {
   const IRINAOSHI = 'tsuki.irinaoshi';
@@ -467,6 +467,13 @@ function saveLocal() {
     kakeru('ima', true);
   } catch (e) { kakeru('ima', false); /* 保存できなくても、対局は続ける */ }
 }
+// 壊れて読めない控えは、そのままの字で別の名前（元の名前.yomenai.1〜9）へよける。この後に新しい対局が同じ場所へ書いても、消えない。よけたら true
+function yokeru(key) {
+  const raw = localStorage.getItem(key); if (!raw) return false;
+  try { JSON.parse(raw); return false; } catch (e) { /* 読めない */ }
+  try { for (let i = 1; i < 10; i++) { const k = `${key}.yomenai.${i}`, a = localStorage.getItem(k); if (a === raw) return false; if (a === null) { localStorage.setItem(k, raw); return true; } } } catch (e) { /* 空きが無い時は、よけられない */ }
+  return false;
+}
 function loadLocal() {
   try { const v = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); return v && v.sid ? v : null; } catch (e) { return null; }
 }
@@ -547,7 +554,7 @@ function nushiAu(uid) {
   if (ok && koko && o && o !== uid) try { localStorage.setItem(LS_KEY + '.' + o, localStorage.getItem(LS_KEY)); } catch (e) { ok = false; }
   if (ok && nushiKaku(uid)) { location.reload(); return false; }
   NUSHI.own = mae;
-  flash('この端末の空きが足りないので、別のログインに切り替えられません', 8000);
+  flash('この端末の空きが足りないので、別のログインに切り替えられません', 8000); $('flash').style.zIndex = 31;   // 受付の上に出す
   return false;
 }
 // 打ちかけの対局が、ほかの人の物なら、その人の分としてしまい、自分の打ちかけを出す（無ければ、設定だけ引き継いで新しい対局から）
@@ -6140,6 +6147,7 @@ async function main() {
   mioMigrate();
   setup();
   NUSHI.me = nushiYomu();
+  const yk = [LS_ARCH, LS_KEY].filter(yokeru);
   loadArchive();
   nushiSb();
   nushiTaku();
@@ -6168,6 +6176,7 @@ async function main() {
     G.sid = newSid();
     startHand(false);
   }
+  if (yk.length) { flash(`ロケット五等の${yk[0] === LS_ARCH ? 'これまでの記録' : '打ちかけの局'}を読めませんでした。いまから打つ局は、記録に残ります`, 8000); $('flash').style.zIndex = 31; }   // 受付の上に出す
   haiModori(); try { const b = sessionStorage.getItem(BA_KEY); if (BA[b]) ba = b; } catch (e) { /* 覚えていない時は受付から */ }
   openLobby(); if ((typeof ZFU !== 'undefined' && ZFU.modori()) || ba !== 'uke') { IRI.owari(); document.documentElement.classList.remove('irikara'); $('lobbybody').classList.remove('iri', 'mada'); }   // ほかの頁から戻った時は、店に入る動きを飛ばして、出し終えた形にする
   else robiIri();
