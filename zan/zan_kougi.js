@@ -267,7 +267,7 @@ function kuStart(id) {
   kouHyouji();
 }
 // 問の頭の字：1手だけの復習では、何手めかも、似た手かも言わない
-const kuAtama = (n) => (n.hz ? '今日の一題' : n.i ? (kouWakiKa() ? '2手め　似た手をもう1つ' : '2手め') : '1手め');
+const kuJun = (q) => `${q.p[0].k.length + 1}巡目`, kuAtama = (n) => `${n.hz ? '今日の一題' : n.i ? '2手め' : '1手め'}・${kuJun(Kou.q)}`;
 const KU_SAKI = ['消える牌', '当たり牌', '役の有無'], kuMi = (k, i) => (Array.isArray(k.mi) ? k.mi[i] : k.mi);
 function kuTas(q, t) {
   const n = Kou.v.now, k = kuNow(), s = k.su ? k.su[n.i] : 0, h = kouHash(q) % 3, san = (toi, v, ha, tani, sou, ko, chu) => { if (k.sb) return { toi, op: k.sb[n.i].map((x) => `${x}${tani}`), seikai: k.sb[n.i].indexOf(v), sou, ko, chu }; const b = Math.max(ha, v - h * ha); return { toi, op: [0, 1, 2].map((i) => `${b + i * ha}${tani}`), seikai: (v - b) / ha, sou, ko }; };
@@ -331,7 +331,7 @@ function kuShimai(ii) {
     // 数えた物を牌で見せる：当たり牌は4枚並べて、見えている分を暗く。進む牌は種類と枚数
     kz.forEach(([y, m]) => { const w = el('span', 'kukz'); if (tt === 'te') for (let j = 0; j < 4; j++) { const e = tileEl(y * 4 + 1, 'yp'); if (j >= m) e.classList.add('kumi'); w.append(e); } else w.append(tileEl(y * 4 + 1, 'yp'), el('i', '', m)); sh.append(w); });
     const yo = k.yo && k.yo[i] && (k.yo[i].length || k.id !== 'dama') ? [el('p', 'kusm', `良くなる牌　${k.yo[i].reduce((s, x) => s + x[1], 0)}枚`), el('div', 'kusho kuyo')] : []; if (yo.length) k.yo[i].forEach(([y, m]) => { const w = el('span', 'kukz'); w.append(tileEl(y * 4 + 1, 'yp'), el('i', '', m)); yo[1].append(w); });
-    c.append(el('h3', '', `${i + 1}手め${z[i] ? '' : '　迷った手'}`), s, te, ...(hy.length ? hy.map(([y, w], j) => { const r = el('div', 'kuhy' + (j ? '' : ' ii')); r.append(tileEl(y * 4 + 1, 'yp'), el('span', '', w)); return r; }) : []), ...(kz.length ? [el('p', 'kusm', tt === 'te' ? '当たり牌（暗い牌は、もう見えている分）' : '進む牌'), sh] : []), ...yo, ...(q.b === 'E' ? [] : q.b === 'K' ? [el('p', '', k.hi[i])] : [el('p', '', `${kouNK(kouOk(q, x[i]) === 2 ? kouKind(x[i]) : q.a)}を切${q.rz ? 'って曲げる' : 'る'}。${kuB(k.hb, i, er) || k.hi[i]}`)])); g.append(c);
+    c.append(el('h3', '', `${i + 1}手め・${kuJun(q)}${z[i] ? '' : '　迷った手'}`), s, te, ...(hy.length ? hy.map(([y, w], j) => { const r = el('div', 'kuhy' + (j ? '' : ' ii')); r.append(tileEl(y * 4 + 1, 'yp'), el('span', '', w)); return r; }) : []), ...(kz.length ? [el('p', 'kusm', tt === 'te' ? '当たり牌（暗い牌は、もう見えている分）' : '進む牌'), sh] : []), ...yo, ...(q.b === 'E' ? [] : q.b === 'K' ? [el('p', '', k.hi[i])] : [el('p', '', `${kouNK(kouOk(q, x[i]) === 2 ? kouKind(x[i]) : q.a)}を切${q.rz ? 'って曲げる' : 'る'}。${kuB(k.hb, i, er) || k.hi[i]}`)])); g.append(c);
   });
   const d = kuKazu(v), ato = Kou.D.kumi.some((y) => v.k[y.id] && v.k[y.id].h === hi && v.k[y.id].m), owari = d >= Math.min(KU_HI, Kou.D.kumi.length);
   f.append(monBtn('対局の卓へ', owari ? 'main' : 'sub', () => { location.href = location.pathname; }));

@@ -122,7 +122,8 @@ const OTO = ((GAME) => {
   const RYO = [0, .3, .75, 1.1], KRYO = [0, .14, .3, .6];
   let c = null, kuchi, seG, koG, kyG, hiku, yoG, ima = null, mae = null, owari = 0, saigo = {}, tick = 0, next = 0, ban = 0;
   const buf = {}; const dame = {};   // dame＝音ごとの、読めなかった回数。5秒・10秒・20秒…と空けて（長くて1分）、12回まで取り直す
-  const vol = () => { if (!c) return; seG.gain.setTargetAtTime(RYO[v.se], c.currentTime, .02); yoG.gain.setTargetAtTime(RYO[v.se], c.currentTime, .02); koG.gain.setTargetAtTime(RYO[v.koe] * 1.2, c.currentTime, .02); kyG.gain.setTargetAtTime(KRYO[v.kyoku], c.currentTime, .15); };
+  let tojiMade = 0;   // 音の口を起こし直した後、効果音を閉じておく時刻（okosu）。その前に音量を替えたら、前の音量で開く予約を消して、選んだ大きさで開く
+  const vol = () => { if (!c) return; const t = Math.max(c.currentTime, tojiMade); [seG, yoG].forEach(({ gain: a }) => { a.cancelScheduledValues(t); a.setTargetAtTime(RYO[v.se], t, .02); }); koG.gain.setTargetAtTime(RYO[v.koe] * 1.2, c.currentTime, .02); kyG.gain.setTargetAtTime(KRYO[v.kyoku], c.currentTime, .15); };
   const zenbuKiri = () => KO.every((k) => !v[k]);
   // 出口：大きい所をならし、最後に山を丸める。何が重なっても 0.97 を超えない（圧縮器だけでは、音の頭が間に合わずに割れていた）
   function deguchi(c) {
@@ -145,6 +146,25 @@ const OTO = ((GAME) => {
     const tometa = yasumi === -1;   // 止める頼みがまだ済んでいない間は、state が running のままなので、必ず起こし直す
     if (yasumi) { const n = c.currentTime, a = kuchi.gain; clearTimeout(yasumi); yasumi = 0; a.cancelScheduledValues(n); a.setTargetAtTime(1, n, .03); }
     if (tometa || c.state !== 'running') { const p = c.resume(); if (p) p.catch(() => {}); }
+    miharu();
+  }
+  // iPhone は、「動作中」と出たまま音の時計だけが止まる事がある（WebKit 263627・276687）。起こす時に時計を控え、TOMARI ミリ秒たっても同じなら、もう1度だけ間を置いて見て、止めて起こし直す
+  const TOMARI = 500, NAOSU = .5;   // NAOSU＝直した後、効果音だけを閉じておく秒。止まっていた間にたまった打牌などが、一度に鳴らないように。声は1つずつしか置かないので、閉じない
+  let mihari = 0;
+  function miharu() {
+    if (mihari) return;
+    const t = c.currentTime, onaji = () => c && !yasumi && c.state === 'running' && document.visibilityState !== 'hidden' && c.currentTime === t;
+    mihari = setTimeout(() => {
+      if (!onaji()) { mihari = 0; return; }
+      mihari = setTimeout(() => { if (onaji()) okosu(); else mihari = 0; }, 150);
+    }, TOMARI);
+  }
+  function okosu() {
+    const n = c.currentTime; let sumi = false; tojiMade = n + NAOSU;
+    [seG, yoG].forEach(({ gain: a }) => { a.cancelScheduledValues(n); a.setValueAtTime(0, n); a.setTargetAtTime(RYO[v.se], tojiMade, .03); });
+    const oki = () => { if (sumi) return; sumi = true; mihari = 0; if (yasumi || document.visibilityState === 'hidden') return; const p = c.resume(); if (p) p.catch(() => {}); };   // 画面が隠れた時は、戻った時の okiru に任せる
+    setTimeout(oki, 400);   // 止める頼みの返事が来ない時も起こす
+    const p = c.suspend(); if (p) p.then(oki, oki);
   }
   // iPhone は、指で触るまで音を出せない。触った時に開き、電話や画面の切り替えで止まった後も、次に触った時に起こす
   function hiraku() {
