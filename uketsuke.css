@@ -376,3 +376,30 @@
   }
   @container ms (width < 12em) { .mioseki .rbtaku { grid-template-columns: 1fr 1fr 4.45em; } }
 }
+
+/* ---- 受付の横画面：卓灯を隠さない（1.06.717） ----
+   部屋の絵を寄せて、卓灯をレイと暖簾の間に出す。--hw＝絵の幅、--hx＝卓灯の横の場所、--hy＝台の上の線（画面の高さに対して）。絵に重ねる物（赤い実・飾り）も同じ枠に置く
+   暖簾は台の奥の壁に掛け、前に打った卓だけが灯りを受ける。まだ打っていない人には、3枚とも同じ明るさ */
+@media (orientation: landscape) {
+  .robi.uke { --pad: clamp(14px, 2.4vw, 32px); --hl: max(var(--sal), var(--pad)); --hr: max(var(--sar), var(--pad)); --hw: max(130vw, 156vh); --hx: calc(var(--hl) + (100vw - var(--hl) - var(--hr)) * .375); --hy: 70%; }
+  .uke .rbart > .rbbg, .uke .rbmono { left: calc(var(--hx) - var(--hw) * .508); top: var(--hy); width: var(--hw); max-width: none; min-height: 0; aspect-ratio: 3 / 2; transform: translateY(-69%); }
+  .uke .rbart::after { background: linear-gradient(90deg, #0a0e1566, transparent 24% 62%, #070b1499), linear-gradient(transparent 70%, #0a0605b8 92%); }
+  .uke .rbhi { display: block; left: var(--hx); top: calc(var(--hy) - var(--hw) * .077); width: calc(var(--hw) * .3); height: calc(var(--hw) * .3); }
+  #lobby .uke .rbrei { left: 14%; }
+  .uke .tkkami { position: absolute; left: -4px; clip-path: inset(50%); } .uke .tkkami, .uke .tkkami h1 { width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; white-space: nowrap; }
+  .uke .tkmen { left: 48%; }
+  .uke .tkrow { align-items: start; gap: clamp(6px, 1.1vw, 14px); }
+  .uke .tknu b { letter-spacing: .02em; font-size: clamp(13px, 1.86vw, 21px); } .uke .tknu span { margin-top: 1px; font-size: clamp(12px, 1.45vw, 15px); letter-spacing: 0; } .uke .tknu span.naga { font-size: 12px; letter-spacing: -.02em; }
+  .uke .tknu { padding: 27% 0 7%; } .uke .tknu small { margin-top: 3px; padding-top: 4px; min-height: 24px; letter-spacing: .02em; }
+  /* 灯りの当たらない2枚：布だけ暗くし、字は明るいまま（押せない物に見せない） */
+  .uke .tkrow:has(.mae) .tkno:not(.mae) > img { filter: brightness(var(--nuno)) saturate(.9); }
+  .uke .tkrow:has(.mae) .tkno:not(.mae) { --nuno: .86; --dim: .13; }   /* 濃さはこの2つだけで決まる */
+  .uke .tkno .tknu { background-color: #0000; } .uke .tkrow:has(.mae) .tkno:not(.mae) .tknu { box-shadow: inset 0 0 0 200px rgb(8 6 12 / var(--dim)); }
+  .uke .tkno.mae > img { filter: brightness(1.2) drop-shadow(0 4px 3px #0906106b); } #lobby .uke .tkno.mae { filter: drop-shadow(0 8px 9px #02010777) drop-shadow(0 0 16px #ffb45a38); } .uke .tkno.mae .tknu { box-shadow: inset 46px 0 50px -26px #ffca7a55; } .uke .tkno.mae small { color: #ffe3a6; font-weight: 700; }
+  .ukashi:not(.mioseki *) { align-self: flex-end; width: max-content; max-width: 100%; border-top: 0; grid-template-columns: auto auto auto; }
+  #lobby .uke .rbkoto { left: 26.5%; bottom: 2%; max-width: 31%; } .uke .rbkoto::before { inset: -14px -30px -20px; background: radial-gradient(closest-side, #0a0605b0, #0a060580 55%, transparent); }
+  #lobby[data-kazari] .uke .rbkaz { left: var(--hx); top: 2.4%; width: auto; height: clamp(38px, 15vh, 76px); min-height: 0; margin: 0; translate: none; transform: translateX(-50%); background-size: contain; -webkit-mask-image: none; mask-image: none; }
+  #lobby[data-kazari="oomisoka"] .uke .rbkaz { aspect-ratio: 2 / 3; height: clamp(44px, 19vh, 92px); background-image: url("kazari_kane.webp"); } #lobby[data-kazari="shogatsu"] .uke .rbkaz { aspect-ratio: 1; background-image: url("kazari_shime.webp"); }
+}
+@media (orientation: landscape) and (max-height: 372px) { .robi.uke { --hy: 76%; } .uke .tknu { padding: 25% 0 4%; } .uke .tknu small { margin-top: 0; padding-top: 2px; min-height: 21px; } .ukashi { height: 48px; } #lobby[data-kazari] .uke .rbkaz { top: 1%; } #lobby[data-kazari="oomisoka"] .uke .rbkaz { height: 15vh; } }
+@media (orientation: landscape) and (max-width: 610px) { #lobby .uke .rbkoto { max-width: 21%; } }
