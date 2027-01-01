@@ -192,7 +192,7 @@
       live.half.st = 'void';
       if (live.half.hands.length) keep(live.half);
       if (furui) { live.half.st = 'open'; return false; }
-      if (nokori.length && !put(KEY_ARCH, arch) && !akete()) { live.half.st = 'open'; return false; }   // 前の半荘をまだ書けない
+      if (nokori.length && !(saishin() && put(KEY_ARCH, arch)) && !akete()) { live.half.st = 'open'; return false; }   // 前の半荘をまだ書けない
       nokori = []; owari = live.half.id;
       live = null;
       return saveLive();

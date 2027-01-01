@@ -7,7 +7,7 @@ const ZFU = (() => {
   const ints = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isInteger);
   const okR = (r, t) => !!r && t.rule.includes(r.rule) && r.st === 'done' && [0, 1, 2].includes(r.hs) && !!r.end && ['pts', 'rank', 'score', 'chip'].every((k) => ints(r.end[k], 3)) && (r.hands === undefined ? ints(r.k, 3) : Array.isArray(r.hands) && r.hands.length > 0 && r.hands.every((h) => h && ints(h.delta, 3) && ints(h.chip, 3)));   // k＝まとめの [局数, 和了, 放銃]
   // 卓ごとの違い。mai＝1半荘の収支（ザンは枚。DUO は1,000点を1と数え、祝儀1枚は2）、tan＝その単位。レートの初めの値は RT
-  const DUO_HI = [['duo-g', '緑ぽっち'], ['duo', '虹'], ['duo-25', 'お正月'], ['duo-bbbg', '前の決まり']];
+  const DUO_HI = [['duo-bbbg', '通常'], ['duo-g', '緑ぽっち'], ['duo', '虹'], ['duo-25', 'お正月']];
   const TA = {
     zan: { na: 'ザン', key: 'tsuki.halves.v1', mae: 'tsuki.halves.mae.v1', rule: ['zan'], mai: (r) => r.end.score[r.hs] + r.end.chip[r.hs], tan: '枚', chip: 1, miru: true },
     duo: { na: 'DUO', key: 'tsuki.duo.halves.v1', mae: '', rule: DUO_HI.map((x) => x[0]), mai: (r) => r.end.score[r.hs] + 2 * r.end.chip[r.hs], tan: '', chip: 2, miru: false } };

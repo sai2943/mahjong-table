@@ -89,8 +89,8 @@ const zanGamen = (() => {
     const bai = Math.max(1, w.yakuman), hon = v.honba * (w.tsumo ? 2000 : 1000), oya = v.oya === w.seki, q0 = w.tsumo ? TSUMO[oya ? 'oya' : 'ko'][w.ten / bai] : null, q = !q0 ? null : oya ? q0 * bai : q0.map((n) => n * bai);
     const daten = !q ? w.ten : oya ? q * 2 : q[0] + q[1], ji = !q ? ten(w.ten) : oya ? ten(q) + 'オール' : q[0] === q[1] ? ten(q[0]) + 'オール' : `${ten(q[0])}・${ten(q[1])}`;
     // 申告の点：払う人から見た点。moto＝本場の前、mou＝本場も足した後（1本場につき、ロンは1,000、ツモは1人1,000）。oru＝2人とも同じ点
-    const h = hon / 2, moto = !q || w.sekinin >= 0 ? [daten] : oya ? [q] : q[0] === q[1] ? [q[0]] : q, mou = moto.map((x) => x + (moto.length < 2 && (!q || w.sekinin >= 0) ? hon : h));
-    return { hon, daten, ji, moto, mou, oru: !!q && !(w.sekinin >= 0) && mou.length < 2, kei: daten + hon + w.kyotaku };
+    const h = hon / 2, seki = !!q && w.sekinin >= 0, waru = !!q && !(seki && (w.zengaku || w.kan >= 0)), moto = !q || seki ? [daten] : oya ? [q] : q[0] === q[1] ? [q[0]] : q, mou = seki && w.harau ? [Math.max(...w.harau)] : moto.map((x) => x + (waru ? h : hon));   // waru＝本場を2人で払う（パオのツモも。大明槓の嶺上開花は1人で）。責任払いのツモは、いちばん多く払う人の点を言う
+    return { hon, daten, ji, moto, mou, waru, oru: !!q && !(w.sekinin >= 0) && mou.length < 2, kei: daten + hon + w.kyotaku };
   }
   // 祝儀は1人が払う数で書く。払う人の側から数える（華牌4枚は、払う側では役満に入っている）。戻り値＝払う人ごとの数
   const harau = (v, w, f) => [0, 1, 2].filter((i) => i !== w.seki).map((i) => -v.chipUchi[i].reduce((x, q) => x + (f(q.name) ? q.n : 0), 0)).filter((n) => n);
@@ -123,15 +123,23 @@ const zanGamen = (() => {
     const n = w.tsumo ? Math.max(...harau(v, w, (x) => !tobi(x)), 0) : L.reduce((a, q) => a + q.n, 0);
     u.mou.forEach((x, i) => { if (i) A.append(S('sk2', '・')); A.append(S('sn', ten(x))); }); if (u.oru) A.append(S('sj', 'オール')); G.append(A); if (n) { C.append(S('sj', 'の'), S('sm', String(n)), S('sj', '枚')); G.append(C); } sin.append(G);
     sin.style.setProperty('--len', (haba(A) + haba(C) + .1).toFixed(2)); sin.style.setProperty('--len2', (haba(A) + .1).toFixed(2));
-    if (u.hon) { const li = E('hb', undefined, 'li'); li.append(E('', `${v.honba}本場 +${ten(u.hon / (u.mou.length > 1 || u.oru ? 2 : 1))}`, 'span')); ul.append(li); }
+    if (u.hon) { const li = E('hb', undefined, 'li'); li.append(E('', `${v.honba}本場 +${ten(u.hon / (u.waru ? 2 : 1))}`, 'span')); ul.append(li); }
     L.forEach((q) => { const li = E('', undefined, 'li'), e = E('', w.nagashi && q.name === '色の牌' ? '抜いた牌' : q.name, 'span'), iro = `${q.name === '色の牌' && w.iro.length && v.wins.length < 2 ? `（${w.iro.map((x) => x[0] + x[1]).join('・')}）` : ''}`; if (iro) e.append(E('', iro, 'small')); li.append(e, E('', q.n / (w.tsumo ? harau(v, w, (x) => x === (q.name === '華牌4枚' ? '役満' : q.name)).length || 1 : 1), 'b'), E('', '枚', 'i')); ul.append(li); });
     const na = mei(w); G.querySelectorAll('.sn, .sj, .sm').forEach(jie); const ka = /^(ダブル|トリプル)(役満)$/.exec(na), me = E('mei' + (na.length > 3 ? ' naga' : ''), ka ? undefined : na); if (ka) me.append(E('kana', ka[1], 'span'), ka[2]); else jie(me); t.append(me, sin, ul); return t;
+  }
+  // 責任払いの文。役満が重なった時は、確定させた分だけと分かるように書く
+  function sekininBun(v, w) {
+    const P = [w.sekinin, w.sekinin2].filter((i) => i >= 0 && i !== w.from), n = P.map((i) => v.seki[i]), k = v.seki[w.kan], bun = w.yakuman > 1 ? '確定させた役満の分は' : '役満の分は';
+    if (w.zengaku || !w.yakuman) return `責任払い：${v.seki[w.sekinin]}が全部`;
+    if (w.kan >= 0) return `責任払い：${bun}${n[0]}と${k}で半分ずつ、ほかは${k}`;
+    if (w.tsumo) return n.length > 1 ? `責任払い：確定させた役満を${n.join('と')}で1つずつ` : `責任払い：${bun}${n[0]}`;
+    return n.length ? `責任払い：${bun}${n[0]}と半分ずつ` : '責任払い';
   }
   // 点とチップの動きの画面の、下の1行：受け取った合計と、その中身
   function uchiwake(v, w) {
     const d = E('ukw'), u = uke(v, w), nw = (x, c) => d.append(E(c || 'nw', x)), c = v.chip[w.seki], P = [0, 1, 2].filter((i) => i !== w.seki && v.chipUchi[i].some((x) => tobi(x.name) && x.n < 0)), q = v.chipUchi[w.seki].find((x) => tobi(x.name));
     nw(`${v.wins.length > 1 ? v.seki[w.seki] + '　' : ''}受け取り ${sgn(u.kei)}点${c ? `　${sgn(c)}枚` : ''}`, 'nw uk'); if (u.hon || w.kyotaku) nw(`打点 ${u.ji}`); if (u.hon) nw(`${v.honba}本場 ${ten(u.hon)}`); if (w.kyotaku) nw(`供託 ${ten(w.kyotaku)}${w.riichi ? '（うち自分1,000）' : ''}`);
-    if (w.sekinin >= 0) nw(w.tsumo ? `責任払い：${v.seki[w.sekinin]}が全部` : w.sekinin === w.from ? '責任払い' : `責任払い：${v.seki[w.sekinin]}と半分ずつ`); if (q && q.n) nw(`飛び賞 ${P.length === 1 ? v.seki[P[0]] + 'から' : P.length ? '2人から' : ''}${P.length > 1 ? q.n / P.length : q.n}枚${P.length > 1 ? 'ずつ' : ''}`, 'nw tb');
+    if (w.sekinin >= 0) nw(sekininBun(v, w)); if (q && q.n) nw(`飛び賞 ${P.length === 1 ? v.seki[P[0]] + 'から' : P.length ? '2人から' : ''}${P.length > 1 ? q.n / P.length : q.n}枚${P.length > 1 ? 'ずつ' : ''}`, 'nw tb');
     return d;
   }
   const SAKI = { lobby: 0, yameru: 1, tsuzuku: 2, tsugi: 3, owaru: 4 };

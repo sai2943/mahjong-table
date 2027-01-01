@@ -1,7 +1,7 @@
 /* ザンと DUO の小窓（1.06.271）：メニュー・人物の紹介・迷った場面・調べた答え・日を選ぶ画面・ほかのタブ・開けない時。
    五等の choumen.css（雨の窓を背に、紙を1枚）と同じ色と寸法。ザンと DUO は縦に持つと画面ごと回すので、向きは html.land で見る。
    局の結果（#sheet.res）と、その中に描く .zg は触らない */
-:is(#ask, #prof, #sheet:has(.zmenu, .zsb), #duohi, #tabwait, .zanfail) { --serif: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", "Noto Serif JP", serif; --yoko: max(var(--sal, 0px), var(--sar, 0px), 18px); --kin: #ffde9e; }
+:is(#ask, #prof, #sheet:has(.zmenu, .zsb), #tabwait, .zanfail) { --serif: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", "Noto Serif JP", serif; --yoko: max(var(--sal, 0px), var(--sar, 0px), 18px); --kin: #ffde9e; }
 :is(#ask, #prof, #sheet:has(.zmenu, .zsb)) {
   --paper: #f9f0da; --paper-ink: #252f36; --paper-line: #9c81594f; --sxs: #535a59; --sxg: #114c4c; --aka: #972f20; --kei: #846a4580;
   --kami: repeating-linear-gradient(7deg, #71512704 0 1px, transparent 1.4px 5px), repeating-linear-gradient(94deg, #7b441304 0 .6px, transparent .8px 3px), linear-gradient(100deg, #fcf5e2, #f9f0da 62%, #f1e3c7);
@@ -43,17 +43,6 @@ html.land #sheet:has(.zmenu) > .inner { flex: 0 1 auto; max-width: 680px; max-he
 #ask .pickt.on { outline: 0; border-color: transparent; border-radius: 2px; background: #bd975e40; box-shadow: inset 0 0 0 2px #894015; }
 #ask .sbi { min-height: 44px; border-radius: 2px; border-color: var(--kei); background: none; } #ask .sbi.on { background: #163c42; border-color: #163c42; }
 #ask textarea.askq { border-radius: 2px; border-color: var(--kei); background: #fffaf066; } :is(#ask, .zsb) .plain { min-height: 44px; border: 1px solid var(--kei); border-radius: 2px; background: #ead9b866; color: var(--paper-ink); }
-/* DUO の日を選ぶ画面：「卓を替える」と同じ店の中。札は緑の布 */
-#duohi { background: linear-gradient(180deg, #060f1a99, #0a142080 40%, #060f1ad0), #0c1722 url(robi_taku_erabi.webp) center 40% / cover no-repeat; }
-#duohi .dht { font: 700 23px/1.4 var(--serif); letter-spacing: .12em; color: #fff1d7; text-shadow: 0 2px 6px #010612; }
-#duohi .dhb { position: relative; padding: 15px 14px 13px; border: 0; border-radius: 1px 1px 3px 3px; color: #fbf1dc; background: repeating-linear-gradient(93deg, transparent 0 2px, #daebef0a 2px 3px), repeating-linear-gradient(5deg, #d4e4cf07 0 1px, transparent 1px 3px), radial-gradient(ellipse at 40% 10%, #2c6b5a, #1d4d42 70%, #173f37); box-shadow: inset 0 0 0 1px #0d2b25, inset 0 0 0 5px #1d4d42, inset 0 0 0 6px #dcc39940, 0 6px 14px #03080d99; }
-#duohi .dhb::before { content: ""; position: absolute; left: -5px; right: -5px; top: -4px; height: 6px; border-radius: 3px; background: linear-gradient(#b98a58, #6c4526); box-shadow: 0 1px 2px #0009; }
-#duohi .dhb.mae { box-shadow: inset 0 0 0 1px #0d2b25, inset 0 0 0 5px #1d4d42, inset 0 0 0 7px #f0c987, 0 6px 14px #03080d99; }
-#duohi .dhb:active { filter: brightness(1.18); }
-#duohi .dhb > b { font-family: var(--serif); letter-spacing: .05em; color: #ffe6b2; }
-#duohi p { color: #eadfc9; text-shadow: 0 1px 3px #010612; } #duohi .dhk { color: #dcd3c0; }
-#duohi .dhl { border-radius: 2px; color: #fff1d7; font: 600 15px/1 var(--serif); letter-spacing: .08em; background: linear-gradient(90deg, transparent, #debb83, transparent) 50% 0 / 100% 1px no-repeat, linear-gradient(90deg, transparent, #debb83, transparent) 50% 100% / 100% 1px no-repeat; } #duohi .dhl:active { background-color: #a5773455; }
-#duohi .dhs { gap: 14px; }
 /* ほかのタブで使っている時・卓を開けない時 */
 :is(#tabwait, .zanfail) { background: linear-gradient(180deg, #071223c0, #0b1019b8 45%, #071019d0), #0c1722 url(mado_ame.webp) center 53% / cover no-repeat; color: #f9efd9; }
 #tabwait .twbox > p:first-child, .zanfail b { font: 700 19px/1.6 var(--serif); letter-spacing: .05em; } .zanfail p { max-width: 560px; line-height: 1.7; } #tabwait .twbox .small { opacity: 1; color: #d6cfbe; }
@@ -61,91 +50,3 @@ html.land #sheet:has(.zmenu) > .inner { flex: 0 1 auto; max-width: 680px; max-he
 .nahead .act { flex: none; min-height: 44px; padding: 0 16px; border: 1px solid var(--kei); border-radius: 2px; background: #ead9b866; color: var(--paper-ink); font-weight: 600; } #ask .sbb p { gap: 0; } #ask .sbb p .t { margin: 0 2px; }
 #ask .sbb p { flex-wrap: wrap; } #ask .sbt2 { width: 100%; } html:not(.land) #ask .sbt2 :is(th, td) { padding: 4px 2px; font-size: 12px; } .nahead { margin-top: 6px; }
 @media (max-height: 400px), (max-width: 400px) { html.land .zmenu p { padding-block: 5px; line-height: 1.55; } html.land #sheet:has(.zmenu) > .inner { padding-block: 10px 10px; } html.land .zmenu h2 { padding-bottom: 7px; } }
-
-/* DUO の日選び。札と説明だけを縦送りにし、既存の操作をその外へ。 */
-#duohi { overflow: hidden; padding: calc(6px + var(--sat)) var(--sar) calc(6px + var(--sab)) var(--sal); gap: 6px; }
-#duohi .dhread { display: flex; flex-direction: column; align-items: center; width: 100%; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 6px 14px 5px; gap: 6px; container: hi-list / inline-size; }
-#duohi .dhread > * { flex: none; }
-#duohi .dhs { flex: none; justify-content: center; max-width: 100%; }
-#duohi .dhs button { min-width: 44px; }
-#duohi .dht { text-align: center; text-wrap: balance; }
-html #duohi .san .dhb > b { container: hi-name / inline-size; width: 100%; flex-wrap: wrap; gap: 4px 5px; white-space: normal; line-height: 1.28; }
-#duohi .san .dhb > b > span { flex: 0 1 auto; max-width: calc(100% - var(--mon-room, 37px)); min-width: 0; text-align: center; text-wrap: balance; }
-@container hi-name (width < calc(3.94em + 25px)) {
-  #duohi .san .dhb > b > span { max-width: 100%; flex-basis: 100%; }
-}
-#duohi .san .dhb .dhx { width: 100%; display: grid; grid-template-columns: minmax(0,1fr); row-gap: 4px; }
-#duohi .san .dhb .dhpay { grid-row: 1; color: #ffdd99; padding-bottom: 4px; border-bottom: 1px solid #ffdd9b52; }
-#duohi .dhpay .dhpair { display: inline-block; max-width: 100%; vertical-align: top; white-space: normal; }
-#duohi .dhpay .nw { display: inline-block; }
-#duohi .dhpay > span:first-child { display: block; }
-#duohi .dhread p { max-width: 100%; }
-#duohi .dhread .dhk { max-width: min(100%,760px); }
-@supports (grid-template-rows: subgrid) {
-  html.land #duohi .dhr.san { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 6px; }
-  html.land #duohi .san .dhb { grid-row: span 5; display: grid; grid-template-rows: subgrid; grid-template-columns: minmax(0,1fr); row-gap: 6px; justify-items: center; }
-  html.land #duohi .san .dhb .dhx { grid-row: span 3; grid-template-rows: subgrid; align-self: stretch; }
-  html.land #duohi .san .dhb .dhdesc:not(:has(~ .dhdate)) { grid-row: 2 / 4; }
-}
-@container hi-list (width < 590px) {
-  html.land #duohi .san .dhu { gap: 1px; }
-  html.land #duohi .san .dhu .t { --w: 21px; }
-  html:root.land #duohi .san .dhb { padding: 8px; row-gap: 4px; }
-  html.land #duohi .san .dhb > b { --mon-room: 25px; gap: 3px; letter-spacing: -.015em; line-height: 1.15; }
-  html.land #duohi .san .dhb .dhm { width: 22px; height: 22px; }
-  html.land #duohi .san .dhb .dhpay { line-height: 1.25; font-feature-settings: "palt"; letter-spacing: -.04em; }
-}
-@container hi-list (width < 478px) {
-  html.land #duohi .dhr.san { grid-template-columns: minmax(0, 1fr); row-gap: 14px; flex-direction: column; }
-}
-#duohi .san .dhb > b .nw { display: inline-block; }
-@media (max-height: 380px) and (orientation: landscape), (max-width: 350px) and (orientation: portrait) {
-  #duohi .dhread { padding-block: 5px 3px; }
-  #duohi .dht { line-height: 1.22; letter-spacing: .025em; }
-  #duohi .dhs .dhl { padding-inline: 9px; }
-  #duohi .dhread p { line-height: 1.42; }
-}
-
-@media (max-height: 350px) and (orientation: landscape), (max-width: 350px) and (orientation: portrait) {
-  html.land #duohi { padding-block: calc(3px + var(--sat)) calc(3px + var(--sab)); gap: 4px; }
-  #duohi .dhread { padding-inline: 7px; }
-  html.land #duohi .dhr.san { column-gap: 11px; }
-  /* 幅が広くても背が低いときは、牌を縮めず見出し前後と行間を合わせる。 */
-  html:root.land #duohi .san .dhb { padding-block: 8px; row-gap: 4px; }
-  html.land #duohi .san .dhb > b { line-height: 1.15; }
-  html.land #duohi .san .dhb .dhpay { line-height: 1.25; }
-}
-/* 低い画面で大きい方の文字組が使われる場合だけ、従来の1列への移行を早める。 */
-@media (min-width: 621px) and (max-height: 350px), (max-width: 350px) and (orientation: portrait) {
-  @container hi-list (width < 490px) {
-    html.land #duohi .dhr.san { grid-template-columns: minmax(0, 1fr); row-gap: 14px; flex-direction: column; }
-  }
-}
-/* 戻り先が一つならザンと同じ左上へ。履歴があるときは二つを元の順で下に残す。 */
-#duohi:where(:has(.dhl:only-child)) { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, max-content); justify-content: stretch; align-content: safe center; }
-#duohi:where(:has(.dhl:only-child)) .dhs { grid-area: 1/1; margin-left: 14px; }
-#duohi:where(:has(.dhl:only-child)) .dht { grid-area: 1/2; justify-self: center; padding-inline: 0 14px; }
-#duohi:where(:has(.dhl:only-child)) .dhread { grid-area: 2/1/3/3; align-self: stretch; }
-@media (min-width: 640px) {
-  #duohi:where(:has(.dhl:only-child)) { grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 1fr); }
-  #duohi:where(:has(.dhl:only-child)) .dhs { justify-self: start; }
-  #duohi:where(:has(.dhl:only-child)) .dht { padding: 0; }
-  #duohi:where(:has(.dhl:only-child)) .dhread { grid-column: 1 / -1; }
-}
-/* 3列の最狭域だけ、祝儀の行を左右に1pxずつ広げる。選択の金縁とは間を残す。 */
-@container hi-list (478px <= width < 512px) {
-  html.land #duohi .san .dhb .dhpay { margin-inline: -1px; text-align: center; letter-spacing: -.05em; }
-  html.land #duohi .san .dhb .dhpay > span:first-child { text-wrap: balance; }
-}
-/* 下に続くときだけ、操作のない右の余白に細い目印を置く。 */
-@supports (container-type: inline-size scroll-state) {
-  #duohi .dhread { container-type: inline-size scroll-state; }
-  @container hi-list scroll-state(scrollable: bottom) {
-    #duohi .dhread::after {
-      content: ""; position: absolute; pointer-events: none; width: 3px; height: 46px;
-      bottom: calc(12px + var(--sab)); right: calc(2px + var(--sar));
-      background: linear-gradient(transparent, #eac888 78%); border-radius: 2px;
-    }
-    #duohi:has(.dhl + .dhl) .dhread::after { bottom: calc(58px + var(--sab)); }
-  }
-}

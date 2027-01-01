@@ -1,7 +1,7 @@
 'use strict';
-const APP_VER = '1.06.615';
+const APP_VER = '1.06.665';
 const APP_DEV = '';
-const ENGINE_VER = 'c14t';
+const ENGINE_VER = 'c14v';
 const RULE = 'rocket5';
 const ST = { STATUS: 0, DEALER: 1, HONBA: 2, KYOTAKU: 3, HUMAN: 4, LEFT: 5, NIND: 6, DORA: 7, URA: 13, PKIND: 19, PTILE: 20, PFROM: 21, PDRAWN: 22, PAFTER: 23,
   SUG_TILE: 24, SUG_FLAGS: 25, SUG_KAN: 26, SUG_PON: 27, NDECS: 28, NKANS: 29, RTYPE: 30, NWIN: 31, WINNER: 32, LOSER: 34, NEXT_DEALER: 35, NEXT_HONBA: 36,
@@ -319,7 +319,7 @@ function tileEl(t, cls) {
   e.hai = t;
   return e;
 }
-const PAI_FILES = ['pai_zu_duo.webp', 'pai_te.png', 'pai_ne.png', 'pai_ne_r.png', 'pai_ne_l.png', 'pai_men.png', 'pai_sok.png', 'pai_hi.png', 'pai_mi.png', 'pai_hi_y.png', 'pai_ura.png'];
+const PAI_FILES = ['pai_zu_duo.webp?v=0d636de865', 'pai_te.png', 'pai_ne.png', 'pai_ne_r.png', 'pai_ne_l.png', 'pai_men.png', 'pai_sok.png', 'pai_hi.png', 'pai_mi.png', 'pai_hi_y.png', 'pai_ura.png'];
 const BAN_FILES = ['ban_b.webp', 'tsuki_akarui.webp', 'tsuki_kurai.webp', 'chip_ten.webp'];
 const PAI = { st: '', img: null };
 function paiShow() { if (PAI.st === 'ok' && !PAI.ban) PAI.ban = BAN_FILES.map((f) => { const x = new Image(); x.src = f; return x; }); const c0 = document.documentElement.classList, was = c0.contains('pai'); c0.toggle('pai', PAI.st === 'ok'); if (was !== c0.contains('pai') && isLand()) { relayout(); if (S && S.players) draw(); } const w = $('paist'); if (w) w.hidden = PAI.st !== 'ng'; }

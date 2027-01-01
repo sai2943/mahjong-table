@@ -33,13 +33,15 @@ function zanArt() {
 }
 if (ZANMODE) zanArt();
 const zanKind = (t) => (t < 108 ? t >> 2 : 27);
+// 並べる順。通常の日だけは「duo-bbbg」（half.js のルールの名前）。kaku＝暖簾の絵、kake＝暖簾に書く短い説明、yomi＝下の説明の頁に足す文
 const DUO_HI = {
-  'duo-g': { na: '緑ぽっちの日', usagi: ['black', 'black', 'black', 'gold'], midori: true, ym: 'ロン10枚・ツモ5枚ずつ', bun: '白ぽっち1枚と緑ぽっち1枚。ウサギは黒3枚と金1枚。役満の祝儀はロン10枚、ツモ5枚ずつ。' },
-  duo: { na: '虹の日', usagi: ['black', 'black', 'gold', 'rainbow'], midori: false, ym: 'ロン10枚・ツモ5枚ずつ', bun: '白ぽっち1枚、緑ぽっちは無し。ウサギは黒2枚・金1枚・虹1枚。役満の祝儀はロン10枚、ツモ5枚ずつ。' },
-  'duo-25': { na: 'お正月の虹の日', usagi: ['black', 'black', 'gold', 'rainbow'], midori: false, ym: 'ロン25枚・ツモ25枚ずつ', bun: '牌は虹の日と同じ。役満の祝儀だけ、ロンもツモも25枚ずつ。お正月（1月3日）の決まり。' } };
+  'duo-bbbg': { na: '通常', usagi: ['black', 'black', 'black', 'gold'], midori: false, ym: 'ロン10枚・ツモ5枚ずつ', bun: '白ぽっち1枚、緑ぽっちと虹のウサギは無し。ウサギは黒3枚と金1枚。役満の祝儀はロン10枚、ツモ5枚ずつ。', kaku: 'n', kake: ['緑ぽっちなし', '黒ウサギ3枚', '金ウサギ1枚', '白ぽっち1枚'], yomi: '「迷った」の印と打ち比べは、この日はまだ使えません。' },
+  'duo-g': { na: '緑ぽっちの日', usagi: ['black', 'black', 'black', 'gold'], midori: true, ym: 'ロン10枚・ツモ5枚ずつ', bun: '白ぽっち1枚と緑ぽっち1枚。ウサギは黒3枚と金1枚。役満の祝儀はロン10枚、ツモ5枚ずつ。', kaku: 'g', kake: ['緑ぽっち1枚', '祝儀2枚', 'リーチ後ツモは', 'オールマイティ'], yomi: '緑ぽっちは、普通の白として使っても祝儀2枚。リーチの後にツモれば、どの待ちでもアガれて、祝儀は同じ2枚です。' },
+  duo: { na: '虹の日', usagi: ['black', 'black', 'gold', 'rainbow'], midori: false, ym: 'ロン10枚・ツモ5枚ずつ', bun: '白ぽっち1枚、緑ぽっちは無し。ウサギは黒2枚・金1枚・虹1枚。役満の祝儀はロン10枚、ツモ5枚ずつ。', kaku: 'r', kake: ['虹のウサギを', '抜くとドラ2', '祝儀3枚'], yomi: '虹のウサギは、抜くとドラ2で、祝儀3枚。' },
+  'duo-25': { na: 'お正月', usagi: ['black', 'black', 'gold', 'rainbow'], midori: false, ym: 'ロン25枚・ツモ25枚ずつ', bun: '牌は虹の日と同じ。役満の祝儀だけ、ロンもツモも25枚ずつ。お正月（1月3日）の決まり。', kaku: 's', kake: ['虹の日が基本', '役満祝儀だけ', 'ロン25枚', 'ツモ25枚ずつ'] } };
 const DUO_HI_KEY = 'tsuki.duo.hi', DUO_AITE = 151, DUO_MAI = 2;
-let duoHi = 'duo-g';
-try { const v = localStorage.getItem(DUO_HI_KEY); if (DUO_HI[v]) duoHi = v; } catch (e) {   }
+let duoHi = 'duo-g', duoMae = '';   // duoMae＝前に選んだ日（まだ無ければ空）
+try { const v = localStorage.getItem(DUO_HI_KEY); if (DUO_HI[v]) duoHi = duoMae = v; } catch (e) {   }
 const duoNow = () => DUO_HI[duoHi];
 function duoModelPut(e) {
   if (!window.DUO_MODEL || !e.api_ld_open) return false;
@@ -92,9 +94,10 @@ function duoIro(w, h) {
 }
 function zanKyoku(s, x, c, names, kiya) {
   const three = [0, 1, 2], wins = (s.nagashi ? [] : s.wins.filter((w) => !s.tezumari || w.who !== s.tezWho)).map((w) => {
-    const p = s.players[w.who], hand = p.hand.filter((t) => t !== w.tile), h = { hand, melds: p.melds, pulled: p.pulled }, q = duoIro(w, h), ura = w.ura, wi = s.wins.indexOf(w), pao = x[19 + wi];
+    const p = s.players[w.who], hand = p.hand.filter((t) => t !== w.tile), h = { hand, melds: p.melds, pulled: p.pulled }, q = duoIro(w, h), ura = w.ura, wi = s.wins.indexOf(w), kan = x[40 + 2 * wi], pao = [x[19 + wi], x[39 + 2 * wi]].filter((i) => i >= 0 && i !== kan);   // kan＝大明槓をさせた人（そのまま嶺上開花の時だけ）、pao＝役満を確定させた人（kan と同じ人は除く）
     return { hand: hand.slice(), melds: p.melds.map((m) => ({ type: m.type, from: m.from, tiles: m.tiles.slice() })), hana: p.pulled.slice(), seki: w.who, tsumo: !!w.tsumo, from: w.tsumo ? -1 : w.det.from, hai: w.tile, han: w.han, fu: null, rank: RANK_JA[w.rank] || '', ten: w.chips, yakuman: zanIsYm(w) ? Math.max(1, w.det.mult) : 0, yaku: zanYaku(w, h, c),
-      sekinin: pao >= 0 ? pao : -1, iro: q.iro, iroMai: q.mai, dora: { omote: w.dora - q.aka - q.kin - q.ao - q.usagi - ura, aka: q.aka, kin: q.kin, ao: q.ao, hana: q.usagi, ura, kei: w.dora }, riichi: !!w.riichi, open: !!w.open, ippatsu: !!w.ippatsu, menzen: !!w.menzen, pocchi: !!w.almighty, pocchiKind: w.almighty ? w.det.almKind : -1, kyotaku: w.det.kyotaku, saki: s.wins[0] === w };
+      sekinin: pao.length ? pao[0] : kan, sekinin2: pao.length > 1 ? pao[1] : -1, kan, zengaku: kan >= 0 && !pao.length, harau: three.map((i) => w.det.paid[i][0]),   // 責任払い。zengaku＝大明槓をさせた人が1人で全部。harau＝席ごとに払う点（本場も）
+      iro: q.iro, iroMai: q.mai, dora: { omote: w.dora - q.aka - q.kin - q.ao - q.usagi - ura, aka: q.aka, kin: q.kin, ao: q.ao, hana: q.usagi, ura, kei: w.dora }, riichi: !!w.riichi, open: !!w.open, ippatsu: !!w.ippatsu, menzen: !!w.menzen, pocchi: !!w.almighty, pocchiKind: w.almighty ? w.det.almKind : -1, kyotaku: w.det.kyotaku, saki: s.wins[0] === w };
   });
   return { v: 1, name: ZAN_KYOKU[c.ky], ky: c.ky, honba: c.h, kyotaku: c.k, oya: c.d, kiya: kiya | 0, seki: names || null, jibun: s.human,
     tez: s.tezumari ? s.tezWho : -1, shurui: s.tezumari ? '手詰まり' : s.nagashi ? '流し役満' : !wins.length ? '流局' : wins.length > 1 ? 'ダブロン' : wins[0].tsumo ? 'ツモ' : 'ロン',
@@ -155,49 +158,37 @@ function zanLastTap() {
   flash(zanLast ? 'この半荘が終わったら、対局を終わります' : 'ラストゲームを取り消しました', 1800);
 }
 function duoSet(r) { if (!DUO_HI[r]) return; duoHi = r; }
+// 日を選ぶ画面。形は hierabi.css、大きさは hierabi.js の HIE.awase
 function duoErabu() {
-  document.getElementById('duohi')?.remove();
-  const box = el('div', 'duohi'), row = el('div', 'dhr san'), at = performance.now(); let mae = at, ok = false; box.id = 'duohi';
+  const mukashi = document.getElementById('duohi'); if (mukashi) { HIE.yame(); mukashi.remove(); }
+  const box = el('div'), hako = el('div', 'hi-e'), at = performance.now(); let mae = at, ok = false; box.id = 'duohi';
   box.addEventListener('pointerdown', (e) => { ok = e.timeStamp - mae > 500 || e.timeStamp - at > 4000; mae = e.timeStamp; }, true);      // ロビーの「打つ」の連打で、日が決まらないように
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'DUO の日を選ぶ');
-  const read = el('div', 'dhread'); read.append(row);
-  box.append(el('b', 'dht', 'どの DUO で打ちますか'), read);
-  Object.keys(DUO_HI).forEach((r) => {
-    const d = DUO_HI[r], b = el('button', 'dhb' + (r === duoHi ? ' mae' : '')), u = el('span', 'dhu'); b.type = 'button'; b.dataset.hi = r;
+  const kami = el('header'), nagare = el('div', 'hi-flow'), row = el('section', 'hi-view'), op = (cls, t, go) => { const b = el('button', `dhl hi-op ${cls}`, t); b.type = 'button'; b.addEventListener('click', (e) => { if (e.detail && !ok) return; go(); }); return b; };
+  kami.append(el('h1', 'dht', 'どの DUO で打ちますか'), el('i'));
+  if (sbKazu()) kami.append(op('hi-review', `迷った場面 ${sbKazu()}`, () => sbIchiran()));
+  kami.append(op('hi-home', '待ち席へ', () => zanGo(false)));
+  Object.keys(DUO_HI).forEach((r, i) => {
+    const d = DUO_HI[r], b = el('button', `dhb hi-day n${i}${r === duoMae ? ' mae saved' : ''}`), art = el('span', 'hi-art'), nu = el('span', 'hi-tknu'), u = el('span', 'dhu'), na = el('strong', 'hi-name'), info = el('span', 'hi-info'); b.type = 'button'; b.dataset.hi = r;
+    b.setAttribute('aria-label', `${d.na}。${d.bun}${d.yomi || ''}`); b.setAttribute('aria-pressed', String(r === duoMae));
+    const e = el('img', 'hi-curtain'); e.alt = ''; e.draggable = false; e.src = `noren_${d.kaku}.svg`; art.append(e, el('span', 'hi-past', '前回'));
+    const tail = d.na.match(/^(緑ぽっち)(の日)$/); if (tail) na.append(el('span', '', tail[1]), el('span', '', tail[2])); else na.textContent = d.na;
     const moto = duoHi; duoHi = r; [108, 109, 110, 111].concat(d.midori ? [98, 99] : [99]).forEach((t) => u.appendChild(tileEl(t, ''))); duoHi = moto;
-    const na = el('b'), mon = el('img', 'dhm'); mon.alt = ''; mon.draggable = false; mon.addEventListener('error', () => mon.remove()); mon.src = `hi_${{ 'duo-g': 'g', duo: 'n', 'duo-25': 's' }[r]}.webp`;
-    // 日紋・名前・牌・説明は既存の入力順のまま。名前は「の日」と「虹の日」を割らない。
-    const nm = el('span'), tail = d.na.match(/(.+?)(虹の日|の日)$/);
-    if (tail) nm.append(el('span', 'nw', tail[1]), el('span', 'nw', tail[2]));
-    else nm.textContent = d.na;
-    na.append(mon, nm);
-    const bun = el('span', 'dhx'), k = d.bun.indexOf('役満の祝儀');
-    if (k > 0) {
-      // 既存の一文をそのまま使う。「25枚ずつ。」も一まとまりにする。
-      const end = d.bun.indexOf('。', k) + 1 || d.bun.length;
-      const pay = el('span', 'dhpay'), text = d.bun.slice(k, end);
-      const m = text.match(/^(.+?)(ロン[0-9]+枚、|ロンも)(ツモも)?((?:ツモ)?[0-9]+枚ずつ。)$/);
-      if (m) {
-        const pair = el('span', 'dhpair');
-        if (m[3]) pair.append(el('span', 'nw', m[3]));
-        pair.append(el('span', 'nw', m[4]));
-        pay.append(el('span', '', m[1]), el('span', 'nw', m[2]), pair);
-      } else pay.textContent = text;
-      bun.append(el('span', 'dhdesc', d.bun.slice(0, k)), pay);
-      if (end < d.bun.length) bun.append(el('span', 'dhdate', d.bun.slice(end)));
-    } else bun.append(el('span', '', d.bun));
-    b.append(na, u, bun);
-    b.addEventListener('click', (e) => { if ((e.detail && !ok) || box.dataset.osu) return; box.dataset.osu = '1'; duoSet(r); try { localStorage.setItem(DUO_HI_KEY, r); } catch (x) {   } renStart(e); zanBegin(); box.remove(); relayout(); draw(); });
-    row.appendChild(b);
+    d.kake.forEach((t, k) => info.append(el('span', `hi-word w${k}`, t)));
+    nu.append(na, u, info); b.append(art, nu);
+    b.addEventListener('click', (e) => { if ((e.detail && !ok) || box.dataset.osu) return; box.dataset.osu = '1'; duoSet(r); duoMae = r; try { localStorage.setItem(DUO_HI_KEY, r); } catch (x) {   } renStart(e); zanBegin(); HIE.yame(); box.remove(); relayout(); draw(); });
+    row.append(b);
   });
-  let duoMayoi = null; const duoSita = el('div', 'dhs');
-  if (sbKazu()) { const q = el('button', 'dhl', `迷った場面 ${sbKazu()}`); q.type = 'button'; q.addEventListener('click', (e) => { if (e.detail && !ok) return; sbIchiran(); }); duoMayoi = q; }
-  const l = el('button', 'dhl', '待ち席へ'); l.type = 'button'; l.addEventListener('click', () => zanGo(false));
-  read.append(el('p', '', '35,000点持ちの東南戦。1着から順に +20・0・−20 と、1着に +15。祝儀1枚は2,000点として足します。'),
-    ((p) => { p.appendChild(el('span', 'nw', '（1枚の差は、仮の決まり）。')); return p; })(el('p', 'dhk', '2つの虹の日の違いは、役満の祝儀だけ。お正月の責任払いは半分ずつで、25枚は放銃した人が13枚、責任者が12枚')));
-  box.append(duoSita);
-  if (duoMayoi) duoSita.append(duoMayoi); duoSita.append(l);
-  document.body.appendChild(box);
+  const kyo = el('div', 'hi-common'), shita = el('section', 'hi-rest'); kyo.append(el('span', '', 'お正月以外の役満祝儀'), el('strong', '', 'ロン10枚・ツモ5枚ずつ'));
+  shita.append(el('h2', '', 'それぞれの決まり'));
+  Object.values(DUO_HI).forEach((d) => { const a = el('article'); a.append(el('h3', '', d.na), el('p', '', d.bun + (d.yomi || ''))); shita.append(a); });
+  shita.append(el('h2', '', 'どの日も同じ決まり'),
+    el('p', '', '35,000点持ちの東南戦。1着から順に +20・0・−20 と、1着に +15。祝儀1枚は2,000点として足します。'),
+    el('p', '', '虹の日とお正月の違いは、役満の祝儀だけ。'),
+    el('p', '', '三元牌や風牌の最後の1つを鳴かせて大三元や大四喜にした人、4つめのカンをさせた人は、その役満の点と祝儀を払います。ほかの役満が重なっても、払うのは自分が決めさせた分だけです。ロンなら、放銃した人と半分ずつです。ほかの祝儀は、ふつうに払います。'),
+    el('p', '', '半分にした祝儀の余りの1枚は、放銃した人が払います。お正月の25枚なら、放銃した人が13枚、責任者が12枚です。'),
+    el('p', '', '大明槓をさせた人は、そのまま嶺上開花でアガられたら、1人で全部払います。ただし、大三元などを決めさせた人が別にいる時は、その役満の分だけ2人で半分ずつです。'));
+  nagare.append(row, kyo, shita); hako.append(kami, nagare, el('span', 'hi-hint')); box.append(hako); document.body.appendChild(box); HIE.awase(box);
 }
 function zanBegin() {
   zanEnd = null;
@@ -305,7 +296,7 @@ function zanState(s) {
   if (zanCond) s.ten = { pts: zanTenOf(s), kyoku: ZAN_KYOKU[zanCond.ky], kiya: sbKiya() >= 0 ? sbKiya() : ZH.live() ? ZH.live().half.kiya : zanEnd ? zanEnd.kiya : 0 };
   return s;
 }
-const zanX = () => Array.from(new Int32Array(ex.memory.buffer, ex.api_extra(), 21 + 18));
+const zanX = () => Array.from(new Int32Array(ex.memory.buffer, ex.api_extra(), 21 + 18 + 4));
 let zanDf = { key: '', list: [] };
 function zanDiff() {
   if (!S || (S.status !== 0 && !rv) || !ZH || !ZH.live()) return [];
@@ -367,7 +358,7 @@ function zanShowResult() {
   const act = ask ? [{ id: 'yameru', text: v.wins.length || v.nagashi >= 0 ? '和了やめで終わる' : 'テンパイやめで終わる', go: () => zanNext(1) }, { id: 'tsuzuku', text: '続ける', go: () => zanNext(0) }] : [{ id: 'tsugi', text: '次へ', go: () => zanNext(0) }];
   act.push({ id: 'last', text: 'ラストゲーム', on: zanLast, go: zanLastTap });
   act.push({ id: 'taku', text: '卓を見る', go: () => { closeSheet(); draw(); } });
-  sbOsame(); const nd = sbMarks(sbLive()).length; if (G.decs.length) act.push({ id: 'furikaeri', text: nd ? `迷った場面 ${nd}` : '場面を調べる', go: () => sbHirakuLive() });
+  sbOsame(); const nd = sbMarks(sbLive()).length; if (G.decs.length) act.push({ id: 'furikaeri', text: nd ? `迷った場面 ${nd}` : SB_TOJI.includes(duoHi) ? '場面を見返す' : '場面を調べる', go: () => sbHirakuLive() });
   window.__zanKyoku = v;
   const box = zanSheet('zkyoku');
   if (typeof window.zanResult === 'function') { window.zanResult(box, v, act); return; }

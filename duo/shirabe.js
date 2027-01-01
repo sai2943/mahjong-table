@@ -1,5 +1,6 @@
 
-const SB_KEY = 'tsuki.duo.shirabe', SB_LOOK = [20000, 40000, 80000], SB_MAX = 40, SB_NO = { 'duo-g': 4, 'duo-25': 5, duo: 1 };
+const SB_KEY = 'tsuki.duo.shirabe', SB_LOOK = [20000, 40000, 80000], SB_MAX = 40, SB_NO = { 'duo-bbbg': 2, 'duo-g': 4, 'duo-25': 5, duo: 1 };
+const SB_TOJI = ['duo-bbbg'];   // 打ち比べの答え合わせがまだ通っていない日。「迷った」の印と「調べる」を出さない（見返すのは今までどおり）。通ったら空にする
 const SB_AITE = 26, SB_JIBUN = 23;
 const SB = (() => { try { const o = JSON.parse(localStorage.getItem(SB_KEY) || 'null'); if (o && Array.isArray(o.L) && Array.isArray(o.M)) return o; } catch (e) {   } return { L: [], M: [] }; })();
 let sbRaw = null; try { sbRaw = localStorage.getItem(SB_KEY); } catch (e) { /* 読めない時は空から */ }   // 前に読んだ・書いた控え
@@ -62,7 +63,7 @@ function sbBtn() {
     h.querySelector('.tsk').after(b);
   }
   const K = sbTarget(), on = K >= 0 && sbMarks(sbLive()).includes(K);
-  b.hidden = !S || S.status === 0;
+  b.hidden = !S || S.status === 0 || SB_TOJI.includes(duoHi);
   b.classList.toggle('mada', K < 0);
   b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', 'この場面に印を付けて、局の後で詳しく調べる');
 }
@@ -343,8 +344,9 @@ function sbReview(left, right, info) {
     if (e && mae !== undefined) e.insertBefore(el('small', 'nakae', `前は ${sbName(mae, kd)}`), e.querySelector('small')); if (e) R.appendChild(e); }
   info.appendChild(R);
   if (tez) info.appendChild(el('p', 'sbz1', '手詰まりの場面です。ミオとは比べません'));
+  else if (SB_TOJI.includes(rec.rule)) info.appendChild(el('p', 'sbz1', '「通常」の打ち比べは、まだ使えません'));
   left.append(btn('◀ 前', 'ghost', () => reviewShow(rv.pos - 1), rv.pos === 0), btn('次 ▶', 'ghost', () => reviewShow(rv.pos + 1), rv.pos >= rv.list.length - 1));
-  if (a !== 9999 && !tez) { const L = sbJobs(rec, K), j = L.find((x) => x.st === 'done') || L.find((x) => x.st === 'go') || L[0]; right.appendChild(btn(j ? (j.st === 'go' ? '調べ中' : '結果') : '調べる', 'call sbg', () => (j ? sbMiru(j) : sbErabu()))); }
+  if (a !== 9999 && !tez && !SB_TOJI.includes(rec.rule)) { const L = sbJobs(rec, K), j = L.find((x) => x.st === 'done') || L.find((x) => x.st === 'go') || L[0]; right.appendChild(btn(j ? (j.st === 'go' ? '調べ中' : '結果') : '調べる', 'call sbg', () => (j ? sbMiru(j) : sbErabu()))); }
   right.appendChild(btn('戻る', 'pass', () => reviewClose(true)));
 }
 function sbErabu() {

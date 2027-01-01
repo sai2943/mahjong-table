@@ -1220,12 +1220,12 @@ html.land .cwait .grplabel { display: none; } html.land .cwait .ws { padding-top
 html.land #center.wL.wR .cwait.left { left: 4px; } html.land #center.wL.wR .cwait.right { right: 4px; }
 .tilebtn.dora:not(.mine, .botring, .pick, .pok, .botpick:not(.sel))::after { content: ''; position: absolute; top: 0; right: 0; width: 0; height: 0; border-style: solid; border-width: 0 13px 13px 0; border-color: transparent #e0452f transparent transparent; border-top-right-radius: 4px; pointer-events: none; }
  html { --te-men: 0.800; --te-nobi: 1.17; --ne-atsu: 0.24; --hi-yoko: 0.45; }
-:where(html.pai) .t:not(.it):not([aria-label="伏せた牌"]) { --zk: 1.24375; --zv: 1.1625; --zx: 0; --zy: -0.16; --frame: 0 0 0 0 transparent; --tai: url("pai_ne.png"); background-image: url("pai_zu_duo.webp"), var(--tai); background-size: calc(var(--w) * 8 * var(--zk)) calc(var(--w) * 8 * var(--zv, var(--zk))), 100% 100%; }
+:where(html.pai) .t:not(.it):not([aria-label="伏せた牌"]) { --zk: 1.24375; --zv: 1.1625; --zx: 0; --zy: -0.16; --frame: 0 0 0 0 transparent; --tai: url("pai_ne.png"); background-image: url("pai_zu_duo.webp?v=0d636de865"), var(--tai); background-size: calc(var(--w) * 8 * var(--zk)) calc(var(--w) * 8 * var(--zv, var(--zk))), 100% 100%; }
 :where(html.pai) .cell.r90 > .t:not(.it):not([aria-label="伏せた牌"]) { --zk: 1; --zv: 1.24375; --zx: -0.16; --zy: 0; --tai: url("pai_ne_r.png"); }
 :where(html.pai) .cell.l90 > .t:not(.it):not([aria-label="伏せた牌"]), :where(html.pai) .mside > .t:not(.it):not([aria-label="伏せた牌"]) { --zk: 1; --zv: 1.24375; --zx: 0.16; --zy: 0; --tai: url("pai_ne_l.png"); }
 :where(html.pai) #hand .t:not(.it):not([aria-label="伏せた牌"]) { --zk: 1.404; --zv: var(--zk); --zx: 0; --zy: 0.26267; --tai: url("pai_te.png"); height: calc(var(--w) * 4 / 3 * 1.17); margin-top: calc(var(--w) * -4 / 3 * 0.17); }
 :where(html.pai) .tilebtn.dora:not(.mine, .botring, .pick, .pok, .botpick:not(.sel))::after { top: calc(0.064 * 100%); right: 3.5%; border-top-right-radius: 0; }
-html.pai .t.it:not([aria-label="伏せた牌"]) { --zk: 1.25; --zv: 1.25; --frame: 0 0 0 0 transparent; background: url("pai_zu_duo.webp") #f6f4ee; background-size: calc(var(--w) * 10) calc(var(--w) * 10); }
+html.pai .t.it:not([aria-label="伏せた牌"]) { --zk: 1.25; --zv: 1.25; --frame: 0 0 0 0 transparent; background: url("pai_zu_duo.webp?v=0d636de865") #f6f4ee; background-size: calc(var(--w) * 10) calc(var(--w) * 10); }
 html.pai .t[aria-label="伏せた牌"] { background: url("pai_ura.png") 0 0 / 100% 100%; }
 html.pai #hand { gap: 0; } html.pai .tilebtn.sel { transform: translateY(-2px); } html.pai .tilebtn.sel, html.pai .tilebtn.cand { z-index: 1; }
 html.land.pai .pxc.pgh .t { opacity: .24; filter: saturate(1.25); }
@@ -1588,7 +1588,7 @@ html.land.pai .tenrule #handrow.jri.jop::before { color: #ffd970; }
 html.land .tenrule #handrow > .jmachi { bottom: calc(100% + 19px); }
 html.land.pai .tenrule .jri > #hand::before, html.land.pai .tenrule .jri.jop > #hand::before { padding: 9px 0 0; min-width: 40px; text-align: center; border-radius: 0; background: radial-gradient(circle at 50% 2.5px, #c8372d 0 1.5px, transparent 2px), linear-gradient(#fffdf4, #e6dcc2) 0 0 / 100% 5px no-repeat; }
 html.land.pai .tenrule > .top #tmid .cten { background: radial-gradient(circle at 50% 50%, #c8372d 0 1.5px, transparent 2px), linear-gradient(#fffdf4, #e6dcc2); width: 26px; height: 5px; border-radius: 2.5px; filter: none; display: inline-block; vertical-align: middle; margin: 0 3px; }
-html.land.pai :is(#hand .tilebtn.dora > .t, .dm > .t, .t.dm):not(.it):not([aria-label="伏せた牌"]) { background-image: url("pai_zu_duo.webp"), linear-gradient(transparent var(--d0, 0), rgba(255, 244, 200, .97) var(--d0, 0), rgba(255, 250, 228, .92) 60%, rgba(255, 254, 246, .8)), none, var(--tai); background-size: calc(var(--w) * 8 * var(--zk)) calc(var(--w) * 8 * var(--zv, var(--zk))), 100% 100%, 100% 100%, 100% 100%; }
+html.land.pai :is(#hand .tilebtn.dora > .t, .dm > .t, .t.dm):not(.it):not([aria-label="伏せた牌"]) { background-image: url("pai_zu_duo.webp?v=0d636de865"), linear-gradient(transparent var(--d0, 0), rgba(255, 244, 200, .97) var(--d0, 0), rgba(255, 250, 228, .92) 60%, rgba(255, 254, 246, .8)), none, var(--tai); background-size: calc(var(--w) * 8 * var(--zk)) calc(var(--w) * 8 * var(--zv, var(--zk))), 100% 100%, 100% 100%, 100% 100%; }
 html.land.pai #hand .tilebtn.dora { z-index: 1; } html.land.pai #hand .tilebtn.dora > .t { --d0: 6.2%; }
 html.land.pai :is(#hand .tilebtn.dora > .t, .cell.dm, .t.dm, .pxc.dm:not(.cell))::after { content: ''; position: absolute; inset: 0; z-index: 0; border-radius: 4px; pointer-events: none; box-shadow: 0 0 8px 2.5px rgba(255, 240, 190, .8); clip-path: inset(var(--ht, -14px) var(--hr, -14px) var(--hb, -14px) var(--hl, -14px)); }
 html.land.pai :is(#hand .tilebtn.dora > .t, .pxc.dm:not(.cell)) { position: relative; }
@@ -1635,16 +1635,9 @@ html.zan #sheetfoot:empty { display: none; }
 html.zan #sheetfoot .act.pass { background: #fff; border-color: var(--paper-line); color: var(--paper-ink); }
 .zanfail { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; background: #0e1a24; color: #fff; text-align: center; } .zanfail b { font-size: 18px; } .zanfail p { margin: 0; font-size: 14px; } .zfb { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; } .zfb button { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #5b7286; background: #1d3344; color: #fff; font-size: 14px; }
 .zantb { width: 100%; border-collapse: collapse; margin: 10px 0; } .zantb th, .zantb td { padding: 6px 8px; text-align: right; } .zantb :is(th, td):first-child { text-align: left; }
-#duohi { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 10px; padding: calc(10px + var(--sat)) calc(14px + var(--sar)) calc(10px + var(--sab)) calc(14px + var(--sal)); background: radial-gradient(130% 70% at 15% 0%, #1a3044 0%, #152738 45%, #0c1a26 100%); color: #f4f1e8; overflow: auto; -webkit-user-select: none; user-select: none; }
-#duohi .dht { font-size: 19px; } #duohi .dhr { display: flex; gap: 12px; width: 100%; max-width: 760px; } #duohi p { margin: 0; font-size: 12px; color: #c9d6df; text-align: center; }
-#duohi .dhb { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 12px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .28); background: rgba(255, 255, 255, .08); color: inherit; font: inherit; cursor: pointer; }
-#duohi .dhb.mae { border-color: var(--amber); } #duohi .dhb > b { font-size: 21px; color: #ffd970; } #duohi .dhu { display: flex; gap: 3px; } #duohi .dhu .t { --w: 30px; } #duohi .dhx { font-size: 13px; line-height: 1.55; text-align: left; }
-#duohi .dhk { max-width: 760px; color: #9db0bd; }
-#duohi .dhl { min-height: 44px; padding: 0 18px; border: 0; background: none; color: #c9d6df; font: 700 14px/1 var(--font); }
-html:not(.land) #duohi .dhr { flex-direction: column; }
-@media (max-height: 380px) { #duohi { gap: 6px; } #duohi .dhb { padding: 9px 12px; gap: 6px; } #duohi .dhx { line-height: 1.45; } }
 </style>
 <link rel="stylesheet" href="kaisetsu.css?v=duo-af62fa9419">
+<link rel="stylesheet" href="hierabi.css?v=duo-7089f7ab84">
 <link rel="stylesheet" href="zan_gamen.css?v=duo-5d56ebb63c">
 <link rel="stylesheet" href="../koe.css?v=9e9c283620">
 <link rel="stylesheet" href="../annai.css?v=41c5eca949">
@@ -1652,7 +1645,7 @@ html:not(.land) #duohi .dhr { flex-direction: column; }
 <link rel="stylesheet" href="../taikyoku.css?v=d2378218c1">
 <link rel="stylesheet" href="../tensu.css?v=22974e5104">
 <link rel="stylesheet" href="../yamaba_zan.css?v=e0f9956e4b">
-<link rel="stylesheet" href="../komado.css?v=2ee1446ee3">
+<link rel="stylesheet" href="../komado.css?v=65ddfd3223">
 <style>
 
 #tsw:not(.open) { display: flex; gap: 4px; } #tsw[hidden], #tsw.open .tsm, #tsw .tsm[hidden] { display: none; }
@@ -1704,7 +1697,7 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
 .sxr .g { flex: 1; min-width: 0; } .sxr .g small { display: block; font-size: 12.5px; color: #5d6769; font-weight: 400; }
 .fuda { display: inline-block; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 11px; line-height: 17px; font-weight: 700; color: #5d6769; white-space: nowrap; }
 .sxn { margin: 0; padding: 8px 12px; border: 1px dashed var(--paper-line); border-radius: 10px; font-size: 13px; color: #5d6769; }
-#info .sbr { margin: 0; font-size: 13px; } #info .sbr small { font-size: 11.5px; opacity: .85; } #duohi[hidden] { display: none; } #duohi .san { max-width: 860px; } #duohi .san .dhb > b { font-size: 19px; white-space: nowrap; } #duohi .dhb > b { display: flex; align-items: center; justify-content: center; gap: 10px; } #duohi .dhm { width: 32px; height: 32px; margin: -2px 0; flex: none; pointer-events: none; } #duohi .san .dhu .t { --w: 25px; } @media (max-width: 700px) and (orientation: landscape), (max-height: 700px) and (orientation: portrait) { #duohi .dhb > b { gap: 7px; } #duohi .dhm { width: 28px; height: 28px; margin: -3px 0; } } html.land #duohi .san .dhb { padding: 11px 10px; gap: 7px; } @media (max-width: 620px) and (orientation: landscape) { #duohi .san .dhb > b { font-size: 16px; } #duohi .san .dhu .t { --w: 21px; } #duohi .san .dhx { font-size: 12px; } } #duohi .dhs { display: flex; gap: 6px; } #duohi .dhs .dhl:not(:last-child) { color: #ffd970; }
+#info .sbr { margin: 0; font-size: 13px; } #info .sbr small { font-size: 11.5px; opacity: .85; }
 </style>
 </head>
 <body>
@@ -1846,17 +1839,18 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
   <div class="foot"><button class="act primary big" id="profclose" type="button">閉じる</button></div>
 </div>
 <script src="chara.js?v=duo-6928a2cc13"></script>
-<script src="engine.js?v=duo-c1fe106f71"></script>
+<script src="engine.js?v=duo-19b838a0a4"></script>
 <script src="backend.js?v=duo-af62fa9419"></script>
 <script src="zanrobi.js?v=duo-af62fa9419"></script>
 <script>window.ZAN_SITE = "../";</script>
 <script src="duo_model.js?v=duo-5c64b8b69c"></script>
-<script src="half.js?v=duo-d664f677df"></script>
+<script src="half.js?v=duo-6faf6da6fb"></script>
 <script src="../hikae.js?v=b09f1f9e06"></script>
 <script src="../yamaba.js?v=c6ab40315d"></script>
 <script src="../yamaba_zan.js?v=0a42015b84"></script>
-<script src="zan_gamen.js?v=duo-cc56d83bf6"></script>
-<script src="zan.js?v=duo-6180d92a88"></script>
+<script src="zan_gamen.js?v=duo-da4e255ddf"></script>
+<script src="hierabi.js?v=duo-9c70dd4106"></script>
+<script src="zan.js?v=duo-d531719c08"></script>
 <script src="../oto.js?v=e5fdcb2902"></script>
 <script src="../annai.js?v=383ba8de29"></script>
 <script src="../enshutsu.js?v=8e58652a72"></script>
@@ -1864,10 +1858,10 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
 <script src="../agari.js?v=c0cca947a0"></script>
 <script src="../hakobu.js?v=e7d4d627d0"></script>
 <script src="../kubaru.js?v=ed03f004a0"></script>
-<script src="shirabe.js?v=duo-3940eea6f7"></script>
+<script src="shirabe.js?v=duo-be5980f637"></script>
 <script src="naoshi.js?v=duo-e8c1d1bab7"></script>
 <script src="../tensu.js?v=4be4e18aa4"></script>
-<script src="app.js?v=duo-f7d70ed47f"></script>
+<script src="app.js?v=duo-36fc2b0c1c"></script>
 <script src="../kawa.js?v=045cc7a434"></script>
 <script src="kaisetsu.js?v=duo-454d8b8a4d"></script>
 </body>
