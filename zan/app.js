@@ -1,5 +1,5 @@
 'use strict';
-const APP_VER = '1.06.979';
+const APP_VER = '1.06.981';
 const APP_DEV = '';
 const ENGINE_VER = 'c14w';
 const RULE = 'rocket5';
@@ -2090,7 +2090,6 @@ function meldSeq(m, owner) {
   if (left) seq.unshift(called); else seq.push(called);
   return seq;
 }
-function meldNo(g, n) { const b = el('span', 'mno'); b.textContent = String(n); b.setAttribute('aria-label', `${n}番めの鳴き`); const c = g.querySelector('.epair, .mstack') || g.querySelector('.cell.up') || (g.classList.contains('grp') ? g.querySelector('.cell.l90') : null), a = c || g.firstElementChild; b.classList.add(!c ? 'ank' : c.matches('.epair, .mstack') ? 'kak' : 'side'); (a.matches('.t') ? g : a).appendChild(b); g.classList.add('hasno'); }
 function exCell(t, side) {
   const c = el('span', 'cell ' + (side === 'left' ? 'r90' : 'l90'));
   c.appendChild(tileEl(t, 'rv'));
@@ -2100,7 +2099,7 @@ function drawEdge(id, i, side) {
   const p = S.players[i], box = $(id);
   box.replaceChildren();
   const melds = el('div', 'emelds');
-  p.melds.forEach((m, mi) => {
+  p.melds.forEach((m) => {   // 晒した順：その席の右手の端が1組め（加槓は元のポンの場所のまま）
     const g = el('div', 'emeld');
     const seq = meldSeq(m, i);
     if (side === 'right') seq.reverse();
@@ -2113,7 +2112,6 @@ function drawEdge(id, i, side) {
       g.appendChild(pair);
     });
     dmLink(g.children);
-    meldNo(g, mi + 1);
     melds.appendChild(g);
   });
   const hand = el('div', 'ehand');
@@ -2456,7 +2454,7 @@ function drawMine() {
   pull.style.setProperty('--mc', String(Math.ceil(me.pulled.length / 2)));
   const meld = $('mymeld');
   meld.replaceChildren();
-  me.melds.forEach((m, mi) => {
+  me.melds.forEach((m) => {
     const g = el('span', 'grp');
     meldSeq(m, G.human).forEach((x) => {
       if (!x.side) { g.appendChild(dm(tileEl(x.t, 'sm'), x.t)); return; }
@@ -2468,7 +2466,6 @@ function drawMine() {
       g.appendChild(st);
     });
     dmLink(g.children);
-    meldNo(g, mi + 1);
     meld.appendChild(g);
   });
   const st = $('mystate');

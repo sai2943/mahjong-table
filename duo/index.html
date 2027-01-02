@@ -1426,15 +1426,6 @@ html.land .mno { position: absolute; z-index: 4; display: flex; align-items: cen
 html.land .edge .cell.up, html.land .edge .epair, html.land .edge .emeld > .cell, html.land #mymeld .cell, html.land #mymeld .mstack, html.land #mymeld .grp { position: relative; }
 html.land .edge .emeld > .cell.up { --gx: calc((var(--rh) - var(--rw)) * var(--mk, 1)); }
 html.land .edge.left .emeld > .cell.up { transform: translateX(calc(var(--gx) / -2)); } html.land .edge.right .emeld > .cell.up { transform: translateX(calc(var(--gx) / 2)); }
-html.land .edge .mno.side { width: calc(var(--gx) - .5px); height: 13px; top: calc(50% - 6.5px); }
-html.land .edge.left .mno.side { left: calc(100% - var(--gx) / 2 + .25px); } html.land .edge.right .mno.side { right: calc(100% - var(--gx) / 2 + .25px); }
-html.land .edge .mno.kak, html.land .edge .mno.ank { width: 9px; height: 13px; top: calc(50% - 6.5px); }
-html.land .edge.left .mno.kak { left: 0; } html.land .edge.right .mno.kak { right: 0; }
-html.land .edge.two .mno.kak, html.land .edge.thin .mno.kak { width: 7px; }
-html.land .edge .mno.ank { left: calc(50% - 4.5px); }
-html.land #mymeld .mno.side { left: calc(50% - 6.5px); width: 13px; height: calc(var(--rh) - var(--rw) - .5px); bottom: 100%; }
-html.land #mymeld .mno.kak { width: 13px; height: 9px; left: calc(50% - 6.5px); bottom: calc(100% + 1px); }
-html.land #mymeld .mno.ank { left: calc(var(--rw) / 2 - 6.5px); width: 13px; height: 11px; top: calc(50% - 5.5px); }
 .yascall { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: #fbf7ec; color: #26332c; }
 .yascall .mioface { flex: none; width: 60px; height: 60px; } .yascall .ycr { flex: 1; min-width: 0; } .yascall .yct { display: flex; flex-direction: column; font-size: 15px; font-weight: 700; line-height: 1.4; }
 .yascall .ycb { display: flex; gap: 12px; margin-top: 6px; } .yascall .ycb .act { flex: 1; min-width: 0; min-height: 44px; padding: 0 8px; } .yascall .ycb .pass { background: #dfe5dc; color: #26332c; }
@@ -1847,7 +1838,7 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
 </div>
 <script src="chara.js?v=duo-0ee5d6c5a0"></script>
 <script src="engine.js?v=duo-19b838a0a4"></script>
-<script src="backend.js?v=duo-41e28a437e"></script>
+<script src="backend.js?v=duo-810806acdf"></script>
 <script src="zanrobi.js?v=duo-422d8c9de2"></script>
 <script>window.ZAN_SITE = "../";</script>
 <script src="duo_model.js?v=duo-1c0ce23359"></script>
@@ -1869,7 +1860,7 @@ html.land.pai .callout.bottom.pull { border: 1px solid #e2b46a; background: #0c1
 <script src="shirabe.js?v=duo-22a185d324"></script>
 <script src="naoshi.js?v=duo-e8c1d1bab7"></script>
 <script src="../tensu.js?v=39ce6cb76b"></script>
-<script src="app.js?v=duo-fcae694b47"></script>
+<script src="app.js?v=duo-95c59d27df"></script>
 <script src="../kawa.js?v=045cc7a434"></script>
 <script src="../akari.js?v=b32ba242ef"></script>
 <script src="kaisetsu.js?v=duo-454d8b8a4d"></script>

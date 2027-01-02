@@ -2,7 +2,7 @@
 // 月待（ロケット五等サンマ）。エンジン（engine.js の中の WebAssembly）は、研究用シミュレータと同じ C++ のコード。
 // 画面は、エンジンが返す「状態」を描くだけで、ルールの判定は1つも持たない。
 
-const APP_VER = '1.06.979';      // アプリの版。直して公開するたびに 0.01 上げる
+const APP_VER = '1.06.981';      // アプリの版。直して公開するたびに 0.01 上げる
 // 公開の直後、端末に前の版の入口（index.html）が残っていると、アガった後の帯と「習う」が開かず、設定の「決まり」に釦が出ない。1つの版につき1度だけ、入口を取り直して開き直す
 if (!window.OBI || !document.getElementById('miohon') || !document.getElementById('miofuda') || !document.getElementById('pol1sg')) {
   const IRINAOSHI = 'tsuki.irinaoshi';
@@ -1412,9 +1412,6 @@ function meldSeq(m, owner) {
   return seq;
 }
 // 横の席の、晒した牌（副露・抜き牌）：河と同じ向きに倒して、その席の右手に並べる
-// Y3d：鳴いた順番の番号（1＝最初に鳴いた組）。横倒しの牌と縦の牌の高さの差でできる空きに置く（牌の字に掛けない）。
-//   暗槓は伏せた牌の上、加槓は重ねた下の牌の端に置く。全席とも「その席の右手の端が1組め」で、2列に折り返した時も番号で続きが分かる
-function meldNo(g, n) { const b = el('span', 'mno'); b.textContent = String(n); b.setAttribute('aria-label', `${n}番めの鳴き`); const c = g.querySelector('.epair, .mstack') || g.querySelector('.cell.up') || (g.classList.contains('grp') ? g.querySelector('.cell.l90') : null), a = c || g.firstElementChild; b.classList.add(!c ? 'ank' : c.matches('.epair, .mstack') ? 'kak' : 'side'); (a.matches('.t') ? g : a).appendChild(b); g.classList.add('hasno'); }
 function exCell(t, side) {
   const c = el('span', 'cell ' + (side === 'left' ? 'r90' : 'l90'));
   c.appendChild(tileEl(t, 'rv'));
@@ -1424,7 +1421,7 @@ function drawEdge(id, i, side) {
   const p = S.players[i], box = $(id);
   box.replaceChildren();
   const melds = el('div', 'emelds');
-  p.melds.forEach((m, mi) => {
+  p.melds.forEach((m) => {   // 晒した順：その席の右手の端が1組め（加槓は元のポンの場所のまま）
     const g = el('div', 'emeld');
     const seq = meldSeq(m, i);
     if (side === 'right') seq.reverse();      // 下家は、その席の左→右が、画面の下→上
@@ -1438,7 +1435,6 @@ function drawEdge(id, i, side) {
       g.appendChild(pair);
     });
     dmLink(g.children);
-    meldNo(g, mi + 1);
     melds.appendChild(g);
   });
   // 手牌：ふだんは牌の裏。局が終わったあとの和了った人（流局ならテンパイの人）だけ、表にする（ほかの人の手は倒さない）
@@ -1758,7 +1754,7 @@ function drawMine() {
   pull.style.setProperty('--mc', String(Math.ceil(me.pulled.length / 2)));
   const meld = $('mymeld');
   meld.replaceChildren();
-  me.melds.forEach((m, mi) => {
+  me.melds.forEach((m) => {
     const g = el('span', 'grp');
     meldSeq(m, G.human).forEach((x) => {
       if (!x.side) { g.appendChild(dm(tileEl(x.t, 'sm'), x.t)); return; }
@@ -1770,7 +1766,6 @@ function drawMine() {
       g.appendChild(st);
     });
     dmLink(g.children);
-    meldNo(g, mi + 1);
     meld.appendChild(g);
   });
   const st = $('mystate');
