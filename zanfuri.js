@@ -226,7 +226,7 @@ const ZFU = (() => {
     m.querySelectorAll('.zft button').forEach((b) => { const k = b.dataset.k; b.setAttribute('aria-current', k === ima ? 'page' : 'false'); b.disabled = !GAMEN[k] || (k !== 'st' && !CHO.miru); }); tsuzuki();
   }
   // 紙の下にまだ続きがある時だけ「続きは下へ」を出す（紙の下の余白 14px だけの時は出さない）。行の線でちょうど切れると、そこで終わりに見えるため
-  function tsuzuki() { const m = $('zf'), i = m && m.querySelector('.zfk'); if (i) m.classList.toggle('tsu', i.scrollHeight - i.clientHeight - i.scrollTop > 24); }
+  function tsuzuki() { const m = $('zf'), i = m && m.querySelector('.zfk'); if (i) m.classList.toggle('tsu', i.scrollHeight - i.clientHeight - i.scrollTop > 16); }
   function tojiru() { const m = $('zf'); if (m) m.classList.remove('on'); $('lobby').inert = false; }
   function tsukuru() {
     const m = E('div', ''), o = E('div', 'zfo'), t = E('nav', 'zft'); m.id = 'zf'; m.setAttribute('role', 'dialog');

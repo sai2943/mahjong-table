@@ -195,7 +195,7 @@ function naoWorker() {
 const nel = (tag, cls, t) => { const e = document.createElement(tag); if (cls) e.className = cls; if (t !== undefined) e.textContent = t; return e; };   // el() は文を折り返しの札に分けるので、帳面では使わない
 function naoWaku() {
   let z = $('zf'); if (z && !z.dataset.saki) return z; if (z) z.remove();   // data-saki＝部品がそろう前に index.html が出した帳面
-  z = nel('div', ''); z.id = 'zf'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', 'ミオの見直し'); const o = nel('div', 'zfo'), b = nel('button', 'zfb', miruOwa() ? '‹ 結果' : miruTsuku()), t = nel('b', 'zfmi', 'ミオの見直し'); b.type = 'button'; b.addEventListener('click', miruKaeru); o.append(b, t); const kami = nel('div', 'zfk'), shita = nel('div', 'zftsu', '続きは下へ'), tsu = () => z.classList.toggle('tsu', kami.scrollHeight - kami.clientHeight - kami.scrollTop > 24); shita.setAttribute('aria-hidden', 'true'); z.append(o, kami, shita);
+  z = nel('div', ''); z.id = 'zf'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', 'ミオの見直し'); const o = nel('div', 'zfo'), b = nel('button', 'zfb', miruOwa() ? '‹ 結果' : miruTsuku()), t = nel('b', 'zfmi', 'ミオの見直し'); b.type = 'button'; b.addEventListener('click', miruKaeru); o.append(b, t); const kami = nel('div', 'zfk'), shita = nel('div', 'zftsu', '続きは下へ'), tsu = () => z.classList.toggle('tsu', kami.scrollHeight - kami.clientHeight - kami.scrollTop > 16); shita.setAttribute('aria-hidden', 'true'); z.append(o, kami, shita);
   kami.addEventListener('scroll', tsu, { passive: true }); addEventListener('resize', tsu); new MutationObserver(tsu).observe(kami, { childList: true, subtree: true });   // 紙が画面より長い時の手がかり。受付の見直しと同じ形（web/zanfuri.css）
   document.body.appendChild(z); return z;
 }
